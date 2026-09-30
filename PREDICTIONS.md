@@ -183,3 +183,41 @@ Data: `RESULTS.md` section 4, `results/blocks/`.
 | 22 | Q8_0 at B = 64 within 0.01 of 8.064 | 8.0634 (idx8 index) | right |
 
 Tally for 19-22: 2 right, 2 partly right (20, 21).
+
+---
+
+# Predictions: weight structure and neuron reordering, Qwen3-0.6B BF16 (IDEAS.md step 1)
+
+Written 2026-09-30, before reading any weight value; committed before the run. Model:
+Qwen/Qwen3-0.6B at c1899de289a04d12100db370d81485cdf75e47ca (`model.safetensors` SHA-256
+f47f7117...874b, equal to the Hugging Face LFS record), BF16, one of idx8's models: 28
+layers, hidden 1024, FFN 3072, 16 query and 8 key/value heads of 128, tied embedding
+(151936 x 1024). 197 matrices: 7 per layer and the embedding.
+
+Measured per matrix: correlation between horizontally and vertically adjacent weights;
+the share of energy in the low-frequency quarter of the 2D Fourier transform (|f| < 1/4
+of the band on both axes; white noise gives 25%); the share of energy in the largest
+10% and 25% of singular values; the BF16 exponent's entropy H(e) and its entropy given
+the left or the upper neighbour's exponent. Then, per layer, the 3072 FFN neurons are
+reordered (a greedy chain, each neuron followed by the most similar remaining one by
+cosine similarity of its gate row, up row and down column together; the same order on
+all three, which leaves the model's function unchanged) and the same is measured along
+the reordered axis. Validity: the reordered model must generate the same tokens.
+
+23. As stored, adjacent weights are nearly uncorrelated: |r| <= 0.05 on both axes in at
+    least 95% of the 197 matrices.
+24. Low-frequency energy 23-27% in at least 95% of the matrices (as for noise; a natural
+    image puts most of its energy there, not measured here).
+25. Largest 25% of singular values: 45-65% of the energy in a typical matrix; largest
+    10%: 20-40%. Weights are far from low rank.
+26. After reordering: correlation along the reordered axis 0.02-0.15, low-frequency
+    energy at most 30%. So splats have almost nothing to fit, and step 2 (fitting) is
+    not warranted on this evidence.
+27. Lossless BF16: a coder that counts symbols regardless of position (DF11's and idx8's
+    per-tensor Huffman) gains exactly nothing from any reordering, since the set of
+    values is the same (a fact, stated here, not a prediction). A coder using the
+    neighbour's exponent as context could gain H(e) - H(e | neighbour): under 0.01 bits
+    per weight as stored, under 0.03 after reordering (under 0.2% of 16 bits).
+28. The reordered model generates the same 20 greedy tokens as the original, logits
+    within 0.1 (BF16 on CPU; only the order of a sum changes); a deliberately broken
+    order (gate reordered, up not) changes them.
