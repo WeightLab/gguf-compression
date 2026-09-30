@@ -221,3 +221,19 @@ the reordered axis. Validity: the reordered model must generate the same tokens.
 28. The reordered model generates the same 20 greedy tokens as the original, logits
     within 0.1 (BF16 on CPU; only the order of a sum changes); a deliberately broken
     order (gate reordered, up not) changes them.
+
+## Outcome, structure and reordering (added 2026-09-30, after the run; 23-28 unchanged)
+
+Data: `RESULTS.md` section 5, `results/structure/`. Note: the file has 198 matrices, not
+197: `lm_head.weight` is stored as a byte-identical copy of the tied embedding.
+
+| # | prediction | measured | verdict |
+|---|---|---|---|
+| 23 | adjacent weights \|r\| <= 0.05 on both axes in >= 95% of matrices | 196 of 198 (99%); the embedding and its copy: vertical 0.121 | right |
+| 24 | low-frequency energy 23-27% in >= 95% | 196 of 198; median 24.94%; embedding 28.2% | right |
+| 25 | largest 25% of singular values 45-65% typical, largest 10% 20-40% | medians 60.5% and 32.5%; q_proj and k_proj above (0.72, 0.79); Gaussian noise of the same shapes gives 45.6-62.3% (measured after the run) | right for the typical matrix; the range turned out to be close to what noise gives, so it was a weak prediction |
+| 26 | after reordering: correlation 0.02-0.15, low-frequency <= 30%; splats have almost nothing to fit | gate median 0.152 (max 0.180), up 0.060, down 0.104; low-frequency up to 30.1% (gate) | half: gate slightly above both bounds; the conclusion holds |
+| 27 | exponent context gain < 0.01 bits as stored, < 0.03 after reordering | as stored median 0.0046 but q_proj 0.026 (max 0.061); after reordering max 0.013 | half: the as-stored bound fails for q_proj and k_proj |
+| 28 | same 20 tokens, logits within 0.1; broken order changes them | same tokens; largest logit difference 0.29; broken order changes them | half: the logit bound was too tight |
+
+Tally for 23-28: 3 right, 3 half.

@@ -23,6 +23,11 @@ length field and the narrowest fixed width that fits (`RESULTS.md` section 4):
 
 No GPU decoder yet. Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 
+Also measured (`RESULTS.md` section 5, Qwen3-0.6B BF16): weight matrices have no spatial
+structure for a blob-based (Gaussian-splat) fit, as stored or after reordering FFN
+neurons; and reordering neurons cannot help DF11 or idx8, whose codes ignore position
+(at most 0.013 bits per weight for a coder using the neighbour's exponent).
+
 To reproduce: download the file (revision and SHA-256 in `results/model_sha256.txt`)
 into `models/`, then `python gguf_read.py models/FILE.gguf` (layout) and
 `python q8_measure.py models/FILE.gguf --out results/q8_measure.json --verify

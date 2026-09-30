@@ -5,6 +5,11 @@ and the cheapest test that would decide it.
 
 ## 2026-09-30: weights as a few layers of Gaussian splats (lossy)
 
+> Status 2026-09-30: step 1 done on Qwen3-0.6B (`RESULTS.md` section 5). As stored, the
+> matrices look like noise to a spatial method (24.9% of energy at low frequency, white
+> noise 25%); reordering FFN neurons raises it to at most 30.1%. Step 2 not warranted on
+> this evidence; the structure that exists is in rank (q_proj, k_proj).
+
 The idea (the author's): represent a weight matrix the way Gaussian splatting represents
 an image: a set of 2D elliptical Gaussians (position, shape, amplitude) whose sum fills
 in the values between them. Stack two or three layers, each fitting what the previous

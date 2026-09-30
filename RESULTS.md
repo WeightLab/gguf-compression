@@ -217,3 +217,73 @@ Index cost, bits per weight (measured; same for all four files within 0.001 unle
   as metadata, about +0.19 bits per weight) was caught by the disagreement with sections
   1-3; fixed, tested, rerun. The wrong table is kept in
   `results/blocks/table_WRONG_summary_bug.txt`.
+
+## 5. Spatial structure and neuron reordering in BF16 weights (2026-09-30)
+
+Two questions: step 1 of the Gaussian-splat idea (`IDEAS.md`): is there anything smooth
+in a weight matrix for blobs to fit? And can reordering neurons, which leaves the model's
+function unchanged, help lossless BF16 compression (DF11, idx8)?
+
+Model: Qwen/Qwen3-0.6B at c1899de (one of idx8's models; `model.safetensors` SHA-256 in
+`results/structure/env.txt`), BF16, 198 matrices (7 per layer x 28, the embedding, and
+an `lm_head.weight` that is a byte-identical copy of the embedding, 311 MB of the 1.5 GB
+file: `results/structure/lm_head_duplicate.txt`). Script `structure.py` (tests
+`test_structure.py`, 8 mutants caught: `results/structure/mutants.txt`); data
+`results/structure/structure.json`, summary `results/structure/summary.txt`
+(`python structure_summary.py`). Predictions: `PREDICTIONS.md` 23-28.
+
+As stored (measured, 198 matrices; median, range):
+
+| measure | value | reference |
+|---|---|---|
+| correlation of horizontally adjacent weights | -0.0001 (-0.004 to +0.005) | smooth image: near 1 |
+| correlation of vertically adjacent weights | +0.0002 (-0.006 to +0.121) | |
+| energy in the low-frequency quarter (2D Fourier) | 24.94% (24.66-28.16%) | white noise: 25% |
+| energy in the largest 10% / 25% of singular values | 32.5% / 60.5% | Gaussian noise, depends on shape: 21.1% / 45.6% (3072 x 1024) to 31.2% / 62.3% (1024 x 1024), measured, `summary.txt` |
+| exponent entropy H(e) | 2.634 bits (2.573-2.872) | |
+| H(e) - H(e given left neighbour) | 0.0046 bits (0.0003-0.0606) | |
+| H(e) - H(e given upper neighbour) | 0.0028 bits (0.0002-0.0231) | |
+
+- The only matrix with any neighbour correlation is the embedding (and its copy):
+  vertically adjacent rows, that is tokens with adjacent ids, correlate at 0.12, and
+  its low-frequency share is 28.2%. Every other matrix is indistinguishable from noise
+  on both measures.
+- The largest exponent context gain as stored is in q_proj along its rows (median 0.026
+  bits per weight, at most 0.061) and k_proj (0.013): at most 0.4% of 16 bits.
+- Low rank, against Gaussian noise of the same shape (largest 25% of singular values,
+  median): k_proj 0.787 (noise 0.623), q_proj 0.720 (0.507), FFN 0.515-0.549 (0.456).
+  The weights are somewhat more concentrated than noise, far from low rank.
+
+Reordered FFN neurons (per layer, greedy chain on the cosine similarity of gate row, up
+row and down column; the same order on all three):
+
+| 28 layers, median (range) | gate rows | up rows | down columns |
+|---|---|---|---|
+| correlation along the reordered axis | 0.152 (0.085-0.180) | 0.060 (0.022-0.117) | 0.104 (0.051-0.132) |
+| low-frequency energy | 29.3% (27.5-30.1%) | 26.8% (25.6-28.5%) | 28.2% (26.5-28.9%) |
+| H(e) - H(e given neighbour along the axis) | 0.0058 bits (max 0.0134) | 0.0025 (max 0.0079) | 0.0053 (max 0.0076) |
+
+Adjacent neurons' mean cosine similarity: 0.0039 before, 0.109 after (median of layers).
+
+Validity (`validate_reorder.py`, torch 2.14.0 CPU, transformers 5.17.0; output
+`results/structure/validate_reorder.txt`): structure.py's reader gives values equal to
+torch's for three tensors; the reordered model generates the same 20 greedy tokens as the
+original, largest logit difference 0.29 (BF16 on CPU; the reordered sum in down_proj
+rounds differently); undoing the order gives the same tokens again; a broken order (gate
+reordered alone) changes the tokens (largest logit difference 25.3).
+
+Reading:
+- Splats (step 1): as stored, the matrices are noise to a spatial method: 25% of energy
+  at low frequency, as for white noise. Reordering neurons makes the gate matrix only
+  slightly smooth (29% against 25%; a natural image has most of its energy there). A
+  blob-based fit has almost nothing to capture; the structure that does exist is in rank
+  (q_proj, k_proj) and is better used by a low-rank method. Step 2 is not warranted on
+  this evidence.
+- Lossless BF16: DF11's and idx8's codes count symbols per tensor regardless of
+  position, so any reordering gains exactly nothing with them. A coder using the
+  neighbour's exponent as context could gain at most 0.013 bits per weight after
+  reordering (0.08% of 16 bits); the larger as-stored gain in q_proj (0.026-0.061 bits)
+  needs no reordering.
+
+Scope: one model (0.6 B parameters), FFN neurons only (attention heads and the hidden
+dimension were not reordered), one reordering method; CPU.

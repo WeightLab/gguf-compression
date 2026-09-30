@@ -1,0 +1,13 @@
+2026-09-30T22:40:09Z python validate_reorder.py models/Qwen3-0.6B results/structure/ffn_orders.npz (CPU, Linux 6.8.0-139-generic x86_64)
+torch 2.14.0+cpu transformers 5.17.0
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:  65%|██████▍   | 202/311 [00:00<00:00, 1972.79it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 1820.33it/s]
+reader model.layers.0.mlp.gate_proj.weight: equal to torch
+reader model.layers.5.self_attn.q_proj.weight: equal to torch
+reader model.embed_tokens.weight: equal to torch
+original tokens: [279, 4401, 315, 279, 1156, 6849, 25111, 25185, 13, 576, 1156, 1741, 12111, 572, 279, 825, 429, 572, 7881, 553] ' the development of the first successful compression algorithms. The first such algorithm was the one that was developed by'
+reordered: tokens identical; max |logit difference| 0.294921875
+order undone: tokens identical
+broken order (gate only): tokens changed; max |logit difference| 25.328125
+PASS
+peak RSS 2235936 KB, 86.28 s
+exit 0

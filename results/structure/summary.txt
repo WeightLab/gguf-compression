@@ -1,0 +1,32 @@
+198 matrices
+r_h min -0.0042 median -0.0001 max +0.0051
+r_v min -0.0061 median +0.0002 max +0.1211
+|r| <= 0.05 on both axes: 196
+lowfreq min +0.2466 median +0.2494 max +0.2816
+lowfreq in 0.23-0.27: 196
+sv10 min +0.2173 median +0.3254 max +0.5544
+sv25 min +0.4438 median +0.6046 max +0.8220
+H(e) min +2.5732 median +2.6343 max +2.8719
+H(e)-H(e|left) min +0.0003 median +0.0046 max +0.0606
+H(e)-H(e|up) min +0.0002 median +0.0028 max +0.0231
+  q_proj       n=28 r_h -0.0006 r_v -0.0002 lowfreq 0.2492 sv10 0.451 sv25 0.720 gain|left 0.0262 gain|up 0.0045
+  k_proj       n=28 r_h +0.0002 r_v +0.0002 lowfreq 0.2494 sv10 0.500 sv25 0.787 gain|left 0.0128 gain|up 0.0075
+  v_proj       n=28 r_h +0.0004 r_v +0.0003 lowfreq 0.2494 sv10 0.385 sv25 0.700 gain|left 0.0039 gain|up 0.0059
+  o_proj       n=28 r_h +0.0002 r_v -0.0003 lowfreq 0.2493 sv10 0.333 sv25 0.614 gain|left 0.0053 gain|up 0.0027
+  gate_proj    n=28 r_h -0.0010 r_v +0.0107 lowfreq 0.2515 sv10 0.294 sv25 0.549 gain|left 0.0051 gain|up 0.0009
+  up_proj      n=28 r_h +0.0001 r_v +0.0001 lowfreq 0.2494 sv10 0.254 sv25 0.515 gain|left 0.0022 gain|up 0.0011
+  down_proj    n=28 r_h +0.0001 r_v -0.0002 lowfreq 0.2492 sv10 0.267 sv25 0.531 gain|left 0.0025 gain|up 0.0031
+  embed_tokens n= 1 r_h +0.0051 r_v +0.1211 lowfreq 0.2816 sv10 0.276 sv25 0.444 gain|left 0.0017 gain|up 0.0036
+outside |r|<=0.05 or lowfreq 0.23-0.27: 2
+  lm_head.weight                                r_h +0.0051 r_v +0.1211 lowfreq 0.2816
+  model.embed_tokens.weight                     r_h +0.0051 r_v +0.1211 lowfreq 0.2816
+reordered FFN neurons, 28 layers:
+cos adjacent before min +0.0025 median +0.0039 max +0.0091 after min +0.0814 median +0.1093 max +0.1211
+  gate r_along min +0.0846 median +0.1521 max +0.1800 | lowfreq min +0.2754 median +0.2934 max +0.3011 | H(e)-H(e|along) min +0.0014 median +0.0058 max +0.0134
+  up   r_along min +0.0215 median +0.0597 max +0.1170 | lowfreq min +0.2564 median +0.2679 max +0.2848 | H(e)-H(e|along) min +0.0010 median +0.0025 max +0.0079
+  down r_along min +0.0506 median +0.1036 max +0.1316 | lowfreq min +0.2648 median +0.2820 max +0.2893 | H(e)-H(e|along) min +0.0013 median +0.0053 max +0.0076
+reference: Gaussian noise (seed 0), same measures:
+  (3072, 1024): sv10 0.2109 sv25 0.4559 lowfreq 0.2498
+  (1024, 3072): sv10 0.2109 sv25 0.4561 lowfreq 0.2495
+  (2048, 1024): sv10 0.2408 sv25 0.5067 lowfreq 0.2496
+  (1024, 1024): sv10 0.3124 sv25 0.6225 lowfreq 0.2489
