@@ -6,3 +6,7 @@ mutant [escape threshold off by one]: FAIL test_index_escape
 mutant [non-prefix codes]: FAIL test_canonical_codes_uint8_lengths FAIL test_roundtrip_and_corruption 
 mutant [index offsets wrong]: FAIL test_roundtrip_and_corruption 
 mutant [uint8 overflow (the bug found in run 1)]: FAIL test_canonical_codes_uint8_lengths 
+kq_measure mutant [s/+ 5 \* ALPHABET\[kind\],/,/]: FAIL test_kq_measure_uniform_q4k 
+kq_measure mutant [s/sum(1, dtype=np.int64)/sum(1, dtype=np.uint8)/]: FAIL test_kq_measure_index_skewed_q6k 
+kq_measure mutant [s/STORED_BITS\[kind\]\[k\] \* f\[k\].size/STORED_BITS[kind][k] * len(f[k])/]: FAIL test_kq_measure_uniform_q4k 
+kq_measure mutant [s/block_bits.min() >= 255/block_bits.min() > 255/]: FAIL test_kq_measure_index_skewed_q6k 

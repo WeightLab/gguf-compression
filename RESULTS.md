@@ -61,3 +61,67 @@ size model and roundtrip, no GPU decoder, no speed.
 
 Tests: `test_q8_measure.py` (5 tests; `python test_q8_measure.py`). Each test was shown to
 fail on a mutant: `results/mutants.txt`.
+
+## 2. Q6_K and Q4_K_M: the same coding on k-quants (2026-09-30)
+
+Files: `Llama-3.2-1B-Instruct-Q6_K.gguf` (1,021,800,576 bytes) and
+`Llama-3.2-1B-Instruct-Q4_K_M.gguf` (807,694,464 bytes), same repo revision as section 1
+(`results/model_sha256.txt`). Layouts: `results/gguf_layout_Q6_K.txt`,
+`results/gguf_layout_Q4_K_M.txt`. The Q6_K file: 113 Q6_K tensors. The Q4_K_M file: 96
+Q4_K tensors and 17 Q6_K (token_embd, 8 attn_v, 8 ffn_down). In both, header and F32
+tensors are 8,102,016 bytes.
+
+Scripts: `kquants.py` splits a block into its fields and packs them back; `kq_measure.py`
+codes each field. Data: `results/kq_measure_{Q6_K,Q4_K_M}.json`, logs `.log`, conditions
+`results/kq_measure_env.txt`. Predictions, written first: `PREDICTIONS.md` 7-13.
+
+Field extraction checked against ground truth (`results/kquants_check.txt`): on all 226
+k-quant tensors of the two files, packing the fields back gives the file's bytes, and the
+weights computed from the fields equal those of the `gguf` package's dequantizer (0.19.0,
+first 4096 blocks of each tensor, max difference 0). The check flags each of 5 mutants
+(`results/kquants_mutants.txt`).
+
+Coding: as in section 1 (per tensor, Huffman for q and for each metadata field with its
+table; a field is kept raw where coding does not make it smaller), with the idx8-style
+index over q at B = 64 symbols per block (as in idx8) and at B = 256 (one k-quant block).
+
+| bits per weight (measured) | Q6_K (Q6_K file, 113 tensors) | Q4_K (Q4_K_M file, 96 tensors) |
+|---|---|---|
+| stored | 6.5625 (6 q + 0.5625 metadata) | 4.5 (4 q + 0.5 metadata) |
+| q entropy | 5.784 | 3.864 |
+| q Huffman | 5.818 | 3.902 |
+| metadata: entropy / coded | 0.487 / 0.490 | 0.397 / 0.409 |
+| index, B = 64 (0 escapes) | 0.141 | 0.141 |
+| index, B = 256 | 0.035 (4 escapes, token_embd) | 0.035 (0 escapes) |
+| total, B = 64 | 6.449 (98.27% of stored) | 4.451 (98.90%) |
+| total, B = 256 | 6.343 (96.66%) | 4.345 (96.56%) |
+
+- q per tensor: Q6_K entropy 5.704-5.798 bits, Huffman 0.024-0.038 above, longest code 8
+  bits; Q4_K entropy 3.844-3.883, Huffman 0.035-0.040 above, longest code 5 bits.
+- Metadata: Q6_K int8 scales 7.17-7.64 bits of entropy per scale (of 8), so they save
+  0.046 bits per weight; Q4_K 6-bit scales 4.86-5.42 bits and mins 5.16-5.59 bits per
+  value (of 6); FP16 d and dmin 0.035 bits per weight together.
+- 64-symbol block lengths span at most 119 bits within a tensor; 256-symbol blocks at
+  most 269 (Q6_K token_embd: 4 escapes), so the 8-bit field fits nearly everywhere.
+- Losslessness: the q stream of blk.0.attn_k and blk.15.ffn_down (Q6_K file), and of
+  blk.0.attn_q (Q4_K) and blk.0.ffn_down (Q6_K) in the Q4_K_M file, encoded and decoded
+  block by block from the index: equal to the file's q (4 of 4).
+
+| whole file | Q6_K | Q4_K_M |
+|---|---|---|
+| original | 1,021,800,576 (100%) | 807,694,464 (100%) |
+| idx8-style, B = 64 (estimated: coded data + header and F32 unchanged) | 1,004,237,092 (98.28%) | 796,259,035 (98.58%) |
+| idx8-style, B = 256 (same) | 987,945,540 (96.69%) | 779,967,483 (96.57%) |
+| zstd -3 (measured, `results/zstd_baseline_k.txt`) | 1,015,679,070 (99.40%) | 790,922,168 (97.92%) |
+| zstd -19 (measured) | 1,010,670,222 (98.91%) | 788,851,384 (97.67%) |
+
+Reading: the lower the bit width, the less is left. q is close to uniform over its levels
+(0.22 bits under 6, 0.14 under 4), the scales are nearly full-entropy, and the idx8 index
+at B = 64 takes most of what remains: 1.1-1.7% of the data. A block of 256 symbols (one
+k-quant block; its metadata could sit with it, not built) brings it to about 3.4%.
+zstd, byte-oriented, gets 0.6% (Q6_K file) and 2.1% (Q4_K_M) at -3: less than the per-tensor
+code on Q6_K, whose 6-bit values straddle bytes, and more than the B = 64 index on Q4_K_M,
+whose 4-bit pairs are whole bytes.
+
+Scope: one model, one quantizer build (bartowski's), Q6_K and Q4_K only; CPU size model
+and roundtrip; no GPU decoder, no speed.

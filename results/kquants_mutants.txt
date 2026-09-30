@@ -1,0 +1,9 @@
+2026-09-30 python mutants_kquants.py models/Llama-3.2-1B-Instruct-Q4_K_M.gguf
+mutant [Q4_K: low nibble read as high]: exit 1, 96 tensors flagged
+mutant [Q6_K: wrong ql half]: exit 1, 17 tensors flagged
+mutant [Q4_K: scale high bits shifted wrong]: exit 1, 96 tensors flagged
+mutant [Q6_K: scales on wrong sub-blocks]: exit 1, 17 tensors flagged
+mutant [Q4_K: mins dropped in dequant]: exit 1, 96 tensors flagged
+exit 0
+Note: a first shell-script mutant harness (not kept) reported 0 flagged for every mutant: it called the venv python through realpath, which resolved to the system python without numpy, so every run crashed at import and printed no MISMATCH. Replaced by mutants_kquants.py (uses the running interpreter).
+Note: a later run with a relative model path crashed in the runner's temp directory (0 flagged, exit 1) and was counted as caught; the runner now resolves paths and counts only MISMATCH lines.

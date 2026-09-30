@@ -82,3 +82,20 @@ idx8 index at B = 64 (0.14 bits per weight) costs about what q saves.
 12. With B = 64 the net gain is about zero or negative for Q4_K (-2% to +2%) and small for
     Q6_K (0-3%). With B = 256: Q6_K file 2-6% smaller, Q4_K_M file 1-5% smaller.
 13. zstd -3 on each file: 0.5-4% smaller, within 1.5 points of the idx8-style result.
+
+## Outcome, Q4_K_M and Q6_K (added 2026-09-30, after the run; predictions 7-13 unchanged)
+
+Data: `RESULTS.md` section 2, `results/kq_measure_{Q6_K,Q4_K_M}.json`,
+`results/zstd_baseline_k.txt`.
+
+| # | prediction | measured | verdict |
+|---|---|---|---|
+| 7 | Q6_K q entropy 5.6-5.95, Huffman within 0.05 | 5.784 (5.704-5.798 per tensor); Huffman 0.035 above | right |
+| 8 | Q4_K q entropy 3.7-3.95, Huffman within 0.06 | 3.864 (3.844-3.883); 0.038 above | right |
+| 9 | Q6_K scales 5-6.5 bits of 8, saving 0.09-0.19 bits/weight | 7.17-7.64 bits per scale; saving 0.046 | miss: the int8 scales use nearly their full range |
+| 10 | Q4_K scales and mins 4-5.5 bits each, saving 0.03-0.12 together; d and dmin under 0.02 | scales 4.86-5.42, mins 5.16-5.59 (some above 5.5); saving 0.056; d and dmin save 0.035 | half: scales/mins saving right, mins partly above the range, d/dmin saving above the bound |
+| 11 | index B = 64 about 0.14, no escapes; B = 256 about 0.035, none or very few | 0.1406, 0 escapes; 0.0352, 4 escapes (Q6_K token_embd) | right |
+| 12 | B = 64: Q4_K -2 to +2%, Q6_K 0-3%; B = 256: Q6_K file 2-6%, Q4_K_M file 1-5% smaller | B = 64: Q4_K 1.10%, Q6_K 1.73%; B = 256: Q6_K file 3.31%, Q4_K_M file 3.43% | right |
+| 13 | zstd -3 0.5-4% smaller, within 1.5 points of the idx8-style result | 0.60% (Q6_K), 2.08% (Q4_K_M); against B = 256: 2.7 points (Q6_K), 1.35 (Q4_K_M) | half: range right; Q6_K gap larger than predicted |
+
+Tally for 7-13: 4 right (7, 8, 11, 12), 2 half (10, 13), 1 miss (9).

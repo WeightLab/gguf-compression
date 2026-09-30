@@ -8,16 +8,27 @@ First question: a Q8_0 file (8-bit integers in blocks of 32 with one FP16 scale 
 block), and whether an entropy code with an idx8-style block index (as in
 `../idx8-decode`) makes it smaller, and by how much.
 
-Status (2026-09-30): first measurement, one Q8_0 file (Llama-3.2-1B-Instruct, bartowski):
-the quantized data goes from 8.5 to 8.064 bits per weight (measured code sizes, lossless
-roundtrip checked on two tensors), 94.90% of the file; zstd -3 gives 95.55%. No GPU
-decoder yet. Details and scope: `RESULTS.md`.
+Status (2026-09-30): three files of one model (Llama-3.2-1B-Instruct, bartowski), coded
+losslessly per tensor (Huffman + idx8-style index; measured code sizes, roundtrips
+checked). Size of the whole file (idx8-style: measured coded data plus the unchanged
+header and F32 tensors; zstd: measured):
+
+| file | idx8-style, 64-symbol blocks | 256-symbol blocks | zstd -3 |
+|---|---|---|---|
+| Q8_0 | 94.90% | not measured | 95.55% |
+| Q6_K | 98.28% | 96.69% | 99.40% |
+| Q4_K_M | 98.58% | 96.57% | 97.92% |
+
+No GPU decoder yet. Details and scope: `RESULTS.md`.
 
 To reproduce: download the file (revision and SHA-256 in `results/model_sha256.txt`)
 into `models/`, then `python gguf_read.py models/FILE.gguf` (layout) and
 `python q8_measure.py models/FILE.gguf --out results/q8_measure.json --verify
-blk.0.attn_k.weight blk.15.ffn_down.weight`. Needs numpy. Norms: `NORMS.md`; reporting problems:
-`REPORTING.md`.
+blk.0.attn_k.weight blk.15.ffn_down.weight`; for k-quants `python kquants_check.py FILE`
+and `python kq_measure.py FILE --out ...` (commands in `results/kq_measure_env.txt`).
+Tests: `python test_q8_measure.py`. Needs numpy (and the `gguf` package for the check).
+
+Norms: `NORMS.md`; reporting problems: `REPORTING.md`.
 
 ## How this was made
 

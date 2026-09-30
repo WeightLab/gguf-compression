@@ -45,6 +45,47 @@ def test_canonical_codes_uint8_lengths():
     assert m.canonical_codes(L8).max() > 255
 
 
+def test_kq_measure_uniform_q4k():
+    # Uniform 4-bit q: Huffman is exactly 4 bits per symbol (+ table); stored bits add up.
+    import kq_measure
+
+    rng = np.random.default_rng(1)
+    nb = 64
+    f = {
+        "q": rng.integers(0, 16, (nb, 256), dtype=np.uint8),
+        "scales": rng.integers(0, 64, (nb, 8), dtype=np.uint8),
+        "mins": rng.integers(0, 64, (nb, 8), dtype=np.uint8),
+        "d": rng.random(nb).astype(np.float16),
+        "dmin": rng.random(nb).astype(np.float16),
+    }
+    r = kq_measure.measure("Q4_K", f, verify_it=True)
+    assert r["stored_bits"] == nb * 144 * 8
+    assert r["q_huffman_bits"] == 4 * nb * 256 + 5 * 16
+    assert r["index256_escapes"] == 0 and r["index256_bits"] == nb * 8 + 2 * 32
+    assert r["verified_lossless"]
+
+
+def test_kq_measure_index_skewed_q6k():
+    # Skewed 6-bit q: block lengths vary; the index must match a plain per-block sum.
+    import kq_measure
+
+    rng = np.random.default_rng(2)
+    nb = 200
+    spread = rng.choice([1.0, 15.0], size=(nb, 1))  # narrow and wide blocks: lengths far apart
+    q = np.clip(np.round(rng.normal(32, 1, (nb, 256)) * spread - 31 * spread), 0, 63).astype(np.uint8)
+    f = {"q": q, "scales": rng.integers(-128, 128, (nb, 16)).astype(np.int8), "d": rng.random(nb).astype(np.float16)}
+    r = kq_measure.measure("Q6_K", f, verify_it=False)
+    L = m.huffman_lengths(np.bincount(q.reshape(-1), minlength=64))
+    for b in (64, 256):
+        bb = [int(sum(int(L[s]) for s in blk)) for blk in q.reshape(-1, b)]
+        assert r[f"index{b}_block_bits_range"] == max(bb) - min(bb) > 0
+        esc = sum(x - min(bb) >= 255 for x in bb)
+        assert r[f"index{b}_escapes"] == esc
+        if b == 256:
+            assert esc > 0  # the escape path is exercised
+        assert r[f"index{b}_bits"] == len(bb) * 8 + -(-len(bb) // 32) * 32 + 64 * esc
+
+
 def test_index_escape():
     bits = np.array([100, 100 + 254, 100 + 255, 100], dtype=np.int64)
     idx, esc, mn = m.index_cost(bits)
