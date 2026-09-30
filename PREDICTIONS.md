@@ -143,3 +143,30 @@ Data: `RESULTS.md` section 3, `results/kq_measure_IQ4_XS.json`,
 | 18 | whole file, every 256: 1-3%; every 64: 0-1.5%; zstd -3 0.5-2% | 2.15%; every 64: 0.04% larger; zstd -3 1.44% | half: the every-64 file is slightly larger, outside the range |
 
 Tally for 14-18: 3 right (14, 16, 17), 2 half (15, 18).
+
+---
+
+# Predictions: larger index blocks (512, 1024, 2048 symbols), all four files
+
+Written 2026-09-30, before measuring; committed before the run. Known: at 64 and 256
+symbols per block (sections 1-3 of `RESULTS.md`), block lengths within a tensor span up to
+119 and 269 bits.
+
+Index variants measured for each block size B: (a) idx8's 8-bit length field, escapes at
+64 bits each; (b) the smallest fixed width that fits every block of the tensor (w bits per
+block). Both with a 32-bit offset per 32 blocks. Q8_0 goes through the same script
+(its d as a field, like the others).
+
+Reasoning: without escapes the index costs about 9/B bits per weight (8 bits + 32/32 per
+block); the spread of block lengths grows about as the square root of B (269 bits at 256
+suggests about 380 at 512, 540 at 1024, 760 at 2048), so the 8-bit field overflows more
+and more, and a 9-10 bit field is needed.
+
+19. Index with the smallest fixed width: 0.018-0.022 bits per weight at B = 512,
+    0.010-0.012 at 1024, 0.005-0.007 at 2048.
+20. With the 8-bit field: escapes in a minority of tensors at 512, in most at 1024 and
+    2048, so that it costs more than the variable width from 1024 up.
+21. From B = 256 to B = 2048 (best variant), each file gets 0.4-0.8 points of its
+    original size smaller: the index falls from 0.035 to about 0.006 bits per weight.
+22. Q8_0 through the new script at B = 64 is within 0.01 bits per weight of section 1's
+    8.064 (the table accounting differs slightly).
