@@ -276,8 +276,8 @@ Reading:
 - Splats (step 1): as stored, the matrices are noise to a spatial method: 25% of energy
   at low frequency, as for white noise. Reordering neurons makes the gate matrix only
   slightly smooth (29% against 25%; a natural image has most of its energy there). A
-  blob-based fit has almost nothing to capture; the structure that does exist is in rank
-  (q_proj, k_proj) and is better used by a low-rank method. Step 2 is not warranted on
+  blob-based fit has almost nothing to capture; what structure exists is a modest
+  concentration in rank (q_proj, k_proj; compared with noise of the same shape). Step 2 is not warranted on
   this evidence.
 - Lossless BF16: DF11's and idx8's codes count symbols per tensor regardless of
   position, so any reordering gains exactly nothing with them. A coder using the
