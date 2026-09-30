@@ -42,3 +42,43 @@ Data: `RESULTS.md` section 1, `results/q8_measure.json`.
 | 6 | 7.7-8.2 bits/weight, 4-9% smaller | 8.064, 5.13% smaller (Q8_0 data) | right, near the small end |
 
 Not predicted: zstd -3 on the whole file already gives 95.55% (idx8-style: 94.90%).
+
+---
+
+# Predictions: Q4_K_M and Q6_K (same model, same repo revision)
+
+Written 2026-09-30, after reading the two files' layouts (`results/gguf_layout_Q4_K_M.txt`,
+`results/gguf_layout_Q6_K.txt`) and before measuring any value; committed before the
+measurement. The Q8_0 outcome above is known and informs these.
+
+What the files are (read, not predicted):
+- Q6_K file: 113 Q6_K tensors, 1,235,746,816 weights, 6.5625 bits per weight. A block of
+  256 weights: 256 q of 6 bits (stored as 4 + 2 bits), 16 int8 sub-block scales (one per
+  16 weights), one FP16 d. A weight is d * scale * (q - 32).
+- Q4_K_M file: 96 Q4_K tensors (830 M weights, 4.5 bits per weight) and 17 Q6_K
+  (token_embd, 8 attn_v, 8 ffn_down; 405 M weights). A Q4_K block of 256 weights: 256 q
+  of 4 bits, 8 sub-blocks of 32 each with a 6-bit scale and a 6-bit min, FP16 d and dmin.
+  A weight is d * scale * q - dmin * min.
+
+Coding measured, as for Q8_0: per tensor, a Huffman code for q (64 or 16 symbols), one
+per metadata field (scales, mins, d, dmin), and an idx8-style index over q (8-bit length
+per block of B symbols, a 32-bit offset per 32 blocks), with B = 64 as in idx8 and B = 256
+(one K-block) as a variant.
+
+Reasoning: q now spans 64 or 16 levels over a block of 16 or 32 weights, set by the
+block's range, so q is far more uniform than Q8_0's (whose +-127 levels were set by a
+single extreme). A normal block of 32 spans about +-2.1 sigma: 15 steps over 4.2 sigma
+gives a spread of 3.6 levels and an entropy of about 3.9 bits; for Q6_K (16 weights,
++-2 sigma, 64 levels) about 6.0 bits before clipping. So little to gain on q, and the
+idx8 index at B = 64 (0.14 bits per weight) costs about what q saves.
+
+7. Q6_K q entropy 5.6-5.95 bits (of 6); Huffman within 0.05 of it.
+8. Q4_K q entropy 3.7-3.95 bits (of 4); Huffman within 0.06 of it (16 symbols round worse).
+9. Q6_K int8 scales: entropy 5-6.5 bits (of 8), 0.09-0.19 bits per weight saved.
+10. Q4_K 6-bit scales and mins: entropy 4-5.5 bits each (of 6), 0.03-0.12 bits per
+    weight saved together. FP16 d and dmin: under 0.02 bits per weight saved.
+11. Index at B = 64: about 0.14 bits per weight, no escapes. At B = 256: about 0.035 bits
+    per weight, no escapes or very few.
+12. With B = 64 the net gain is about zero or negative for Q4_K (-2% to +2%) and small for
+    Q6_K (0-3%). With B = 256: Q6_K file 2-6% smaller, Q4_K_M file 1-5% smaller.
+13. zstd -3 on each file: 0.5-4% smaller, within 1.5 points of the idx8-style result.
