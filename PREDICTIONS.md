@@ -99,3 +99,32 @@ Data: `RESULTS.md` section 2, `results/kq_measure_{Q6_K,Q4_K_M}.json`,
 | 13 | zstd -3 0.5-4% smaller, within 1.5 points of the idx8-style result | 0.60% (Q6_K), 2.08% (Q4_K_M); against B = 256: 2.7 points (Q6_K), 1.35 (Q4_K_M) | half: range right; Q6_K gap larger than predicted |
 
 Tally for 7-13: 4 right (7, 8, 11, 12), 2 half (10, 13), 1 miss (9).
+
+---
+
+# Predictions: IQ4_XS (same model, same repo revision)
+
+Written 2026-09-30, after reading the layout (`results/gguf_layout_IQ4_XS.txt`) and
+before measuring any value; committed before the measurement. The Q8_0, Q6_K and Q4_K
+outcomes above are known and inform these.
+
+What the file is (read, not predicted): 743,141,504 bytes; 96 IQ4_XS tensors (956 M
+weights, 508,035,072 bytes, 4.25 bits per weight), token_embd in Q6_K (262.7 M weights,
+215,470,080 bytes), the 16 attn_v in Q5_K (16.8 M weights, 11,534,336 bytes); quantized
+with an importance matrix. An IQ4_XS block of 256 weights: 256 4-bit indices into a fixed
+table of 16 non-uniform int8 levels (denser near zero), a 6-bit scale per 32 weights,
+one FP16 d. A weight is d * (scale - 32) * level[index].
+
+Reasoning: the levels are spaced so that each is used about equally often for
+bell-shaped weights, which is the point of a non-uniform table; so the indices should be
+closer to uniform than Q4_K's (3.864 bits of 4). The importance matrix moves some values,
+not the shape.
+
+14. IQ4_XS index entropy 3.88-3.97 bits (of 4), above Q4_K's 3.864; Huffman within 0.05.
+15. IQ4_XS 6-bit scales 4.5-5.5 bits of entropy each; metadata 0.25 bits per weight
+    stored, 0.20-0.24 coded.
+16. token_embd (Q6_K) q entropy 5.70-5.85 bits, as in the Q6_K file (5.772). Q5_K q
+    entropy 4.80-4.95 bits (of 5).
+17. IQ4_XS data with the index every 256 symbols: 4.25 -> 4.17-4.23 bits per weight
+    (0.5-2% smaller); every 64: no gain or a loss (-2% to +1%).
+18. Whole file, index every 256: 1-3% smaller; every 64: 0-1.5%. zstd -3: 0.5-2% smaller.
