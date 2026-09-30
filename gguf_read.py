@@ -7,7 +7,10 @@ header, metadata, tensor table, and where each tensor's bytes are. No llama.cpp 
 Q8_0 (ggml type 8): blocks of 32 weights, each block an FP16 scale d then 32 int8
 values q; a weight is d * q. 34 bytes per 32 weights = 8.5 bits per weight.
 """
-import struct, sys
+
+import os
+import struct
+import sys
 
 import numpy as np
 
@@ -18,8 +21,8 @@ VT = {0: "<B", 1: "<b", 2: "<H", 3: "<h", 4: "<I", 5: "<i", 6: "<f", 7: "<?", 10
 
 
 class Reader:
-    def __init__(self, path):
-        self.f = open(path, "rb")
+    def __init__(self, f):
+        self.f = f
 
     def unpack(self, fmt):
         s = struct.calcsize(fmt)
@@ -41,7 +44,12 @@ class Reader:
 
 
 def read(path):
-    r = Reader(path)
+    with open(path, "rb") as f:
+        return _read(Reader(f))
+
+
+def _read(r):
+    path = r.f.name
     magic = r.f.read(4)
     if magic != b"GGUF":
         raise ValueError(f"{path}: not GGUF (magic {magic!r})")
@@ -53,8 +61,8 @@ def read(path):
     tensors = []
     for _ in range(n_tensors):
         name = r.string()
-        nd = r.unpack("<I")
-        dims = [r.unpack("<Q") for _ in range(nd)]
+        ndims = r.unpack("<I")
+        dims = [r.unpack("<Q") for _ in range(ndims)]
         t, off = r.unpack("<I"), r.unpack("<Q")
         tensors.append({"name": name, "dims": dims, "type": t, "offset": off})
     align = meta.get("general.alignment", 32)
@@ -81,8 +89,10 @@ def main():
     path = sys.argv[1]
     g = read(path)
     m = g["meta"]
-    print(f"GGUF v{g['version']}, {len(g['tensors'])} tensors, {len(m)} metadata keys, "
-          f"header {g['header_bytes']} bytes, data from byte {g['data_start']}")
+    print(
+        f"GGUF v{g['version']}, {len(g['tensors'])} tensors, {len(m)} metadata keys, "
+        f"header {g['header_bytes']} bytes, data from byte {g['data_start']}"
+    )
     for k in sorted(m):
         v = m[k]
         if isinstance(v, list):
@@ -99,9 +109,8 @@ def main():
         print(f"  {k:5s} {c:4d} {n:14,d} {b:14,d}  ({8 * b / n:.3f} bits/weight)")
     print("tensor table (name, type, dims, bytes):")
     for t in g["tensors"]:
-        print(f"  {t['name']:40s} {t['type_name']:5s} {str(t['dims']):22s} {t['nbytes']:12,d}")
+        print(f"  {t['name']:40s} {t['type_name']:5s} {t['dims']!s:22s} {t['nbytes']:12,d}")
     last = max(g["tensors"], key=lambda t: t["abs_offset"])
-    import os
     print(f"data ends at byte {last['abs_offset'] + last['nbytes']:,d}; file is {os.path.getsize(path):,d} bytes")
     if "--block" in sys.argv:
         t = next(t for t in g["tensors"] if t["name"] == sys.argv[sys.argv.index("--block") + 1])

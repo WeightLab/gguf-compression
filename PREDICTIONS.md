@@ -27,3 +27,18 @@ the maximum further out and q closer to zero: about 7.4 bits at max = 3 sigma.
    (entropy-coded q, entropy-coded scales, index): 4-9% smaller, most of it from q.
    Worth less than DF11 on BF16 (about 30%), because Q8_0 has already removed the
    redundancy of the exponent that DF11 codes.
+
+## Outcome (added 2026-09-30, after the run; the predictions above are unchanged)
+
+Data: `RESULTS.md` section 1, `results/q8_measure.json`.
+
+| # | prediction | measured | verdict |
+|---|---|---|---|
+| 1 | q entropy 7.3-7.8 bits | 7.661 weighted; 7.526-7.684 per tensor; token_embd 7.639 | right |
+| 2 | every block has q = +-127 | 38,617,088 of 38,617,088 | right |
+| 3 | scale entropy 8-11 bits per scale (0.25-0.34 bits/weight) | 7.55 weighted (0.236 bits/weight); 7.13-8.61 per tensor | miss: scales carry less information than predicted (most tensors below 8) |
+| 4 | Huffman within 0.05 bits of entropy | 0.024 weighted, at most 0.028 | right |
+| 5 | index about 0.14 bits/weight, no or few escapes | 0.1406, 0 escapes | right |
+| 6 | 7.7-8.2 bits/weight, 4-9% smaller | 8.064, 5.13% smaller (Q8_0 data) | right, near the small end |
+
+Not predicted: zstd -3 on the whole file already gives 95.55% (idx8-style: 94.90%).
