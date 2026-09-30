@@ -10,3 +10,9 @@ kq_measure mutant [s/+ 5 \* ALPHABET\[kind\],/,/]: FAIL test_kq_measure_uniform_
 kq_measure mutant [s/sum(1, dtype=np.int64)/sum(1, dtype=np.uint8)/]: FAIL test_kq_measure_index_skewed_q6k 
 kq_measure mutant [s/STORED_BITS\[kind\]\[k\] \* f\[k\].size/STORED_BITS[kind][k] * len(f[k])/]: FAIL test_kq_measure_uniform_q4k 
 kq_measure mutant [s/block_bits.min() >= 255/block_bits.min() > 255/]: FAIL test_kq_measure_index_skewed_q6k 
+kq_measure mutant [s/int(block_bits.max() - block_bits.min()).bit_length()/int(block_bits.max() - block_bits.min()).bit_length() - 1/]: FAIL test_index_fixed_width 
+kq_measure mutant [s/return nb \* w + math.ceil(nb \/ SUPER) \* 32 + 5, w/return nb * w + math.ceil(nb \/ SUPER) * 32, w/]: FAIL test_index_fixed_width 
+kq_measure slicing mutant [s/for i in range(0, n, step):/for i in range(0, n - step + 1 if n > step else n, step):/]: NO TEST FAILED (equivalent mutant: n is a multiple of the slice, the same slices are visited; replaced by the next line)
+kq_measure slicing mutant [s/per_symbol = lq8\[q\[i : i + step\]\]/per_symbol = lq8[q[i : i + step - 2048]] if n > step else lq8[q]/]: FAIL test_kq_measure_slices_equal_whole 
+kq_measure slicing mutant [s/for i in range(0, n, step):/for i in range(0, max(n - step, 1), step):/]: FAIL test_kq_measure_slices_equal_whole 
+kq_measure mutant [the summary bug of 2026-09-30: index best bits counted as metadata]: FAIL test_kq_summary_total_is_sum_of_parts 

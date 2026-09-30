@@ -11,14 +11,15 @@ block), and whether an entropy code with an idx8-style block index (as in
 Status (2026-09-30): four files of one model (Llama-3.2-1B-Instruct, bartowski), coded
 losslessly per tensor (Huffman + idx8-style index; measured code sizes, roundtrips
 checked). Size of the whole file (idx8-style: measured coded data plus the unchanged
-header and F32 tensors; zstd: measured):
+header and F32 tensors; zstd: measured). The index per block is the smaller of idx8's 8-bit
+length field and the narrowest fixed width that fits (`RESULTS.md` section 4):
 
-| file | idx8-style, 64-symbol blocks | 256-symbol blocks | zstd -3 |
-|---|---|---|---|
-| Q8_0 | 94.90% | not measured | 95.55% |
-| Q6_K | 98.28% | 96.69% | 99.40% |
-| Q4_K_M | 98.58% | 96.57% | 97.92% |
-| IQ4_XS | 100.04% | 97.85% | 98.56% |
+| file | index every 64 symbols | every 256 | every 2048 | zstd -3 |
+|---|---|---|---|---|
+| Q8_0 | 94.71% | 93.66% | 93.32% | 95.55% |
+| Q6_K | 98.04% | 96.68% | 96.24% | 99.40% |
+| Q4_K_M | 98.26% | 96.55% | 95.99% | 97.92% |
+| IQ4_XS | 99.59% | 97.83% | 97.23% | 98.56% |
 
 No GPU decoder yet. Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 

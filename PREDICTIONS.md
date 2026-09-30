@@ -170,3 +170,16 @@ and more, and a 9-10 bit field is needed.
     original size smaller: the index falls from 0.035 to about 0.006 bits per weight.
 22. Q8_0 through the new script at B = 64 is within 0.01 bits per weight of section 1's
     8.064 (the table accounting differs slightly).
+
+## Outcome, index block sizes (added 2026-09-30, after the run; predictions 19-22 unchanged)
+
+Data: `RESULTS.md` section 4, `results/blocks/`.
+
+| # | prediction | measured | verdict |
+|---|---|---|---|
+| 19 | fixed width: 0.018-0.022 (512), 0.010-0.012 (1024), 0.005-0.007 (2048) | 0.0182-0.0194; 0.0097-0.0106; 0.0052-0.0057 | right (two files 0.0003 below at 1024) |
+| 20 | 8-bit escapes in a minority of tensors at 512, most at 1024 and 2048; costlier than the fixed width from 1024 | at 512: 89, 53, 18, 22 of 113; at 1024: 61-113; at 2048: 95-113; costlier from 512 | half: Q8_0 (and nearly Q6_K) already escape in most tensors at 512 |
+| 21 | 256 to 2048: each file 0.4-0.8 points smaller | Q8_0 0.34, Q6_K 0.44, Q4_K_M 0.56, IQ4_XS 0.60 | right for 3 of 4; Q8_0 below |
+| 22 | Q8_0 at B = 64 within 0.01 of 8.064 | 8.0634 (idx8 index) | right |
+
+Tally for 19-22: 2 right, 2 partly right (20, 21).

@@ -1,7 +1,9 @@
-"""Q4_K, Q5_K, Q6_K and IQ4_XS blocks (256 weights per block) split into their fields and
-packed back, written from ggml's block layouts (ggml-common.h, dequantize_row_*).
+"""Q8_0 (32 weights per block), Q4_K, Q5_K, Q6_K and IQ4_XS (256 per block) blocks split
+into their fields and packed back, written from ggml's block layouts (ggml-common.h, dequantize_row_*).
 
-Fields, per block of 256 weights, in weight order:
+Fields, per block, in weight order:
+- Q8_0 (34 bytes per 32 weights): q [32] as q_int8 + 128 in 0..255 (a weight is
+  d * (q - 128)), d FP16.
 - Q6_K (210 bytes): q [256] in 0..63 (a weight is d * scales[i // 16] * (q - 32)),
   scales [16] int8, d FP16.
 - Q4_K (144 bytes): q [256] in 0..15 (a weight is d * scales[i // 32] * q - dmin *
@@ -17,8 +19,20 @@ independent dequantizer.
 
 import numpy as np
 
-BYTES = {"Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136}
+BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136}
 IQ4_LEVELS = np.array([-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113], np.float32)
+
+
+def unpack_q8_0(raw):
+    raw = raw.reshape(-1, 34)
+    return {"q": raw[:, 2:] ^ np.uint8(0x80), "d": raw[:, :2].copy().view(np.float16).reshape(-1)}
+
+
+def pack_q8_0(f):
+    out = np.empty((len(f["q"]), 34), np.uint8)
+    out[:, :2] = f["d"].reshape(-1, 1).view(np.uint8)
+    out[:, 2:] = f["q"] ^ np.uint8(0x80)
+    return out
 
 
 def unpack_q6k(raw):
@@ -167,6 +181,8 @@ def pack_iq4xs(f):
 
 
 def dequant(kind, f):
+    if kind == "Q8_0":
+        return (f["d"].astype(np.float32)[:, None] * (f["q"].astype(np.float32) - 128)).reshape(-1)
     if kind == "Q6_K":
         s = f["d"].astype(np.float32)[:, None] * f["scales"].astype(np.float32)
         return (np.repeat(s, 16, axis=1) * (f["q"].astype(np.float32) - 32)).reshape(-1)
@@ -180,8 +196,8 @@ def dequant(kind, f):
     return (s * f["q"].astype(np.float32) - m).reshape(-1)
 
 
-UNPACK = {"Q4_K": unpack_q4k, "Q5_K": unpack_q5k, "Q6_K": unpack_q6k, "IQ4_XS": unpack_iq4xs}
-PACK = {"Q4_K": pack_q4k, "Q5_K": pack_q5k, "Q6_K": pack_q6k, "IQ4_XS": pack_iq4xs}
+UNPACK = {"Q8_0": unpack_q8_0, "Q4_K": unpack_q4k, "Q5_K": unpack_q5k, "Q6_K": unpack_q6k, "IQ4_XS": unpack_iq4xs}
+PACK = {"Q8_0": pack_q8_0, "Q4_K": pack_q4k, "Q5_K": pack_q5k, "Q6_K": pack_q6k, "IQ4_XS": pack_iq4xs}
 
 
 def read_tensor(path, t):

@@ -34,6 +34,7 @@ MUTANTS = [
         "(((sh >> (2 * ib)) & 3) << 4)",
         "(((sh >> (2 * (ib ^ 1))) & 3) << 4)",
     ),
+    ("Q8_0: offset 127 instead of 128", '(f["q"].astype(np.float32) - 128)', '(f["q"].astype(np.float32) - 127)'),
 ]
 if len(sys.argv) < 2:
     sys.exit("usage: python mutants_kquants.py FILE.gguf [FILE.gguf ...]")

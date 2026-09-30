@@ -169,3 +169,51 @@ smaller, 0.71 points more than zstd -3. Most of the file's gain comes from its Q
 token_embd (29% of the bytes).
 
 Scope: one model, one quantizer build; CPU size model and roundtrip, no GPU decoder.
+
+## 4. Index block size: 64 to 2048 symbols, all four files (2026-09-30)
+
+Same coding as sections 1-3 (all four files now through `kq_measure.py`; Q8_0 added to
+`kquants.py`, checked like the others: `results/kquants_check.txt`, 4 of 4 files). The
+index over q is measured for B = 64, 256, 512, 1024 and 2048 symbols per block, in two
+forms, each with a 32-bit offset per 32 blocks: idx8's 8-bit length field (escapes at 64
+bits), and the fewest bits per block that fit every block of the tensor ("fixed width").
+Totals use the smaller of the two per tensor. Data: `results/blocks/kq_measure_*.json`,
+table `results/blocks/table.txt` (`python blocks_table.py`), conditions
+`results/blocks_env.txt`. Predictions: `PREDICTIONS.md` 19-22.
+
+Whole file, estimated (measured coded data + unchanged header and F32 tensors):
+
+| B | Q8_0 | Q6_K | Q4_K_M | IQ4_XS |
+|---|---|---|---|---|
+| 64 | 94.71% | 98.04% | 98.26% | 99.59% |
+| 256 | 93.66% | 96.68% | 96.55% | 97.83% |
+| 512 | 93.48% | 96.44% | 96.24% | 97.49% |
+| 1024 | 93.37% | 96.31% | 96.07% | 97.32% |
+| 2048 | 93.32% | 96.24% | 95.99% | 97.23% |
+| zstd -3 (measured) | 95.55% | 99.40% | 97.92% | 98.56% |
+
+Index cost, bits per weight (measured; same for all four files within 0.001 unless noted):
+
+| B | 8-bit field | tensors with escapes (Q8_0 / Q6_K / Q4_K_M / IQ4_XS, of 113) | fixed width | widest field |
+|---|---|---|---|---|
+| 64 | 0.1406 | 0 / 0 / 0 / 0 | 0.119-0.125 | 7-8 bits |
+| 256 | 0.0352 | 29 / 1 / 1 / 1 | 0.035-0.037 | 9 |
+| 512 | 0.040-0.079 | 89 / 53 / 18 / 22 | 0.018-0.019 | 9-10 |
+| 1024 | 0.025-0.063 | 113 / 94 / 61 / 69 | 0.010-0.011 | 10 |
+| 2048 | 0.015-0.034 | 113 / 113 / 95 / 99 | 0.005-0.006 | 11 |
+
+- Beyond 256 symbols, block lengths within a tensor span more than 255 bits (up to 1792
+  at 2048 in Q8_0), so idx8's 8-bit field escapes often and costs more than a wider
+  field; with the fixed width the index keeps falling, about 11 / B bits per weight.
+- From 256 to 2048 the files get 0.34 (Q8_0) to 0.60 (IQ4_XS) points smaller. Most of
+  the gain from larger blocks is already taken at 256.
+- Not measured, and the cost of large blocks: a decoder decodes a block serially, so B =
+  2048 means 2048 symbols per thread and 8 to 32 times fewer blocks to spread over a GPU
+  than at 256 or 64.
+- Changes against sections 1-3: at B = 64 and 256 the totals are 0.02-0.2 points lower,
+  from taking the smaller of the two indexes. Q8_0 with idx8's index at B = 64: 8.0634
+  bits per weight (section 1: 8.0635).
+- A summary bug on the first run of this section (each tensor's index cost counted again
+  as metadata, about +0.19 bits per weight) was caught by the disagreement with sections
+  1-3; fixed, tested, rerun. The wrong table is kept in
+  `results/blocks/table_WRONG_summary_bug.txt`.

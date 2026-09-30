@@ -1,0 +1,25 @@
+WRONG totals (kept as a record, NORMS 4.7): summary counted each tensor's index{B}_best_bits (5 block sizes) as metadata, adding about 0.19 bits per weight to every total. Per-tensor data was right. Fixed in kq_measure.summarize, test test_kq_summary_total_is_sum_of_parts; rerun the same day.
+== Q8_0: file 1321083008, other 8102016, stored bpw 8.5000
+B=   64 idx8: 0.1406 bpw esc        0 in   0 tensors | fixed: 0.1251 bpw width<=  8 | range max   165 | best total 8.2435 bpw  file 1281461229 = 97.00%
+B=  256 idx8: 0.0352 bpw esc      148 in  29 tensors | fixed: 0.0370 bpw width<=  9 | range max   303 | best total 8.1536 bpw  file 1267576128 = 95.95%
+B=  512 idx8: 0.0787 bpw esc  1179388 in  89 tensors | fixed: 0.0194 bpw width<= 10 | range max   547 | best total 8.1377 bpw  file 1265118288 = 95.76%
+B= 1024 idx8: 0.0627 bpw esc  1040769 in 113 tensors | fixed: 0.0106 bpw width<= 10 | range max   968 | best total 8.1290 bpw  file 1263771287 = 95.66%
+B= 2048 idx8: 0.0341 bpw esc   574279 in 113 tensors | fixed: 0.0057 bpw width<= 11 | range max  1792 | best total 8.1241 bpw  file 1263017390 = 95.60%
+== Q6_K: file 1021800576, other 8102016, stored bpw 6.5625
+B=   64 idx8: 0.1406 bpw esc        0 in   0 tensors | fixed: 0.1247 bpw width<=  7 | range max   119 | best total 6.6267 bpw  file 1031721021 = 100.97%
+B=  256 idx8: 0.0352 bpw esc        4 in   1 tensors | fixed: 0.0359 bpw width<=  9 | range max   269 | best total 6.5370 bpw  file 1017868061 = 99.62%
+B=  512 idx8: 0.0452 bpw esc   534083 in  53 tensors | fixed: 0.0189 bpw width<=  9 | range max   409 | best total 6.5206 bpw  file 1015323406 = 99.37%
+B= 1024 idx8: 0.0532 bpw esc   856917 in  94 tensors | fixed: 0.0101 bpw width<= 10 | range max   759 | best total 6.5121 bpw  file 1014008151 = 99.24%
+B= 2048 idx8: 0.0318 bpw esc   528349 in 113 tensors | fixed: 0.0055 bpw width<= 11 | range max  1426 | best total 6.5074 bpw  file 1013296865 = 99.17%
+== Q4_K_M: file 807694464, other 8102016, stored bpw 5.1764
+B=   64 idx8: 0.1406 bpw esc        0 in   0 tensors | fixed: 0.1238 bpw width<=  7 | range max   114 | best total 5.2761 bpw  file 823091400 = 101.91%
+B=  256 idx8: 0.0352 bpw esc        4 in   1 tensors | fixed: 0.0353 bpw width<=  9 | range max   269 | best total 5.1868 bpw  file 809303485 = 100.20%
+B=  512 idx8: 0.0401 bpw esc   435810 in  18 tensors | fixed: 0.0183 bpw width<=  9 | range max   409 | best total 5.1703 bpw  file 806754245 = 99.88%
+B= 1024 idx8: 0.0246 bpw esc   305039 in  61 tensors | fixed: 0.0097 bpw width<= 10 | range max   759 | best total 5.1617 bpw  file 805416346 = 99.72%
+B= 2048 idx8: 0.0149 bpw esc   203419 in  95 tensors | fixed: 0.0052 bpw width<= 11 | range max  1426 | best total 5.1574 bpw  file 804749387 = 99.64%
+== IQ4_XS: file 743141504, other 8102016, stored bpw 4.7585
+B=   64 idx8: 0.1406 bpw esc        0 in   0 tensors | fixed: 0.1189 bpw width<=  7 | range max   102 | best total 4.9248 bpw  file 768826367 = 103.46%
+B=  256 idx8: 0.0352 bpw esc        4 in   1 tensors | fixed: 0.0349 bpw width<=  9 | range max   269 | best total 4.8400 bpw  file 755724540 = 101.69%
+B=  512 idx8: 0.0407 bpw esc   447219 in  22 tensors | fixed: 0.0182 bpw width<=  9 | range max   421 | best total 4.8239 bpw  file 753235369 = 101.36%
+B= 1024 idx8: 0.0469 bpw esc   735658 in  69 tensors | fixed: 0.0098 bpw width<= 10 | range max   759 | best total 4.8156 bpw  file 751963303 = 101.19%
+B= 2048 idx8: 0.0304 bpw esc   502217 in  99 tensors | fixed: 0.0053 bpw width<= 11 | range max  1426 | best total 4.8112 bpw  file 751276578 = 101.09%

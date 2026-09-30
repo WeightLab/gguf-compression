@@ -86,6 +86,63 @@ def test_kq_measure_index_skewed_q6k():
         assert r[f"index{b}_bits"] == len(bb) * 8 + -(-len(bb) // 32) * 32 + 64 * esc
 
 
+def test_index_fixed_width():
+    import kq_measure
+
+    bits = np.array([100, 100 + 254, 100 + 255, 100 + 256, 100], dtype=np.int64)
+    idx, w = kq_measure.index_bits_fixed(bits)
+    assert w == 9  # 256 needs 9 bits
+    assert idx == 5 * 9 + 32 + 5
+    assert kq_measure.index_bits_fixed(np.array([7, 7]))[1] == 1
+
+
+def test_kq_measure_slices_equal_whole():
+    # Sliced block sums (large tensors) must equal one pass over the whole tensor.
+    import kq_measure
+
+    rng = np.random.default_rng(3)
+    nb = 64
+    q = np.clip(np.round(rng.normal(32, 1, (nb, 256)) * rng.choice([1.0, 15.0], (nb, 1)) + 0.5), 0, 63)
+    f = {"q": q.astype(np.uint8), "scales": np.zeros((nb, 16), np.int8), "d": np.ones(nb, np.float16)}
+    whole = kq_measure.measure("Q6_K", f, verify_it=False)
+    old = kq_measure.SLICE_BLOCKS
+    kq_measure.SLICE_BLOCKS = 1  # 2048 symbols per slice: 8 slices here
+    try:
+        sliced = kq_measure.measure("Q6_K", f, verify_it=False)
+    finally:
+        kq_measure.SLICE_BLOCKS = old
+    assert sliced == whole
+
+
+def test_kq_summary_total_is_sum_of_parts():
+    # The coded total = q Huffman + index + metadata fields, nothing else (a bug found
+    # 2026-09-30 counted the per-tensor index{B}_best_bits as metadata).
+    import kq_measure
+
+    rng = np.random.default_rng(4)
+    rows = []
+    for kind, nb in (("Q6_K", 40), ("Q4_K", 24)):
+        f = {
+            "q": rng.integers(0, kq_measure.ALPHABET[kind], (nb, 256), dtype=np.uint8),
+            "d": rng.random(nb).astype(np.float16),
+        }
+        if kind == "Q6_K":
+            f["scales"] = rng.integers(-128, 128, (nb, 16)).astype(np.int8)
+        else:
+            f.update(
+                scales=rng.integers(0, 64, (nb, 8), dtype=np.uint8),
+                mins=rng.integers(0, 64, (nb, 8), dtype=np.uint8),
+                dmin=rng.random(nb).astype(np.float16),
+            )
+        rows.append({"name": kind, "type": kind, **kq_measure.measure(kind, f, verify_it=False)})
+    s = kq_measure.summarize(rows)["all"]
+    meta = sum(r[f"{k}_best_bits"] for r in rows for k in kq_measure.STORED_BITS[r["type"]] if k != "q")
+    for b in kq_measure.BLOCKS:
+        idx = sum(min(r[f"index{b}_bits"], r[f"index{b}_fixed_bits"]) for r in rows)
+        expect = sum(r["q_huffman_bits"] for r in rows) + idx + meta
+        assert s[f"total_best{b}_bytes"] == -(-expect // 8)
+
+
 def test_index_escape():
     bits = np.array([100, 100 + 254, 100 + 255, 100], dtype=np.int64)
     idx, esc, mn = m.index_cost(bits)
