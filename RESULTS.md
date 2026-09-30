@@ -125,3 +125,47 @@ whose 4-bit pairs are whole bytes.
 
 Scope: one model, one quantizer build (bartowski's), Q6_K and Q4_K only; CPU size model
 and roundtrip; no GPU decoder, no speed.
+
+## 3. IQ4_XS: the same coding on an i-quant (2026-09-30)
+
+File: `Llama-3.2-1B-Instruct-IQ4_XS.gguf` (743,141,504 bytes), same repo revision
+(`results/model_sha256.txt`), quantized with an importance matrix. Layout
+(`results/gguf_layout_IQ4_XS.txt`): 96 IQ4_XS tensors (956,301,312 weights, 4.25 bits per
+weight), token_embd in Q6_K, the 16 attn_v in Q5_K; header and F32 8,102,016 bytes.
+IQ4_XS: per 256 weights, 256 4-bit indices into a fixed table of 16 non-uniform levels, a
+6-bit scale per 32 weights, one FP16 d.
+
+Field extraction checked as in section 2 (`results/kquants_check.txt`: all 113 quantized
+tensors repack to the file's bytes, dequant equal to the `gguf` package's); the check
+flags each of 9 mutants, 4 of them on the IQ4_XS and Q5_K code
+(`results/kquants_mutants.txt`). Data: `results/kq_measure_IQ4_XS.json`, `.log`,
+conditions `results/kq_measure_IQ4_XS_env.txt`. Predictions: `PREDICTIONS.md` 14-18.
+
+| bits per weight (measured) | IQ4_XS (96 tensors) | Q5_K (16 attn_v) | Q6_K (token_embd) |
+|---|---|---|---|
+| stored | 4.25 | 5.5 | 6.5625 |
+| q entropy / Huffman | 3.904 / 3.953 | 4.850 / 4.888 | 5.772 / 5.804 |
+| metadata: stored / coded | 0.25 / 0.194 | 0.5 / 0.435 | 0.5625 / 0.491 |
+| total, index every 64 | 4.288 (100.90% of stored) | 5.463 | 6.436 |
+| total, index every 256 | 4.183 (98.42%) | 5.357 | 6.330 |
+
+- IQ4_XS index entropy per tensor 3.846-3.912 bits (of 4), above Q4_K's (3.864 weighted):
+  the non-uniform levels are used more evenly. Huffman 0.035-0.052 above entropy; its
+  6-bit scales 4.96-5.55 bits each. 0 escapes at 64 and 256.
+- Losslessness: q of blk.0.attn_q and blk.15.ffn_down (IQ4_XS) and blk.0.attn_v (Q5_K),
+  encoded and decoded block by block from the index: equal to the file's (3 of 3).
+
+| whole file | bytes | of original |
+|---|---|---|
+| original | 743,141,504 | 100% |
+| idx8-style, index every 64 (estimated: coded data + header and F32) | 743,454,949 | 100.04% |
+| idx8-style, index every 256 (same) | 727,163,397 | 97.85% |
+| zstd -3 (measured, `results/zstd_baseline_iq4xs.txt`) | 732,452,633 | 98.56% |
+| zstd -19 (measured) | 728,902,422 | 98.08% |
+
+Reading: on the IQ4_XS tensors, the idx8 index every 64 symbols costs more than the
+coding saves (the file gets 0.04% larger); with an index every 256 the file is 2.15%
+smaller, 0.71 points more than zstd -3. Most of the file's gain comes from its Q6_K
+token_embd (29% of the bytes).
+
+Scope: one model, one quantizer build; CPU size model and roundtrip, no GPU decoder.

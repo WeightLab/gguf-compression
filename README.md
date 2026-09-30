@@ -8,7 +8,7 @@ First question: a Q8_0 file (8-bit integers in blocks of 32 with one FP16 scale 
 block), and whether an entropy code with an idx8-style block index (as in
 `../idx8-decode`) makes it smaller, and by how much.
 
-Status (2026-09-30): three files of one model (Llama-3.2-1B-Instruct, bartowski), coded
+Status (2026-09-30): four files of one model (Llama-3.2-1B-Instruct, bartowski), coded
 losslessly per tensor (Huffman + idx8-style index; measured code sizes, roundtrips
 checked). Size of the whole file (idx8-style: measured coded data plus the unchanged
 header and F32 tensors; zstd: measured):
@@ -18,8 +18,9 @@ header and F32 tensors; zstd: measured):
 | Q8_0 | 94.90% | not measured | 95.55% |
 | Q6_K | 98.28% | 96.69% | 99.40% |
 | Q4_K_M | 98.58% | 96.57% | 97.92% |
+| IQ4_XS | 100.04% | 97.85% | 98.56% |
 
-No GPU decoder yet. Details and scope: `RESULTS.md`.
+No GPU decoder yet. Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 
 To reproduce: download the file (revision and SHA-256 in `results/model_sha256.txt`)
 into `models/`, then `python gguf_read.py models/FILE.gguf` (layout) and

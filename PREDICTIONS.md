@@ -128,3 +128,18 @@ not the shape.
 17. IQ4_XS data with the index every 256 symbols: 4.25 -> 4.17-4.23 bits per weight
     (0.5-2% smaller); every 64: no gain or a loss (-2% to +1%).
 18. Whole file, index every 256: 1-3% smaller; every 64: 0-1.5%. zstd -3: 0.5-2% smaller.
+
+## Outcome, IQ4_XS (added 2026-09-30, after the run; predictions 14-18 unchanged)
+
+Data: `RESULTS.md` section 3, `results/kq_measure_IQ4_XS.json`,
+`results/zstd_baseline_iq4xs.txt`.
+
+| # | prediction | measured | verdict |
+|---|---|---|---|
+| 14 | index entropy 3.88-3.97, above Q4_K's 3.864; Huffman within 0.05 | 3.904 weighted (3.846-3.912 per tensor); Huffman 0.050 above weighted, at most 0.052 | right (two tensors a little outside both ranges) |
+| 15 | 6-bit scales 4.5-5.5 bits; metadata coded 0.20-0.24 | 4.96-5.55; 0.194 | half: scales slightly above, metadata slightly below the ranges |
+| 16 | token_embd q 5.70-5.85; Q5_K q 4.80-4.95 | 5.772; 4.850 | right |
+| 17 | index every 256: 4.17-4.23 bits (0.5-2% smaller); every 64: -2% to +1% | 4.183 (1.58% smaller); every 64: 0.90% larger | right |
+| 18 | whole file, every 256: 1-3%; every 64: 0-1.5%; zstd -3 0.5-2% | 2.15%; every 64: 0.04% larger; zstd -3 1.44% | half: the every-64 file is slightly larger, outside the range |
+
+Tally for 14-18: 3 right (14, 16, 17), 2 half (15, 18).

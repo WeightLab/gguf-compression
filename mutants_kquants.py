@@ -15,14 +15,28 @@ HERE = pathlib.Path(__file__).resolve().parent
 MUTANTS = [
     ("Q4_K: low nibble read as high", "q[:, 64 * c : 64 * c + 32] = b & 0xF", "q[:, 64 * c : 64 * c + 32] = b >> 4"),
     ("Q6_K: wrong ql half", "q[:, o + 32 : o + 64] = (b & 0xF)", "q[:, o + 32 : o + 64] = (a & 0xF)"),
-    ("Q4_K: scale high bits shifted wrong", "(s[:, 0:4] >> 6) << 4", "(s[:, 0:4] >> 6) << 3"),
+    ("Q4_K/Q5_K: scale high bits shifted wrong", "(s[:, 0:4] >> 6) << 4", "(s[:, 0:4] >> 6) << 3"),
     ("Q6_K: scales on wrong sub-blocks", "np.repeat(s, 16, axis=1)", "np.repeat(s, 16, axis=1)[:, ::-1]"),
     (
         "Q4_K: mins dropped in dequant",
         'return (s * f["q"].astype(np.float32) - m)',
         'return (s * f["q"].astype(np.float32))',
     ),
+    ("Q5_K: fifth bit from the wrong qh bit", "(((qh >> (2 * c)) & 1) << 4)", "(((qh >> (2 * c + 1)) & 1) << 4)"),
+    (
+        "IQ4_XS: scale offset 31 instead of 32",
+        '(f["scales"].astype(np.float32) - 32)',
+        '(f["scales"].astype(np.float32) - 31)',
+    ),
+    ("IQ4_XS: one level of the table wrong", "38, 53, 69", "38, 54, 69"),
+    (
+        "IQ4_XS: scale high bits from the wrong pair",
+        "(((sh >> (2 * ib)) & 3) << 4)",
+        "(((sh >> (2 * (ib ^ 1))) & 3) << 4)",
+    ),
 ]
+if len(sys.argv) < 2:
+    sys.exit("usage: python mutants_kquants.py FILE.gguf [FILE.gguf ...]")
 src = (HERE / "kquants.py").read_text()
 missed = 0
 for name, old, new in MUTANTS:

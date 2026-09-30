@@ -1,12 +1,12 @@
-"""How much smaller can Q4_K and Q6_K tensors get losslessly? The k-quant counterpart of
+"""How much smaller can Q4_K, Q5_K, Q6_K and IQ4_XS tensors get losslessly? The k-quant counterpart of
 q8_measure.py, with the same coding, per tensor:
 
 - q (6 or 4 bits): entropy; a Huffman code (lengths limited to 32 bits), table counted as
   5 bits per symbol of the alphabet; an idx8-style index over q with B symbols per block
   (8 bits of length each as (length - shortest), 255 = escape at 64 bits, a 32-bit
   offset per 32 blocks), for B = 64 (as in idx8) and B = 256 (one k-quant block);
-- each metadata field (Q6_K: int8 scales, FP16 d; Q4_K: 6-bit scales and mins, FP16 d and
-  dmin): entropy and a Huffman code with its table (integer fields: 5 bits per alphabet
+- each metadata field (Q6_K: int8 scales, FP16 d; Q4_K and Q5_K: 6-bit scales and mins,
+  FP16 d and dmin; IQ4_XS: 6-bit scales, FP16 d): entropy and a Huffman code with its table (integer fields: 5 bits per alphabet
   symbol; FP16 fields: 16 + 5 bits per distinct value); a field is kept raw when that is
   smaller (flag bit not counted). Metadata has no index of its own:
   a decoder has to find it too (for example stored with each block of q), not counted.
@@ -32,8 +32,10 @@ from q8_measure import SUPER, entropy, huffman_lengths, verify
 STORED_BITS = {  # per field element
     "Q6_K": {"q": 6, "scales": 8, "d": 16},
     "Q4_K": {"q": 4, "scales": 6, "mins": 6, "d": 16, "dmin": 16},
+    "Q5_K": {"q": 5, "scales": 6, "mins": 6, "d": 16, "dmin": 16},
+    "IQ4_XS": {"q": 4, "scales": 6, "d": 16},
 }
-ALPHABET = {"Q6_K": 64, "Q4_K": 16}
+ALPHABET = {"Q6_K": 64, "Q5_K": 32, "Q4_K": 16, "IQ4_XS": 16}
 BLOCKS = (64, 256)
 
 
