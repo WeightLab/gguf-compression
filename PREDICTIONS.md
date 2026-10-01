@@ -317,3 +317,8 @@ repeat from layer to layer.
     pairs.
 38. Correlation of the hidden-dimension norm profiles between consecutive layers: median
     0.3-0.9: a per-channel structure, not a position-wise one.
+
+> Moved 2026-10-01, before any measurement, at the author's request: this experiment and
+> the low-rank and fine-tune ones that follow belong to the magic number hunt, in
+> mantissa_compression `side_quests/the_magic_number_hunt/` (private). The text above is
+> unchanged and dated by gguf-compression commit db3d90b; results are recorded there.
