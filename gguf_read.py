@@ -25,6 +25,8 @@ GGML = {
     20: ("IQ4_NL", 32, 18),
     23: ("IQ4_XS", 256, 136),
     30: ("BF16", 1, 2),
+    34: ("TQ1_0", 256, 54),
+    35: ("TQ2_0", 256, 66),
 }
 # (name, weights per block, bytes per block); only the types this study needs.
 

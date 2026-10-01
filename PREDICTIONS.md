@@ -237,3 +237,39 @@ Data: `RESULTS.md` section 5, `results/structure/`. Note: the file has 198 matri
 | 28 | same 20 tokens, logits within 0.1; broken order changes them | same tokens; largest logit difference 0.29; broken order changes them | half: the logit bound was too tight |
 
 Tally for 23-28: 3 right, 3 half.
+
+---
+
+# Predictions: a ternary model (bitnet_b1_58-large, TQ2_0)
+
+Written 2026-10-01, after reading the layout (`results/gguf_layout_bitnet_TQ2_0.txt`) and
+before measuring any value; committed before the measurement.
+
+What the file is (read, not predicted): gianni-cor/bitnet_b1_58-large-TQ2_0, a TQ2_0
+conversion of 1bitLLM/bitnet_b1_58-large (a BitNet b1.58 reproduction, 24 layers, hidden
+1536, FFN 4096), 217,082,208 bytes. 168 TQ2_0 tensors (679,477,248 weights,
+175,177,728 bytes), token_embd in Q6_K (49.2 M weights, 40,322,520 bytes), 97 F32. A
+TQ2_0 block of 256 weights: 256 2-bit codes (0, 1, 2 for -1, 0, +1) and one FP16 scale
+d; 2.0625 bits per weight. llama.cpp's denser ternary type TQ1_0 stores 1.6875.
+
+Coding measured: the trits' entropy and a Huffman code on single trits; a Huffman code on
+groups of 5 trits (243 symbols, the grouping TQ1_0 uses for packing); d as a field; the
+index over the 5-trit groups at 64 to 2048 groups per block (as in section 4).
+
+Reasoning: BitNet b1.58 rounds each weight to -1, 0, +1 after dividing by the tensor's
+mean absolute value; for bell-shaped weights about a third become 0, so the three values
+are close to equally likely and the entropy close to log2(3) = 1.585 bits. One scale per
+tensor, so d repeats within a tensor.
+
+29. Code 3 never occurs.
+30. Share of zeros 0.30-0.40; -1 and +1 equally frequent within 0.02; trit entropy
+    1.50-1.585 bits per weight.
+31. Huffman on single trits: 1.60-1.70 bits per weight (lengths 1, 2, 2); on 5-trit
+    groups: within 0.02 of the entropy.
+32. d takes one value per tensor (or very few); coded, it costs under 0.001 bits per weight.
+33. Index over 5-trit groups: about 0.028 bits per weight at 64 groups per block, under
+    0.003 at 2048.
+34. TQ2_0 tensors coded (best index): 1.55-1.62 bits per weight, 21-25% smaller than
+    TQ2_0 and 4-8% smaller than TQ1_0. Whole file (token_embd coded as in section 4,
+    header and F32 unchanged): 79-83% of the original.
+35. zstd -3 on the file: 83-88% (bytes of 4 trits have about 6.3 bits of entropy).

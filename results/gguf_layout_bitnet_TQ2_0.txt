@@ -1,0 +1,307 @@
+GGUF v3, 266 tensors, 34 metadata keys, header 740219 bytes, data from byte 740224
+  bitnet.attention.head_count = 16
+  bitnet.attention.head_count_kv = 16
+  bitnet.attention.key_length = 96
+  bitnet.attention.layer_norm_rms_epsilon = 9.999999747378752e-06
+  bitnet.attention.value_length = 96
+  bitnet.block_count = 24
+  bitnet.context_length = 2048
+  bitnet.embedding_length = 1536
+  bitnet.feed_forward_length = 4096
+  bitnet.rope.freq_base = 10000.0
+  bitnet.rope.scaling.factor = 1.0
+  bitnet.rope.scaling.type = linear
+  general.architecture = bitnet
+  general.basename = bitnet_b1_58
+  general.file_type = 37
+  general.finetune = 85d047191dcb224f0e04f20d26110caaf8dc1a47
+  general.license = mit
+  general.name = 1bitLLM/bitnet_b1_58-large
+  general.organization = 1bitLLM
+  general.quantization_version = 2
+  general.size_label = large
+  general.type = model
+  tokenizer.ggml.add_bos_token = True
+  tokenizer.ggml.add_eos_token = False
+  tokenizer.ggml.add_sep_token = False
+  tokenizer.ggml.bos_token_id = 1
+  tokenizer.ggml.eos_token_id = 2
+  tokenizer.ggml.model = llama
+  tokenizer.ggml.padding_token_id = 32000
+  tokenizer.ggml.pre = default
+  tokenizer.ggml.scores = [32002 items]
+  tokenizer.ggml.token_type = [32002 items]
+  tokenizer.ggml.tokens = [32002 items]
+  tokenizer.ggml.unknown_token_id = 0
+tensors by type: count, weights, bytes
+  F32     97        210,432        841,728  (32.000 bits/weight)
+  Q6_K     1     49,155,072     40,322,520  (6.562 bits/weight)
+  TQ2_0  168    679,477,248    175,177,728  (2.062 bits/weight)
+tensor table (name, type, dims, bytes):
+  output_norm.weight                       F32   [1536]                        6,144
+  token_embd.weight                        Q6_K  [1536, 32002]            40,322,520
+  blk.0.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.0.attn_norm.weight                   F32   [1536]                        6,144
+  blk.0.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.0.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.0.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.0.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.0.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.0.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.0.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.0.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.0.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.1.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.1.attn_norm.weight                   F32   [1536]                        6,144
+  blk.1.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.1.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.1.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.1.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.1.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.1.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.1.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.1.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.1.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.2.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.2.attn_norm.weight                   F32   [1536]                        6,144
+  blk.2.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.2.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.2.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.2.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.2.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.2.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.2.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.2.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.2.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.3.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.3.attn_norm.weight                   F32   [1536]                        6,144
+  blk.3.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.3.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.3.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.3.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.3.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.3.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.3.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.3.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.3.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.4.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.4.attn_norm.weight                   F32   [1536]                        6,144
+  blk.4.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.4.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.4.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.4.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.4.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.4.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.4.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.4.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.4.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.5.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.5.attn_norm.weight                   F32   [1536]                        6,144
+  blk.5.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.5.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.5.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.5.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.5.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.5.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.5.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.5.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.5.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.6.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.6.attn_norm.weight                   F32   [1536]                        6,144
+  blk.6.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.6.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.6.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.6.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.6.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.6.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.6.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.6.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.6.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.7.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.7.attn_norm.weight                   F32   [1536]                        6,144
+  blk.7.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.7.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.7.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.7.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.7.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.7.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.7.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.7.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.7.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.8.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.8.attn_norm.weight                   F32   [1536]                        6,144
+  blk.8.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.8.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.8.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.8.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.8.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.8.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.8.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.8.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.8.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.9.attn_k.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.9.attn_norm.weight                   F32   [1536]                        6,144
+  blk.9.attn_output.weight                 TQ2_0 [1536, 1536]                608,256
+  blk.9.attn_q.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.9.attn_sub_norm.weight               F32   [1536]                        6,144
+  blk.9.attn_v.weight                      TQ2_0 [1536, 1536]                608,256
+  blk.9.ffn_down.weight                    TQ2_0 [4096, 1536]              1,622,016
+  blk.9.ffn_gate.weight                    TQ2_0 [1536, 4096]              1,622,016
+  blk.9.ffn_norm.weight                    F32   [1536]                        6,144
+  blk.9.ffn_sub_norm.weight                F32   [4096]                       16,384
+  blk.9.ffn_up.weight                      TQ2_0 [1536, 4096]              1,622,016
+  blk.10.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.10.attn_norm.weight                  F32   [1536]                        6,144
+  blk.10.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.10.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.10.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.10.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.10.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.10.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.10.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.10.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.10.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.11.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.11.attn_norm.weight                  F32   [1536]                        6,144
+  blk.11.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.11.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.11.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.11.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.11.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.11.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.11.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.11.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.11.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.12.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.12.attn_norm.weight                  F32   [1536]                        6,144
+  blk.12.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.12.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.12.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.12.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.12.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.12.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.12.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.12.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.12.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.13.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.13.attn_norm.weight                  F32   [1536]                        6,144
+  blk.13.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.13.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.13.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.13.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.13.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.13.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.13.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.13.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.13.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.14.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.14.attn_norm.weight                  F32   [1536]                        6,144
+  blk.14.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.14.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.14.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.14.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.14.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.14.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.14.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.14.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.14.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.15.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.15.attn_norm.weight                  F32   [1536]                        6,144
+  blk.15.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.15.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.15.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.15.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.15.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.15.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.15.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.15.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.15.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.16.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.16.attn_norm.weight                  F32   [1536]                        6,144
+  blk.16.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.16.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.16.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.16.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.16.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.16.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.16.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.16.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.16.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.17.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.17.attn_norm.weight                  F32   [1536]                        6,144
+  blk.17.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.17.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.17.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.17.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.17.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.17.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.17.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.17.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.17.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.18.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.18.attn_norm.weight                  F32   [1536]                        6,144
+  blk.18.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.18.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.18.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.18.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.18.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.18.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.18.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.18.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.18.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.19.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.19.attn_norm.weight                  F32   [1536]                        6,144
+  blk.19.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.19.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.19.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.19.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.19.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.19.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.19.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.19.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.19.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.20.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.20.attn_norm.weight                  F32   [1536]                        6,144
+  blk.20.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.20.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.20.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.20.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.20.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.20.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.20.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.20.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.20.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.21.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.21.attn_norm.weight                  F32   [1536]                        6,144
+  blk.21.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.21.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.21.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.21.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.21.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.21.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.21.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.21.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.21.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.22.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.22.attn_norm.weight                  F32   [1536]                        6,144
+  blk.22.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.22.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.22.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.22.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.22.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.22.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.22.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.22.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.22.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+  blk.23.attn_k.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.23.attn_norm.weight                  F32   [1536]                        6,144
+  blk.23.attn_output.weight                TQ2_0 [1536, 1536]                608,256
+  blk.23.attn_q.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.23.attn_sub_norm.weight              F32   [1536]                        6,144
+  blk.23.attn_v.weight                     TQ2_0 [1536, 1536]                608,256
+  blk.23.ffn_down.weight                   TQ2_0 [4096, 1536]              1,622,016
+  blk.23.ffn_gate.weight                   TQ2_0 [1536, 4096]              1,622,016
+  blk.23.ffn_norm.weight                   F32   [1536]                        6,144
+  blk.23.ffn_sub_norm.weight               F32   [4096]                       16,384
+  blk.23.ffn_up.weight                     TQ2_0 [1536, 4096]              1,622,016
+data ends at byte 217,082,208; file is 217,082,208 bytes
