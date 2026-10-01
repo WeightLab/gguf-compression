@@ -16,3 +16,10 @@ kq_measure slicing mutant [s/for i in range(0, n, step):/for i in range(0, n - s
 kq_measure slicing mutant [s/per_symbol = lq8\[q\[i : i + step\]\]/per_symbol = lq8[q[i : i + step - 2048]] if n > step else lq8[q]/]: FAIL test_kq_measure_slices_equal_whole 
 kq_measure slicing mutant [s/for i in range(0, n, step):/for i in range(0, max(n - step, 1), step):/]: FAIL test_kq_measure_slices_equal_whole 
 kq_measure mutant [the summary bug of 2026-09-30: index best bits counted as metadata]: FAIL test_kq_summary_total_is_sum_of_parts 
+kq_measure TQ2_0 mutant [s/np.ones(pad, np.uint8)/np.zeros(pad, np.uint8)/]: FAIL test_trit_groups_and_tq2 
+kq_measure TQ2_0 mutant [s/(3 \*\* np.arange(GROUP, dtype=np.uint16))/(3 ** np.arange(GROUP, dtype=np.uint16)[::-1])/]: FAIL test_trit_groups_and_tq2 
+kq_measure TQ2_0 mutant [s/if c\[3\]:/if False:/]: FAIL test_trit_groups_and_tq2 
+kq_measure TQ2_0 mutant [s/x = np.concatenate(\[per_symbol, np.zeros(-per_symbol.size % b, np.uint8)\])  # zero-padded/x = per_symbol[: per_symbol.size - per_symbol.size % b]/]: FAIL test_trit_groups_and_tq2 
+kq_measure TQ2_0 mutant [s/            bb, tail = bb\[:-1\], 32/            tail = 32/]: FAIL test_trit_groups_and_tq2 
+Note 2026-10-01: a first version of the partial-block test had no partial block, and the 'partial block dropped' mutant survived; the test was extended. It then exposed that a short last block forced escapes and wider fields; the index now gives it its own 32-bit offset.
+kq_measure mutant [constant field not special-cased]: FAIL test_field_code_constant 

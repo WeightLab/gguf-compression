@@ -273,3 +273,19 @@ tensor, so d repeats within a tensor.
     TQ2_0 and 4-8% smaller than TQ1_0. Whole file (token_embd coded as in section 4,
     header and F32 unchanged): 79-83% of the original.
 35. zstd -3 on the file: 83-88% (bytes of 4 trits have about 6.3 bits of entropy).
+
+## Outcome, ternary model (added 2026-10-01, after the run; predictions 29-35 unchanged)
+
+Data: `RESULTS.md` section 6, `results/ternary/`.
+
+| # | prediction | measured | verdict |
+|---|---|---|---|
+| 29 | code 3 never occurs | never (the script stops on it) | right |
+| 30 | zeros 0.30-0.40; -1 and +1 within 0.02; entropy 1.50-1.585 | 0.366 overall (0.33-0.51 per tensor); within 0.005; 1.578 (1.484-1.585 per tensor) | right overall; attn_q/attn_k outside per tensor |
+| 31 | single-trit Huffman 1.60-1.70; 5-trit groups within 0.02 of entropy | 1.634; 0.0016 above the trit entropy | right |
+| 32 | d one value per tensor; coded under 0.001 bits per weight | one value (two in some tensors); first run 0.0039 (Huffman's 1-bit floor), 0.0004 after storing constant fields once | half: the fact right, the first coded cost a coder artefact |
+| 33 | index about 0.028 at 64 groups, under 0.003 at 2048 | 0.0192 (fixed) / 0.0355 (idx8, escapes); 0.0009 / 0.0022 | half: idx8's field escapes on attn_q/attn_k |
+| 34 | 1.55-1.62 bits per weight; 21-25% under TQ2_0, 4-8% under TQ1_0; file 79-83% | 1.581-1.599; 22.5-23.4%; 5.3-6.3%; 80.40-81.45% | right |
+| 35 | zstd -3 83-88% | 83.30% | right |
+
+Tally for 29-35: 5 right, 2 half.

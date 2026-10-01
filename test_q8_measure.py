@@ -143,6 +143,43 @@ def test_kq_summary_total_is_sum_of_parts():
         assert s[f"total_best{b}_bytes"] == -(-expect // 8)
 
 
+def test_trit_groups_and_tq2():
+    import kq_measure
+
+    t = np.array([0, 1, 2, 2, 1, 2, 0], np.uint8)
+    g, pad = kq_measure.trit_groups(t)
+    assert pad == 3 and g.tolist() == [0 + 3 + 18 + 54 + 81, 2 + 0 + 9 + 27 + 81]
+    rng = np.random.default_rng(5)
+    nb = 40
+    f = {"q": rng.choice(3, (nb, 256), p=[0.3, 0.4, 0.3]).astype(np.uint8), "d": np.ones(nb, np.float16)}
+    r = kq_measure.measure("TQ2_0", f, verify_it=True)
+    assert r["stored_bits"] == nb * 66 * 8 and r["verified_lossless"]
+    assert sum(r["trit_counts"]) == nb * 256
+    h = r["trit_entropy_bits"] / (nb * 256)
+    assert abs(h - 1.571) < 0.01  # entropy of (0.3, 0.4, 0.3)
+    assert r["q_entropy_bits"] <= r["trit_entropy_bits"] + 1e-6  # groups of iid trits: no more than 5 x trit entropy
+    g = {"q": rng.choice(3, (41, 256)).astype(np.uint8), "d": np.ones(41, np.float16)}  # 2100 groups
+    r2 = kq_measure.measure("TQ2_0", g, verify_it=False)
+    assert r2["group_padding"] == 4 and r2["index64_escapes"] == 0
+    # 2100 groups: 32 full blocks of 64 and a short one, which gets a 32-bit offset of its own
+    assert r2["index64_bits"] == 32 * 8 + 32 + 32
+    assert r2["index2048_bits"] == 1 * 8 + 32 + 32 and r2["index2048_escapes"] == 0
+    f["q"][0, 0] = 3
+    try:
+        kq_measure.measure("TQ2_0", f, verify_it=False)
+        raise AssertionError("code 3 accepted")
+    except ValueError:
+        pass
+
+
+def test_field_code_constant():
+    import kq_measure
+
+    assert kq_measure.field_code(np.full(1000, 0.25, np.float16)) == (0.0, 16)
+    h, bits = kq_measure.field_code(np.array([0.25, 0.5] * 500, np.float16))
+    assert abs(h - 1000) < 1e-9 and bits == 1000 + 2 * 21
+
+
 def test_index_escape():
     bits = np.array([100, 100 + 254, 100 + 255, 100], dtype=np.int64)
     idx, esc, mn = m.index_cost(bits)

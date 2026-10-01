@@ -35,6 +35,16 @@ MUTANTS = [
         "(((sh >> (2 * (ib ^ 1))) & 3) << 4)",
     ),
     ("Q8_0: offset 127 instead of 128", '(f["q"].astype(np.float32) - 128)', '(f["q"].astype(np.float32) - 127)'),
+    (
+        "TQ2_0: weight order within a byte wrong",
+        "q[:, 128 * j + 32 * k : 128 * j + 32 * k + 32] = (b >> (2 * k)) & 3",
+        "q[:, 128 * j + 32 * k : 128 * j + 32 * k + 32] = (b >> (2 * (3 - k))) & 3",
+    ),
+    (
+        "TQ2_0: zero code 0 instead of 1",
+        '(f["q"].astype(np.float32) - 1)).reshape(-1)\n    if kind == "IQ4_XS"',
+        '(f["q"].astype(np.float32) - 0)).reshape(-1)\n    if kind == "IQ4_XS"',
+    ),
 ]
 if len(sys.argv) < 2:
     sys.exit("usage: python mutants_kquants.py FILE.gguf [FILE.gguf ...]")

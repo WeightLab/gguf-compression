@@ -287,3 +287,64 @@ Reading:
 
 Scope: one model (0.6 B parameters), FFN neurons only (attention heads and the hidden
 dimension were not reordered), one reordering method; CPU.
+
+## 6. A ternary model: bitnet_b1_58-large, TQ2_0 (2026-10-01)
+
+File: gianni-cor/bitnet_b1_58-large-TQ2_0 at e3131d7 (`results/model_sha256.txt`), a
+TQ2_0 conversion of 1bitLLM/bitnet_b1_58-large (an open reproduction of BitNet b1.58,
+about 0.7 B parameters), 217,082,208 bytes. Layout (`results/gguf_layout_bitnet_TQ2_0.txt`):
+168 TQ2_0 tensors (679,477,248 weights, 175,177,728 bytes), token_embd in Q6_K (49.2 M
+weights, 40,322,520 bytes), 97 F32. TQ2_0: per 256 weights, 2-bit codes 0, 1, 2 for -1,
+0, +1 and one FP16 scale; 2.0625 bits per weight. llama.cpp's denser TQ1_0: 1.6875.
+Chosen as the smallest trained ternary language model found in a llama.cpp type that
+the `gguf` package can decode; Microsoft's bitnet-embedding-270m is smaller but an
+embedding model in BitNet.cpp's own i2_s format.
+
+Field extraction checked as before (`results/kquants_check.txt`: all 169 quantized
+tensors repack to the file's bytes, dequant equal to the `gguf` package's; 12 mutants of the
+unpacking code, 2 of them on TQ2_0, all flagged: `results/kquants_mutants.txt`). Coding: the
+trits in groups of 5 (243 symbols, base 3; a tensor's last group padded with zeros, at
+most 4 trits) with a Huffman code per tensor; the index over the groups (a block of B
+groups is 5B weights; a tensor's short last block gets its own 32-bit offset); the scale
+as a field (a constant field is stored once). Data: `results/ternary/`. Predictions:
+`PREDICTIONS.md` 29-35.
+
+| TQ2_0 tensors, bits per weight (measured) | value |
+|---|---|
+| stored (TQ2_0) | 2.0625 |
+| shares of -1 / 0 / +1 | 0.3165 / 0.3664 / 0.3171 |
+| trit entropy | 1.5778 (log2 3 = 1.585) |
+| Huffman on single trits | 1.6336 |
+| entropy of 5-trit groups, per weight | 1.5753 |
+| Huffman on 5-trit groups | 1.5794 |
+| scale (one value per tensor; two in some) | 0.0004 |
+| index, 64 groups per block (idx8 field / fixed width) | 0.0355 / 0.0192 |
+| index, 2048 groups per block | 0.0022 / 0.0009 |
+| **total, 64 groups** | **1.5990** (77.53% of TQ2_0, 94.75% of TQ1_0) |
+| **total, 2048 groups** | **1.5807** (76.64% of TQ2_0, 93.67% of TQ1_0) |
+
+- The three values are close to equally likely, so the entropy is within 0.007 bits of
+  the ternary maximum; neighbouring trits are nearly independent (groups of 5 gain 0.0025
+  bits per weight over single trits).
+- Per tensor the share of zeros is 0.33-0.51: attn_q and attn_k have the most (up to
+  0.515, entropy down to 1.484), and their zeros are uneven across blocks, so idx8's
+  8-bit field escapes in 24 of them (77,728 escapes at 64 groups). The fixed-width field
+  (9 bits there) costs less.
+- Losslessness: 3 tensors (blk.0.attn_q, blk.0.ffn_down, blk.23.ffn_up) encoded in
+  5-trit groups and decoded block by block from the index: equal.
+
+| whole file | bytes | of original |
+|---|---|---|
+| original (TQ2_0) | 217,082,208 | 100% |
+| coded, 64 groups per block (estimated: coded data + header and F32 unchanged) | 176,820,737 | 81.45% |
+| coded, 2048 groups per block (same) | 174,533,693 | 80.40% |
+| zstd -3 (measured, `results/ternary/zstd_baseline.txt`) | 180,818,913 | 83.30% |
+| zstd -19 (measured) | 180,446,485 | 83.12% |
+
+Reading: TQ2_0 spends 2 bits on a value worth 1.58, so the coding takes 23% off the
+ternary tensors and 18.6-19.6% off the file (the Q6_K embedding, 18.6% of the file,
+gains only about 4%). Against TQ1_0, which already packs 5 trits per byte, the gain is
+5-6%. zstd gets 16.7-16.9%. The ceiling for any order-0 code of these trits is log2 3:
+ternary weights leave almost nothing beyond a dense packing.
+
+Scope: one model, one conversion; CPU size model and roundtrip, no GPU decoder.

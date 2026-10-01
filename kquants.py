@@ -9,6 +9,7 @@ Fields, per block, in weight order:
 - Q4_K (144 bytes): q [256] in 0..15 (a weight is d * scales[i // 32] * q - dmin *
   mins[i // 32]), scales [8] and mins [8] in 0..63, d and dmin FP16.
 - Q5_K (176 bytes): as Q4_K with q in 0..31.
+- TQ2_0 (66 bytes): q [256] codes 0, 1, 2 for -1, 0, +1 (a weight is d * (q - 1)), d FP16.
 - IQ4_XS (136 bytes): q [256] in 0..15, an index into IQ4_LEVELS (a weight is
   d * (scales[i // 32] - 32) * IQ4_LEVELS[q]), scales [8] in 0..63, d FP16.
 
@@ -19,7 +20,7 @@ independent dequantizer.
 
 import numpy as np
 
-BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136}
+BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136, "TQ2_0": 66}
 IQ4_LEVELS = np.array([-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113], np.float32)
 
 
@@ -32,6 +33,27 @@ def pack_q8_0(f):
     out = np.empty((len(f["q"]), 34), np.uint8)
     out[:, :2] = f["d"].reshape(-1, 1).view(np.uint8)
     out[:, 2:] = f["q"] ^ np.uint8(0x80)
+    return out
+
+
+def unpack_tq2_0(raw):
+    raw = raw.reshape(-1, 66)
+    qs = raw[:, :64]
+    q = np.empty((len(raw), 256), np.uint8)
+    for j in range(2):  # 32 bytes hold 128 weights: 2 bits l of byte m is weight 128 j + 32 l + m
+        b = qs[:, 32 * j : 32 * j + 32]
+        for k in range(4):
+            q[:, 128 * j + 32 * k : 128 * j + 32 * k + 32] = (b >> (2 * k)) & 3
+    return {"q": q, "d": raw[:, 64:66].copy().view(np.float16).reshape(-1)}
+
+
+def pack_tq2_0(f):
+    q = f["q"]
+    out = np.zeros((len(q), 66), np.uint8)
+    for j in range(2):
+        for k in range(4):
+            out[:, 32 * j : 32 * j + 32] |= q[:, 128 * j + 32 * k : 128 * j + 32 * k + 32] << (2 * k)
+    out[:, 64:66] = f["d"].reshape(-1, 1).view(np.uint8)
     return out
 
 
@@ -186,6 +208,8 @@ def dequant(kind, f):
     if kind == "Q6_K":
         s = f["d"].astype(np.float32)[:, None] * f["scales"].astype(np.float32)
         return (np.repeat(s, 16, axis=1) * (f["q"].astype(np.float32) - 32)).reshape(-1)
+    if kind == "TQ2_0":
+        return (f["d"].astype(np.float32)[:, None] * (f["q"].astype(np.float32) - 1)).reshape(-1)
     if kind == "IQ4_XS":
         s = f["d"].astype(np.float32)[:, None] * (f["scales"].astype(np.float32) - 32)
         return (np.repeat(s, 32, axis=1) * IQ4_LEVELS[f["q"]]).reshape(-1)
@@ -196,8 +220,22 @@ def dequant(kind, f):
     return (s * f["q"].astype(np.float32) - m).reshape(-1)
 
 
-UNPACK = {"Q8_0": unpack_q8_0, "Q4_K": unpack_q4k, "Q5_K": unpack_q5k, "Q6_K": unpack_q6k, "IQ4_XS": unpack_iq4xs}
-PACK = {"Q8_0": pack_q8_0, "Q4_K": pack_q4k, "Q5_K": pack_q5k, "Q6_K": pack_q6k, "IQ4_XS": pack_iq4xs}
+UNPACK = {
+    "Q8_0": unpack_q8_0,
+    "Q4_K": unpack_q4k,
+    "Q5_K": unpack_q5k,
+    "Q6_K": unpack_q6k,
+    "IQ4_XS": unpack_iq4xs,
+    "TQ2_0": unpack_tq2_0,
+}
+PACK = {
+    "Q8_0": pack_q8_0,
+    "Q4_K": pack_q4k,
+    "Q5_K": pack_q5k,
+    "Q6_K": pack_q6k,
+    "IQ4_XS": pack_iq4xs,
+    "TQ2_0": pack_tq2_0,
+}
 
 
 def read_tensor(path, t):

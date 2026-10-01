@@ -39,8 +39,10 @@ STORED_BITS = {  # per field element
     "Q4_K": {"q": 4, "scales": 6, "mins": 6, "d": 16, "dmin": 16},
     "Q5_K": {"q": 5, "scales": 6, "mins": 6, "d": 16, "dmin": 16},
     "IQ4_XS": {"q": 4, "scales": 6, "d": 16},
+    "TQ2_0": {"q": 2, "d": 16},
 }
-ALPHABET = {"Q8_0": 256, "Q6_K": 64, "Q5_K": 32, "Q4_K": 16, "IQ4_XS": 16}
+ALPHABET = {"Q8_0": 256, "Q6_K": 64, "Q5_K": 32, "Q4_K": 16, "IQ4_XS": 16, "TQ2_0": 243}  # TQ2_0: 5-trit groups
+GROUP = 5  # TQ2_0: trits coded in groups of 5 (3^5 = 243 symbols); the index counts groups
 BLOCKS = (64, 256, 512, 1024, 2048)
 SLICE_BLOCKS = 8192  # counts and per-symbol lengths in slices of 8192 largest blocks: bounded memory
 
@@ -68,35 +70,61 @@ def field_code(values):
     else:
         c = np.bincount(values.view(np.uint8).reshape(-1), minlength=256)
         table = 5 * (256 if values.dtype == np.int8 else 64)
+    if (c > 0).sum() == 1:  # one value: store it once (Huffman cannot go under 1 bit per symbol)
+        return 0.0, 8 * values.dtype.itemsize
     lengths = huffman_lengths(c)
     return entropy(c) * c.sum(), int((c * lengths).sum()) + table
+
+
+def trit_groups(t):
+    """Codes 0-2 in groups of GROUP (base 3, first trit lowest); the tail is padded with
+    code 1 (weight 0)."""
+    pad = -len(t) % GROUP
+    t = np.concatenate([t, np.ones(pad, np.uint8)]).reshape(-1, GROUP).astype(np.uint16)
+    return (t * (3 ** np.arange(GROUP, dtype=np.uint16))).sum(1).astype(np.uint8), pad
 
 
 def measure(kind, f, verify_it):
     q = f["q"].reshape(-1)
     n = q.size
+    r = {"weights": n, "stored_bits": sum(STORED_BITS[kind][k] * f[k].size for k in STORED_BITS[kind])}
+    if kind == "TQ2_0":  # single-trit statistics, then code 5-trit groups
+        c = np.bincount(q, minlength=4)
+        if c[3]:
+            raise ValueError(f"code 3 occurs {c[3]} times: not ternary")
+        lt = huffman_lengths(c[:3])
+        r.update(
+            trit_counts=c[:3].tolist(),
+            trit_entropy_bits=entropy(c[:3]) * n,
+            trit_huffman_bits=int((c[:3] * lt).sum()) + 5 * 3,
+        )
+        q, r["group_padding"] = trit_groups(q)
     step = max(BLOCKS) * SLICE_BLOCKS
-    cq = sum(np.bincount(q[i : i + step], minlength=ALPHABET[kind]) for i in range(0, n, step))
+    cq = sum(np.bincount(q[i : i + step], minlength=ALPHABET[kind]) for i in range(0, q.size, step))
     lq = huffman_lengths(cq)
-    r = {
-        "weights": n,
-        "stored_bits": sum(STORED_BITS[kind][k] * f[k].size for k in STORED_BITS[kind]),
-        "q_entropy_bits": entropy(cq) * n,
-        "q_huffman_bits": int((cq * lq).sum()) + 5 * ALPHABET[kind],
-        "q_max_code_length": int(lq.max()),
-    }
+    r.update(
+        q_entropy_bits=entropy(cq) * q.size,
+        q_huffman_bits=int((cq * lq).sum()) + 5 * ALPHABET[kind],
+        q_max_code_length=int(lq.max()),
+    )
     lq8 = lq.astype(np.uint8)
     sums = {b: [] for b in BLOCKS}
-    for i in range(0, n, step):
+    for i in range(0, q.size, step):
         per_symbol = lq8[q[i : i + step]]
-        for b in BLOCKS:
-            sums[b].append(per_symbol.reshape(-1, b).sum(1, dtype=np.int64))
+        for b in BLOCKS:  # a partial last block (5-trit groups) counts as a shorter block
+            x = np.concatenate([per_symbol, np.zeros(-per_symbol.size % b, np.uint8)])  # zero-padded
+            sums[b].append(x.reshape(-1, b).sum(1, dtype=np.int64))
     del per_symbol
     for b in BLOCKS:
         bb = np.concatenate(sums[b])
+        tail = 0
+        if q.size % b:  # a short last block: its own 32-bit offset, not in the per-block field
+            bb, tail = bb[:-1], 32
         r[f"index{b}_bits"], r[f"index{b}_escapes"] = index_bits(bb)
+        r[f"index{b}_bits"] += tail
         r[f"index{b}_block_bits_range"] = int(bb.max() - bb.min())
         r[f"index{b}_fixed_bits"], r[f"index{b}_fixed_width"] = index_bits_fixed(bb)
+        r[f"index{b}_fixed_bits"] += tail
         r[f"index{b}_best_bits"] = min(r[f"index{b}_bits"], r[f"index{b}_fixed_bits"])
     del sums
     for k in STORED_BITS[kind]:

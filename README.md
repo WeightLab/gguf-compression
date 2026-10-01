@@ -8,7 +8,8 @@ First question: a Q8_0 file (8-bit integers in blocks of 32 with one FP16 scale 
 block), and whether an entropy code with an idx8-style block index (as in
 `../idx8-decode`) makes it smaller, and by how much.
 
-Status (2026-09-30): four files of one model (Llama-3.2-1B-Instruct, bartowski), coded
+Status (2026-10-01): four files of Llama-3.2-1B-Instruct (bartowski) and one ternary model
+(bitnet_b1_58-large, TQ2_0), coded
 losslessly per tensor (Huffman + idx8-style index; measured code sizes, roundtrips
 checked). Size of the whole file (idx8-style: measured coded data plus the unchanged
 header and F32 tensors; zstd: measured). The index per block is the smaller of idx8's 8-bit
@@ -20,6 +21,7 @@ length field and the narrowest fixed width that fits (`RESULTS.md` section 4):
 | Q6_K | 98.04% | 96.68% | 96.24% | 99.40% |
 | Q4_K_M | 98.26% | 96.55% | 95.99% | 97.92% |
 | IQ4_XS | 99.59% | 97.83% | 97.23% | 98.56% |
+| bitnet_b1_58-large TQ2_0 (ternary; blocks of 5-trit groups) | 81.45% | 80.68% | 80.40% | 83.30% |
 
 No GPU decoder yet. Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 
