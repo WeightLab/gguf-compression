@@ -289,3 +289,31 @@ Data: `RESULTS.md` section 6, `results/ternary/`.
 | 35 | zstd -3 83-88% | 83.30% | right |
 
 Tally for 29-35: 5 right, 2 half.
+
+---
+
+# Predictions: similarity between consecutive layers, Qwen3-0.6B BF16
+
+Written 2026-10-01, before measuring; committed before the run. Same model file as
+section 5 of `RESULTS.md`.
+
+Measured for each of the 7 matrices of a layer and each pair of consecutive layers (27
+pairs, 189 in all): the cosine similarity of the two matrices position by position, and
+the relative error left after subtracting the best multiple of the previous layer
+(sqrt(1 - cos^2)); the exponent's entropy given the exponent at the same position in the
+previous layer; and the correlation of the norm profiles along the hidden dimension (the
+one dimension whose order is shared by all layers: the columns of q, k, v, gate, up and
+the rows of o, down).
+
+Reasoning: within a layer, rows and columns other than the hidden dimension are ordered
+arbitrarily (section 5), so position-wise there is nothing in common between layers; the
+hidden dimension is shared through the residual stream, so per-channel magnitudes may
+repeat from layer to layer.
+
+36. Position-wise |cos| < 0.02 for at least 95% of the 189 pairs; the residual after the
+    best multiple of the previous layer is above 99.9% of the matrix: coding a layer as a
+    difference from the previous one cannot help.
+37. H(e) - H(e | same position in the previous layer) < 0.01 bits for at least 95% of the
+    pairs.
+38. Correlation of the hidden-dimension norm profiles between consecutive layers: median
+    0.3-0.9: a per-channel structure, not a position-wise one.
