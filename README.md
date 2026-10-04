@@ -6,7 +6,7 @@
 Can the quantized weights of a llama.cpp GGUF file be compressed further, losslessly?
 First question: a Q8_0 file (8-bit integers in blocks of 32 with one FP16 scale per
 block), and whether an entropy code with an idx8-style block index (as in
-`../idx8-decode`) makes it smaller, and by how much.
+`../idx8-kernels/cuda`) makes it smaller, and by how much.
 
 Status (2026-10-01): four files of Llama-3.2-1B-Instruct (bartowski) and one ternary model
 (bitnet_b1_58-large, TQ2_0), coded
