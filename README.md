@@ -23,6 +23,11 @@ length field and the narrowest fixed width that fits (`RESULTS.md` section 4):
 | IQ4_XS | 99.59% | 97.83% | 97.23% | 98.56% |
 | bitnet_b1_58-large TQ2_0 (ternary; blocks of 5-trit groups) | 81.45% | 80.68% | 80.40% | 83.30% |
 
+The ternary model as a zero mask plus a packed sign stream (`RESULTS.md` section 7, 2026-10-22):
+a one-pass, table-free code at 2 - p0 bits per weight (1.6336 here, 1.65-1.69 with block
+offsets; TQ1_0 is 1.6875); coding the two streams with Huffman and the index reaches 1.60-1.61,
+not under the 5-trit code. The sign stream is incompressible; only the mask gives 0.05 bits.
+
 No GPU decoder yet. Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 
 Also measured (`RESULTS.md` section 5, Qwen3-0.6B BF16): weight matrices have no spatial

@@ -100,3 +100,10 @@ Predictions, to check against that test (written before it; estimates above):
 - P3: the sign stream coded with the same field code is at or above 1.000 bits per sign.
 - P4: the attn_q / attn_k tensors with p0 near 0.5 code within 0.01 bits of their entropy
   with the raw mask (no coding needed there).
+
+> Check 2026-10-22, after the test (`RESULTS.md` section 7, `results/ternary/split.json`): P1,
+> P2, P3 and P4 held. Mask + signs + offsets per 256 = 1.6922 bits per weight (1.6961 with the
+> 16-bit offsets as P1 wrote them); both streams Huffman-coded with the idx8 index: 1.6134 at
+> 64-byte blocks, 1.6009 at 256, against 1.5990 for the 5-trit code of section 6. The split is a
+> one-pass, table-free code at 2 - p0 bits, not a way under the trit entropy; the open question
+> stays the share of zeros of the larger ternary models.

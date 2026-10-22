@@ -348,3 +348,59 @@ gains only about 4%). Against TQ1_0, which already packs 5 trits per byte, the g
 ternary weights leave almost nothing beyond a dense packing.
 
 Scope: one model, one conversion; CPU size model and roundtrip, no GPU decoder.
+
+## 7. The ternary model as a zero mask plus a sign stream (2026-10-22)
+
+The idea of `IDEAS.md` (2026-10-22), tested on the same file as section 6 (`results/model_sha256.txt`)
+with `ternary_split.py`; data `results/ternary/split.json`, log `split.log`, conditions
+`split_env.txt`; unit tests `test_ternary_split.py` (roundtrip on random trits, a flipped sign
+bit detected, sizes by hand). The 168 TQ2_0 tensors (679,477,248 weights) are coded as one mask
+bit per weight, one sign bit per non-zero packed densely, and per block of B weights a sign
+offset (relative within a superblock of 32 blocks, bit_length(32 B) bits, plus one 32-bit
+absolute offset per superblock). A block then decodes from its offset alone, with no code table.
+On top of that, the mask bytes and the sign bytes get the per-tensor Huffman code and the idx8
+index of section 6 ("idx8 on each file"). Roundtrip: blk.0.attn_q, blk.0.ffn_down, blk.23.ffn_up
+encoded and every 256-weight block decoded from its offset alone: equal; with one sign bit of
+the stream flipped, the check fails (mutant, `split.log`).
+
+| TQ2_0 tensors, bits per weight (measured) | value |
+|---|---|
+| stored (TQ2_0) | 2.0625 |
+| share of zeros (per tensor 0.3303 to 0.5150) | 0.3664 |
+| trit entropy | 1.5778 |
+| mask + packed signs, no offsets (= 2 - p0) | 1.6336 |
+| + offsets per 256 weights (14 + 32/32 bits) | 1.6922 |
+| + offsets per 1024 weights (16 + 32/32 bits) | 1.6502 |
+| mask bytes: entropy / Huffman with table, per mask bit | 0.9404 / 0.9456 |
+| mask bytes Huffman + best index per 32 / 64 / 256 bytes, per mask bit | 0.9774 / 0.9632 / 0.9507 |
+| sign bytes: entropy / Huffman with table, per sign | 0.9999 / 1.0005 |
+| both streams coded (raw when smaller) + index per 64 / 256 bytes + offsets per 1024 | 1.6134 / 1.6009 |
+| section 6, 5-trit Huffman + index per 64 / 2048 groups | 1.5990 / 1.5807 |
+
+| whole file (estimated: coded TQ2_0 tensors + the rest unchanged) | bytes | of original |
+|---|---|---|
+| mask + signs + offsets per 256 | 185,629,185 | 85.51% |
+| mask + signs + offsets per 1024 | 182,062,593 | 83.87% |
+| both streams coded, index per 64 bytes | 178,938,506 | 82.43% |
+| section 6, 64 groups / 2048 groups | 176,820,737 / 174,533,693 | 81.45% / 80.40% |
+
+- Splitting creates nothing to remove: the two streams coded reach 1.6009-1.6134, the same
+  region as the 5-trit code, and never below it; the ceiling is the trit entropy either way.
+- The sign stream is incompressible (1.0005 bits per sign with the table; 0.9999 entropy).
+- The mask is the only compressible stream and gives 0.05-0.06 bits per weight: its entropy
+  is 0.9404 per mask bit here because zeros are 0.37 of the weights, not more.
+- What the split does give: a fixed-width, table-free code at 2 - p0 bits per weight plus
+  offsets, decodable in one pass (sign position = popcount of the mask bits before the weight),
+  that is 0.82 of TQ2_0 and 0.98-1.00 of TQ1_0 (1.6875), and the six attn_q / attn_k tensors
+  with p0 = 0.48-0.52 sit within 0.0008 bits of their entropy before offsets.
+- Hypothesis, not measured: the "idx8 on the mask file" step only pays for ternary models with
+  a far larger share of zeros (the gap 1 - Hb(p0) is 0.085 at p0 = 0.33, 0 at 0.5, 0.53 at 0.9).
+  The share of zeros of larger trained ternary models (BitNet b1.58-2B-4T, Falcon-E) is the
+  open question.
+
+Predictions of `IDEAS.md` (written 2026-10-22 before the run, commit 8514c06): P1 (16-bit offset
+per 256, as written: 1.6961 measured, predicted 1.696 ± 0.002) held; P2 (0.95-0.99 per mask bit
+at 64-byte blocks: 0.9632; full scheme 1.60-1.63 and not below the 5-trit code: 1.6134) held;
+P3 (signs at or above 1.000: 1.0005) held; P4 (p0 near 0.5 within 0.01 of entropy: 0.0008) held.
+
+Scope: one model, one conversion; CPU, 31 s; size model and roundtrip, no decoder kernel.

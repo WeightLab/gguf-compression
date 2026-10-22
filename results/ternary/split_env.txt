@@ -1,0 +1,5 @@
+2026-10-22T09:56:18Z
+commit 8514c06 (+ uncommitted ternary_split.py, test_ternary_split.py, committed with the results)
+Linux 6.8.0-142-generic x86_64
+python 3.12.3 numpy 2.5.4
+cmd: python ternary_split.py models/bitnet_b1_58-large-TQ2_0.gguf --out results/ternary/split.json --verify blk.0.attn_q.weight blk.0.ffn_down.weight blk.23.ffn_up.weight --mutant
