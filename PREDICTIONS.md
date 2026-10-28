@@ -331,3 +331,35 @@ repeat from layer to layer.
 > the low-rank and fine-tune ones that follow belong to the magic number hunt, in
 > mantissa_compression `side_quests/the_magic_number_hunt/` (private). The text above is
 > unchanged and dated by gguf-compression commit db3d90b; results are recorded there.
+
+---
+
+# Predictions: a real Q8_0 container, written and decoded (2026-10-28)
+
+Written 2026-10-28, before any code of the container exists, committed on its own (NORMS 3.1).
+Not to be edited after the run; the check goes below, dated, one line per prediction.
+
+Question: the whole-file sizes so far are code lengths added up (`RESULTS.md` section 8,
+"estimated"). Does a file actually written, with every field coded and indexed, have that size,
+and does it decode back to the original GGUF byte for byte?
+
+What will be built (`gguf_pack.py`, CPU, numpy): for `Llama-3.2-1B-Instruct-Q8_0.gguf`, the header
+(bytes up to the data offset) compressed with zstd level 3; for each Q8_0 tensor, q coded with a
+per-tensor canonical Huffman code and indexed every B symbols (the smaller of idx8's 8-bit field
+and the fixed-width field, as in section 4), and d coded with a Huffman code of its 16-bit value
+(or raw when smaller) indexed every 64 values (2048 weights) the same way; everything else (F32
+tensors, padding) stored raw. Code lengths capped at 24 bits (the model used 32; Q8_0's q codes
+reach 11). The decoder reads only the file it is given and finds every block from the written index.
+Runs: B = 64 and B = 256.
+
+- C1. Decoding gives back the original file byte for byte (SHA-256 equal), at B = 64 and 256.
+- C2. File size at B = 64: 94.33-94.39% of the original (section 8 estimate 94.29%, plus the d index,
+  0.6-1.1 MB, plus per-tensor headers and byte padding, under 0.1 MB).
+- C3. File size at B = 256: 93.28-93.34% (estimate 93.24% plus the same).
+- C4. The d index costs 0.004-0.007 bits per weight.
+- C5. The coded q and d streams (without index and tables) equal the size model's Huffman bits to
+  within 8 bits per stream (byte padding), i.e. the cap at 24 bits changes nothing.
+- C6. A flipped bit in a q stream, a wrong index field and a wrong superblock offset each make the
+  decoded file differ from the original (tests and a mutant run).
+- C7. Encode and decode each take under 30 minutes on this machine (i5-3470T, 4 threads), peak RSS
+  under 3 GB.
