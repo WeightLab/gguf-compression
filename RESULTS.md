@@ -497,3 +497,46 @@ Not done: `--long`, `--ultra -22`, xz/lzma, and a format-aware general-purpose b
 tensor, or on de-interleaved q and metadata streams); part of the per-tensor code's lead may come from
 separating the fields rather than from the code (hypothesis). The idx8 form still has no metadata index
 (section 2).
+
+## 9. A real Q8_0 container, written and decoded (2026-10-28)
+
+Question: do the code lengths of sections 1, 4 and 8 add up to a file that exists and decodes? Predictions
+C1-C7, written before the code (`PREDICTIONS.md`, commit 465fdfe). Code: `gguf_pack.py` (format in its
+docstring), tests `test_gguf_pack.py` (14, including a whole-file roundtrip of a synthetic GGUF at B = 64,
+256 and 1000), mutants `mutants_gguf_pack.py` (7 of 7 caught, `results/container/mutants.txt`); runs
+`./run_container.sh 64 256`; data `results/container/` (its README lists the files). CPU only: Intel
+Core i5-3470T, 4 threads, 7,215 MiB RAM, Python 3.14.4, numpy 2.3.5.
+
+What the file holds: the header compressed with zstd level 3 (Python's `compression.zstd`, libzstd
+1.5.7); per Q8_0 tensor, q coded with its canonical Huffman code and indexed every B symbols (fixed width
+or idx8's field, the smaller), and d coded with a Huffman code of its 16-bit value and indexed every 64
+values (2,048 weights); the F32 tensors and padding raw. The decoder reads only the file and finds each
+block from the written index.
+
+| measured | B = 64 | B = 256 |
+|---|---|---|
+| written file, bytes | 1,246,313,915 | 1,232,429,216 |
+| of the original (1,321,083,008) | 94.3403% | 93.2893% |
+| section 8 estimate | 94.2865% | 93.2354% |
+| written - estimate | 711,555 B (0.0539 points) | 711,958 B (0.0539 points) |
+| decoded file | SHA-256 equal to the original, `cmp` identical | same |
+| pack: wall / user time, peak RSS | 252 s / 216 s, 5.39 GB | 633 s / 216 s, 5.78 GB |
+| unpack: wall time, peak RSS | 108 s, 3.42 GB | 98 s, 3.37 GB |
+
+Part by part (`results/container/compare_Q8_0_B*.txt`):
+- The q and d streams have exactly the size model's Huffman bits (difference 0 bits in every tensor;
+  longest codes 11 and 23 bits, under the 24-bit cap).
+- The q index is 611 bytes (B = 64) and 1,013 bytes (B = 256) larger than the model's: the per-tensor
+  form byte, shortest length and escape count, and byte padding.
+- The difference to the estimate is almost all the d index, which the model did not count: 707,310 bytes,
+  0.0046 bits per weight. With it the metadata can be found from a block's position, so the file decodes
+  by random access (the q index gives the q stream, the d index the scales).
+- The header compresses to 2,194,647 bytes with the library against 2,194,888 with the zstd command line.
+
+Reading: the estimate of sections 1, 4 and 8 was right to 0.054 points for this file; what it left out
+(the metadata index, container fields) costs 0.71 MB. Against zstd on the whole file (section 8, same
+libzstd version): 1.29 points smaller than zstd -3 at B = 64 and 2.34 at B = 256 (zstd -19: 1.21 and 2.26).
+The pack's wall time at B = 256 is 2.9 times its user time: the machine was near its memory limit (peak
+5.78 of 7.2 GB); not investigated.
+
+Scope: one file (Q8_0), one machine, CPU numpy code; no GPU decoder, no k-quant or ternary container yet.

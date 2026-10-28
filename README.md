@@ -10,9 +10,9 @@ block), and whether an entropy code with an idx8-style block index (as in
 
 Status (2026-10-28): four files of Llama-3.2-1B-Instruct (bartowski) and one ternary model
 (bitnet_b1_58-large, TQ2_0). Per tensor, a Huffman code of q and of each metadata field plus an
-idx8-style index over q; sizes are code lengths (measured), not files written. Roundtrips: the
-q stream of 2-3 tensors per file, decoded block by block from the encoder's offsets; the index
-format and the metadata codes are counted, not roundtripped, and the metadata has no index yet
+idx8-style index over q; sizes are code lengths (measured), not files written. Roundtrips: for Q8_0
+the whole file, written and decoded from its own index (section 9); for the others the q stream of
+2-3 tensors per file, decoded from the encoder's offsets, with the metadata not indexed
 (`METHODOLOGY.md`). Whole file, estimated: coded tensors plus the F32 tensors raw, with the
 header compressed by zstd -3 as zstd compresses it; zstd: measured, whole file, zstd 1.5.7
 (`RESULTS.md` section 8; the index per block is the smaller of idx8's 8-bit field and the
@@ -25,6 +25,11 @@ narrowest fixed width, section 4):
 | Q4_K_M | 97.56% | 95.86% | 95.29% | 97.99% | 97.67% |
 | IQ4_XS | 98.83% | 97.07% | 96.47% | 98.71% | 98.05% |
 | bitnet_b1_58-large TQ2_0 (ternary; blocks of 5-trit groups) | 81.22% | 80.45% | 80.17% | 83.14% | 83.15% |
+
+Written and decoded (2026-10-28, `RESULTS.md` section 9): for Q8_0 a real file, with the metadata
+indexed too, is 94.3403% (B = 64) and 93.2893% (B = 256) of the original, 0.054 points above the
+estimate above, and decodes back to the original byte for byte (SHA-256). The other rows are still
+estimates.
 
 *Corrected 2026-10-28:* this table first left the 7.83 MB header raw in the idx8-style columns
 while zstd compressed it, which made the idx8-style files 0.23 (ternary) to 0.76 (IQ4_XS)
@@ -58,9 +63,10 @@ its env file:
 | 6 | `python kq_measure.py models/bitnet_b1_58-large-TQ2_0.gguf --out results/ternary/kq_measure_bitnet_TQ2_0.json --verify ...` | `results/ternary/env.txt` |
 | 7 | `python ternary_split.py models/bitnet_b1_58-large-TQ2_0.gguf --out results/ternary/split.json --verify ... --mutant`; `python ternary_wholefile.py` | `results/ternary/split_env.txt` |
 | zstd | `./zstd_split.sh models/FILE.gguf OFFSET 3 19`; `python zstd_split_table.py` | `results/zstd_split/zstd_split.txt` |
+| 9 | `./run_container.sh 64 256` | `results/container/run_B*.log` |
 
-Tests: `python test_q8_measure.py`, `python -m pytest test_structure.py test_ternary_split.py`;
-mutant runners `mutants_kquants.py`, `mutants_ternary.py` (records in `results/`). Method,
+Tests: `python test_q8_measure.py`, `python -m pytest test_structure.py test_ternary_split.py test_gguf_pack.py`;
+mutant runners `mutants_kquants.py`, `mutants_ternary.py`, `mutants_gguf_pack.py` (records in `results/`). Method,
 accounting and threats to validity: `METHODOLOGY.md`.
 
 Norms: `NORMS.md`; reporting problems: `REPORTING.md`.

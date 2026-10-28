@@ -363,3 +363,19 @@ Runs: B = 64 and B = 256.
   decoded file differ from the original (tests and a mutant run).
 - C7. Encode and decode each take under 30 minutes on this machine (i5-3470T, 4 threads), peak RSS
   under 3 GB.
+
+> Check 2026-10-28, after the runs (`RESULTS.md` section 9, `results/container/`):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | C1 | decodes byte for byte at B = 64 and 256 | SHA-256 equal and `cmp` identical, both | right |
+> | C2 | B = 64: 94.33-94.39% | 94.3403% | right |
+> | C3 | B = 256: 93.28-93.34% | 93.2893% | right |
+> | C4 | d index 0.004-0.007 bits/weight | 0.004579 | right |
+> | C5 | streams within 8 bits per stream of the model | 0 bits difference in every tensor | right |
+> | C6 | flipped stream bit, wrong field, wrong superblock offset change the output | tests fail on each; 7 of 7 mutants caught | right |
+> | C7 | encode and decode under 30 min, peak RSS under 3 GB | pack 252 / 633 s, unpack 108 / 98 s; RSS 5.39-5.78 GB (pack), 3.37-3.42 GB (unpack) | half: time right, memory missed (the whole largest tensor and its per-symbol arrays are held at once) |
+>
+> Tally: 6 right, 1 half. Not predicted: the first B = 256 run failed before writing anything because B
+> was stored in one byte (`results/container/run_B256_failed_u8_block_field.log`); the field is u16
+> since, and a whole-file test at B = 256 and 1000 now covers it.
