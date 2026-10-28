@@ -1,0 +1,12 @@
+file 217082208 bytes; TQ2_0 tensors 168, 679477248 weights, 175177728 bytes; unchanged rest 41904480
+scheme | coded TQ2_0 bytes | file bytes | of original
+mask + signs + offsets per 256 | 143724705 | 185629185 | 85.51%
+mask + signs + offsets per 1024 | 140158113 | 182062593 | 83.87%
+both streams coded, index per 32 bytes | 138174401 | 180078881 | 82.95%
+both streams coded, index per 64 bytes | 137034027 | 178938507 | 82.43%
+both streams coded, index per 256 bytes | 135972365 | 177876845 | 81.94%
+section 6, 5-trit Huffman, 64 groups per block | 135809299 | 177713779 | 81.86%
+section 6, 5-trit Huffman, 2048 groups per block | 134254295 | 176158775 | 81.15%
+reference, section 6 as published (token_embd coded too; unchanged rest 1581960):
+section 6, all 169 tensors, 64 groups | 175238777 | 176820737 | 81.45%
+section 6, all 169 tensors, 2048 groups | 172951733 | 174533693 | 80.40%

@@ -1,0 +1,111 @@
+# Methodology
+
+Written 2026-10-28 (review `REVIEW_2026-10-28.md`, M2) from the scripts, the result files and
+`RESULTS.md` sections 1-7; it describes the work as done from 2026-09-30 to 2026-10-22.
+
+## Question
+
+Can the quantized weights of a llama.cpp GGUF file be made smaller losslessly, with a per-tensor
+entropy code and an idx8-style block index (as in `../idx8-kernels/cuda`), and by how much against
+a general-purpose compressor? Section 5 asks a side question on BF16 weights (spatial structure,
+neuron reordering) for DF11 and idx8.
+
+## Data
+
+| section | file | subset used |
+|---|---|---|
+| 1, 4 | bartowski/Llama-3.2-1B-Instruct-GGUF, Q8_0 | all 113 Q8_0 tensors; roundtrip on 2 |
+| 2, 4 | same repo, Q6_K and Q4_K_M | all quantized tensors (113 each); roundtrip on 2 per file |
+| 3, 4 | same repo, IQ4_XS | all 113 quantized tensors; roundtrip on 3 |
+| 5 | Qwen/Qwen3-0.6B, BF16 safetensors | 198 matrices; FFN neurons of 28 layers reordered |
+| 6, 7 | gianni-cor/bitnet_b1_58-large-TQ2_0 | section 6: all 169 quantized tensors; section 7: the 168 TQ2_0 tensors; roundtrip on 3 |
+
+Revisions and SHA-256 of every file: `results/model_sha256.txt` (Qwen3-0.6B:
+`results/structure/env.txt`). The files are not in the repository (`models/` is ignored); the
+SHA-256 values equal the Hugging Face LFS records of those revisions.
+
+## Hardware and software
+
+CPU only. Sections 1-6 (2026-09-30 to 2026-10-01): the dev box, an Intel Core i3-2365M with
+3 GiB RAM as `free -g` rounds it (recorded in `results/q8_measure_env.txt` and `kq_measure_env.txt`; the other env
+files of those days do not record the CPU). Section 7 (2026-10-22): `split_env.txt` records the
+kernel and numpy but not the CPU. zstd split (2026-10-28): an Intel Core i5-3470T, recorded in
+`results/zstd_split/zstd_split.txt`. Python 3.12.3 and numpy 2.5.3-2.5.4 per env file; the `gguf`
+package 0.19.0 for the dequantizer check; torch 2.14.0 and transformers 5.17.0 for section 5's
+validation. zstd 1.5.5 for the whole-file baselines of 2026-09-30/10-01, 1.5.7 for the split of
+2026-10-28. `requirements.txt` lists the packages.
+
+## What is measured
+
+Per tensor, on the file's own values (`q8_measure.py`, `kq_measure.py`, `ternary_split.py`):
+
+- q (the quantized integers, or 5-trit groups for TQ2_0): entropy and the exact size of a Huffman
+  code built for the tensor (lengths limited to 32 bits), table counted (5 bits per alphabet
+  symbol);
+- each metadata field (scales, mins, FP16 d, dmin): entropy and a Huffman code with its table
+  (5 bits per symbol for integer fields, 16 + 5 bits per distinct FP16 value), kept raw where
+  coding is not smaller;
+- the index over q: blocks of B symbols, B = 64 to 2048, in idx8's form (8-bit length field
+  relative to the shortest block, escapes at 64 bits, a 32-bit offset per 32 blocks) and with
+  the narrowest fixed width that fits every block; totals use the smaller per tensor.
+
+## Accounting
+
+- Sizes are code lengths computed from counts, not files written. No container format was built.
+- Whole-file figures (estimated) are the coded tensor bytes (ceil of bits / 8) plus everything
+  not coded at its stored size: the header (tokenizer and metadata, 7,831,552 bytes up to the
+  data offset in the Llama files) and the F32 tensors; in section 7 also the Q6_K token_embd.
+- Metadata has no index: a decoder of one block cannot find its coded scales. That cost is not
+  counted (hypothesis: under 0.01-0.02 bits per weight).
+- zstd baselines compress the whole file with `-T0` at `-3` and `-19`; no `--long`, no `--ultra
+  -22`, no lzma/xz, no per-tensor or per-field general-purpose baseline. Because the idx8-style
+  figures leave the header raw while zstd compresses it, the like-for-like comparison is with
+  zstd on the tensor data alone, or the idx8-style figure with the header compressed by zstd
+  (`results/zstd_split/`, 2026-10-28; RESULTS section 8).
+
+## Correctness protocol
+
+- Field extraction (`kquants.py`) against ground truth: packing the fields back gives the file's
+  bytes for every quantized tensor of the 5 files, and the weights computed from the fields equal
+  the `gguf` package's dequantizer on the first 4096 blocks of each tensor
+  (`results/kquants_check.txt`); 12 mutants of the unpacking code all flagged
+  (`results/kquants_mutants.txt`).
+- Roundtrip (`--verify`): the q stream of the named tensors is encoded and every block decoded
+  starting from its own offset, then compared with the file's values. The offsets are the
+  encoder's cumulative block lengths: the index format, the metadata codes, the Q8_0 d code and
+  section 7's coded-both variant are counted, not encoded or decoded. Coverage is 2-3 tensors per
+  file (Q8_0: 17.8 M of 1,236 M weights).
+- Each check has a corruption test (a flipped bit must be detected); unit tests have mutant
+  records: `results/mutants.txt` (q8_measure), `results/structure/mutants.txt`,
+  `results/ternary/mutants.txt` (ternary_split, 2026-10-28).
+- Section 5's reordering is checked by generation: the same 20 greedy tokens from one prompt, and
+  a broken order that changes them (`results/structure/validate_reorder.txt`).
+
+## Timing
+
+Not measured. The few run times in the logs are wall times of the CPU scripts, for orientation
+only. There is no decoder kernel.
+
+## Threats to validity
+
+- One model per family (Llama-3.2-1B-Instruct from one quantizer build; one ternary conversion);
+  other models or quantizer builds may code differently.
+- Size model only: a real container, the metadata index and a decoder may cost more than counted.
+- Roundtrips cover a few tensors and only the q stream.
+- The zstd baselines are one general-purpose compressor at two levels; a format-aware baseline
+  (per tensor, or on de-interleaved fields) may close part of the gap (hypothesis).
+- Predictions for section 7 (P1, P3, P4) were arithmetic on counts already measured; only P2 was
+  a test (RESULTS section 7, note of 2026-10-28).
+- Env files record the parent commit plus "uncommitted script, committed with the results"; the
+  exact script is the one in the next commit.
+
+## How to reproduce
+
+`README.md`, "To reproduce", lists the command of each section; the exact command lines are in
+the env files under `results/`.
+
+## Raw data
+
+`results/` (layouts, per-tensor JSON, logs, env files, zstd baselines, mutant records);
+`results/blocks/` (section 4), `results/structure/` (section 5), `results/ternary/` (sections 6-7),
+`results/zstd_split/` (header and data compressed separately, 2026-10-28).

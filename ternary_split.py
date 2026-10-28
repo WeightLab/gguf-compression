@@ -12,7 +12,9 @@ sign bit popcount(mask bits before i in the block). Measured per tensor:
   (kq_measure.index_bits / index_bits_fixed), i.e. the "idx8 on the mask file" variant;
 - the sign bytes, the same way (the "idx8 on the sign file" variant);
 - for --verify tensors, the roundtrip: the split streams are built and every block of 256
-  weights decoded from its offset alone, then compared with the trits; --mutant flips one sign
+  weights decoded from its own absolute sign offset (computed by the encoder; the relative
+  offsets counted above are not written), then compared with the trits; the coded-both
+  variant (summarize) is counted, not encoded; --mutant flips one sign
   bit of the stream before decoding, to show the check can fail (NORMS 5.1).
 
     python ternary_split.py FILE.gguf --out results/ternary/split.json [--verify NAME ...] [--mutant]

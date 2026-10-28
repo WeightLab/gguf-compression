@@ -43,6 +43,10 @@ Data: `RESULTS.md` section 1, `results/q8_measure.json`.
 
 Not predicted: zstd -3 on the whole file already gives 95.55% (idx8-style: 94.90%).
 
+> Note 2026-10-28: the idx8-style figure leaves the 7.83 MB header raw while zstd compresses it.
+> With the header compressed by zstd in both (zstd 1.5.7), Q8_0 is 94.29% at B = 64 against zstd
+> -3's 95.63% (`RESULTS.md` section 8). Predictions 1-6 are unaffected (they are about the tensors).
+
 ---
 
 # Predictions: Q4_K_M and Q6_K (same model, same repo revision)
@@ -99,6 +103,11 @@ Data: `RESULTS.md` section 2, `results/kq_measure_{Q6_K,Q4_K_M}.json`,
 | 13 | zstd -3 0.5-4% smaller, within 1.5 points of the idx8-style result | 0.60% (Q6_K), 2.08% (Q4_K_M); against B = 256: 2.7 points (Q6_K), 1.35 (Q4_K_M) | half: range right; Q6_K gap larger than predicted |
 
 Tally for 7-13: 4 right (7, 8, 11, 12), 2 half (10, 13), 1 miss (9).
+
+> Note 2026-10-28 on 13: the verdict compares a header-raw idx8 figure with whole-file zstd. With the
+> header treated alike (`RESULTS.md` section 8, zstd 1.5.7): zstd -3 leaves 99.40% (Q6_K) and 97.99%
+> (Q4_K_M), the B = 256 idx8 form 96.13% and 95.86%, gaps 3.27 and 2.13 points; the verdict stays
+> "half" (the Q6_K gap, and now the Q4_K_M gap too, exceed 1.5 points).
 
 ---
 

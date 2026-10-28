@@ -14,8 +14,10 @@
 Code tables are counted: 256 code lengths of 5 bits for q, 256 for the scale high byte.
 
 Losslessness is checked by really encoding and decoding: for the tensors named in
---verify, the Huffman bitstream of q is built, and every 64-symbol block is decoded from
-its idx8 index entry alone (random access, as a GPU kernel would), and compared with q.
+--verify, the Huffman bitstream of q is built, and every 64-symbol block is decoded starting
+from its own offset (random access, as a GPU kernel would), and compared with q. The offsets
+are the encoder's cumulative block lengths: the index format (8-bit fields, escapes, 32-bit
+offsets) is counted, not written or decoded; the d code is not roundtripped.
 
     python q8_measure.py FILE.gguf --out results/q8_measure.json [--verify NAME ...]
 """
@@ -88,8 +90,8 @@ def index_cost(block_bits):
 
 
 def verify(q_sym, lengths, flip_bit=None):
-    """Encode q with the canonical code, then decode every 64-symbol block from its index
-    entry alone. Returns True if every block decodes to its symbols. flip_bit corrupts one
+    """Encode q with the canonical code, then decode every 64-symbol block starting from its
+    own offset (the cumulative block lengths, not a decoded index). Returns True if every block decodes to its symbols. flip_bit corrupts one
     bit of the stream before decoding (for the test that this check can fail)."""
     lengths = np.asarray(lengths, dtype=np.int64)
     codes = canonical_codes(lengths)

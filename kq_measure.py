@@ -16,7 +16,8 @@ general form of q8_measure.py, with the same coding, per tensor:
   stored with each block of q), not counted.
 
 Losslessness: for the tensors named in --verify, q is encoded and every 64-symbol block
-decoded from its index entry alone (q8_measure.verify). That the fields hold every bit of
+decoded from its own offset (q8_measure.verify: offsets from the encoder; the index format
+and the metadata codes are counted, not roundtripped). That the fields hold every bit of
 a block is checked separately (kquants_check.py: repacking gives the file's bytes).
 
     python kq_measure.py FILE.gguf --out results/kq_measure_X.json [--verify NAME ...]

@@ -5,9 +5,9 @@
 File: bartowski/Llama-3.2-1B-Instruct-GGUF, `Llama-3.2-1B-Instruct-Q8_0.gguf` (revision and
 SHA-256 in `results/model_sha256.txt`), 1,321,083,008 bytes. Layout (measured,
 `results/gguf_layout.txt`): 113 Q8_0 tensors, 1,235,746,816 weights, 1,312,980,992 bytes;
-the rest (header, 34 F32 norm tensors) 8,102,016 bytes.
+the rest (header, 34 F32 tensors: 33 norms and rope_freqs) 8,102,016 bytes.
 
-Script: `q8_measure.py` (CPU, numpy; 77 s on the dev box). Data:
+Script: `q8_measure.py` (CPU, numpy; 78.0 s on the dev box). Data:
 `results/q8_measure.json` (per tensor and total), log `results/q8_measure.log`,
 conditions `results/q8_measure_env.txt`. Predictions, written first: `PREDICTIONS.md`.
 
@@ -27,7 +27,7 @@ tensors).
 | index (idx8-style) | 0.141 |
 | d: entropy | 0.236 (7.55 bits per scale) |
 | d: Huffman, table included | 0.238 (7.61 bits per scale) |
-| code tables for q | 0.0002 |
+| code tables (q, and the unused high-byte scale code) | 0.0002 |
 | **total** | **8.064** (94.87% of stored) |
 
 - Per tensor: q entropy 7.526-7.684 bits (lowest `blk.15.attn_v`), Huffman 0.024 bits
@@ -37,9 +37,11 @@ tensors).
   446-621 bits), so the 8-bit field fits everywhere.
 - A simpler scale code (Huffman on the high byte, low byte raw) costs 10.26-11.68 bits
   per scale (0.333 bits per weight); the whole-value code is used above.
-- Losslessness, checked on `blk.0.attn_k` and `blk.15.ffn_down` (17.8 M weights): the q
-  stream was encoded and every 64-symbol block decoded from its index entry alone, equal
-  to the file's q. The check caught a real encoder bug on the first run (codes computed
+- Losslessness, checked on the q stream of `blk.0.attn_k` and `blk.15.ffn_down` (17.8 M of
+  the 1,236 M weights): the q stream was encoded and every 64-symbol block decoded starting
+  from its own offset, equal to the file's q. The offsets are the encoder's cumulative block
+  lengths: the index format (8-bit fields, escapes, 32-bit offsets) is counted, not written
+  or decoded; the d code is not roundtripped; no container was written. The check caught a real encoder bug on the first run (codes computed
   in uint8, wrapping above 255; log kept in `results/q8_measure_run1_verify_bug.log`);
   sizes did not depend on it (they use code lengths only).
 
@@ -52,14 +54,17 @@ tensors).
 
 Reading: Q8_0 leaves about 5% of redundancy: 0.34 bits per weight in q (8 stored, 7.66
 entropy) and 0.26 in the scales (0.5 stored, 0.24 entropy). A per-tensor Huffman code
-with an idx8 index captures most of it, 0.65 points of the file more than zstd. zstd
-gets 95.55% with no random access; the reason for the idx8 form would be decoding on the
-GPU block by block, which is not measured here.
+with an idx8 index captures most of it. ~~0.65 points of the file more than zstd~~
+(*corrected 2026-10-28*: the idx8-style row leaves the 7.83 MB header raw and zstd
+compresses it; with the header compressed by zstd in both, the gap is 1.35 points at B = 64,
+section 8). zstd has no random access; the reason for the idx8 form would be decoding on the
+GPU block by block, which is not measured here. The idx8 form's metadata has no index yet
+(section 2).
 
 Scope: one model, one quantization type (Q8_0), one quantizer build (bartowski's); CPU
 size model and roundtrip, no GPU decoder, no speed.
 
-Tests: `test_q8_measure.py` (5 tests; `python test_q8_measure.py`). Each test was shown to
+Tests: `test_q8_measure.py` (5 tests at the time, 12 on 2026-10-28; `python test_q8_measure.py`). Each test was shown to
 fail on a mutant: `results/mutants.txt`.
 
 ## 2. Q6_K and Q4_K_M: the same coding on k-quants (2026-09-30)
@@ -90,7 +95,7 @@ index over q at B = 64 symbols per block (as in idx8) and at B = 256 (one k-quan
 | stored | 6.5625 (6 q + 0.5625 metadata) | 4.5 (4 q + 0.5 metadata) |
 | q entropy | 5.784 | 3.864 |
 | q Huffman | 5.818 | 3.902 |
-| metadata: entropy / coded | 0.487 / 0.490 | 0.397 / 0.409 |
+| metadata: entropy / coded | 0.487 / 0.490 | 0.397 / 0.408 |
 | index, B = 64 (0 escapes) | 0.141 | 0.141 |
 | index, B = 256 | 0.035 (4 escapes, token_embd) | 0.035 (0 escapes) |
 | total, B = 64 | 6.449 (98.27% of stored) | 4.451 (98.90%) |
@@ -100,12 +105,16 @@ index over q at B = 64 symbols per block (as in idx8) and at B = 256 (one k-quan
   bits; Q4_K entropy 3.844-3.883, Huffman 0.035-0.040 above, longest code 5 bits.
 - Metadata: Q6_K int8 scales 7.17-7.64 bits of entropy per scale (of 8), so they save
   0.046 bits per weight; Q4_K 6-bit scales 4.86-5.42 bits and mins 5.16-5.59 bits per
-  value (of 6); FP16 d and dmin 0.035 bits per weight together.
+  value (of 6); coding FP16 d and dmin saves 0.035 bits per weight together (stored 0.125,
+  coded 0.090).
 - 64-symbol block lengths span at most 119 bits within a tensor; 256-symbol blocks at
   most 269 (Q6_K token_embd: 4 escapes), so the 8-bit field fits nearly everywhere.
 - Losslessness: the q stream of blk.0.attn_k and blk.15.ffn_down (Q6_K file), and of
   blk.0.attn_q (Q4_K) and blk.0.ffn_down (Q6_K) in the Q4_K_M file, encoded and decoded
-  block by block from the index: equal to the file's q (4 of 4).
+  block by block, each block from its own offset: equal to the file's q (4 of 4). As in
+  section 1, the offsets come from the encoder and the metadata codes are not roundtripped.
+- Metadata has no index (`kq_measure.py`): a decoder of one block cannot find its coded
+  scales. Its cost is not counted (hypothesis: under 0.01-0.02 bits per weight).
 
 | whole file | Q6_K | Q4_K_M |
 |---|---|---|
@@ -119,9 +128,13 @@ Reading: the lower the bit width, the less is left. q is close to uniform over i
 (0.22 bits under 6, 0.14 under 4), the scales are nearly full-entropy, and the idx8 index
 at B = 64 takes most of what remains: 1.1-1.7% of the data. A block of 256 symbols (one
 k-quant block; its metadata could sit with it, not built) brings it to about 3.4%.
-zstd, byte-oriented, gets 0.6% (Q6_K file) and 2.1% (Q4_K_M) at -3: less than the per-tensor
+~~zstd, byte-oriented, gets 0.6% (Q6_K file) and 2.1% (Q4_K_M) at -3: less than the per-tensor
 code on Q6_K, whose 6-bit values straddle bytes, and more than the B = 64 index on Q4_K_M,
-whose 4-bit pairs are whole bytes.
+whose 4-bit pairs are whole bytes.~~ *Corrected 2026-10-28 (section 8):* most of zstd's gain
+on these files is the header (on the tensor data alone zstd -3 leaves 99.95% of Q6_K's and
+98.67% of Q4_K_M's), and with the header treated alike the per-tensor code is smaller than
+zstd -3 and -19 on both files at every index size, B = 64 included; the byte-alignment
+reading is withdrawn.
 
 Scope: one model, one quantizer build (bartowski's), Q6_K and Q4_K only; CPU size model
 and roundtrip; no GPU decoder, no speed.
@@ -149,11 +162,13 @@ conditions `results/kq_measure_IQ4_XS_env.txt`. Predictions: `PREDICTIONS.md` 14
 | total, index every 64 | 4.288 (100.90% of stored) | 5.463 | 6.436 |
 | total, index every 256 | 4.183 (98.42%) | 5.357 | 6.330 |
 
-- IQ4_XS index entropy per tensor 3.846-3.912 bits (of 4), above Q4_K's (3.864 weighted):
-  the non-uniform levels are used more evenly. Huffman 0.035-0.052 above entropy; its
+- IQ4_XS index entropy per tensor 3.846-3.912 bits (of 4), 3.904 weighted, above Q4_K's
+  3.864 weighted (the lowest IQ4_XS tensor is below it): the non-uniform levels are used
+  more evenly. Huffman 0.035-0.052 above entropy; its
   6-bit scales 4.96-5.55 bits each. 0 escapes at 64 and 256.
 - Losslessness: q of blk.0.attn_q and blk.15.ffn_down (IQ4_XS) and blk.0.attn_v (Q5_K),
-  encoded and decoded block by block from the index: equal to the file's (3 of 3).
+  encoded and decoded block by block from the encoder's offsets: equal to the file's (3 of
+  3); metadata not roundtripped, as in section 2.
 
 | whole file | bytes | of original |
 |---|---|---|
@@ -165,8 +180,12 @@ conditions `results/kq_measure_IQ4_XS_env.txt`. Predictions: `PREDICTIONS.md` 14
 
 Reading: on the IQ4_XS tensors, the idx8 index every 64 symbols costs more than the
 coding saves (the file gets 0.04% larger); with an index every 256 the file is 2.15%
-smaller, 0.71 points more than zstd -3. Most of the file's gain comes from its Q6_K
-token_embd (29% of the bytes).
+smaller. At B = 256 the gain is 8.05 MB from the IQ4_XS tensors, 7.63 MB from the Q6_K
+token_embd (29% of the bytes) and 0.30 MB from the Q5_K tensors (`results/kq_measure_IQ4_XS.json`;
+*corrected 2026-10-28*, first written "most of the file's gain comes from its Q6_K token_embd",
+true only at B = 64, where the IQ4_XS tensors lose 4.56 MB). Against zstd with the header treated
+alike: section 8 (at B = 64 zstd is smaller; ~~0.71 points~~ at B = 256 the idx8 form is 1.64
+points smaller than zstd -3 and 1.06 than -19).
 
 Scope: one model, one quantizer build; CPU size model and roundtrip, no GPU decoder.
 
@@ -190,7 +209,10 @@ Whole file, estimated (measured coded data + unchanged header and F32 tensors):
 | 512 | 93.48% | 96.44% | 96.24% | 97.49% |
 | 1024 | 93.37% | 96.31% | 96.07% | 97.32% |
 | 2048 | 93.32% | 96.24% | 95.99% | 97.23% |
-| zstd -3 (measured) | 95.55% | 99.40% | 97.92% | 98.56% |
+| zstd -3 (measured, zstd 1.5.5) | 95.55% | 99.40% | 97.92% | 98.56% |
+
+The rows above leave the header raw and zstd compresses it, so they are not like with like;
+section 8 compares the two with the header compressed by zstd in both (added 2026-10-28).
 
 Index cost, bits per weight (measured; same for all four files within 0.001 unless noted):
 
@@ -210,8 +232,9 @@ Index cost, bits per weight (measured; same for all four files within 0.001 unle
 - Not measured, and the cost of large blocks: a decoder decodes a block serially, so B =
   2048 means 2048 symbols per thread and 8 to 32 times fewer blocks to spread over a GPU
   than at 256 or 64.
-- Changes against sections 1-3: at B = 64 and 256 the totals are 0.02-0.2 points lower,
-  from taking the smaller of the two indexes. Q8_0 with idx8's index at B = 64: 8.0634
+- Changes against sections 1-3: the whole-file totals are 0.18 (Q8_0) to 0.45 (IQ4_XS)
+  points lower at B = 64 and 0.002-0.022 points lower at B = 256, from taking the smaller of
+  the two indexes (*corrected 2026-10-28; first written as "0.02-0.2 points"*). Q8_0 with idx8's index at B = 64: 8.0634
   bits per weight (section 1: 8.0635).
 - A summary bug on the first run of this section (each tensor's index cost counted again
   as metadata, about +0.19 bits per weight) was caught by the disagreement with sections
@@ -268,7 +291,7 @@ Adjacent neurons' mean cosine similarity: 0.0039 before, 0.109 after (median of 
 Validity (`validate_reorder.py`, torch 2.14.0 CPU, transformers 5.17.0; output
 `results/structure/validate_reorder.txt`): structure.py's reader gives values equal to
 torch's for three tensors; the reordered model generates the same 20 greedy tokens as the
-original, largest logit difference 0.29 (BF16 on CPU; the reordered sum in down_proj
+original from one prompt (`validate_reorder.py`), largest logit difference 0.29 (BF16 on CPU; the reordered sum in down_proj
 rounds differently); undoing the order gives the same tokens again; a broken order (gate
 reordered alone) changes the tokens (largest logit difference 25.3).
 
@@ -280,7 +303,9 @@ Reading:
   concentration in rank (q_proj, k_proj; compared with noise of the same shape). Step 2 is not warranted on
   this evidence.
 - Lossless BF16: DF11's and idx8's codes count symbols per tensor regardless of
-  position, so any reordering gains exactly nothing with them. A coder using the
+  position, so reordering does not change their code sizes. idx8's index can change: its
+  escapes and a fixed-width field depend on the spread of block lengths, which depends on
+  order (not measured; with the 8-bit field and no escapes it is unchanged). A coder using the
   neighbour's exponent as context could gain at most 0.013 bits per weight after
   reordering (0.08% of 16 bits); the larger as-stored gain in q_proj (0.026-0.061 bits)
   needs no reordering.
@@ -297,8 +322,9 @@ about 0.7 B parameters), 217,082,208 bytes. Layout (`results/gguf_layout_bitnet_
 weights, 40,322,520 bytes), 97 F32. TQ2_0: per 256 weights, 2-bit codes 0, 1, 2 for -1,
 0, +1 and one FP16 scale; 2.0625 bits per weight. llama.cpp's denser TQ1_0: 1.6875.
 Chosen as the smallest trained ternary language model found in a llama.cpp type that
-the `gguf` package can decode; Microsoft's bitnet-embedding-270m is smaller but an
-embedding model in BitNet.cpp's own i2_s format.
+the `gguf` package can decode. Microsoft's bitnet-embedding-270m was also considered and
+set aside as an embedding model in BitNet.cpp's own i2_s format (from its model page; the
+page was not recorded).
 
 Field extraction checked as before (`results/kquants_check.txt`: all 169 quantized
 tensors repack to the file's bytes, dequant equal to the `gguf` package's; 12 mutants of the
@@ -323,7 +349,7 @@ as a field (a constant field is stored once). Data: `results/ternary/`. Predicti
 | **total, 64 groups** | **1.5990** (77.53% of TQ2_0, 94.75% of TQ1_0) |
 | **total, 2048 groups** | **1.5807** (76.64% of TQ2_0, 93.67% of TQ1_0) |
 
-- The three values are close to equally likely, so the entropy is within 0.007 bits of
+- The three values are close to equally likely, so the entropy is within 0.0072 bits of
   the ternary maximum; neighbouring trits are nearly independent (groups of 5 gain 0.0025
   bits per weight over single trits).
 - Per tensor the share of zeros is 0.33-0.51: attn_q and attn_k have the most (up to
@@ -331,7 +357,8 @@ as a field (a constant field is stored once). Data: `results/ternary/`. Predicti
   8-bit field escapes in 24 of them (77,728 escapes at 64 groups). The fixed-width field
   (9 bits there) costs less.
 - Losslessness: 3 tensors (blk.0.attn_q, blk.0.ffn_down, blk.23.ffn_up) encoded in
-  5-trit groups and decoded block by block from the index: equal.
+  5-trit groups and decoded block by block from the encoder's offsets: equal. The scale
+  field and the index format are not roundtripped.
 
 | whole file | bytes | of original |
 |---|---|---|
@@ -343,9 +370,11 @@ as a field (a constant field is stored once). Data: `results/ternary/`. Predicti
 
 Reading: TQ2_0 spends 2 bits on a value worth 1.58, so the coding takes 23% off the
 ternary tensors and 18.6-19.6% off the file (the Q6_K embedding, 18.6% of the file,
-gains only about 4%). Against TQ1_0, which already packs 5 trits per byte, the gain is
-5-6%. zstd gets 16.7-16.9%. The ceiling for any order-0 code of these trits is log2 3:
-ternary weights leave almost nothing beyond a dense packing.
+gains 2.2% at 64 groups and 4.0% at 2048). Against TQ1_0, which already packs 5 trits per byte, the gain is
+5-6%. zstd gets 16.7-16.9% of the whole file (with the header treated alike the coded form is
+1.9-3.0 points smaller than zstd: section 8). The lower bound of an order-0 code of these trits is their entropy, 1.5778 bits, 0.0072
+under log2 3 = 1.585 (the cost of a dense packing): ternary weights leave almost nothing beyond
+a dense packing.
 
 Scope: one model, one conversion; CPU size model and roundtrip, no GPU decoder.
 
@@ -354,14 +383,18 @@ Scope: one model, one conversion; CPU size model and roundtrip, no GPU decoder.
 The idea of `IDEAS.md` (2026-10-22), tested on the same file as section 6 (`results/model_sha256.txt`)
 with `ternary_split.py`; data `results/ternary/split.json`, log `split.log`, conditions
 `split_env.txt`; unit tests `test_ternary_split.py` (roundtrip on random trits, a flipped sign
-bit detected, sizes by hand). The 168 TQ2_0 tensors (679,477,248 weights) are coded as one mask
+bit detected, sizes by hand; from 2026-10-28 also entropies, byte codes and the coded-both summary
+by hand, after a review found 5 of 6 mutants surviving: `mutants_ternary.py`, record
+`results/ternary/mutants.txt`, 6 of 6 caught). The 168 TQ2_0 tensors (679,477,248 weights) are coded as one mask
 bit per weight, one sign bit per non-zero packed densely, and per block of B weights a sign
 offset (relative within a superblock of 32 blocks, bit_length(32 B) bits, plus one 32-bit
 absolute offset per superblock). A block then decodes from its offset alone, with no code table.
 On top of that, the mask bytes and the sign bytes get the per-tensor Huffman code and the idx8
 index of section 6 ("idx8 on each file"). Roundtrip: blk.0.attn_q, blk.0.ffn_down, blk.23.ffn_up
-encoded and every 256-weight block decoded from its offset alone: equal; with one sign bit of
-the stream flipped, the check fails (mutant, `split.log`).
+encoded and every 256-weight block decoded from its own absolute sign offset (computed by the
+encoder; the relative offsets that are counted are not written): equal; with one sign bit of
+the stream flipped, the check fails (mutant, `split.log`). The "both streams coded" variant is
+counted, not encoded or decoded.
 
 | TQ2_0 tensors, bits per weight (measured) | value |
 |---|---|
@@ -374,25 +407,39 @@ the stream flipped, the check fails (mutant, `split.log`).
 | mask bytes: entropy / Huffman with table, per mask bit | 0.9404 / 0.9456 |
 | mask bytes Huffman + best index per 32 / 64 / 256 bytes, per mask bit | 0.9774 / 0.9632 / 0.9507 |
 | sign bytes: entropy / Huffman with table, per sign | 0.9999 / 1.0005 |
-| both streams coded (raw when smaller) + index per 64 / 256 bytes + offsets per 1024 | 1.6134 / 1.6009 |
-| section 6, 5-trit Huffman + index per 64 / 2048 groups | 1.5990 / 1.5807 |
+| both streams coded (raw when smaller) + index per 64 / 256 mask bytes (512 / 2048 weights) + sign offsets per 1024 weights | 1.6134 / 1.6009 |
+| section 6, 5-trit Huffman + index per 64 / 256 / 512 / 2048 groups (320 / 1,280 / 2,560 / 10,240 weights) | 1.5990 / 1.5858 / 1.5830 / 1.5807 |
 
-| whole file (estimated: coded TQ2_0 tensors + the rest unchanged) | bytes | of original |
+The coded-both rows add sign offsets per 1024 weights to mask blocks of 512 or 2048 weights.
+At 64 mask bytes (512 weights), half the mask blocks start inside a sign-offset block, so the
+scheme as counted cannot decode such a block from offsets alone (it needs the popcount of the
+preceding 512 mask bits); at 256 mask bytes every mask block starts on a sign offset.
+
+| whole file (estimated: coded TQ2_0 tensors + token_embd, F32 and header unchanged; `results/ternary/wholefile.txt`, `python ternary_wholefile.py`) | bytes | of original |
 |---|---|---|
 | mask + signs + offsets per 256 | 185,629,185 | 85.51% |
 | mask + signs + offsets per 1024 | 182,062,593 | 83.87% |
-| both streams coded, index per 64 bytes | 178,938,506 | 82.43% |
-| section 6, 64 groups / 2048 groups | 176,820,737 / 174,533,693 | 81.45% / 80.40% |
+| both streams coded, index per 64 / 256 mask bytes | 178,938,507 / 177,876,845 | 82.43% / 81.94% |
+| section 6 code on the same tensors, 64 / 2048 groups | 177,713,779 / 176,158,775 | 81.86% / 81.15% |
 
-- Splitting creates nothing to remove: the two streams coded reach 1.6009-1.6134, the same
-  region as the 5-trit code, and never below it; the ceiling is the trit entropy either way.
+*Corrected 2026-10-28 (review E2):* the section 6 row first read 176,820,737 / 174,533,693
+(81.45% / 80.40%), which also codes the Q6_K token_embd, while the split rows leave it raw; the
+both-coded row read 178,938,506 (floor instead of ceil).
+
+- Splitting creates nothing to remove: the two streams coded reach 1.6009 (2048-weight mask
+  blocks) to 1.6134 (512), the same region as the 5-trit code and above it at every block size
+  measured (5-trit code: 1.5830 at 2,560 weights, 1.5990 at 320). The lower bound of an order-0
+  code of single trits is the trit entropy (1.5778); for 5-trit groups it is their entropy
+  (1.5753).
 - The sign stream is incompressible (1.0005 bits per sign with the table; 0.9999 entropy).
 - The mask is the only compressible stream and gives 0.05-0.06 bits per weight: its entropy
   is 0.9404 per mask bit here because zeros are 0.37 of the weights, not more.
 - What the split does give: a fixed-width, table-free code at 2 - p0 bits per weight plus
   offsets, decodable in one pass (sign position = popcount of the mask bits before the weight),
-  that is 0.82 of TQ2_0 and 0.98-1.00 of TQ1_0 (1.6875), and the six attn_q / attn_k tensors
-  with p0 = 0.48-0.52 sit within 0.0008 bits of their entropy before offsets.
+  that is 0.792 of TQ2_0 without offsets, 0.800 (offsets per 1024) to 0.820 (per 256) with
+  them, and 0.978 (per 1024) to 1.003 (per 256, slightly larger than TQ1_0's 1.6875); the six
+  attn_q / attn_k tensors with p0 = 0.48-0.52 sit within 0.00081 bits of their entropy before
+  offsets.
 - Hypothesis, not measured: the "idx8 on the mask file" step only pays for ternary models with
   a far larger share of zeros (the gap 1 - Hb(p0) is 0.085 at p0 = 0.33, 0 at 0.5, 0.53 at 0.9).
   The share of zeros of larger trained ternary models (BitNet b1.58-2B-4T, Falcon-E) is the
@@ -403,4 +450,50 @@ per 256, as written: 1.6961 measured, predicted 1.696 ± 0.002) held; P2 (0.95-0
 at 64-byte blocks: 0.9632; full scheme 1.60-1.63 and not below the 5-trit code: 1.6134) held;
 P3 (signs at or above 1.000: 1.0005) held; P4 (p0 near 0.5 within 0.01 of entropy: 0.0008) held.
 
+*Note 2026-10-28 (review M4):* only P2 tested something not already known. P1's "measured" 1.6961
+is the formula of the prediction (2 - p0 + 16/256) evaluated on the counts; P3's sign entropy and
+P4's gap follow from the per-tensor counts already in `kq_measure_bitnet_TQ2_0.json`. They held
+as arithmetic checks, not as tests.
+
 Scope: one model, one conversion; CPU, 31 s; size model and roundtrip, no decoder kernel.
+
+## 8. zstd like with like: header compressed in both (2026-10-28)
+
+Why: the whole-file rows of sections 1-4 and 6 add the GGUF header (tokenizer and metadata,
+7,831,552 bytes up to the data offset in the Llama files, 740,224 in the ternary one) uncompressed
+to the coded tensors, while zstd compresses the whole file, header included (review
+`REVIEW_2026-10-28.md`, E1). Measured: zstd 1.5.7, `-T0`, on the header alone, on the tensor data
+alone and on the whole file (`zstd_split.sh`; `results/zstd_split/zstd_split.txt`, conditions on its
+first line; the five files checked against `results/model_sha256.txt`, `sha256_check.txt`).
+Estimated: the idx8-style file with its header replaced by the header's zstd size at the same level
+(`python zstd_split_table.py`, `results/zstd_split/table.txt`; F32 tensors stay raw; index = the
+better of the two per tensor, as in section 4; the ternary rows code all 169 tensors, as in section 6).
+
+| file | zstd -3 whole | idx8-style, B = 64 | B = 256 | B = 2048 | zstd -19 whole | idx8-style, B = 64 (header -19) | B = 256 | B = 2048 |
+|---|---|---|---|---|---|---|---|---|
+| Q8_0 | 95.63% | 94.29% | 93.24% | 92.89% | 95.55% | 94.24% | 93.19% | 92.85% |
+| Q6_K | 99.40% | 97.49% | 96.13% | 95.69% | 98.93% | 97.43% | 96.08% | 95.63% |
+| Q4_K_M | 97.99% | 97.56% | 95.86% | 95.29% | 97.67% | 97.49% | 95.79% | 95.22% |
+| IQ4_XS | 98.71% | 98.83% | 97.07% | 96.47% | 98.05% | 98.76% | 96.99% | 96.40% |
+| bitnet TQ2_0 | 83.14% | 81.22% | 80.45% | 80.17% | 83.15% | 81.19% | 80.42% | 80.13% |
+
+Tensor data alone (bytes after the data offset), % of the data: zstd -3 leaves 96.03% (Q8_0),
+99.95% (Q6_K), 98.67% (Q4_K_M), 99.47% (IQ4_XS), 83.33% (TQ2_0); zstd -19 96.00%, 99.52%, 98.42%,
+98.89%, 83.46%; the coded tensors (B = 256) 93.62%, 96.66%, 96.52%, 97.80%, 80.62%.
+
+- The header compresses to 2.19 MB at -3 and 1.64 MB at -19 (from 7.83 MB): 0.43 (Q8_0) to 0.76
+  (IQ4_XS) points of the file at -3, as the review estimated.
+- With the header alike, the per-tensor code is smaller than zstd -3 and -19 at every index size in
+  every file except IQ4_XS at B = 64, where the index costs more than the coding saves (0.12 points
+  larger than zstd -3, 0.71 than -19).
+- Q4_K_M at B = 64: 97.56% against zstd -3's 97.99% (0.42 points smaller), and 0.18 points smaller
+  than -19. Section 2's reading (zstd beats the B = 64 index there) is reversed, as the review
+  estimated (97.56% against 97.92% with zstd 1.5.5).
+- zstd 1.5.7 and the 1.5.5 of sections 1-4 differ on the same whole files: Q8_0 -3 1,263,373,845
+  against 1,262,314,147 bytes (+0.08 points), Q4_K_M -3 97.99% against 97.92%, ternary -3 83.14%
+  against 83.30%. Only this section's numbers (one version) are compared with each other.
+
+Not done: `--long`, `--ultra -22`, xz/lzma, and a format-aware general-purpose baseline (zstd per
+tensor, or on de-interleaved q and metadata streams); part of the per-tensor code's lead may come from
+separating the fields rather than from the code (hypothesis). The idx8 form still has no metadata index
+(section 2).
