@@ -450,3 +450,27 @@ stream; sizes are the compressed bytes plus 8 bytes per stream for its length.
 - Z-P3. Z2 is within 0.1 points of Z1 at the same level.
 - Z-P4. Z1 at -3 is 0-0.5 points larger than Z1 at -19.
 - Z-P5. Each file's run (both variants, both levels) takes under 30 minutes.
+
+---
+
+# Predictions: a GPU decoder for the GQZ2 container (2026-10-29)
+
+Written 2026-10-29, before the code, committed on its own (NORMS 3.1). Speed predictions for each GPU
+will be written before its own session, in their own commit; these are about correctness only.
+
+What will be built (`gpu_kernels.py`, `gpu_decode.py`): one kernel source in C with a few macros,
+compiled as OpenCL C (pyopencl: Intel, AMD, NVIDIA, and pocl on a CPU) and as CUDA/HIP (cupy). Kernels:
+index fields to block starts (one work-item per block, sum within its superblock), Huffman decode of each
+block from its start (one work-item per block; a window table for codes up to 12 bits, canonical decode
+above), fixed-width unpack for raw fields, and the repack of every type's fields into the GGUF block
+bytes. The host parses the container's small headers and tables only; streams, index fields and offsets
+go to the device as written.
+
+- G-P1. On pocl (this machine's CPU), the decoder restores all ten section-10 containers to the original
+  files byte for byte (SHA-256).
+- G-P2. The same source compiles with NVRTC for sm_61 and sm_80 without errors.
+- G-P3. Every kernel mutant of a set of at least 8 (index, decode, fixed unpack, each repack) makes the
+  tests fail.
+- G-P4. The GPU path and `gguf_pack.py unpack` produce the same bytes for every tensor (a second check,
+  beside the SHA-256 against the original).
+- G-P5. On pocl, decoding a whole file takes under 10 minutes.
