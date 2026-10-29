@@ -1,5 +1,6 @@
-"""Tests of gguf_pack: fields and Q8_0 tensors roundtrip through the written bytes, both index forms
-(with escapes and a short last block), and corruptions that must change the output.
+"""Tests of gguf_pack: streams and every tensor type roundtrip through the written bytes, both index forms
+(with escapes and a short last block), the three field modes (coded, raw, constant), a whole synthetic
+GGUF file at several B, and corruptions that must change the output.
 Run: python -m pytest test_gguf_pack.py -q"""
 
 import io
@@ -9,27 +10,30 @@ import numpy as np
 import pytest
 
 import gguf_pack as gp
+import kquants
 from q8_measure import huffman_lengths
+
+RANGES = {"Q8_0": 256, "Q6_K": 64, "Q5_K": 32, "Q4_K": 16, "IQ4_XS": 16, "TQ2_0": 3}
 
 
 def skewed(n, seed, k=256):
     rng = np.random.default_rng(seed)
     p = 1.0 / np.arange(1, k + 1) ** 1.2
-    return rng.choice(k, size=n, p=p / p.sum()).astype(np.int64)
+    return rng.choice(k, size=n, p=p / p.sum())
 
 
-def roundtrip(sym, B):
+def stream_roundtrip(sym, B):
     lengths = huffman_lengths(np.bincount(sym, minlength=256), maxlen=gp.CAP)
     f, acct = io.BytesIO(), {}
-    gp.encode_field(f, sym, lengths, B, acct, "x")
+    gp.encode_stream(f, sym.astype(np.uint8), lengths, B, acct, "x")
     f.seek(0)
-    return gp.decode_field(f, len(sym), lengths, B), acct, f.getvalue(), lengths
+    return gp.decode_stream(f, len(sym), lengths, B), acct, lengths
 
 
 @pytest.mark.parametrize("n,B", [(64 * 40, 64), (64 * 33 + 17, 64), (256 * 70 + 1, 256), (5, 64)])
-def test_field_roundtrip(n, B):
+def test_stream_roundtrip(n, B):
     sym = skewed(n, n)
-    out, acct, _, lengths = roundtrip(sym, B)
+    out, acct, lengths = stream_roundtrip(sym, B)
     assert np.array_equal(out, sym)
     assert acct["x_stream_bits"] == int(lengths[sym].sum())
 
@@ -41,49 +45,76 @@ def test_index_forms_and_escapes():
         f = io.BytesIO()
         assert gp.write_index(f, bb) == form
         f.seek(0)
-        starts = gp.read_index(f, len(bb))
-        assert np.array_equal(starts, np.cumsum(bb) - bb)
-    assert gp.index_choice(np.r_[rng.integers(400, 600, 998), [900, 1000]].astype(np.int64))[0] == 0
+        assert np.array_equal(gp.read_index(f, len(bb)), np.cumsum(bb) - bb)
 
 
-def q8_tensor(nblocks, seed, distinct_d=50):
+def fields_of(kind, nblk, seed, meta="few"):
+    """Fields of nblk blocks: q skewed over the type's range; metadata from few values (coded), many
+    values (raw) or one value (constant)."""
     rng = np.random.default_rng(seed)
-    q = (skewed(nblocks * 32, seed) - 128).astype(np.int8).reshape(nblocks, 32)
-    dvals = rng.standard_normal(distinct_d).astype(np.float16)
-    d = dvals[rng.integers(0, distinct_d, nblocks)]
-    return d, q
+    out = {}
+    for name, (per, dtype) in gp.SPEC[kind].items():
+        m = nblk * per
+        if name == "q":
+            v = skewed(m, seed, RANGES[kind]).astype(np.uint8)
+        elif dtype == "<f2":
+            k = {"few": 40, "many": 60000, "one": 1}[meta]
+            pool = rng.standard_normal(k).astype(np.float16) if k > 1 else np.array([0.5], np.float16)
+            v = (
+                pool[rng.integers(0, k, m)]
+                if meta != "many"
+                else rng.integers(0, 1 << 16, m).astype(np.uint16).view(np.float16)
+            )
+        else:
+            hi = 256 if dtype == "i1" else 64
+            if meta == "one":
+                v = np.full(m, 7, np.uint8)
+            elif meta == "few":
+                v = skewed(m, seed + 1, hi).astype(np.uint8)
+            else:
+                v = rng.integers(0, hi, m).astype(np.uint8)
+            v = v.view(np.int8) if dtype == "i1" else v
+        out[name] = v.reshape(nblk, per) if per > 1 else v
+    return out
 
 
-def raw_q8(d, q):
-    out = np.empty((len(d), 34), np.uint8)
-    out[:, :2] = d.view(np.uint8).reshape(-1, 2)
-    out[:, 2:] = q.view(np.uint8)
-    return out.tobytes()
+def tensor_bytes(kind, fields):
+    return np.asarray(kquants.PACK[kind](fields)).tobytes()
 
 
-@pytest.mark.parametrize("distinct_d", [50, 5000])  # coded d, and raw d (too many values to pay)
-def test_q8_roundtrip(distinct_d):
-    d, q = q8_tensor(3 * 64 + 5, 7, distinct_d)
+@pytest.mark.parametrize("kind", gp.TYPES)
+@pytest.mark.parametrize("meta", ["few", "many", "one"])
+def test_tensor_roundtrip(kind, meta):
+    nblk = 8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] == 32 else 64 * 8 + 3  # enough values for coding to pay
+    fields = fields_of(kind, nblk, 7, meta)
+    want = tensor_bytes(kind, fields)
+    unpacked = kquants.UNPACK[kind](np.frombuffer(want, np.uint8))  # as pack() gets them from the file
     for B in (64, 256):
         f, acct = io.BytesIO(), {}
-        gp.encode_q8(f, d, q, B, acct)
-        assert acct["d_mode"] == (1 if distinct_d == 50 else 0)
+        gp.encode_tensor(f, kind, unpacked, B, acct)
         f.seek(0)
-        assert gp.decode_q8(f, B) == raw_q8(d, q)
+        assert gp.decode_tensor(f, B) == want
+        meta_modes = {acct[f"{k}_mode"] for k in gp.SPEC[kind] if k != "q"}
+        # few values: something is coded; many: something stays raw; one: every field stored once
+        assert {"few": 1 in meta_modes, "many": 0 in meta_modes, "one": meta_modes == {2}}[meta], meta_modes
 
 
-def encoded(B=64):
-    d, q = q8_tensor(400, 3)
+def encoded(kind="Q6_K", B=64):
+    fields = fields_of(kind, 300, 3)
+    want = tensor_bytes(kind, fields)
     f, acct = io.BytesIO(), {}
-    gp.encode_q8(f, d, q, B, acct)
-    return bytearray(f.getvalue()), raw_q8(d, q), acct
+    gp.encode_tensor(f, kind, kquants.UNPACK[kind](np.frombuffer(want, np.uint8)), B, acct)
+    return bytearray(f.getvalue()), want, acct
 
 
 def decodes_to(buf, want, B=64):
     try:
-        return gp.decode_q8(io.BytesIO(bytes(buf)), B) == want
+        return gp.decode_tensor(io.BytesIO(bytes(buf)), B) == want
     except (ValueError, IndexError):
         return False
+
+
+Q_START = 9 + 1 + 40  # type + weights, q mode byte, Q6_K q table (64 lengths x 5 bits)
 
 
 def test_unmodified_decodes():
@@ -93,15 +124,14 @@ def test_unmodified_decodes():
 
 def test_flipped_stream_bit_detected():
     buf, want, acct = encoded()
-    # q stream ends where the d field starts; flip a bit in its middle
-    q_end = 8 + 160 + acct["q_index_bytes"] + acct["q_stream_bytes"]
+    q_end = Q_START + acct["q_index_bytes"] + acct["q_stream_bytes"]
     buf[q_end - acct["q_stream_bytes"] // 2] ^= 0x10
     assert not decodes_to(buf, want)
 
 
 def test_wrong_index_field_detected():
     buf, want, acct = encoded()
-    p = 8 + 160 + 5  # first per-block field (after form and shortest length)
+    p = Q_START + 5  # first per-block field (after form and shortest length)
     if acct["q_index_form"] == 0:
         buf[p + 3] = (buf[p + 3] + 1) % 255
     else:
@@ -111,29 +141,48 @@ def test_wrong_index_field_detected():
 
 def test_wrong_superblock_offset_detected():
     buf, want, acct = encoded()
-    so_end = 8 + 160 + acct["q_index_bytes"]
+    so_end = Q_START + acct["q_index_bytes"]
     (v,) = struct.unpack_from("<I", buf, so_end - 4)  # the last superblock offset
     struct.pack_into("<I", buf, so_end - 4, v + 3)
     assert not decodes_to(buf, want)
 
 
+def test_metadata_stream_bit_detected():
+    buf, want, acct = encoded()
+    assert acct["scales_mode"] == 1
+    end = Q_START + acct["q_index_bytes"] + acct["q_stream_bytes"] + acct["scales_bytes"]
+    buf[end - 3] ^= 0x01
+    assert not decodes_to(buf, want)
+
+
 def tiny_gguf(path, rng):
-    """A GGUF v3 file: one F32 tensor, one Q8_0 tensor of 9 blocks (not a multiple of 64 symbols
-    per index block), the 32-byte alignment padding between them."""
+    """A GGUF v3 file: an F32 tensor, then one tensor of each type, 32-byte aligned with padding."""
 
     def name(x):
         return struct.pack("<Q", len(x)) + x.encode()
 
-    d, q = q8_tensor(9, 5)
-    f32 = rng.standard_normal(7).astype("<f4").tobytes()
-    q8 = raw_q8(d, q)
-    q8_off = (len(f32) + 31) // 32 * 32
-    hdr = b"GGUF" + struct.pack("<IQQ", 3, 2, 0)
-    hdr += name("a.norm") + struct.pack("<IQIQ", 1, 7, 0, 0)
-    hdr += name("a.weight") + struct.pack("<IQIQ", 1, 9 * 32, 8, q8_off)
-    hdr += b"\0" * (-len(hdr) % 32)
-    data = f32 + b"\x00" * (q8_off - len(f32)) + q8
+    parts = [rng.standard_normal(7).astype("<f4").tobytes()]
+    infos = [("a.norm", 7, 0)]
+    for i, kind in enumerate(gp.TYPES):
+        nblk = 9 if gp.PER_BLOCK[kind] == 32 else 3
+        parts.append(tensor_bytes(kind, fields_of(kind, nblk, 11 + i)))
+        infos.append((f"t{i}.weight", nblk * gp.PER_BLOCK[kind], kquants_type_id(kind)))
+    data, offs = b"", []
+    for p in parts:
+        data += b"\x00" * (-len(data) % 32)
+        offs.append(len(data))
+        data += p
+    hdr = b"GGUF" + struct.pack("<IQQ", 3, len(parts), 0)
+    for (nm, n, t), o in zip(infos, offs, strict=True):
+        hdr += name(nm) + struct.pack("<IQIQ", 1, n, t, o)
+    hdr += b"\x00" * (-len(hdr) % 32)
     path.write_bytes(hdr + data)
+
+
+def kquants_type_id(kind):
+    import gguf_read
+
+    return next(k for k, v in gguf_read.GGML.items() if v[0] == kind)
 
 
 @pytest.mark.parametrize("B", [64, 256, 1000])
@@ -143,3 +192,16 @@ def test_file_roundtrip(tmp_path, B):
     gp.pack(str(src), str(out), B, None)
     gp.unpack(str(out), str(back))
     assert back.read_bytes() == src.read_bytes()
+
+
+def test_short_last_block_left_out_of_the_index():
+    # 100 full blocks and one of 1 symbol: with the short block in the fields the shortest length would
+    # drop to a few bits and widen every field (the bug of the first TQ2_0 run, 2026-10-29)
+    sym = skewed(64 * 100 + 1, 5)
+    lengths = huffman_lengths(np.bincount(sym, minlength=256), maxlen=gp.CAP)
+    bb = gp.block_bits(sym.astype(np.uint8), lengths, 64)
+    f, acct = io.BytesIO(), {}
+    gp.encode_stream(f, sym.astype(np.uint8), lengths, 64, acct, "x")
+    expected_bits = gp.index_choice(bb[:-1])[1] + 32  # computed here, not through stream_index_bits
+    assert acct["x_index_bytes"] * 8 <= expected_bits + 8 * 16  # plus form, shortest length, padding
+    assert acct["x_index_bytes"] * 8 < gp.index_choice(bb)[1]  # smaller than with the short block in

@@ -1,0 +1,12 @@
+2026-10-29 python mutants_gguf_pack.py on GQZ2 (commit ef69d56 + gguf_pack.py, test_gguf_pack.py and this harness, uncommitted, committed with this file), Python 3.14.4, pytest 9.0.2, numpy 2.3.5
+mutant [superblock offsets ignored (global cumsum)]: exit 1, caught (1 failed, 31 passed in 2.57s)
+mutant [escapes not applied]: exit 1, caught (2 failed, 30 passed in 2.55s)
+mutant [short last block not handled]: exit 1, caught (15 failed, 17 passed in 2.24s)
+mutant [window shifted by one bit]: exit 1, caught (26 failed, 6 passed in 1.96s)
+mutant [metadata always raw]: exit 1, caught (7 failed, 25 passed in 2.10s)
+mutant [block size stored in one byte (the bug of the first B = 256 run)]: exit 1, caught (3 failed, 29 passed in 2.56s)
+mutant [fixed-width fields read LSB first]: exit 1, caught (25 failed, 7 passed in 5.95s)
+mutant [5-trit groups unpacked in the wrong digit order]: exit 1, caught (6 failed, 26 passed in 2.80s)
+mutant [short last block kept in the index fields (the bug of the first TQ2_0 run)]: exit 1, caught (1 failed, 31 passed in 2.52s)
+mutant [constant field decoded as zeros]: exit 1, caught (6 failed, 26 passed in 2.35s)
+exit 0

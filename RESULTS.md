@@ -540,3 +540,55 @@ The pack's wall time at B = 256 is 2.9 times its user time: the machine was near
 5.78 of 7.2 GB); not investigated.
 
 Scope: one file (Q8_0), one machine, CPU numpy code; no GPU decoder, no k-quant or ternary container yet.
+
+*Note 2026-10-29:* `gguf_pack.py` and `run_container.sh` now hold the generic format GQZ2 (section 10);
+the GQZ1 code of this section is at commit d4256c5. The k-quant and ternary containers are in section 10.
+
+## 10. The container for every format (2026-10-29)
+
+Predictions D1-D7, written before the code (`PREDICTIONS.md`, commit ef69d56). `gguf_pack.py` made
+generic (format GQZ2) over `kquants.py`'s fields: q coded as in sections 4 and 6 (TQ2_0 in 5-trit groups)
+with its index every B symbols; each metadata field coded with its own index every 64 values when that,
+with its table, is smaller than the field at its stored width, stored once when constant, else raw (a raw
+field needs no index). A short last block of a stream is left out of the index fields and gets its own
+u32 offset, as in `kq_measure.py`. Tests `test_gguf_pack.py` (32: every type with coded, raw and constant
+metadata; a synthetic GGUF with one tensor of each type at B = 64, 256, 1000); mutants
+`mutants_gguf_pack.py`, 10 of 10 caught (`results/container/mutants_gqz2.txt`). Runs `./run_container.sh
+STEM 64 256` on each file; same machine as section 9. Table: `python container_table.py`,
+`results/container/table.txt`; parts: `results/container/compare_*_B*.txt`.
+
+| file | B = 64 written | B = 256 written | estimate (section 8), 64 / 256 | zstd -3 / -19 (whole file) |
+|---|---|---|---|---|
+| Q8_0 | 94.3403% | 93.2893% | 94.2865% / 93.2354% | 95.63% / 95.55% |
+| Q6_K | 97.6306% | 96.2749% | 97.4891% / 96.1333% | 99.40% / 98.93% |
+| Q4_K_M | 97.7479% | 96.0408% | 97.5637% / 95.8566% | 97.99% / 97.67% |
+| IQ4_XS | 98.9555% | 97.1925% | 98.8321% / 97.0691% | 98.71% / 98.05% |
+| bitnet TQ2_0 | 81.2530% | 80.4825% | 81.2240% / 80.4536% | 83.14% / 83.15% |
+
+All ten written files decode back to the original byte for byte (SHA-256 equal, `cmp` identical).
+Measured, per part:
+- The q streams and every coded metadata stream have exactly the size model's Huffman bits (0 bits
+  difference in every tensor and field).
+- The q index is within 8,436 bits per file of the model's (form byte, shortest length, escape count,
+  byte padding).
+- The difference to the estimate is the metadata index, which the model did not count: 0.133 (TQ2_0) to
+  0.140 bits per indexed value; per weight 0.0006 (TQ2_0), 0.0046 (Q8_0), 0.0059 (IQ4_XS), 0.0093
+  (Q6_K), 0.0096 (Q4_K_M). Written minus estimate: 0.029 (TQ2_0) to 0.184 (Q4_K_M) points.
+- Metadata fields: Q6_K 215 coded, 11 raw; Q4_K_M 376 coded, 42 raw; IQ4_XS 229 coded, 29 raw; TQ2_0
+  30 coded, 140 constant (its scales); Q8_0 all 113 coded.
+- Pack 33-255 s, unpack 21-106 s; peak RSS 0.62-2.68 GB pack, 0.21-1.14 GB unpack.
+- Q8_0 in GQZ2 is 226 bytes larger than in GQZ1 (section 9): the per-field mode bytes and the d table's
+  count.
+
+Reading: the estimates of sections 4, 6 and 8 hold for every file to within 0.19 points; the real cost they
+left out is the metadata index, largest where metadata is densest (Q4_K's scales and mins every 32
+weights). Against zstd on the whole file: smaller than zstd -3 and -19 at B = 256 in every file (by 0.86
+points, IQ4_XS against -19, to 3.13, Q6_K against -3); at B = 64 IQ4_XS is larger than both, and Q4_K_M is
+0.24 points under zstd -3 but 0.08 points over zstd -19 (97.7479% against 97.6728%).
+
+Failures kept (`results/container/README.md`): the first TQ2_0 run included each stream's short last block
+in the index fields, which set the shortest length and widened every field (81.5061% instead of 81.2530%,
+decoded identical; fixed, with a test and a mutant); the first Q6_K B = 256 and Q8_0 runs stopped with the
+disk full (restored copies of earlier runs left on disk), rerun after deleting those copies.
+
+Scope: one model per family, one quantizer build, CPU numpy code, one machine; no GPU decoder.

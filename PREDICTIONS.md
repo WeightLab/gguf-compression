@@ -408,3 +408,20 @@ each file (from the JSON files: Q6_K 0.066, Q4_K_M 0.069, IQ4_XS 0.042, TQ2_0 0.
 - D6. With the per-symbol arrays kept in 8 or 16 bits and processed in chunks, peak RSS under 3 GB for
   pack and unpack of every file (C7 missed this at 5.4-5.8 GB).
 - D7. Each pack and unpack under 30 minutes on this machine.
+
+> Check 2026-10-29, after the runs (`RESULTS.md` section 10, `results/container/table.txt`):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | D1 | every file decodes byte for byte, B = 64 and 256 | 10 of 10 SHA-256 equal, `cmp` identical | right |
+> | D2 | Q6_K 97.60-97.67 / 96.24-96.31; Q4_K_M 97.71-97.80 / 96.00-96.09; IQ4_XS 98.93-98.99 / 97.17-97.23; TQ2_0 81.24-81.27 / 80.47-80.50; Q8_0 within 0.001 of section 9 | 97.6306 / 96.2749; 97.7479 / 96.0408; 98.9555 / 97.1925; 81.2530 / 80.4825; Q8_0 +226 bytes (0.00002 points) | right, all ten |
+> | D3 | q and coded metadata streams equal the model's Huffman bits | 0 bits difference in every tensor and field | right |
+> | D4 | metadata index 0.11-0.17 bits per indexed value | 0.133-0.140 | right |
+> | D5 | IQ4_XS at B = 64 larger than zstd -3; every other file and B smaller than zstd -3 and -19 | IQ4_XS B = 64 larger than both; Q4_K_M B = 64 smaller than zstd -3 (0.24 points) but larger than zstd -19 by 0.08 points (97.7479% against 97.6728%) | half: one case missed |
+> | D6 | peak RSS under 3 GB, pack and unpack | at most 2.68 GB (pack), 1.14 GB (unpack) | right |
+> | D7 | each pack and unpack under 30 minutes | at most 255 s and 106 s | right |
+>
+> Tally: 6 right, 1 half. Not predicted: the first TQ2_0 run (before the fix) put the short last block of
+> each stream in the index fields and came out at 81.5061%, outside D2; the predictions are checked on the
+> fixed code, and the first run is kept (`results/container/README.md`). The disk filled once (restored
+> copies), so two runs were repeated.

@@ -24,7 +24,7 @@ MUTANTS = [
         "win = (w >> (32 - maxl - (p & 7)).astype(np.uint32)) & mask",
         "win = (w >> (31 - maxl - (p & 7)).astype(np.uint32)) & mask",
     ),
-    ("d always raw", "if model >= 16 * len(dv):", "if True:"),
+    ("metadata always raw", "if coded >= raw_bits:", "if True:"),
     (
         "block size stored in one byte (the bug of the first B = 256 run)",
         'struct.pack("<QQHI", size, off, B, len(hdr))',
@@ -32,8 +32,23 @@ MUTANTS = [
     ),
     (
         "fixed-width fields read LSB first",
-        "(1 << np.arange(w - 1, -1, -1, dtype=np.int64))",
-        "(1 << np.arange(w, dtype=np.int64))",
+        "weights = 1 << np.arange(w - 1, -1, -1, dtype=np.int64)",
+        "weights = 1 << np.arange(w, dtype=np.int64)",
+    ),
+    (
+        "5-trit groups unpacked in the wrong digit order",
+        "digits = (g[:, None] // (3 ** np.arange(GROUP, dtype=np.uint16))) % 3",
+        "digits = (g[:, None] // (3 ** np.arange(GROUP - 1, -1, -1, dtype=np.uint16))) % 3",
+    ),
+    (
+        "short last block kept in the index fields (the bug of the first TQ2_0 run)",
+        "    return n > B and n % B != 0",
+        "    return False",
+    ),
+    (
+        "constant field decoded as zeros",
+        "return np.full(n, np.frombuffer(f.read(np.dtype(dtype).itemsize), dtype)[0])",
+        "return np.zeros(n, dtype) + 0 * len(f.read(np.dtype(dtype).itemsize))",
     ),
 ]
 src = (HERE / "gguf_pack.py").read_text()
@@ -42,7 +57,7 @@ for name, old, new in MUTANTS:
     if src.count(old) != 1:
         sys.exit(f"pattern not found once for mutant {name!r}")
     with tempfile.TemporaryDirectory() as d:
-        for f in ("test_gguf_pack.py", "gguf_read.py", "q8_measure.py"):
+        for f in ("test_gguf_pack.py", "gguf_read.py", "q8_measure.py", "kquants.py", "kq_measure.py"):
             shutil.copy(HERE / f, d)
         pathlib.Path(d, "gguf_pack.py").write_text(src.replace(old, new, 1))
         r = subprocess.run(

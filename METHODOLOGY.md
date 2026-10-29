@@ -70,14 +70,14 @@ Per tensor, on the file's own values (`q8_measure.py`, `kq_measure.py`, `ternary
   the `gguf` package's dequantizer on the first 4096 blocks of each tensor
   (`results/kquants_check.txt`); 12 mutants of the unpacking code all flagged
   (`results/kquants_mutants.txt`).
-- Roundtrip (`--verify`): the q stream of the named tensors is encoded and every block decoded
+- Roundtrip in the size-model scripts (`--verify`, sections 1-7): the q stream of the named tensors is encoded and every block decoded
   starting from its own offset, then compared with the file's values. The offsets are the
   encoder's cumulative block lengths: the index format, the metadata codes, the Q8_0 d code and
   section 7's coded-both variant are counted, not encoded or decoded. Coverage is 2-3 tensors per
   file (Q8_0: 17.8 M of 1,236 M weights).
-- Q8_0 container (section 9, 2026-10-28): the whole file written (`gguf_pack.py`) and decoded from the
-  written bytes alone, every block found from the written index, q and d both; the restored file's
-  SHA-256 equals the original's.
+- Containers (sections 9-10, 2026-10-28/29): every file written (`gguf_pack.py`) and decoded from the
+  written bytes alone, every block of q and of each coded metadata field found from the written index;
+  each restored file's SHA-256 equals the original's (10 of 10 runs).
 - Each check has a corruption test (a flipped bit must be detected); unit tests have mutant
   records: `results/mutants.txt` (q8_measure), `results/structure/mutants.txt`,
   `results/ternary/mutants.txt` (ternary_split, 2026-10-28).
@@ -93,8 +93,8 @@ only. There is no decoder kernel.
 
 - One model per family (Llama-3.2-1B-Instruct from one quantizer build; one ternary conversion);
   other models or quantizer builds may code differently.
-- Size model only, except Q8_0 (section 9: the written file is 0.054 points above the estimate, almost
-  all of it the metadata index); for the other types a container may cost a similar amount more.
+- Index blocks above 256 symbols were measured only in the size model; the written files (sections 9-10)
+  are 0.03-0.18 points above it, almost all of it the metadata index.
 - Roundtrips cover a few tensors and only the q stream.
 - The zstd baselines are one general-purpose compressor at two levels; a format-aware baseline
   (per tensor, or on de-interleaved fields) may close part of the gap (hypothesis).

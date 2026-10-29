@@ -8,32 +8,30 @@ First question: a Q8_0 file (8-bit integers in blocks of 32 with one FP16 scale 
 block), and whether an entropy code with an idx8-style block index (as in
 `../idx8-kernels/cuda`) makes it smaller, and by how much.
 
-Status (2026-10-28): four files of Llama-3.2-1B-Instruct (bartowski) and one ternary model
-(bitnet_b1_58-large, TQ2_0). Per tensor, a Huffman code of q and of each metadata field plus an
-idx8-style index over q; sizes are code lengths (measured), not files written. Roundtrips: for Q8_0
-the whole file, written and decoded from its own index (section 9); for the others the q stream of
-2-3 tensors per file, decoded from the encoder's offsets, with the metadata not indexed
-(`METHODOLOGY.md`). Whole file, estimated: coded tensors plus the F32 tensors raw, with the
-header compressed by zstd -3 as zstd compresses it; zstd: measured, whole file, zstd 1.5.7
-(`RESULTS.md` section 8; the index per block is the smaller of idx8's 8-bit field and the
-narrowest fixed width, section 4):
+Status (2026-10-29): four files of Llama-3.2-1B-Instruct (bartowski) and one ternary model
+(bitnet_b1_58-large, TQ2_0), each written to a real compressed file and decoded back to the original
+byte for byte (SHA-256), on a CPU (`gguf_pack.py`, `RESULTS.md` section 10). Per tensor: q with a
+Huffman code and an idx8-style index every B symbols (the smaller of idx8's 8-bit field and the
+narrowest fixed width); each metadata field with a Huffman code and its own index every 64 values, or
+raw, or stored once; the header compressed with zstd -3; the F32 tensors raw. Every block can be
+found from the index alone (random access); no GPU decoder yet. Measured, % of the original file;
+zstd 1.5.7 on the whole file, `-T0`:
 
-| file | index every 64 symbols | every 256 | every 2048 | zstd -3 | zstd -19 |
-|---|---|---|---|---|---|
-| Q8_0 | 94.29% | 93.24% | 92.89% | 95.63% | 95.55% |
-| Q6_K | 97.49% | 96.13% | 95.69% | 99.40% | 98.93% |
-| Q4_K_M | 97.56% | 95.86% | 95.29% | 97.99% | 97.67% |
-| IQ4_XS | 98.83% | 97.07% | 96.47% | 98.71% | 98.05% |
-| bitnet_b1_58-large TQ2_0 (ternary; blocks of 5-trit groups) | 81.22% | 80.45% | 80.17% | 83.14% | 83.15% |
+| file | written, index every 64 symbols | every 256 | zstd -3 | zstd -19 |
+|---|---|---|---|---|
+| Q8_0 | 94.34% | 93.29% | 95.63% | 95.55% |
+| Q6_K | 97.63% | 96.27% | 99.40% | 98.93% |
+| Q4_K_M | 97.75% | 96.04% | 97.99% | 97.67% |
+| IQ4_XS | 98.96% | 97.19% | 98.71% | 98.05% |
+| bitnet_b1_58-large TQ2_0 (ternary; blocks of 5-trit groups) | 81.25% | 80.48% | 83.14% | 83.15% |
 
-Written and decoded (2026-10-28, `RESULTS.md` section 9): for Q8_0 a real file, with the metadata
-indexed too, is 94.3403% (B = 64) and 93.2893% (B = 256) of the original, 0.054 points above the
-estimate above, and decodes back to the original byte for byte (SHA-256). The other rows are still
-estimates.
+The size model of sections 4 and 8 (code lengths, no file) predicted these within 0.03-0.18 points; the
+difference is the metadata index it did not count. Larger index blocks (up to 2048 symbols) were
+measured only in the size model: a further 0.34-0.60 points smaller than at 256 (section 4).
 
-*Corrected 2026-10-28:* this table first left the 7.83 MB header raw in the idx8-style columns
-while zstd compressed it, which made the idx8-style files 0.23 (ternary) to 0.76 (IQ4_XS)
-points larger than like for like (review
+*Corrected 2026-10-28:* the first version of this table (an estimate) left the 7.83 MB header raw in
+the idx8-style columns while zstd compressed it, which made the idx8-style files 0.23 (ternary) to 0.76
+(IQ4_XS) points larger than like for like (review
 `REVIEW_2026-10-28.md`, E1). zstd baselines are whole-file only; no format-aware baseline.
 
 The ternary model as a zero mask plus a packed sign stream (`RESULTS.md` section 7, 2026-10-22):
@@ -63,7 +61,8 @@ its env file:
 | 6 | `python kq_measure.py models/bitnet_b1_58-large-TQ2_0.gguf --out results/ternary/kq_measure_bitnet_TQ2_0.json --verify ...` | `results/ternary/env.txt` |
 | 7 | `python ternary_split.py models/bitnet_b1_58-large-TQ2_0.gguf --out results/ternary/split.json --verify ... --mutant`; `python ternary_wholefile.py` | `results/ternary/split_env.txt` |
 | zstd | `./zstd_split.sh models/FILE.gguf OFFSET 3 19`; `python zstd_split_table.py` | `results/zstd_split/zstd_split.txt` |
-| 9 | `./run_container.sh 64 256` | `results/container/run_B*.log` |
+| 9 | GQZ1, Q8_0 only: `gguf_pack.py` and `run_container.sh` at commit d4256c5, `./run_container.sh 64 256` | `results/container/run_B*.log` |
+| 10 | `./run_container.sh STEM 64 256` for each file; `python container_table.py` | `results/container/run_STEM_B*.log` |
 
 Tests: `python test_q8_measure.py`, `python -m pytest test_structure.py test_ternary_split.py test_gguf_pack.py`;
 mutant runners `mutants_kquants.py`, `mutants_ternary.py`, `mutants_gguf_pack.py` (records in `results/`). Method,
