@@ -379,3 +379,32 @@ Runs: B = 64 and B = 256.
 > Tally: 6 right, 1 half. Not predicted: the first B = 256 run failed before writing anything because B
 > was stored in one byte (`results/container/run_B256_failed_u8_block_field.log`); the field is u16
 > since, and a whole-file test at B = 256 and 1000 now covers it.
+
+---
+
+# Predictions: the container for every format (2026-10-29)
+
+Written 2026-10-29, before the code, committed on its own (NORMS 3.1). Check goes below, dated.
+
+What will be built: `gguf_pack.py` made generic (format GQZ2) over `kquants.py`'s fields, for the four
+other files (Q6_K; Q4_K_M = Q4_K + Q6_K; IQ4_XS = IQ4_XS + Q5_K + Q6_K; bitnet TQ2_0 + Q6_K token_embd)
+and Q8_0 again. Per tensor: q coded as in section 4 (TQ2_0 in 5-trit groups, B counted in groups) with
+its index every B symbols; each metadata field coded with a Huffman code and its own index every 64 values
+when that is smaller than storing it raw at its stored width, stored once when constant, else raw (raw
+fields need no index: fixed width). Header zstd -3, F32 and padding raw. Runs at B = 64 and 256.
+Estimates from: section 8 (header compressed, metadata unindexed) plus a metadata index of 0.11-0.17 bits
+per coded metadata value (Q8_0's d index measured 0.147, section 9), times the coded values per weight of
+each file (from the JSON files: Q6_K 0.066, Q4_K_M 0.069, IQ4_XS 0.042, TQ2_0 0.0048).
+
+- D1. Every file decodes back to the original byte for byte (SHA-256), at B = 64 and 256.
+- D2. Written size, % of the original (B = 64 / B = 256):
+  Q6_K 97.60-97.67 / 96.24-96.31; Q4_K_M 97.71-97.80 / 96.00-96.09; IQ4_XS 98.93-98.99 / 97.17-97.23;
+  TQ2_0 81.24-81.27 / 80.47-80.50. Q8_0 within 0.001 points of section 9.
+- D3. The q streams and every coded metadata stream have the size model's Huffman bits exactly (0 bits
+  difference, tables excluded).
+- D4. Metadata index: 0.11-0.17 bits per indexed value in each file.
+- D5. IQ4_XS at B = 64 stays larger than zstd -3 of the whole file (98.71%); every other file and B
+  stays smaller than zstd -3 and -19.
+- D6. With the per-symbol arrays kept in 8 or 16 bits and processed in chunks, peak RSS under 3 GB for
+  pack and unpack of every file (C7 missed this at 5.4-5.8 GB).
+- D7. Each pack and unpack under 30 minutes on this machine.
