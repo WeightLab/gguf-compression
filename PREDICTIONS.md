@@ -474,3 +474,17 @@ go to the device as written.
 - G-P4. The GPU path and `gguf_pack.py unpack` produce the same bytes for every tensor (a second check,
   beside the SHA-256 against the original).
 - G-P5. On pocl, decoding a whole file takes under 10 minutes.
+
+> Added 2026-10-29, after seeing Z1 at -3 on IQ4_XS (100.13% of the file, larger than whole-file zstd -3,
+> 98.71%: one byte per 4-bit value doubles zstd's input and its literal code does not win it back) and
+> before running it: a third variant, so the effect of separating the fields is measured apart from the
+> effect of widening them.
+> - Z3: one zstd stream per (type, byte range of the GGUF block), every block's range concatenated in file
+>   order, the values left in GGUF's own packing (Q8_0: d | qs; Q6_K: ql+qh | scales | d; Q4_K: d+dmin |
+>   scales | qs; Q5_K: d+dmin | scales | qh+qs; IQ4_XS: d | scales_h+scales_l | qs; TQ2_0: qs | d), with
+>   `zstd_ranges.py`, levels 3 and 19.
+> - Z3-P1. Z3 at -19 is smaller than whole-file zstd -19 on every file.
+> - Z3-P2. Z3 at -19 is larger than the B = 256 container (section 10) on every Llama file, by 0.5-2.5
+>   points, and within +-0.5 points of it on TQ2_0.
+> - Z3-P3. Z3 at -19 is smaller than Z1 at -19 on IQ4_XS and Q4_K_M (4-bit q), and within 0.5 points of
+>   it on Q8_0 (the same bytes).
