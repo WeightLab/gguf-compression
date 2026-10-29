@@ -1,0 +1,11 @@
+2026-10-29T12:56:47Z, commit 423128d + uncommitted zstd_ranges.py (committed with these results), Linux 7.0.0-30-generic x86_64, *** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***, Python 3.14.4, numpy 2.3.5, CPU: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz, 4 threads
+cmd: python zstd_ranges.py models/Llama-3.2-1B-Instruct-Q6_K.gguf --levels 3 19 --out results/zstd_fields/Llama-3.2-1B-Instruct-Q6_K_ranges.json
+-3 Z3 Q6_K.ql+qh: 926810112 -> 926440305
+-3 Z3 Q6_K.scales: 77234176 -> 70298301
+-3 Z3 Q6_K.d: 9654272 -> 6702533
+-3: Z3 1005906505 = 98.4445%
+-19 Z3 Q6_K.ql+qh: 926810112 -> 925139546
+-19 Z3 Q6_K.scales: 77234176 -> 70334608
+-19 Z3 Q6_K.d: 9654272 -> 6128636
+-19: Z3 1003512986 = 98.2103%
+wall 163.38 s, peak RSS 433020 KB (python only)

@@ -57,8 +57,9 @@ Per tensor, on the file's own values (`q8_measure.py`, `kq_measure.py`, `ternary
   data offset in the Llama files) and the F32 tensors; in section 7 also the Q6_K token_embd.
 - Metadata has no index: a decoder of one block cannot find its coded scales. That cost is not
   counted (hypothesis: under 0.01-0.02 bits per weight).
-- zstd baselines compress the whole file with `-T0` at `-3` and `-19`; no `--long`, no `--ultra
-  -22`, no lzma/xz, no per-tensor or per-field general-purpose baseline. Because the idx8-style
+- zstd baselines compress the whole file with `-T0` at `-3` and `-19`, and from 2026-10-29 the separated
+  fields (section 11: per type and field, per tensor and field, per GGUF byte range); no `--long`, no
+  `--ultra -22`, no lzma/xz. Because the idx8-style
   figures leave the header raw while zstd compresses it, the like-for-like comparison is with
   zstd on the tensor data alone, or the idx8-style figure with the header compressed by zstd
   (`results/zstd_split/`, 2026-10-28; RESULTS section 8).
@@ -78,6 +79,9 @@ Per tensor, on the file's own values (`q8_measure.py`, `kq_measure.py`, `ternary
 - Containers (sections 9-10, 2026-10-28/29): every file written (`gguf_pack.py`) and decoded from the
   written bytes alone, every block of q and of each coded metadata field found from the written index;
   each restored file's SHA-256 equals the original's (10 of 10 runs).
+- GPU decoder (section 12): every container restored through the OpenCL kernels on pocl and compared with
+  the original (SHA-256) and, tensor by tensor, with the CPU decoder; kernel mutants must fail the tests.
+  The CUDA dialect is checked by compiling with NVRTC only; no GPU has run it.
 - Each check has a corruption test (a flipped bit must be detected); unit tests have mutant
   records: `results/mutants.txt` (q8_measure), `results/structure/mutants.txt`,
   `results/ternary/mutants.txt` (ternary_split, 2026-10-28).
@@ -86,8 +90,8 @@ Per tensor, on the file's own values (`q8_measure.py`, `kq_measure.py`, `ternary
 
 ## Timing
 
-Not measured. The few run times in the logs are wall times of the CPU scripts, for orientation
-only. There is no decoder kernel.
+Not measured on a GPU. Run times in the logs are wall times of CPU scripts (and of the OpenCL kernels on a
+CPU through pocl, section 12), for orientation only.
 
 ## Threats to validity
 

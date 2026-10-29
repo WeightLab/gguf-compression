@@ -498,3 +498,32 @@ go to the device as written.
 >   on Q8_0.
 > - L-P2. On those three files, chunk entropy plus a table cost of 5 bits per symbol of the alphabet per
 >   chunk is still below the per-tensor Huffman code.
+
+> Check 2026-10-29 of the zstd baseline (`RESULTS.md` section 11, `results/zstd_fields/table.txt`):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | Z-P1 | Z1 -19 at least 1 point under whole-file zstd -19, every file | 1.61 (IQ4_XS) to 3.29 (Q6_K) points | right |
+> | Z-P2 | Z1 -19 within -0.6 to +0.3 of the B = 256 container on Llama, +-0.3 on TQ2_0 | Q8_0 -0.03, Q6_K -0.63, Q4_K_M -0.75, IQ4_XS -0.75, TQ2_0 -0.10 | miss: three Llama files further under (the container's indexes, 0.67-0.84 points) |
+> | Z-P3 | Z2 within 0.1 of Z1 at the same level | 9 of 10; Q8_0 at -19 0.20 larger | half |
+> | Z-P4 | Z1 -3 0-0.5 points above Z1 -19 | Q6_K 0.08, TQ2_0 0.07; Q8_0 0.72, Q4_K_M 3.62, IQ4_XS 3.68 | miss (2 of 5): -3 does not recover one byte per 4-bit value |
+> | Z-P5 | each file under 30 minutes | at most 28.3 minutes (IQ4_XS) | right |
+> | Z3-P1 | Z3 -19 under whole-file zstd -19, every file | every file | right |
+> | Z3-P2 | Z3 -19 0.5-2.5 points above the container on Llama, +-0.5 on TQ2_0 | Q8_0 -0.03, Q6_K +1.94, Q4_K_M +0.23, IQ4_XS -0.21; TQ2_0 +0.41 | miss (2 of 5) |
+> | Z3-P3 | Z3 -19 under Z1 -19 on IQ4_XS and Q4_K_M; within 0.5 on Q8_0 | IQ4_XS +0.54, Q4_K_M +0.98 above; Q8_0 equal | miss (1 of 3): one byte per value is better for zstd at -19 |
+> | L-P1 | chunk entropy 0.4-1.0 points under per-tensor on Q6_K, Q4_K_M, IQ4_XS; under 0.15 on Q8_0 | 0.008, 0.006, 0.008; Q8_0 0.021 | miss: hypothesis L refuted |
+> | L-P2 | chunk entropy + tables under the per-tensor Huffman code | above it on every file | miss |
+>
+> Tally: 3 right, 1 half, 6 miss. What the misses located: the containers' coding is not worse than zstd's
+> (without indexes the container is smaller than Z1 in every file); Z1's lead over the container is the
+> cost of random access.
+
+> Check 2026-10-29 of the GPU decoder on pocl (`RESULTS.md` section 12):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | G-P1 | all ten containers restore byte for byte on pocl | 20 of 20 runs, SHA-256 equal | right |
+> | G-P2 | compiles with NVRTC for sm_61 and sm_80 | after one fix (helpers needed `__device__`): sm_61, sm_80, sm_90, 10 kernels | right after a fix (the first compile failed, kept) |
+> | G-P3 | at least 8 kernel mutants, all caught | 14 of 14 | right |
+> | G-P4 | GPU path equals `gguf_pack.py unpack` for every tensor | 10 of 10 files, every tensor | right |
+> | G-P5 | whole file under 10 minutes on pocl | at most 27.5 s | right |

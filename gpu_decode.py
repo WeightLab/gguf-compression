@@ -1,0 +1,309 @@
+"""GPU decoder for GQZ2 containers (gguf_pack.py): restores the GGUF file with the kernels of gpu_kernels.py,
+through OpenCL (pyopencl: Intel, AMD, NVIDIA, pocl) or CUDA/HIP (cupy).
+
+The host reads the container's headers, code tables and the small index headers, and turns each code table
+into the decoder's tables (window table, canonical first codes); the index fields, superblock offsets,
+escapes and streams go to the device as written, and every block start, symbol and output byte is computed
+there. A constant field is filled on the host (one value). The restored tensors are copied back and written
+with the raw chunks; with --check-cpu each tensor is also decoded by gguf_pack.decode_tensor and compared.
+
+    python gpu_decode.py IN.gqz OUT.gguf [--backend opencl|cupy] [--device N] [--check-cpu] [--json X.json]
+"""
+
+import argparse
+import json
+import math
+import struct
+import sys
+import time
+
+import numpy as np
+from compression import zstd
+
+import gguf_pack as gp
+from gpu_kernels import LUT_BITS, SRC
+from q8_measure import canonical_codes
+
+KIND_FIELDS = {  # repack kernel and its field arguments, in order
+    "Q8_0": ("repack_q8_0", ["q", "d"]),
+    "Q6_K": ("repack_q6_k", ["q", "scales", "d"]),
+    "Q4_K": ("repack_q4_k", ["q", "scales", "mins", "d", "dmin"]),
+    "Q5_K": ("repack_q5_k", ["q", "scales", "mins", "d", "dmin"]),
+    "IQ4_XS": ("repack_iq4_xs", ["q", "scales", "d"]),
+    "TQ2_0": ("repack_tq2_0", ["q", "d"]),
+}
+BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136, "TQ2_0": 66}
+PAD = b"\0" * 8
+
+
+# ---------- backends ----------
+
+
+class OpenCL:
+    def __init__(self, device):
+        import pyopencl as cl
+
+        self.cl = cl
+        devs = [d for p in cl.get_platforms() for d in p.get_devices()]
+        self.dev = devs[device]
+        self.ctx = cl.Context([self.dev])
+        self.q = cl.CommandQueue(self.ctx, properties=cl.command_queue_properties.PROFILING_ENABLE)
+        self.prg = cl.Program(self.ctx, SRC).build()
+        self.kernels = {k.function_name: k for k in self.prg.all_kernels()}
+        self.kernel_s = 0.0
+        self.name = f"OpenCL {self.dev.platform.name} / {self.dev.name}"
+
+    def up(self, a):
+        a = np.ascontiguousarray(a)
+        mf = self.cl.mem_flags
+        return self.cl.Buffer(
+            self.ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=a if a.nbytes else np.zeros(1, np.uint8)
+        )
+
+    def empty(self, n, dtype):
+        return self.cl.Buffer(self.ctx, self.cl.mem_flags.READ_WRITE, max(1, n * np.dtype(dtype).itemsize))
+
+    def run(self, name, n, *args):
+        ev = self.kernels[name](self.q, (math.ceil(n / 64) * 64,), (64,), *args)
+        ev.wait()
+        self.kernel_s += (ev.profile.end - ev.profile.start) * 1e-9
+
+    def down(self, buf, n, dtype):
+        out = np.empty(n, dtype)
+        self.cl.enqueue_copy(self.q, out, buf).wait()
+        return out
+
+    @staticmethod
+    def u32(x):
+        return np.uint32(x)
+
+    @staticmethod
+    def u64(x):
+        return np.uint64(x)
+
+
+class Cupy:
+    def __init__(self, device):
+        import cupy as cp
+
+        self.cp = cp
+        cp.cuda.Device(device).use()
+        self.mod = cp.RawModule(code=SRC)
+        self.kernel_s = 0.0
+        props = cp.cuda.runtime.getDeviceProperties(device)
+        self.name = f"cupy {'HIP' if cp.cuda.runtime.is_hip else 'CUDA'} / {props['name'].decode()}"
+
+    def up(self, a):
+        a = np.ascontiguousarray(a)
+        return self.cp.asarray(a if a.nbytes else np.zeros(1, np.uint8))
+
+    def empty(self, n, dtype):
+        return self.cp.empty(max(1, n), dtype)
+
+    def run(self, name, n, *args):
+        f = self.mod.get_function(name)
+        s, e = self.cp.cuda.Event(), self.cp.cuda.Event()
+        s.record()
+        f((math.ceil(n / 64),), (64,), args)
+        e.record()
+        e.synchronize()
+        self.kernel_s += self.cp.cuda.get_elapsed_time(s, e) * 1e-3
+
+    def down(self, buf, n, dtype):
+        return self.cp.asnumpy(buf)[:n].view(dtype) if buf.dtype != np.dtype(dtype) else self.cp.asnumpy(buf)[:n]
+
+    @staticmethod
+    def u32(x):
+        return np.uint32(x)
+
+    @staticmethod
+    def u64(x):
+        return np.uint64(x)
+
+
+# ---------- decoding on the device ----------
+
+
+def code_tables(lengths):
+    """Window table (symbol << 5 | length) for codes up to LUT_BITS bits, and per-length canonical tables."""
+    lengths = np.asarray(lengths, np.int64)
+    maxl = int(lengths.max())
+    lb = min(maxl, LUT_BITS)
+    codes = canonical_codes(lengths)
+    lut = np.zeros(1 << lb, np.uint32)
+    first = np.zeros(26, np.uint32)
+    rank = np.zeros(26, np.uint32)
+    count = np.zeros(26, np.uint32)
+    order = sorted((int(l), s) for s, l in enumerate(lengths) if l > 0)
+    for r, (l, s) in enumerate(order):
+        c = int(codes[s])
+        if count[l] == 0:
+            first[l], rank[l] = c, r
+        count[l] += 1
+        if l <= lb:
+            lut[c << (lb - l) : (c + 1) << (lb - l)] = (s << 5) | l
+    sorted_syms = np.array([s for _, s in order], np.uint16)
+    return lut, first, rank, count, sorted_syms, maxl, lb
+
+
+def device_stream(be, f, n, lengths, B):
+    """Decode one coded stream on the device: returns a device array of n ushort symbols."""
+    sizes_n = math.ceil(n / B)
+    tail = gp.short_tail(n, B)
+    nb_idx = sizes_n - 1 if tail else sizes_n
+    form, mn = struct.unpack("<BI", f.read(5))
+    w, esc = 0, np.zeros(0, np.uint32)
+    if form == 0:
+        fields = f.read(nb_idx)
+        (ne,) = struct.unpack("<I", f.read(4))
+        esc = np.frombuffer(f.read(8 * ne), "<u4")
+    else:
+        (w,) = struct.unpack("<B", f.read(1))
+        fields = f.read(math.ceil(nb_idx * w / 8))
+    so = np.frombuffer(f.read(4 * math.ceil(nb_idx / gp.SUPER)), "<u4")
+    tail_start = struct.unpack("<I", f.read(4))[0] if tail else 0
+    (nbits,) = struct.unpack("<Q", f.read(8))
+    stream = f.read(math.ceil(nbits / 8))
+    starts = be.empty(sizes_n, np.uint64)
+    be.run(
+        "idx_starts",
+        nb_idx + tail,
+        be.u32(form),
+        be.u32(mn),
+        be.up(np.frombuffer(fields + PAD, np.uint8)),
+        be.u32(w),
+        be.up(esc.astype(np.uint32)),
+        be.u32(len(esc) // 2),
+        be.up(so.astype(np.uint32)),
+        be.u64(nb_idx),
+        be.u32(int(tail)),
+        be.u32(tail_start),
+        starts,
+    )
+    lut, first, rank, count, sorted_syms, maxl, lb = code_tables(lengths)
+    out = be.empty(n, np.uint16)
+    be.run(
+        "decode",
+        sizes_n,
+        be.up(np.frombuffer(stream + PAD, np.uint8)),
+        starts,
+        be.u64(sizes_n),
+        be.u32(B),
+        be.u64(n),
+        be.u32(lb),
+        be.up(lut),
+        be.u32(maxl),
+        be.up(first),
+        be.up(rank),
+        be.up(count),
+        be.up(sorted_syms),
+        out,
+    )
+    return out
+
+
+def device_field(be, f, kind, name, n, B):
+    """One field on the device as n ushort values (TQ2_0 q: its 5-trit groups)."""
+    dtype = gp.SPEC[kind][name][1]
+    (mode,) = struct.unpack("<B", f.read(1))
+    if mode == 2:
+        v = np.frombuffer(f.read(np.dtype(dtype).itemsize), np.uint16 if dtype == "<f2" else np.uint8)[0]
+        return be.up(np.full(n, v, np.uint16))
+    if mode == 0:
+        wbits = gp.STORED_BITS[kind][name]
+        buf = f.read(math.ceil(n * wbits / 8))
+        out = be.empty(n, np.uint16)
+        be.run("unpack_fixed", n, be.up(np.frombuffer(buf + PAD, np.uint8)), be.u32(wbits), be.u64(n), out)
+        return out
+    vals = None
+    if dtype == "<f2":
+        (A,) = struct.unpack("<I", f.read(4))
+        vals = np.frombuffer(f.read(2 * A), "<u2")
+    else:
+        A = gp.alphabet(kind, name, dtype)
+    lengths = gp.read_fixed(f.read(math.ceil(5 * A / 8)), A, 5)
+    sym = device_stream(be, f, n, lengths, B if name == "q" else gp.DG)
+    if vals is None:
+        return sym
+    out = be.empty(n, np.uint16)
+    be.run("map_values", n, sym, be.up(vals.astype(np.uint16)), be.u64(n), out)
+    return out
+
+
+def device_tensor(be, f, B):
+    t, n = struct.unpack("<BQ", f.read(9))
+    kind = gp.TYPES[t]
+    nblk = n // gp.PER_BLOCK[kind]
+    dev = {}
+    for name, (per, _dtype) in gp.SPEC[kind].items():
+        m = math.ceil(n / gp.GROUP) if (kind == "TQ2_0" and name == "q") else nblk * per
+        dev[name] = device_field(be, f, kind, name, m, B)
+    kern, names = KIND_FIELDS[kind]
+    out = be.empty(nblk * BYTES[kind], np.uint8)
+    be.run(kern, nblk, *[dev[x] for x in names], be.u64(nblk), out)
+    return kind, n, be.down(out, nblk * BYTES[kind], np.uint8).tobytes()
+
+
+def restore(src, dst, be, check_cpu=False):
+    t0 = time.time()
+    rows = []
+    with open(src, "rb") as f, open(dst, "wb") as o:
+        if f.read(4) != gp.MAGIC:
+            sys.exit("not a GQZ2 file")
+        size, _off, B, hl = struct.unpack("<QQHI", f.read(22))
+        o.write(zstd.decompress(f.read(hl)))
+        (nc,) = struct.unpack("<I", f.read(4))
+        for _ in range(nc):
+            (kind,) = struct.unpack("<B", f.read(1))
+            if kind == 0:
+                (n,) = struct.unpack("<Q", f.read(8))
+                o.write(f.read(n))
+                continue
+            p0 = f.tell()
+            k0 = be.kernel_s
+            kt, n, data = device_tensor(be, f, B)
+            r = {"type": kt, "weights": n, "kernel_s": be.kernel_s - k0}
+            if check_cpu:
+                p1 = f.tell()
+                f.seek(p0)
+                r["equal_to_cpu"] = gp.decode_tensor(f, B) == data
+                assert f.tell() == p1
+            rows.append(r)
+            o.write(data)
+        if o.tell() != size:
+            sys.exit(f"restored {o.tell()} bytes, expected {size}")
+    return {
+        "backend": be.name,
+        "file": src,
+        "bytes": size,
+        "tensors": len(rows),
+        "kernel_s": be.kernel_s,
+        "wall_s": time.time() - t0,
+        "rows": rows,
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("src")
+    ap.add_argument("dst")
+    ap.add_argument("--backend", choices=("opencl", "cupy"), default="opencl")
+    ap.add_argument("--device", type=int, default=0)
+    ap.add_argument("--check-cpu", action="store_true")
+    ap.add_argument("--json")
+    a = ap.parse_args()
+    be = OpenCL(a.device) if a.backend == "opencl" else Cupy(a.device)
+    r = restore(a.src, a.dst, be, a.check_cpu)
+    summary = {k: v for k, v in r.items() if k != "rows"}
+    if a.check_cpu:
+        summary["all_equal_to_cpu"] = all(x["equal_to_cpu"] for x in r["rows"])
+    print(json.dumps(summary, indent=1))
+    if a.json:
+        with open(a.json, "w") as fj:
+            json.dump(r | summary, fj, indent=1)
+    if a.check_cpu and not summary["all_equal_to_cpu"]:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,6 @@
+2026-10-29 mutants of zstd_fields.py and zstd_ranges.py, one sed each on a scratch copy, then python -m pytest test_zstd_fields.py test_zstd_ranges.py (commit 423128d + these scripts, uncommitted, committed with this file)
+mutant [zstd_fields.py: v, _ = trit_groups(v.reshape(-1)) -> v = v.reshape(-1)]: caught (1 failed, 3 passed in 0.60s)
+mutant [zstd_fields.py: return np.ascontiguousarray(v).reshape(-1).view(np.uint8).tobytes() -> return np.ascontiguousarray(v).reshape(-1).view(np.uint8)[:-1].tobytes()]: caught (1 failed, 3 passed in 0.55s)
+mutant [zstd_fields.py: z.write(header) -> z.write(b"")]: caught (1 failed, 3 passed in 0.57s)
+mutant [zstd_ranges.py: "scales": (192, 208), "d": (208, 210) -> "scales": (192, 207), "d": (208, 210)]: caught (2 failed, 2 passed in 0.57s)
+mutant [zstd_ranges.py: "qs": (16, 144) -> "qs": (16, 143)]: caught (2 failed, 2 passed in 0.57s)

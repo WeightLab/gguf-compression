@@ -1,0 +1,15 @@
+2026-10-29T12:49:58Z, commit 2987ce5 + uncommitted zstd_ranges.py (committed with these results), Linux 7.0.0-30-generic x86_64, *** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***, Python 3.14.4, numpy 2.3.5, CPU: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz, 4 threads
+cmd: python zstd_ranges.py models/bitnet_b1_58-large-TQ2_0.gguf --levels 3 19 --out results/zstd_fields/bitnet_b1_58-large-TQ2_0_ranges.json
+-3 Z3 Q6_K.ql+qh: 36866304 -> 36867160
+-3 Z3 Q6_K.scales: 3072192 -> 2799150
+-3 Z3 Q6_K.d: 384024 -> 293790
+-3 Z3 TQ2_0.qs: 169869312 -> 134722922
+-3 Z3 TQ2_0.d: 5308416 -> 3823
+-3: Z3 175771043 = 80.9698%
+-19 Z3 Q6_K.ql+qh: 36866304 -> 36742790
+-19 Z3 Q6_K.scales: 3072192 -> 2800240
+-19 Z3 Q6_K.d: 384024 -> 293435
+-19 Z3 TQ2_0.qs: 169869312 -> 134754584
+-19 Z3 TQ2_0.d: 5308416 -> 3083
+-19: Z3 175595849 = 80.8891%
+wall 49.74 s, peak RSS 412952 KB (python only)

@@ -592,3 +592,72 @@ decoded identical; fixed, with a test and a mutant); the first Q6_K B = 256 and 
 disk full (restored copies of earlier runs left on disk), rerun after deleting those copies.
 
 Scope: one model per family, one quantizer build, CPU numpy code, one machine; no GPU decoder.
+
+## 11. A format-aware zstd baseline (2026-10-29)
+
+Question (review 2026-10-28, U2): how much of the containers' lead over whole-file zstd comes from
+separating the fields? Predictions Z-P1 to Z-P5 (commit 779e29c), Z3-P1 to Z3-P3 (2987ce5, added after the
+first Z1 result) and L-P1, L-P2 (423128d), each before its run. zstd 1.5.7 command line, `-T0`; the header
+at the same level, F32 tensors and padding raw, 8 bytes per stream for its length; no random access inside
+a stream. Scripts `zstd_fields.py` (Z1: one stream per type and field, tensors concatenated; Z2: one per
+tensor and field; one byte per value, two for FP16, TQ2_0 as 5-trit groups), `zstd_ranges.py` (Z3: one
+stream per type and byte range of the GGUF block, GGUF's own packing); tests `test_zstd_fields.py`,
+`test_zstd_ranges.py` (5 mutants caught, `results/zstd_fields/mutants.txt`). Data `results/zstd_fields/`;
+table `python zstd_table.py`, `results/zstd_fields/table.txt`. Measured, % of the original file:
+
+| file | whole -3 / -19 | Z1 -3 / -19 | Z2 -3 / -19 | Z3 -3 / -19 | container B = 256 | same without its indexes |
+|---|---|---|---|---|---|---|
+| Q8_0 | 95.63 / 95.55 | 93.98 / 93.26 | 93.99 / 93.46 | 93.98 / 93.26 | 93.29 | 92.82 |
+| Q6_K | 99.40 / 98.93 | 95.72 / 95.64 | 95.72 / 95.69 | 98.44 / 98.21 | 96.27 | 95.60 |
+| Q4_K_M | 97.99 / 97.67 | 98.91 / 95.29 | 98.86 / 95.33 | 96.58 / 96.27 | 96.04 | 95.20 |
+| IQ4_XS | 98.71 / 98.05 | 100.13 / 96.44 | 100.08 / 96.51 | 97.25 / 96.98 | 97.19 | 96.36 |
+| bitnet TQ2_0 | 83.14 / 83.15 | 80.45 / 80.38 | 80.48 / 80.38 | 80.97 / 80.89 | 80.48 | 80.12 |
+
+- Separating the fields is most of zstd's gap: Z1 at -19 is 1.61 (IQ4_XS) to 3.29 (Q6_K) points under
+  whole-file zstd -19.
+- zstd per field at -19 is smaller than the B = 256 container (by 0.03 on Q8_0 to 0.75 on Q4_K_M and
+  IQ4_XS), but not because it codes better: on q its bits per value equal or exceed the per-tensor Huffman
+  code's (Q6_K 5.819 against 5.818; Q4_K 3.908 against 3.902; IQ4_XS 3.960 against 3.953; Q8_0 7.687
+  against 7.685), and the container without its indexes is smaller than Z1 at -19 in every file, by 0.04
+  (Q6_K) to 0.44 (Q8_0) points (`zstd_vs_container.py`, `results/zstd_fields/zstd_vs_container.txt`).
+  What zstd does not pay is the index: random access costs the container 0.36 (TQ2_0) to 0.84 (Q4_K_M)
+  points at B = 256.
+- One byte per 4-bit value hurts zstd at -3 (Q4_K_M 98.91%, IQ4_XS 100.13%, worse than whole-file zstd);
+  at -19 it recovers. GGUF's own packing (Z3) is worse than one byte per value at -19 except on Q8_0, where
+  the bytes are the same.
+- Hypothesis L (zstd's per-block tables capture local statistics) is refuted: q's order-0 entropy over
+  131,072-value chunks is only 0.006-0.021 points of the file under the per-tensor entropy, and above it
+  once a table per chunk is counted (`chunk_entropy.py`, `results/zstd_fields/*_chunk_entropy.txt`).
+- Run time: up to 28.3 minutes per file for Z1 and Z2 at both levels (IQ4_XS), 4.1 minutes for Z3.
+
+Scope: zstd 1.5.7 at two levels; no `--long`, `--ultra -22` or xz; one model per family.
+
+## 12. A GPU decoder for the container: correctness on a CPU OpenCL device (2026-10-29)
+
+Predictions G-P1 to G-P5 (commit e82cda7, before the code; correctness only, speed predictions per GPU go
+before each GPU session). Code: `gpu_kernels.py` (one C source with a few macros, compiled as OpenCL C and
+as CUDA/HIP), `gpu_decode.py` (host: OpenCL through pyopencl, or CUDA/HIP through cupy). Kernels: block
+starts from the index as written (one work-item per block, sum within its superblock; idx8 field with
+escapes, or fixed width; the short last block's u32), Huffman decode per block (a 12-bit window table,
+canonical decode above), FP16 rank-to-value map, fixed-width unpack of raw fields, and the repack of each
+type's fields into its GGUF block bytes (Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0). The host reads headers and
+code tables and fills constant fields; index fields, offsets, escapes and streams go to the device as
+written. No shared memory and no subgroup operations: the source does not depend on the warp or
+wavefront size.
+
+Measured on pocl 3.0 (OpenCL on this machine's CPU, Intel Core i5-3470T, 4 threads), `./run_gpu_decode.sh
+pocl` (log `results/gpu_decode/run_pocl.log`, one JSON per run):
+- All ten section-10 containers restore to the original files byte for byte (SHA-256, 20 of 20 runs), and
+  with `--check-cpu` every tensor equals `gguf_pack.py`'s CPU decode (10 of 10 runs).
+- Kernel time per file 1.8-4.4 s; whole restore 5.1-27.5 s wall (host parsing, transfers, writing the
+  file); peak RSS 0.31-1.49 GB. These are CPU numbers: they say nothing about a GPU.
+- Tests `test_gpu_decode.py` (22: every type with coded, raw and constant metadata at B = 64, 256, 1000;
+  both index forms with escapes; codes past the window table; a whole synthetic GGUF); 14 kernel mutants,
+  all caught (`mutants_gpu.py`, `results/gpu_decode/mutants.txt`).
+- CUDA: the source compiles with NVRTC 12.9 for sm_61, sm_80 and sm_90, 10 kernels
+  (`gpu_compile_check.py`, `results/gpu_decode/nvrtc_compile.txt`). The first compile failed: helper
+  functions need `__device__` in CUDA (`nvrtc_compile_failed_no_device_annotation.txt`); a `DEV` macro
+  fixed it. The cupy backend has not run on a GPU.
+
+Not yet measured: any GPU. The GTX 1050 Ti desktop, the Ryzen laptop (gfx90c) and the Intel HD 500 box were
+not reachable on 2026-10-29 (connection timed out; no route; host key changed).

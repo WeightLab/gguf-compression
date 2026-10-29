@@ -1,0 +1,35 @@
+2026-10-29T11:12:36Z, commit 779e29c + uncommitted zstd_fields.py (committed with these results), Linux 7.0.0-30-generic x86_64, *** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***, Python 3.14.4, numpy 2.3.5, CPU: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz, 4 threads, 7215 MiB RAM
+cmd: python zstd_fields.py models/Llama-3.2-1B-Instruct-IQ4_XS.gguf --levels 3 19 --out results/zstd_fields/Llama-3.2-1B-Instruct-IQ4_XS.json
+-3 Z1 IQ4_XS.q: 956301312 -> 499597852
+-3 Z1 IQ4_XS.scales: 29884416 -> 19018081
+-3 Z1 IQ4_XS.d: 7471104 -> 5137961
+-3 Z1 Q5_K.q: 16777216 -> 10282853
+-3 Z1 Q5_K.scales: 524288 -> 331285
+-3 Z1 Q5_K.mins: 524288 -> 349804
+-3 Z1 Q5_K.d: 131072 -> 96125
+-3 Z1 Q5_K.dmin: 131072 -> 104930
+-3 Z1 Q6_K.q: 262668288 -> 190243830
+-3 Z1 Q6_K.scales: 16416768 -> 15015717
+-3 Z1 Q6_K.d: 2052096 -> 1447364
+-3: Z1 744091250 = 100.1278%, Z2 743772891 = 100.0850%
+-19 Z1 IQ4_XS.q: 956301312 -> 473307735
+-19 Z1 IQ4_XS.scales: 29884416 -> 18993865
+-19 Z1 IQ4_XS.d: 7471104 -> 4729166
+-19 Z1 Q5_K.q: 16777216 -> 10260646
+-19 Z1 Q5_K.scales: 524288 -> 331621
+-19 Z1 Q5_K.mins: 524288 -> 350112
+-19 Z1 Q5_K.d: 131072 -> 87693
+-19 Z1 Q5_K.dmin: 131072 -> 101080
+-19 Z1 Q6_K.q: 262668288 -> 190318608
+-19 Z1 Q6_K.scales: 16416768 -> 14989779
+-19 Z1 Q6_K.d: 2052096 -> 1334676
+-19: Z1 716715249 = 96.4440%, Z2 717233445 = 96.5137%
+{
+ "file": "Llama-3.2-1B-Instruct-IQ4_XS.gguf",
+ "original_bytes": 743141504,
+ "header_bytes": 7831552,
+ "raw_rest_bytes": 270464,
+ "zstd_version": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+ "seconds": 1697.8
+}
+wall 1697.96 s, peak RSS 830588 KB (python only; zstd processes not counted)

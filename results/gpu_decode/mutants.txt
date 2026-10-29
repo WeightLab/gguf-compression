@@ -1,0 +1,16 @@
+2026-10-29 .venv/bin/python mutants_gpu.py (commit 423128d + the GPU decoder files, uncommitted, committed with this file), Python 3.14.4, pyopencl 2026.1.4, device: OpenCL 3.0 PoCL 3.0-rc2  Linux, Release, RELOC, LLVM 14.0.6, SLEEF, DISTRO, POCL_DEBUG pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz
+mutant [idx_starts: superblock offset ignored]: exit 1, caught (19 failed, 3 passed in 1.64s)
+mutant [idx_starts: escape search off by one]: exit 1, caught (1 failed, 21 passed in 2.31s)
+mutant [idx_starts: short last block start]: exit 1, caught (21 failed, 1 passed in 2.07s)
+mutant [peek: window one bit late]: exit 1, caught (22 failed in 1.51s)
+mutant [decode: canonical search skips a length]: exit 1, caught (5 failed, 17 passed in 2.26s)
+mutant [unpack_fixed: one bit late]: exit 1, caught (9 failed, 13 passed in 2.06s)
+mutant [map_values: ranks not mapped]: exit 1, caught (6 failed, 16 passed in 2.03s)
+mutant [repack_q8_0: sign bit not restored]: exit 1, caught (6 failed, 16 passed in 2.11s)
+mutant [repack_q6_k: qh bits of q1 misplaced]: exit 1, caught (6 failed, 16 passed in 2.20s)
+mutant [scales_mins_k4: high scale bits]: exit 1, caught (7 failed, 15 passed in 2.18s)
+mutant [repack_q5_k: fifth bit of hi on the wrong qh bit]: exit 1, caught (6 failed, 16 passed in 2.17s)
+mutant [repack_iq4_xs: scale high bits]: exit 1, caught (5 failed, 17 passed in 2.23s)
+mutant [repack_tq2_0: wrong trit of the group]: exit 1, caught (6 failed, 16 passed in 2.28s)
+mutant [repack_*: FP16 bytes swapped]: exit 1, caught (21 failed, 1 passed in 1.49s)
+exit 0

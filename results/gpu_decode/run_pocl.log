@@ -1,0 +1,132 @@
+2026-10-29T12:28:11Z, commit 2987ce5 + uncommitted gpu_kernels.py/gpu_decode.py, committed with these results, Linux 7.0.0-30-generic x86_64, Python 3.14.4, backend opencl device 0
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q8_0_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q8_0_B64_time.json
+time: 21.50 s wall, peak RSS 1492580 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 4.352321404000003,
+ "wall_s": 20.81961727142334
+Llama-3.2-1B-Instruct-Q8_0 B=64 time: sha256 original 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 restored 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q8_0_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q8_0_B64_check.json
+check: 107.52 s wall, peak RSS 1582712 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 4.416560671999999,
+ "wall_s": 106.85092186927795,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q8_0 B=64 check: sha256 original 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 restored 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q8_0_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q8_0_B256_time.json
+time: 27.51 s wall, peak RSS 1442844 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.841140122999999,
+ "wall_s": 26.423854112625122
+Llama-3.2-1B-Instruct-Q8_0 B=256 time: sha256 original 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 restored 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q8_0_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q8_0_B256_check.json
+check: 109.55 s wall, peak RSS 1436696 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.994970392000002,
+ "wall_s": 108.85024619102478,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q8_0 B=256 check: sha256 original 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 restored 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q6_K_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q6_K_B64_time.json
+time: 23.64 s wall, peak RSS 1307776 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 4.179972597000006,
+ "wall_s": 23.07389807701111
+Llama-3.2-1B-Instruct-Q6_K B=64 time: sha256 original 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q6_K_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q6_K_B64_check.json
+check: 101.40 s wall, peak RSS 1389120 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 4.434379035000003,
+ "wall_s": 100.87789726257324,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q6_K B=64 check: sha256 original 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q6_K_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q6_K_B256_time.json
+time: 21.37 s wall, peak RSS 1272692 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.684986575000003,
+ "wall_s": 20.8546359539032
+Llama-3.2-1B-Instruct-Q6_K B=256 time: sha256 original 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q6_K_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q6_K_B256_check.json
+check: 110.91 s wall, peak RSS 1272480 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.8760444560000002,
+ "wall_s": 110.46598434448242,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q6_K B=256 check: sha256 original 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q4_K_M_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q4_K_M_B64_time.json
+time: 18.30 s wall, peak RSS 1308124 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.89039373,
+ "wall_s": 17.853301525115967
+Llama-3.2-1B-Instruct-Q4_K_M B=64 time: sha256 original 6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 restored 6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q4_K_M_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q4_K_M_B64_check.json
+check: 96.53 s wall, peak RSS 1389128 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 4.535713899999985,
+ "wall_s": 96.05440950393677,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q4_K_M B=64 check: sha256 original 6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 restored 6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q4_K_M_B256_time.json
+time: 17.78 s wall, peak RSS 1272640 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.6852829830000013,
+ "wall_s": 17.33207392692566
+Llama-3.2-1B-Instruct-Q4_K_M B=256 time: sha256 original 6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 restored 6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-Q4_K_M_B256_check.json
+check: 107.83 s wall, peak RSS 1272680 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.7793196600000014,
+ "wall_s": 107.37593507766724,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q4_K_M B=256 check: sha256 original 6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 restored 6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83 IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-IQ4_XS_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-IQ4_XS_B64_time.json
+time: 16.29 s wall, peak RSS 1308172 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.9290107140000003,
+ "wall_s": 15.874166011810303
+Llama-3.2-1B-Instruct-IQ4_XS B=64 time: sha256 original 69e85c871a13a99e4008c09916a957d170e4e5623a5b2e06be46408029a7afba restored 69e85c871a13a99e4008c09916a957d170e4e5623a5b2e06be46408029a7afba IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-IQ4_XS_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-IQ4_XS_B64_check.json
+check: 90.09 s wall, peak RSS 1389080 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 4.028307517,
+ "wall_s": 89.69310545921326,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-IQ4_XS B=64 check: sha256 original 69e85c871a13a99e4008c09916a957d170e4e5623a5b2e06be46408029a7afba restored 69e85c871a13a99e4008c09916a957d170e4e5623a5b2e06be46408029a7afba IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-IQ4_XS_B256_time.json
+time: 16.49 s wall, peak RSS 1272696 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.558933302000002,
+ "wall_s": 16.067772388458252
+Llama-3.2-1B-Instruct-IQ4_XS B=256 time: sha256 original 69e85c871a13a99e4008c09916a957d170e4e5623a5b2e06be46408029a7afba restored 69e85c871a13a99e4008c09916a957d170e4e5623a5b2e06be46408029a7afba IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_Llama-3.2-1B-Instruct-IQ4_XS_B256_check.json
+check: 104.59 s wall, peak RSS 1272580 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 3.6595322280000024,
+ "wall_s": 104.17656826972961,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-IQ4_XS B=256 check: sha256 original 69e85c871a13a99e4008c09916a957d170e4e5623a5b2e06be46408029a7afba restored 69e85c871a13a99e4008c09916a957d170e4e5623a5b2e06be46408029a7afba IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/bitnet_b1_58-large-TQ2_0_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_bitnet_b1_58-large-TQ2_0_B64_time.json
+time: 5.45 s wall, peak RSS 313640 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 1.8784380670000005,
+ "wall_s": 5.032239675521851
+bitnet_b1_58-large-TQ2_0 B=64 time: sha256 original 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb restored 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/bitnet_b1_58-large-TQ2_0_B64.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_bitnet_b1_58-large-TQ2_0_B64_check.json
+check: 23.25 s wall, peak RSS 329252 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 2.276481542000001,
+ "wall_s": 22.843074321746826,
+ "all_equal_to_cpu": true
+bitnet_b1_58-large-TQ2_0 B=64 check: sha256 original 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb restored 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/bitnet_b1_58-large-TQ2_0_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0  --json results/gpu_decode/pocl_bitnet_b1_58-large-TQ2_0_B256_time.json
+time: 5.06 s wall, peak RSS 308452 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 1.837577362999999,
+ "wall_s": 4.6472437381744385
+bitnet_b1_58-large-TQ2_0 B=256 time: sha256 original 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb restored 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb IDENTICAL
+cmd: .venv/bin/python gpu_decode.py models/packed/bitnet_b1_58-large-TQ2_0_B256.gqz models/packed/gpu_restored.gguf --backend opencl --device 0 --check-cpu --json results/gpu_decode/pocl_bitnet_b1_58-large-TQ2_0_B256_check.json
+check: 25.00 s wall, peak RSS 308332 KB
+ "backend": "OpenCL Portable Computing Language / pthread-Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz",
+ "kernel_s": 2.1847539739999995,
+ "wall_s": 24.63910150527954,
+ "all_equal_to_cpu": true
+bitnet_b1_58-large-TQ2_0 B=256 check: sha256 original 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb restored 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb IDENTICAL
+GPUDONE

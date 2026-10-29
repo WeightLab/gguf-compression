@@ -14,7 +14,7 @@ byte for byte (SHA-256), on a CPU (`gguf_pack.py`, `RESULTS.md` section 10). Per
 Huffman code and an idx8-style index every B symbols (the smaller of idx8's 8-bit field and the
 narrowest fixed width); each metadata field with a Huffman code and its own index every 64 values, or
 raw, or stored once; the header compressed with zstd -3; the F32 tensors raw. Every block can be
-found from the index alone (random access); no GPU decoder yet. Measured, % of the original file;
+found from the index alone (random access). Measured, % of the original file;
 zstd 1.5.7 on the whole file, `-T0`:
 
 | file | written, index every 64 symbols | every 256 | zstd -3 | zstd -19 |
@@ -26,7 +26,9 @@ zstd 1.5.7 on the whole file, `-T0`:
 | bitnet_b1_58-large TQ2_0 (ternary; blocks of 5-trit groups) | 81.25% | 80.48% | 83.14% | 83.15% |
 
 The size model of sections 4 and 8 (code lengths, no file) predicted these within 0.03-0.18 points; the
-difference is the metadata index it did not count. Larger index blocks (up to 2048 symbols) were
+difference is the metadata index it did not count. zstd given the same separated fields (section 11) is
+0.03-0.75 points smaller at -19 than the B = 256 container, with no random access: the container without
+its indexes is smaller than that zstd baseline in every file, so the difference is the cost of the index. Larger index blocks (up to 2048 symbols) were
 measured only in the size model: a further 0.34-0.60 points smaller than at 256 (section 4).
 
 *Corrected 2026-10-28:* the first version of this table (an estimate) left the 7.83 MB header raw in
@@ -39,7 +41,10 @@ a one-pass, table-free code at 2 - p0 bits per weight (1.6336 here, 1.65-1.69 wi
 offsets; TQ1_0 is 1.6875); coding the two streams with Huffman and the index reaches 1.60-1.61,
 not under the 5-trit code. The sign stream is incompressible; only the mask gives 0.05-0.06 bits per weight.
 
-No GPU decoder yet. Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
+A decoder for GPUs (one C source for OpenCL and CUDA/HIP, section 12) restores all ten containers byte for
+byte on an OpenCL CPU device (pocl) and compiles with NVRTC; it has not run on a GPU yet.
+
+Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 
 Also measured, outside the GGUF question (`RESULTS.md` section 5, Qwen3-0.6B BF16): weight
 matrices have no spatial structure for a blob-based (Gaussian-splat) fit, as stored or after
@@ -63,9 +68,12 @@ its env file:
 | zstd | `./zstd_split.sh models/FILE.gguf OFFSET 3 19`; `python zstd_split_table.py` | `results/zstd_split/zstd_split.txt` |
 | 9 | GQZ1, Q8_0 only: `gguf_pack.py` and `run_container.sh` at commit d4256c5, `./run_container.sh 64 256` | `results/container/run_B*.log` |
 | 10 | `./run_container.sh STEM 64 256` for each file; `python container_table.py` | `results/container/run_STEM_B*.log` |
+| 11 | `python zstd_fields.py models/STEM.gguf --levels 3 19 --out results/zstd_fields/STEM.json`; `python zstd_ranges.py ... --out results/zstd_fields/STEM_ranges.json`; `python chunk_entropy.py models/STEM.gguf`; `python zstd_table.py`; `python zstd_vs_container.py` | `results/zstd_fields/STEM*.log` |
+| 12 | `.venv/bin/python` with pyopencl and pocl (`requirements.txt`): `./run_gpu_decode.sh pocl`; `gpu_compile_check.py --nvrtc LIB --sm 61 80 90` | `results/gpu_decode/run_pocl.log` |
 
-Tests: `python test_q8_measure.py`, `python -m pytest test_structure.py test_ternary_split.py test_gguf_pack.py`;
-mutant runners `mutants_kquants.py`, `mutants_ternary.py`, `mutants_gguf_pack.py` (records in `results/`). Method,
+Tests: `python test_q8_measure.py`, `python -m pytest test_structure.py test_ternary_split.py test_gguf_pack.py
+test_zstd_fields.py test_zstd_ranges.py`, and with pyopencl `python -m pytest test_gpu_decode.py`;
+mutant runners `mutants_kquants.py`, `mutants_ternary.py`, `mutants_gguf_pack.py`, `mutants_gpu.py` (records in `results/`). Method,
 accounting and threats to validity: `METHODOLOGY.md`.
 
 Norms: `NORMS.md`; reporting problems: `REPORTING.md`.

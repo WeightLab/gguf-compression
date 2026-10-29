@@ -1,0 +1,23 @@
+2026-10-29T11:10:45Z, commit 779e29c + uncommitted zstd_fields.py (committed with these results), Linux 7.0.0-30-generic x86_64, *** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***, Python 3.14.4, numpy 2.3.5, CPU: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz, 4 threads, 7215 MiB RAM
+cmd: python zstd_fields.py models/bitnet_b1_58-large-TQ2_0.gguf --levels 3 19 --out results/zstd_fields/bitnet_b1_58-large-TQ2_0.json
+-3 Z1 Q6_K.q: 49155072 -> 35608870
+-3 Z1 Q6_K.scales: 3072192 -> 2799150
+-3 Z1 Q6_K.d: 384024 -> 293790
+-3 Z1 TQ2_0.q: 135895584 -> 134851848
+-3 Z1 TQ2_0.d: 5308416 -> 3823
+-3: Z1 174641679 = 80.4496%, Z2 174718100 = 80.4848%
+-19 Z1 Q6_K.q: 49155072 -> 35621388
+-19 Z1 Q6_K.scales: 3072192 -> 2800240
+-19 Z1 Q6_K.d: 384024 -> 293435
+-19 Z1 TQ2_0.q: 135895584 -> 134775262
+-19 Z1 TQ2_0.d: 5308416 -> 3083
+-19: Z1 174495125 = 80.3820%, Z2 174495780 = 80.3823%
+{
+ "file": "bitnet_b1_58-large-TQ2_0.gguf",
+ "original_bytes": 217082208,
+ "header_bytes": 740224,
+ "raw_rest_bytes": 841736,
+ "zstd_version": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+ "seconds": 110.7
+}
+wall 110.87 s, peak RSS 401224 KB (python only; zstd processes not counted)

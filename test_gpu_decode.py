@@ -1,0 +1,75 @@
+"""Tests of the GPU decoder on whatever OpenCL device is first (pocl on a CPU in CI-like runs): every
+tensor type with coded, raw and constant metadata, both index forms with escapes and short last blocks,
+and a whole synthetic GGUF at several B, against the original bytes and gguf_pack's CPU decoder.
+Needs pyopencl; without it the tests print SKIP and fail (NORMS 5.2: a missing input is a failure).
+Run: python -m pytest test_gpu_decode.py -q"""
+
+import io
+
+import numpy as np
+import pytest
+
+import gguf_pack as gp
+import kquants
+from test_gguf_pack import fields_of, skewed, tensor_bytes, tiny_gguf
+
+try:
+    import gpu_decode as gd
+
+    BE = gd.OpenCL(0)
+except Exception as e:  # noqa: BLE001
+    print(f"SKIP: no OpenCL device ({e})")
+    BE = None
+
+
+def need():
+    if BE is None:
+        pytest.fail("no OpenCL device: install pyopencl and pocl-binary-distribution (or a GPU driver)")
+
+
+@pytest.mark.parametrize("kind", gp.TYPES)
+@pytest.mark.parametrize("meta", ["few", "many", "one"])
+def test_tensor(kind, meta):
+    need()
+    nblk = 8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] == 32 else 64 * 8 + 3
+    want = tensor_bytes(kind, fields_of(kind, nblk, 7, meta))
+    unpacked = kquants.UNPACK[kind](np.frombuffer(want, np.uint8))
+    for B in (64, 256, 1000):
+        f = io.BytesIO()
+        gp.encode_tensor(f, kind, unpacked, B, {})
+        f.seek(0)
+        assert gd.device_tensor(BE, f, B)[2] == want, (kind, meta, B)
+
+
+def test_stream_with_escapes_and_fixed_form():
+    need()
+    rng = np.random.default_rng(4)
+    # a stream whose block lengths spread past 255 bits: rare blocks of long codes force escapes (idx8 form)
+    for spread in (False, True):
+        # equal blocks (fixed form, width 1), or skewed with three blocks of long codes (escapes)
+        sym = skewed(64 * 500 + 7, 9, 200) if spread else np.tile(np.arange(64), 501)[: 64 * 500 + 7]
+        if spread:  # three blocks of rare symbols (200-255, a few occurrences each): long codes
+            sym[rng.choice(500, 3, replace=False)[:, None] * 64 + np.arange(64)] = (
+                200 + np.arange(192).reshape(3, 64) % 56
+            )
+        lengths = gp.huffman_lengths(np.bincount(sym, minlength=256), maxlen=gp.CAP)
+        f, acct = io.BytesIO(), {}
+        gp.encode_stream(f, sym.astype(np.uint8), lengths, 64, acct, "x")
+        f.seek(0)
+        out = BE.down(gd.device_stream(BE, f, len(sym), lengths, 64), len(sym), np.uint16)
+        assert np.array_equal(out, sym), spread
+        assert acct["x_index_form"] == (0 if spread else 1)
+        assert (int(lengths.max()) > gd.LUT_BITS) == spread  # the canonical path beyond the window table
+        bb = gp.block_bits(sym.astype(np.uint8), lengths, 64)[:-1]
+        assert ((bb - bb.min()) >= 255).any() == spread  # escapes only in the spread case
+
+
+@pytest.mark.parametrize("B", [64, 256, 1000])
+def test_file(tmp_path, B):
+    need()
+    src, gqz, back = tmp_path / "t.gguf", tmp_path / "t.gqz", tmp_path / "b.gguf"
+    tiny_gguf(src, np.random.default_rng(1))
+    gp.pack(str(src), str(gqz), B, None)
+    r = gd.restore(str(gqz), str(back), BE, check_cpu=True)
+    assert back.read_bytes() == src.read_bytes()
+    assert all(x["equal_to_cpu"] for x in r["rows"])
