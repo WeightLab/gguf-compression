@@ -425,3 +425,28 @@ each file (from the JSON files: Q6_K 0.066, Q4_K_M 0.069, IQ4_XS 0.042, TQ2_0 0.
 > each stream in the index fields and came out at 81.5061%, outside D2; the predictions are checked on the
 > fixed code, and the first run is kept (`results/container/README.md`). The disk filled once (restored
 > copies), so two runs were repeated.
+
+---
+
+# Predictions: a format-aware zstd baseline (2026-10-29)
+
+Written 2026-10-29, before the code, committed on its own (NORMS 3.1). Check goes below, dated.
+
+Question (review 2026-10-28, U2): how much of the containers' lead over whole-file zstd (section 10)
+comes from separating the fields rather than from the per-tensor Huffman code and index?
+
+What will be measured (`zstd_fields.py`, zstd 1.5.7 command line, `-T0`, levels 3 and 19): each file's
+quantized tensors split into kquants.py's fields, one byte per value for q and the 6- and 8-bit fields,
+two for FP16 (TQ2_0's q as 5-trit groups, one byte each, as the container codes them); then
+- Z1: one zstd stream per (type, field), all tensors of that type concatenated in file order;
+- Z2: one zstd stream per (tensor, field);
+plus the header with zstd at the same level and the F32 tensors raw. Neither has random access inside a
+stream; sizes are the compressed bytes plus 8 bytes per stream for its length.
+
+- Z-P1. Z1 at -19 is smaller than whole-file zstd -19 by at least 1 point on every file.
+- Z-P2. Z1 at -19 is within -0.6 to +0.3 points of the B = 256 container (section 10) on the four Llama
+  files (zstd's literal Huffman adapts per block and has no index; it pays block headers and tables),
+  and within +-0.3 points on TQ2_0.
+- Z-P3. Z2 is within 0.1 points of Z1 at the same level.
+- Z-P4. Z1 at -3 is 0-0.5 points larger than Z1 at -19.
+- Z-P5. Each file's run (both variants, both levels) takes under 30 minutes.
