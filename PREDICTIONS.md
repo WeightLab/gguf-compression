@@ -488,3 +488,13 @@ go to the device as written.
 >   points, and within +-0.5 points of it on TQ2_0.
 > - Z3-P3. Z3 at -19 is smaller than Z1 at -19 on IQ4_XS and Q4_K_M (4-bit q), and within 0.5 points of
 >   it on Q8_0 (the same bytes).
+
+> Added 2026-10-29, after the Z1 results (zstd -19 on one byte per value beats the per-tensor Huffman code
+> by 0.63-0.75 points on Q6_K, Q4_K_M and IQ4_XS, 0.03 on Q8_0) and before testing why. Hypothesis L:
+> zstd re-derives its literal Huffman table for each block of at most 128 KiB, and the distribution of q
+> changes within a tensor, so order-0 statistics per chunk are lower than per tensor.
+> - L-P1. The order-0 entropy of q summed over 131,072-value chunks (`chunk_entropy.py`) is lower than the
+>   per-tensor entropy by 0.4-1.0 points of the file on Q6_K, Q4_K_M and IQ4_XS, and by under 0.15 points
+>   on Q8_0.
+> - L-P2. On those three files, chunk entropy plus a table cost of 5 bits per symbol of the alphabet per
+>   chunk is still below the per-tensor Huffman code.
