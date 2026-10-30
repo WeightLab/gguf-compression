@@ -12,6 +12,7 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 MUTANTS = [
+    # v1
     ("idx_starts: superblock offset ignored", "ulong s = so[sb];", "ulong s = 0;"),
     (
         "idx_starts: escape search off by one",
@@ -22,8 +23,8 @@ MUTANTS = [
     ("peek: window one bit late", "(40 - (uint)(pos & 7) - L)", "(39 - (uint)(pos & 7) - L)"),
     (
         "decode: canonical search skips a length",
-        "for (l = lut_bits + 1; l <= maxl; l++)",
-        "for (l = lut_bits + 2; l <= maxl; l++)",
+        "            for (l = lut_bits + 1; l <= maxl; l++) {\n                uint c = peek(",
+        "            for (l = lut_bits + 2; l <= maxl; l++) {\n                uint c = peek(",
     ),
     (
         "unpack_fixed: one bit late",
@@ -36,13 +37,21 @@ MUTANTS = [
         "o[2 + i] = (uchar)(q[k * 32 + i] ^ 0x80);",
         "o[2 + i] = (uchar)(q[k * 32 + i]);",
     ),
-    ("repack_q6_k: qh bits of q1 misplaced", "((q1 >> 4) << 2)", "((q1 >> 4) << 3)"),
+    (
+        "repack_q6_k: qh bits of q1 misplaced",
+        "            o[128 + 32 * h + i] = (uchar)((q0 >> 4) | ((q1 >> 4) << 2)",
+        "            o[128 + 32 * h + i] = (uchar)((q0 >> 4) | ((q1 >> 4) << 3)",
+    ),
     (
         "scales_mins_k4: high scale bits",
         "o[i] = (uchar)((sc[i] & 63) | ((sc[4 + i] >> 4) << 6));",
         "o[i] = (uchar)((sc[i] & 63) | ((sc[4 + i] >> 3) << 6));",
     ),
-    ("repack_q5_k: fifth bit of hi on the wrong qh bit", "((hi >> 4) << (2 * c + 1))", "((hi >> 4) << (2 * c))"),
+    (
+        "repack_q5_k: fifth bit of hi on the wrong qh bit",
+        "            h |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c + 1));",
+        "            h |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c));",
+    ),
     ("repack_iq4_xs: scale high bits", "sh |= (uint)(sc[ib] >> 4) << (2 * ib);", "sh |= (uint)(sc[ib] >> 4) << ib;"),
     (
         "repack_tq2_0: wrong trit of the group",
@@ -53,6 +62,48 @@ MUTANTS = [
         "repack_*: FP16 bytes swapped",
         "o[0] = (uchar)(v & 255); o[1] = (uchar)(v >> 8);",
         "o[1] = (uchar)(v & 255); o[0] = (uchar)(v >> 8);",
+    ),
+    # v2
+    (
+        "decode2: start offset in the word off by one",
+        "uint skip = (uint)(pos & 31);",
+        "uint skip = (uint)(pos & 31) + 1;",
+    ),
+    ("decode2: refill too late for long codes", "if (avail < 32) {", "if (avail < 8) {"),
+    (
+        "decode2: words not byte-swapped",
+        "DEV uint bswap32(uint x) { return",
+        "DEV uint bswap32(uint x) { return x; return",
+    ),
+    (
+        "decode2: canonical code read one bit short",
+        "uint c = (uint)(buf >> (64 - l));",
+        "uint c = (uint)(buf >> (65 - l));",
+    ),
+    ("decode2: no barrier before the staged write", "    BARRIER();\n", "\n"),
+    ("decode2: staged write misplaced", "out[base + i] = tile[i];", "out[base + i] = tile[i ^ 1];"),
+    ("repack2_q8_0: sign bit not restored", "o[2 + i] = (uchar)(q[g] ^ 0x80);", "o[2 + i] = (uchar)(q[g]);"),
+    (
+        "repack2_q6_k: qh bits of q1 misplaced",
+        "\n    o[128 + 32 * h + i] = (uchar)((q0 >> 4) | ((q1 >> 4) << 2)",
+        "\n    o[128 + 32 * h + i] = (uchar)((q0 >> 4) | ((q1 >> 4) << 3)",
+    ),
+    (
+        "repack2_q5_k: fifth bit of hi on the wrong qh bit",
+        "\n        h |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c + 1));",
+        "\n        h |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c));",
+    ),
+    # ("repack2_iq4_xs: header written by every position", "if (ib == 0 && i == 0)" -> "if (i == 0)") was tried
+    # on 2026-10-30 and survived: every writer stores the same bytes, so it is an equivalent mutant, replaced by:
+    (
+        "repack2_iq4_xs: scale high bits",
+        "for (int j = 0; j < 8; j++) sh |= (uint)(sc[j] >> 4) << (2 * j);",
+        "for (int j = 0; j < 8; j++) sh |= (uint)(sc[j] >> 4) << j;",
+    ),
+    (
+        "repack2_tq2_0: wrong digit of the group",
+        "v |= (uint)digits[5 * (uint)groups[w / 5] + (uint)(w % 5)] << (2 * l);",
+        "v |= (uint)digits[5 * (uint)groups[w / 5] + (uint)((w + 1) % 5)] << (2 * l);",
     ),
 ]
 src = (HERE / "gpu_kernels.py").read_text()

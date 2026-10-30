@@ -21,7 +21,7 @@ import numpy as np
 
 import gguf_pack as gp
 from gguf_pack import zstd
-from gpu_kernels import LUT_BITS, SRC
+from gpu_kernels import LUT_BITS, MAX_B2, SRC
 from q8_measure import canonical_codes
 
 KIND_FIELDS = {  # repack kernel and its field arguments, in order
@@ -32,6 +32,8 @@ KIND_FIELDS = {  # repack kernel and its field arguments, in order
     "IQ4_XS": ("repack_iq4_xs", ["q", "scales", "d"]),
     "TQ2_0": ("repack_tq2_0", ["q", "d"]),
 }
+ITEMS2 = {"Q8_0": 32, "Q6_K": 64, "Q4_K": 128, "Q5_K": 32, "IQ4_XS": 128, "TQ2_0": 64}  # v2 work-items per block
+DIGITS = np.array([(v // 3**r) % 3 for v in range(243) for r in range(5)], np.uint8)  # repack2_tq2_0's table
 BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136, "TQ2_0": 66}
 PAD = b"\0" * 8
 
@@ -40,7 +42,8 @@ PAD = b"\0" * 8
 
 
 class OpenCL:
-    def __init__(self, device):
+    def __init__(self, device, version=1):
+        self.version = version
         import pyopencl as cl
 
         self.cl = cl
@@ -86,7 +89,8 @@ class OpenCL:
 
 
 class Cupy:
-    def __init__(self, device):
+    def __init__(self, device, version=1):
+        self.version = version
         import cupy as cp
 
         self.cp = cp
@@ -188,10 +192,16 @@ def device_stream(be, f, n, lengths, B):
     )
     lut, first, rank, count, sorted_syms, maxl, lb = code_tables(lengths)
     out = be.empty(n, np.uint16)
+    v2 = be.version == 2 and B <= MAX_B2
+    if v2:  # the stream as little-endian uint32 words of its bytes, padded
+        sb = stream + b"\0" * (-len(stream) % 4 + 16)
+        stream_buf = be.up(np.frombuffer(sb, "<u4"))
+    else:
+        stream_buf = be.up(np.frombuffer(stream + PAD, np.uint8))
     be.run(
-        "decode",
+        "decode2" if v2 else "decode",
         sizes_n,
-        be.up(np.frombuffer(stream + PAD, np.uint8)),
+        stream_buf,
         starts,
         be.u64(sizes_n),
         be.u32(B),
@@ -246,7 +256,13 @@ def device_tensor(be, f, B):
         dev[name] = device_field(be, f, kind, name, m, B)
     kern, names = KIND_FIELDS[kind]
     out = be.empty(nblk * BYTES[kind], np.uint8)
-    be.run(kern, nblk, *[dev[x] for x in names], be.u64(nblk), out)
+    if be.version == 2:
+        extra = [be.up(DIGITS)] if kind == "TQ2_0" else []
+        be.run(
+            "repack2" + kern[len("repack") :], nblk * ITEMS2[kind], *[dev[x] for x in names], *extra, be.u64(nblk), out
+        )
+    else:
+        be.run(kern, nblk, *[dev[x] for x in names], be.u64(nblk), out)
     return kind, n, be.down(out, nblk * BYTES[kind], np.uint8).tobytes()
 
 
@@ -280,6 +296,7 @@ def restore(src, dst, be, check_cpu=False):
             sys.exit(f"restored {o.tell()} bytes, expected {size}")
     return {
         "backend": be.name,
+        "kernels": be.version,
         "file": src,
         "bytes": size,
         "tensors": len(rows),
@@ -297,9 +314,10 @@ def main():
     ap.add_argument("--backend", choices=("opencl", "cupy"), default="opencl")
     ap.add_argument("--device", type=int, default=0)
     ap.add_argument("--check-cpu", action="store_true")
+    ap.add_argument("--kernels", type=int, choices=(1, 2), default=1, help="kernel version (v2: RESULTS section 15)")
     ap.add_argument("--json")
     a = ap.parse_args()
-    be = OpenCL(a.device) if a.backend == "opencl" else Cupy(a.device)
+    be = OpenCL(a.device, a.kernels) if a.backend == "opencl" else Cupy(a.device, a.kernels)
     r = restore(a.src, a.dst, be, a.check_cpu)
     summary = {k: v for k, v in r.items() if k != "rows"}
     if a.check_cpu:

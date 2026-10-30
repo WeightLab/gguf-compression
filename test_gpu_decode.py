@@ -24,6 +24,14 @@ except Exception as e:  # noqa: BLE001
     BE = None
 
 
+@pytest.fixture(params=[1, 2], ids=["v1", "v2"])
+def version(request):
+    """Kernel version (gpu_decode --kernels); v2 decodes B > 256 with v1's decode kernel."""
+    if BE is not None:
+        BE.version = request.param
+    return request.param
+
+
 def need():
     if BE is None:
         pytest.fail("no OpenCL device: install pyopencl and pocl-binary-distribution (or a GPU driver)")
@@ -31,7 +39,7 @@ def need():
 
 @pytest.mark.parametrize("kind", gp.TYPES)
 @pytest.mark.parametrize("meta", ["few", "many", "one"])
-def test_tensor(kind, meta):
+def test_tensor(kind, meta, version):
     need()
     nblk = 8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] == 32 else 64 * 8 + 3
     want = tensor_bytes(kind, fields_of(kind, nblk, 7, meta))
@@ -43,7 +51,7 @@ def test_tensor(kind, meta):
         assert gd.device_tensor(BE, f, B)[2] == want, (kind, meta, B)
 
 
-def test_stream_with_escapes_and_fixed_form():
+def test_stream_with_escapes_and_fixed_form(version):
     need()
     rng = np.random.default_rng(4)
     # a stream whose block lengths spread past 255 bits: rare blocks of long codes force escapes (idx8 form)
@@ -67,7 +75,7 @@ def test_stream_with_escapes_and_fixed_form():
 
 
 @pytest.mark.parametrize("B", [64, 256, 1000])
-def test_file(tmp_path, B):
+def test_file(tmp_path, B, version):
     need()
     src, gqz, back = tmp_path / "t.gguf", tmp_path / "t.gqz", tmp_path / "b.gguf"
     tiny_gguf(src, np.random.default_rng(1))
