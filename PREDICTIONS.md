@@ -585,3 +585,25 @@ would need over 1 GB for their 262 M-weight embedding.
 > | I1 | both TQ2_0 containers byte for byte; tests if pytest is present | 4 of 4 runs identical, 2 of 2 equal to the CPU decoder; pytest absent, tests not run | right (tests SKIP, as allowed) |
 > | I2 | kernel time 1-8 s | 4.81 and 5.12 s | right |
 > | I3 | peak RSS under 700 MB | 435-542 MB | right |
+
+---
+
+# Predictions: kernels v2, the access-pattern hypothesis (2026-10-30)
+
+Written 2026-10-30, before the code, committed on its own (NORMS 3.1). Hypothesis (RESULTS section 13):
+the v1 kernels are limited by their memory access pattern (byte loads, strided writes, one thread per
+quantization block in the repack). v2: decode reads the stream as aligned 32-bit words into a 64-bit bit
+buffer, keeps each work-group's 64 blocks of output in local memory (for B up to 256) and writes them
+out coalesced; the repack kernels use one work-item per output byte group, so neighbouring work-items read
+neighbouring values; TQ2_0's trits come from a 243 x 5 digit table. Same container format, same outputs.
+Measured on the GTX 1050 Ti, v1 and v2 in the same session on every container, alternating.
+
+- V1. v2 restores all ten containers byte for byte on pocl and on the GTX 1050 Ti, and passes the same tests
+  plus the v1 mutants carried over to v2.
+- V2. On the GTX 1050 Ti, v2's decode kernel takes 3-10x less time than v1's at B = 256, and 2-6x less at
+  B = 64.
+- V3. v2's repack kernels take 3-15x less time than v1's on every type.
+- V4. Total kernel time per Llama file falls 2.5-8x; output rate 1-6 GB/s of GGUF bytes.
+- V5. On pocl, v2 takes 0.5-2x v1's kernel time (a CPU gains less from coalescing).
+If V2 fails (decode under 2x faster), the access pattern is not the main limit of decode, and the serial
+dependence of each block's symbol chain is the next suspect.
