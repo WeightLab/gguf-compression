@@ -6,6 +6,7 @@ after the run (no change of behaviour); the 22 tests and 14 mutants were rerun o
 
 | file | what |
 |---|---|
+| `gtx1050ti_v2/`, `pocl_v2/` | the v1/v2 A/B sessions of RESULTS section 15 |
 | `gtx1050ti/`, `hd500/` | the GPU sessions of RESULTS sections 13 and 14 (log, per-run JSON, pip freeze; GPU monitor on the GTX 1050 Ti, device details on the HD 500) |
 | `run_pocl.log` | `./run_gpu_decode.sh pocl`: conditions, commands, kernel and wall time, peak RSS, SHA-256 of original and restored, for each of the ten containers, a timing pass and a `--check-cpu` pass |
 | `pocl_STEM_B*_time.json`, `pocl_STEM_B*_check.json` | per tensor kernel time; the check pass has `equal_to_cpu` per tensor |

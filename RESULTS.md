@@ -720,3 +720,35 @@ session in `device_info.txt`; no clock monitor on this box).
 
 Scope: one container type on this GPU (the Llama files need more memory than the box has free); the same
 access-pattern hypothesis as section 13 applies, untested.
+
+## 15. Kernels v2: the access-pattern hypothesis tested (2026-10-30)
+
+Predictions V1-V5 (commit e3188b4, before the code). Hypothesis from section 13: the v1 kernels are limited
+by their memory access pattern. v2 (`gpu_kernels.py`, commit efd5b49): decode2 reads the stream as aligned
+32-bit words into a 64-bit bit buffer and stages each work-group's 64 blocks of output in local memory
+(B up to 256), written out coalesced; repack2_* run one work-item per output byte group, so neighbouring
+work-items read neighbouring values; TQ2_0's trits from a 243 x 5 digit table. Same containers, same
+outputs; `gpu_decode.py --kernels 2`. Tests: `test_gpu_decode.py` over both versions (44); 25 kernel
+mutants caught (one equivalent mutant tried and replaced, noted in `mutants_gpu.py`;
+`results/gpu_decode/mutants.txt`). NVRTC compiles the 17 kernels for sm_61/80/90.
+
+GTX 1050 Ti, same machine and software as section 13, v1 and v2 alternating within every container and
+pass (`run_gpu_remote.sh`, `KERNELS="1 2"`; `results/gpu_decode/gtx1050ti_v2/`): all 40 restores byte for
+byte, and every tensor of the 20 check runs equal to the CPU decoder; 76 tests pass there.
+
+| container | kernel time v1 / v2 | v1 / v2 | decode v1 / v2 | repack v1 / v2 | v2 GGUF bytes per kernel second |
+|---|---|---|---|---|---|
+| Q8_0, B = 64 / 256 | 1.43 / 0.47 s; 3.27 / 0.56 s | 3.1; 5.8 | 2.9; 6.2 | 4.6; 4.2 | 2.84; 2.36 GB/s |
+| Q6_K | 2.63 / 0.53; 4.43 / 0.67 | 5.0; 6.6 | 2.4; 4.7 | 35.6; 35.3 | 1.94; 1.53 |
+| Q4_K_M | 2.28 / 0.39; 3.90 / 0.51 | 5.8; 7.7 | 3.2; 6.1 | 17.3; 17.2 | 2.05; 1.59 |
+| IQ4_XS | 2.15 / 0.48; 3.76 / 0.61 | 4.5; 6.2 | 2.3; 4.7 | 19.1; 19.1 | 1.56; 1.22 |
+| bitnet TQ2_0 | 0.48 / 0.11; 0.57 / 0.13 | 4.5; 4.5 | 2.9; 3.2 | 6.6; 6.8 | 2.04; 1.70 |
+
+- The hypothesis holds: with aligned word reads, coalesced writes and coalesced repack reads, the kernels
+  take 3.1-7.7 times less time. Decode is now 74-95% of the kernel time.
+- On pocl (this machine's CPU, `results/gpu_decode/pocl_v2/`), v2 takes 0.71-1.31 times v1's time, and all
+  40 restores are byte for byte: coalescing does not help a CPU.
+- v2 still reaches only 1.2-2.8 GB/s, about 1-2.5% of the card's 112 GB/s. Next suspect (hypothesis, not
+  measured): occupancy. decode2's 32 KiB local tile per work-group of 64 allows few work-groups per SM, and
+  each work-item's symbol chain is serial; smaller tiles, or several work-items per block, would test it.
+- SM clock during the session: mostly 1303 and 1708 MHz, as before (`gpu_monitor_gtx1050ti_v2.csv`).

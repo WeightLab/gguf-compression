@@ -607,3 +607,15 @@ Measured on the GTX 1050 Ti, v1 and v2 in the same session on every container, a
 - V5. On pocl, v2 takes 0.5-2x v1's kernel time (a CPU gains less from coalescing).
 If V2 fails (decode under 2x faster), the access pattern is not the main limit of decode, and the serial
 dependence of each block's symbol chain is the next suspect.
+
+> Check 2026-10-30, after the runs (`RESULTS.md` section 15):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | V1 | v2 byte for byte on pocl and the GTX 1050 Ti; tests and carried-over mutants | 40 of 40 on each; 20 of 20 check runs equal to the CPU decoder on each; 44 GPU tests pass; 25 mutants caught (one equivalent one replaced) | right |
+> | V2 | decode 3-10x faster at B = 256, 2-6x at B = 64 | 3.2-6.2x; 2.3-3.2x | right |
+> | V3 | repack 3-15x faster on every type | Q8_0 4.2-4.6, TQ2_0 6.6-6.8; Q4_K 17.2-17.3, IQ4_XS 19.1, Q6_K 35.3-35.6 | half: three types beyond the range (the v1 repack was worse than estimated) |
+> | V4 | total 2.5-8x faster per Llama file; 1-6 GB/s | 3.1-7.7x; 1.22-2.84 GB/s | right |
+> | V5 | on pocl v2 takes 0.5-2x v1's time | 0.71-1.31x | right |
+>
+> Tally: 4 right, 1 half. The access-pattern hypothesis of section 13 holds.

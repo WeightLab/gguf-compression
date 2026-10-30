@@ -43,8 +43,9 @@ not under the 5-trit code. The sign stream is incompressible; only the mask give
 
 A decoder for GPUs (one C source for OpenCL and CUDA/HIP, sections 12-14) restores the containers byte for
 byte on pocl (OpenCL on a CPU, all ten), a GTX 1050 Ti (CUDA, all ten) and an Intel HD Graphics 500
-(OpenCL, the TQ2_0 ones). It is slow: 0.20-0.94 GB/s of GGUF bytes on the GTX 1050 Ti, no faster than the
-CPU at B = 256 (section 13). AMD is not measured yet.
+(OpenCL, the TQ2_0 ones). On the GTX 1050 Ti the first kernels gave 0.20-0.94 GB/s of GGUF bytes
+(section 13); v2, with aligned word reads and coalesced writes, gives 1.2-2.8 GB/s, 3.1-7.7 times faster,
+still 1-2.5% of the card's bandwidth (section 15). AMD is not measured yet.
 
 Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 
