@@ -41,8 +41,10 @@ a one-pass, table-free code at 2 - p0 bits per weight (1.6336 here, 1.65-1.69 wi
 offsets; TQ1_0 is 1.6875); coding the two streams with Huffman and the index reaches 1.60-1.61,
 not under the 5-trit code. The sign stream is incompressible; only the mask gives 0.05-0.06 bits per weight.
 
-A decoder for GPUs (one C source for OpenCL and CUDA/HIP, section 12) restores all ten containers byte for
-byte on an OpenCL CPU device (pocl) and compiles with NVRTC; it has not run on a GPU yet.
+A decoder for GPUs (one C source for OpenCL and CUDA/HIP, sections 12-14) restores the containers byte for
+byte on pocl (OpenCL on a CPU, all ten), a GTX 1050 Ti (CUDA, all ten) and an Intel HD Graphics 500
+(OpenCL, the TQ2_0 ones). It is slow: 0.20-0.94 GB/s of GGUF bytes on the GTX 1050 Ti, no faster than the
+CPU at B = 256 (section 13). AMD is not measured yet.
 
 Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 

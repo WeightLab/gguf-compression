@@ -701,3 +701,22 @@ aligned loads into a bit buffer, read-only cached loads, and staging each block'
 so the writes are coalesced.
 
 Scope: one GPU, one session, the CUDA path only; the AMD (HIP) and Intel (OpenCL) GPUs are not measured.
+
+## 14. The GPU decoder on an Intel HD Graphics 500, OpenCL (2026-10-30)
+
+Predictions I1-I3 (commit 21c23ef, before the run). The Intel box (Celeron J3455, HD Graphics 500, Gen9,
+12 execution units, memory shared with the CPU), Intel compute runtime (NEO) 24.35.030872, OpenCL 3.0,
+pyopencl 2026.1.4, Python 3.14.4; code at commit 94b85f5 (`run_gpu_remote.sh`, `TAG=hd500
+BACKEND=opencl STEMS=bitnet_b1_58-large-TQ2_0`). The box runs other services with about 1 GB of RAM free, so
+only the TQ2_0 containers were run. Data: `results/gpu_decode/hd500/` (device details read right after the
+session in `device_info.txt`; no clock monitor on this box).
+
+- Both containers restore byte for byte (4 of 4 runs), and every tensor equals the CPU decoder's (2 of 2).
+  The unit tests were not run: the box's environment has no pytest, and it was not changed.
+- Kernel time 4.81 s (B = 64) and 5.12 s (B = 256), 0.042-0.045 GB/s of GGUF bytes; repack_tq2_0 takes 3.2 s
+  of it (its trit loop: four divisions per weight), decode 0.71-1.08 s. Peak RSS 435-542 MB.
+- Against the other devices on the same container (B = 256): GTX 1050 Ti 0.58 s, pocl on the i5-3470T
+  1.84 s, HD 500 5.12 s.
+
+Scope: one container type on this GPU (the Llama files need more memory than the box has free); the same
+access-pattern hypothesis as section 13 applies, untested.

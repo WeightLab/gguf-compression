@@ -1,0 +1,30 @@
+2026-10-30T08:10:09Z tag hd500 backend opencl, code from commit 94b85f5, Linux 7.0.0-31-generic x86_64, Python 3.14.4
+tests: GQZ_BACKEND=opencl ~/venvs/opencl/bin/python -m pytest -q test_gpu_decode.py test_gguf_pack.py
+SKIP: pytest not installed in this environment, tests not run
+08:10:10 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/bitnet_b1_58-large-TQ2_0_B64.gqz restored.gguf --backend opencl  --json results/hd500_bitnet_b1_58-large-TQ2_0_B64_time.json
+time: 22.21 s wall, peak RSS 542360 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 4.811428891999995,
+ "wall_s": 12.610759735107422
+bitnet_b1_58-large-TQ2_0 B=64 time: sha256 recorded 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb restored 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb IDENTICAL
+08:10:34 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/bitnet_b1_58-large-TQ2_0_B64.gqz restored.gguf --backend opencl --check-cpu --json results/hd500_bitnet_b1_58-large-TQ2_0_B64_check.json
+check: 64.87 s wall, peak RSS 452016 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 4.786287701999997,
+ "wall_s": 63.40635538101196,
+ "all_equal_to_cpu": true
+bitnet_b1_58-large-TQ2_0 B=64 check: sha256 recorded 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb restored 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb IDENTICAL
+08:11:40 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/bitnet_b1_58-large-TQ2_0_B256.gqz restored.gguf --backend opencl  --json results/hd500_bitnet_b1_58-large-TQ2_0_B256_time.json
+time: 9.60 s wall, peak RSS 434988 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 5.124489884999996,
+ "wall_s": 8.598142623901367
+bitnet_b1_58-large-TQ2_0 B=256 time: sha256 recorded 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb restored 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb IDENTICAL
+08:11:52 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/bitnet_b1_58-large-TQ2_0_B256.gqz restored.gguf --backend opencl --check-cpu --json results/hd500_bitnet_b1_58-large-TQ2_0_B256_check.json
+check: 79.69 s wall, peak RSS 435100 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 4.960645347000007,
+ "wall_s": 78.64183187484741,
+ "all_equal_to_cpu": true
+bitnet_b1_58-large-TQ2_0 B=256 check: sha256 recorded 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb restored 281aafb18a9f4a3124c10a1d8683e2296f0cfe8a2944da0a5667d17488a951bb IDENTICAL
+REMOTEDONE

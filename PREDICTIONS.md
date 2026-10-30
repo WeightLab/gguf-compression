@@ -577,3 +577,11 @@ would need over 1 GB for their 262 M-weight embedding.
   device if pytest is present (the venv is not changed to add it).
 - I2. Kernel time 1-8 s per container (pocl on the i5-3470T: 1.84-1.88 s; GTX 1050 Ti 0.48-0.58 s).
 - I3. Peak RSS under 700 MB.
+
+> Check 2026-10-30, after the run (`RESULTS.md` section 14, `results/gpu_decode/hd500/`):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | I1 | both TQ2_0 containers byte for byte; tests if pytest is present | 4 of 4 runs identical, 2 of 2 equal to the CPU decoder; pytest absent, tests not run | right (tests SKIP, as allowed) |
+> | I2 | kernel time 1-8 s | 4.81 and 5.12 s | right |
+> | I3 | peak RSS under 700 MB | 435-542 MB | right |
