@@ -1,11 +1,12 @@
 #!/bin/bash
 # GPU decoder session on a remote machine (RESULTS.md section 13). Run from a folder holding the decoder's
 # .py files, packed/*.gqz (section 10 containers) and model_sha256.txt:
-#   PY=~/venv_gpu/bin/python TAG=gtx1050ti BACKEND=cupy ./run_gpu_remote.sh
+#   PY=~/venv_gpu/bin/python TAG=gtx1050ti BACKEND=cupy [STEMS="stem ..."] ./run_gpu_remote.sh
 # Writes results/: conditions, tests, a GPU monitor sampled once a second (nvidia-smi when present), and for
 # each container a timing pass and a --check-cpu pass, with the restored file's SHA-256 against the record.
 set -uo pipefail
 PY=${PY:-python3}; TAG=${TAG:?}; BACKEND=${BACKEND:-cupy}
+STEMS=${STEMS:-Llama-3.2-1B-Instruct-Q8_0 Llama-3.2-1B-Instruct-Q6_K Llama-3.2-1B-Instruct-Q4_K_M Llama-3.2-1B-Instruct-IQ4_XS bitnet_b1_58-large-TQ2_0}
 mkdir -p results
 log=results/run_$TAG.log
 {
@@ -17,8 +18,12 @@ log=results/run_$TAG.log
     MON=$!
   fi
   echo "tests: GQZ_BACKEND=$BACKEND $PY -m pytest -q test_gpu_decode.py test_gguf_pack.py"
-  GQZ_BACKEND=$BACKEND $PY -m pytest -q -p no:cacheprovider test_gpu_decode.py test_gguf_pack.py 2>&1 | tail -3
-  for stem in Llama-3.2-1B-Instruct-Q8_0 Llama-3.2-1B-Instruct-Q6_K Llama-3.2-1B-Instruct-Q4_K_M Llama-3.2-1B-Instruct-IQ4_XS bitnet_b1_58-large-TQ2_0; do
+  if $PY -c "import pytest" 2>/dev/null; then
+    GQZ_BACKEND=$BACKEND $PY -m pytest -q -p no:cacheprovider test_gpu_decode.py test_gguf_pack.py 2>&1 | tail -3
+  else
+    echo "SKIP: pytest not installed in this environment, tests not run"
+  fi
+  for stem in $STEMS; do
     want=$(grep -E "^[0-9a-f]{64}  models/$stem.gguf" model_sha256.txt | cut -c1-64)
     for B in 64 256; do
       for pass in time check; do
