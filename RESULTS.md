@@ -661,3 +661,43 @@ pocl` (log `results/gpu_decode/run_pocl.log`, one JSON per run):
 
 Not yet measured: any GPU. The GTX 1050 Ti desktop, the Ryzen laptop (gfx90c) and the Intel HD 500 box were
 not reachable on 2026-10-29 (connection timed out; no route; host key changed).
+
+## 13. The GPU decoder on a GTX 1050 Ti, CUDA through cupy (2026-10-30)
+
+Predictions N1-N7 (commit 684c322, before the run). The Windows desktop's WSL2 Ubuntu: GTX 1050 Ti 4 GB
+(compute capability 6.1), driver 560.94, PCIe gen 3 x16, cupy 14.2.0 (CUDA runtime 12.9), Python 3.12.3;
+code at commit 48b9db1 (`run_gpu_remote.sh`, `TAG=gtx1050ti BACKEND=cupy`). The ten section-10 containers
+were copied there and matched their SHA-256 here; each restored file is checked against
+`results/model_sha256.txt`. Data: `results/gpu_decode/gtx1050ti/` (log, one JSON per run with the time of
+each kernel, pip freeze, a GPU monitor sampled once a second).
+
+- First run of the CUDA dialect on a GPU: the 54 tests pass (`test_gpu_decode.py` with the cupy backend,
+  `test_gguf_pack.py`); all ten containers restore byte for byte (20 of 20 runs), and with `--check-cpu`
+  every tensor equals the CPU decoder's (10 of 10).
+
+| container | kernel time, B = 64 / 256 | same on pocl (section 12) | GGUF bytes per kernel second, 64 / 256 |
+|---|---|---|---|
+| Q8_0 | 1.41 / 3.29 s | 4.35 / 3.84 s | 0.94 / 0.40 GB/s |
+| Q6_K | 2.64 / 4.43 s | 4.18 / 3.68 s | 0.39 / 0.23 GB/s |
+| Q4_K_M | 2.28 / 3.91 s | 3.89 / 3.69 s | 0.35 / 0.21 GB/s |
+| IQ4_XS | 2.16 / 3.76 s | 3.93 / 3.56 s | 0.34 / 0.20 GB/s |
+| bitnet TQ2_0 | 0.48 / 0.58 s | 1.88 / 1.84 s | 0.45 / 0.38 GB/s |
+
+- At B = 256 the GPU is no faster than pocl on this machine's CPU on the Llama files (pocl / GPU 0.83-1.17);
+  at B = 64 it is 1.58-3.08 times faster; on TQ2_0 3.2-3.9 times. The output rate is 0.20-0.94 GB/s, under
+  1% of the card's 112 GB/s (specification).
+- decode takes 65-91% of the kernel time at B = 256; at B = 64 the repack kernels take as much or more
+  (IQ4_XS 44%, Q6_K 59%); on TQ2_0 repack_tq2_0 takes 45-54%.
+- Whole restore (host parsing, transfers, writing the file) 2.1-17.8 s wall; peak RSS 0.44-1.13 GB.
+- The SM clock moved between 1303 and 1708 MHz during the session (and lower between runs;
+  `gpu_monitor_gtx1050ti.csv`), as in earlier sessions on this card; kernel times within a run are at
+  whatever clock the driver chose.
+
+Reading (hypothesis, not measured): the kernels are limited by their memory access pattern, not by
+arithmetic. Each thread reads its own block's stream byte by byte (five byte loads per symbol) and writes
+its symbols with a stride of B values, so a warp's accesses fall in different sectors and are not
+combined; at B = 256 each thread's chain is also four times longer. Candidates, untested: 32- or 64-bit
+aligned loads into a bit buffer, read-only cached loads, and staging each block's output in shared memory
+so the writes are coalesced.
+
+Scope: one GPU, one session, the CUDA path only; the AMD (HIP) and Intel (OpenCL) GPUs are not measured.

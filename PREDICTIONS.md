@@ -547,3 +547,18 @@ Estimates from: one thread per index block decoding serially with byte loads and
 - N5. Kernel output rate (GGUF bytes per kernel second) 0.3-2.5 GB/s, under 3% of the card's bandwidth.
 - N6. The kernels take 1.5-6x less time than on pocl (section 12) for the same container.
 - N7. Wall time per file 5-40 s (host parsing, transfers and the file write dominate).
+
+> Check 2026-10-30, after the run (`RESULTS.md` section 13, `results/gpu_decode/gtx1050ti/`):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | N1 | all ten restore byte for byte | 20 of 20 runs; every tensor equal to the CPU decoder (10 of 10) | right |
+> | N2 | B = 256 kernel time 0.6-3.0 s (Llama), 0.2-1.5 s (TQ2_0) | 3.29-4.43 s (Llama); 0.58 s (TQ2_0) | miss on Llama: every file above the range |
+> | N3 | B = 64 / B = 256 kernel time 0.5-1.0 | Q8_0 0.43; Q6_K 0.60, Q4_K_M 0.58, IQ4_XS 0.57, TQ2_0 0.83 | half (4 of 5) |
+> | N4 | decode the largest kernel in every Llama file; repack_tq2_0 at least a third on TQ2_0 | at B = 64 repack_q6_k and repack_iq4_xs are larger; TQ2_0 45-54% | half |
+> | N5 | 0.3-2.5 GB/s | 0.20-0.94; four B = 256 Llama runs under 0.3 | half |
+> | N6 | 1.5-6x less kernel time than pocl | B = 64 1.58-3.08, TQ2_0 3.2-3.9; B = 256 Llama 0.83-1.17 | half: at B = 256 the GPU is no faster than the CPU |
+> | N7 | wall 5-40 s per file | 7.8-17.8 s; TQ2_0 2.1 s (under) | half |
+>
+> Tally: 1 right, 5 half, 1 miss. The misses say the kernels are far slower on this GPU than the estimate
+> from pocl assumed; the access pattern (byte loads, strided writes) is the hypothesis to test next.
