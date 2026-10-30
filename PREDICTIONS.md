@@ -562,3 +562,18 @@ Estimates from: one thread per index block decoding serially with byte loads and
 >
 > Tally: 1 right, 5 half, 1 miss. The misses say the kernels are far slower on this GPU than the estimate
 > from pocl assumed; the access pattern (byte loads, strided writes) is the hypothesis to test next.
+
+---
+
+# Predictions: the GPU decoder on an Intel HD Graphics 500, OpenCL (2026-10-30)
+
+Written 2026-10-30, before the run, committed on its own (NORMS 3.1). Machine: the Intel box (Celeron
+J3455, HD Graphics 500, Gen9, 12 execution units, up to 750 MHz, memory shared with the CPU), Intel compute
+runtime (NEO) through pyopencl 2026.1.4. The box runs other services and has about 1 GB of RAM free, so
+only the TQ2_0 containers (the smallest; its largest tensor has 49 M weights) are run; the Llama files
+would need over 1 GB for their 262 M-weight embedding.
+
+- I1. Both TQ2_0 containers (B = 64, 256) restore byte for byte; the 22 GPU-decoder tests pass on this
+  device if pytest is present (the venv is not changed to add it).
+- I2. Kernel time 1-8 s per container (pocl on the i5-3470T: 1.84-1.88 s; GTX 1050 Ti 0.48-0.58 s).
+- I3. Peak RSS under 700 MB.
