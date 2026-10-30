@@ -527,3 +527,23 @@ go to the device as written.
 > | G-P3 | at least 8 kernel mutants, all caught | 14 of 14 | right |
 > | G-P4 | GPU path equals `gguf_pack.py unpack` for every tensor | 10 of 10 files, every tensor | right |
 > | G-P5 | whole file under 10 minutes on pocl | at most 27.5 s | right |
+
+---
+
+# Predictions: the GPU decoder on a GTX 1050 Ti, CUDA through cupy (2026-10-30)
+
+Written 2026-10-30, before the run, committed on its own (NORMS 3.1). Machine: the Windows desktop's WSL2
+Ubuntu, GTX 1050 Ti 4 GB (compute capability 6.1, 112 GB/s memory bandwidth by specification), driver
+560.94, cupy 14.2.0 (CUDA runtime 12.9). The ten section-10 containers, copied there and checked by SHA-256;
+restored files checked against `results/model_sha256.txt`. First run of the CUDA dialect on a GPU.
+Estimates from: one thread per index block decoding serially with byte loads and strided writes
+(uncoalesced: each thread writes its own block), against the 0.6-4.4 s of the same kernels on pocl.
+
+- N1. All ten containers restore byte for byte (SHA-256 equal to the original's).
+- N2. Total kernel time per Llama file at B = 256: 0.6-3.0 s; TQ2_0: 0.2-1.5 s.
+- N3. Kernel time at B = 64 is 0.5-1.0 of B = 256's (four times the threads, chains four times shorter).
+- N4. decode is the largest kernel in every Llama file; on TQ2_0 repack_tq2_0 is at least a third of the
+  kernel time (on pocl it is 70%).
+- N5. Kernel output rate (GGUF bytes per kernel second) 0.3-2.5 GB/s, under 3% of the card's bandwidth.
+- N6. The kernels take 1.5-6x less time than on pocl (section 12) for the same container.
+- N7. Wall time per file 5-40 s (host parsing, transfers and the file write dominate).
