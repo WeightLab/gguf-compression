@@ -1,10 +1,12 @@
-"""Tests of the GPU decoder on whatever OpenCL device is first (pocl on a CPU in CI-like runs): every
+"""Tests of the GPU decoder on the first OpenCL device (pocl on a CPU here), or with GQZ_BACKEND=cupy on the
+first CUDA/HIP device: every
 tensor type with coded, raw and constant metadata, both index forms with escapes and short last blocks,
 and a whole synthetic GGUF at several B, against the original bytes and gguf_pack's CPU decoder.
 Needs pyopencl; without it the tests print SKIP and fail (NORMS 5.2: a missing input is a failure).
 Run: python -m pytest test_gpu_decode.py -q"""
 
 import io
+import os
 
 import numpy as np
 import pytest
@@ -16,7 +18,7 @@ from test_gguf_pack import fields_of, skewed, tensor_bytes, tiny_gguf
 try:
     import gpu_decode as gd
 
-    BE = gd.OpenCL(0)
+    BE = gd.Cupy(0) if os.environ.get("GQZ_BACKEND") == "cupy" else gd.OpenCL(0)
 except Exception as e:  # noqa: BLE001
     print(f"SKIP: no OpenCL device ({e})")
     BE = None

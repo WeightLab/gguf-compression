@@ -18,9 +18,9 @@ import sys
 import time
 
 import numpy as np
-from compression import zstd
 
 import gguf_pack as gp
+from gguf_pack import zstd
 from gpu_kernels import LUT_BITS, SRC
 from q8_measure import canonical_codes
 
@@ -51,6 +51,7 @@ class OpenCL:
         self.prg = cl.Program(self.ctx, SRC).build()
         self.kernels = {k.function_name: k for k in self.prg.all_kernels()}
         self.kernel_s = 0.0
+        self.per_kernel = {}
         self.name = f"OpenCL {self.dev.platform.name} / {self.dev.name}"
 
     def up(self, a):
@@ -66,7 +67,9 @@ class OpenCL:
     def run(self, name, n, *args):
         ev = self.kernels[name](self.q, (math.ceil(n / 64) * 64,), (64,), *args)
         ev.wait()
-        self.kernel_s += (ev.profile.end - ev.profile.start) * 1e-9
+        dt = (ev.profile.end - ev.profile.start) * 1e-9
+        self.kernel_s += dt
+        self.per_kernel[name] = self.per_kernel.get(name, 0.0) + dt
 
     def down(self, buf, n, dtype):
         out = np.empty(n, dtype)
@@ -90,6 +93,7 @@ class Cupy:
         cp.cuda.Device(device).use()
         self.mod = cp.RawModule(code=SRC)
         self.kernel_s = 0.0
+        self.per_kernel = {}
         props = cp.cuda.runtime.getDeviceProperties(device)
         self.name = f"cupy {'HIP' if cp.cuda.runtime.is_hip else 'CUDA'} / {props['name'].decode()}"
 
@@ -107,7 +111,9 @@ class Cupy:
         f((math.ceil(n / 64),), (64,), args)
         e.record()
         e.synchronize()
-        self.kernel_s += self.cp.cuda.get_elapsed_time(s, e) * 1e-3
+        dt = self.cp.cuda.get_elapsed_time(s, e) * 1e-3
+        self.kernel_s += dt
+        self.per_kernel[name] = self.per_kernel.get(name, 0.0) + dt
 
     def down(self, buf, n, dtype):
         return self.cp.asnumpy(buf)[:n].view(dtype) if buf.dtype != np.dtype(dtype) else self.cp.asnumpy(buf)[:n]
@@ -278,6 +284,7 @@ def restore(src, dst, be, check_cpu=False):
         "bytes": size,
         "tensors": len(rows),
         "kernel_s": be.kernel_s,
+        "per_kernel_s": dict(be.per_kernel),
         "wall_s": time.time() - t0,
         "rows": rows,
     }

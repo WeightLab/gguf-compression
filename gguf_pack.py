@@ -40,7 +40,16 @@ import sys
 import time
 
 import numpy as np
-from compression import zstd
+
+try:  # Python 3.14+
+    from compression import zstd
+except ImportError:  # older Pythons: the zstandard package, same calls used here
+    import zstandard
+
+    class zstd:
+        compress = staticmethod(lambda b, level=3: zstandard.ZstdCompressor(level=level).compress(b))
+        decompress = staticmethod(lambda b: zstandard.ZstdDecompressor().decompress(b))
+
 
 import gguf_read
 import kquants
