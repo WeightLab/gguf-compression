@@ -36,6 +36,7 @@ ITEMS2 = {"Q8_0": 32, "Q6_K": 64, "Q4_K": 128, "Q5_K": 32, "IQ4_XS": 128, "TQ2_0
 DIGITS = np.array([(v // 3**r) % 3 for v in range(243) for r in range(5)], np.uint8)  # repack2_tq2_0's table
 BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136, "TQ2_0": 66}
 PAD = b"\0" * 8
+POISON = 0xA5  # fill byte of every device buffer before a kernel writes it
 
 
 # ---------- backends ----------
@@ -65,7 +66,12 @@ class OpenCL:
         )
 
     def empty(self, n, dtype):
-        return self.cl.Buffer(self.ctx, self.cl.mem_flags.READ_WRITE, max(1, n * np.dtype(dtype).itemsize))
+        """A device buffer filled with POISON bytes, so a value a kernel fails to write cannot pass for a right
+        one left by an earlier run (2026-10-31: cupy's pool hid two mutants that way)."""
+        nbytes = max(1, n * np.dtype(dtype).itemsize)
+        buf = self.cl.Buffer(self.ctx, self.cl.mem_flags.READ_WRITE, nbytes)
+        self.cl.enqueue_fill_buffer(self.q, buf, np.uint8(POISON), 0, nbytes).wait()
+        return buf
 
     def run(self, name, n, *args):
         ev = self.kernels[name](self.q, (math.ceil(n / 64) * 64,), (64,), *args)
@@ -107,7 +113,10 @@ class Cupy:
         return self.cp.asarray(a if a.nbytes else np.zeros(1, np.uint8))
 
     def empty(self, n, dtype):
-        return self.cp.empty(max(1, n), dtype)
+        """As OpenCL.empty: filled with POISON bytes (cupy's memory pool reuses blocks)."""
+        a = self.cp.empty(max(1, n), dtype)
+        a.view(self.cp.uint8).fill(POISON)
+        return a
 
     def run(self, name, n, *args):
         f = self.mod.get_function(name)
