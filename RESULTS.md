@@ -821,7 +821,7 @@ version; `table.txt`).
 - Reading: on this GPU the decode kernel goes the other way from the GTX 1050 Ti. decode2 (aligned word
   reads, a local tile, coalesced writes) is 2-3x slower than v1's decode; decode3 recovers about half of
   that (2.1x faster than decode2, as occupancy predicts) but is still slower than v1's decode at B = 64
-  and equal at B = 256. v2's repack kernels gain 9x (TQ2_0) to 39x (Q6_K). So v3 is the fastest version
+  and equal or faster at B = 256 (TQ2_0 0.96 against 1.01 s, Llama 5.8-6.2 against 5.8-7.3 s). v2's repack kernels gain 9x (TQ2_0) to 39x (Q6_K). So v3 is the fastest version
   overall on every container except Q8_0 at B = 64 (v1 6.3 s, v3 7.4 s), and a v1 decode with v2 repacks
   would be faster still at B = 64 (estimated from the per-kernel times, not run). Hypothesis, untested:
   with memory shared with the CPU through the last-level cache, coalescing gains little here, while the
