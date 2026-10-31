@@ -752,3 +752,43 @@ byte, and every tensor of the 20 check runs equal to the CPU decoder; 76 tests p
   measured): occupancy. decode2's 32 KiB local tile per work-group of 64 allows few work-groups per SM, and
   each work-item's symbol chain is serial; smaller tiles, or several work-items per block, would test it.
 - SM clock during the session: mostly 1303 and 1708 MHz, as before (`gpu_monitor_gtx1050ti_v2.csv`).
+
+## 16. decode3: the occupancy hypothesis tested (2026-10-31)
+
+Predictions O1-O4 (commit c4c6933, before the code). Hypothesis (section 15): decode2 is limited by
+occupancy, its static 32 KiB local tile per work-group of 64 (for any B) allowing at most 3 work-groups per
+SM on the GTX 1050 Ti. decode3 (`gpu_kernels.py`, commit 3fa807f) decodes each block in chunks of 64 symbols,
+writing every chunk out coalesced before the next: 8 KiB of local memory per work-group for any B, and no
+limit on B. Kernels v3 = decode3 + v2's other kernels (`--kernels 3`).
+
+- Kernel attributes recorded by cupy on the GTX 1050 Ti: decode2 32,768 bytes of static shared memory and
+  27 registers; decode3 8,192 bytes and 48 registers.
+- Correctness: 40 of 40 restores byte for byte in the first A/B session (`results/gpu_decode/gtx1050ti_v3/`,
+  98 tests pass there) and 100 of 100 in the repeat session; the 20 check runs equal the CPU decoder.
+- Tests found a weakness of their own: on the GPU, two decode3 mutants survived because cupy's memory pool
+  handed a new output buffer that still held the right values of an earlier run. Every device buffer is now
+  filled with a poison byte (0xA5) first (commit 0cc61ba); one of the two is then caught. 28 of 29 mutants
+  are caught on the GPU and on pocl (`results/gpu_decode/gtx1050ti_v3b/mutants_gtx1050ti.txt`,
+  `mutants_pocl.txt`). The survivor removes decode3's barrier after each chunk's write-out: a race between
+  the work-group's two warps that the tests do not provoke on either device. The barrier stays; that race is
+  not covered by a test.
+- Timing: single runs per container (first session) were too noisy to decide (v2's times differed from
+  section 15's by up to 1.9x). Five rounds, versions alternating (`run_gpu_repeats.sh`, `repeats_table.py`,
+  `results/gpu_decode/gtx1050ti_v3b/repeats/table.txt`), medians:
+
+| container | v2 kernel time | v3 kernel time | v2 / v3 total | v2 / v3 decode | v3 GGUF bytes per kernel second |
+|---|---|---|---|---|---|
+| Q8_0, B = 64 / 256 | 0.501 / 0.641 s | 0.301 / 0.309 s | 1.67 / 2.07 | 1.99 / 2.38 | 4.39 / 4.27 GB/s |
+| Q6_K | 0.505 / 0.535 | 0.295 / 0.292 | 1.71 / 1.83 | 1.73 / 2.08 | 3.46 / 3.50 |
+| Q4_K_M | 0.423 / 0.600 | 0.296 / 0.324 | 1.43 / 1.85 | 1.63 / 2.18 | 2.72 / 2.49 |
+| IQ4_XS | 0.393 / 0.524 | 0.322 / 0.275 | 1.22 / 1.90 | 1.36 / 2.16 | 2.30 / 2.70 |
+| bitnet TQ2_0 | 0.110 / 0.159 | 0.105 / 0.119 | 1.04 / 1.34 | 1.46 / 1.75 | 2.06 / 1.83 |
+
+  Within a container and version the slowest of the five rounds took 1.10-1.47 times the fastest (2.62 once,
+  TQ2_0 v2 at B = 64); the SM clock moved between 1303 and 1594+ MHz (`gpu_monitor_gtx1050ti_v23.csv`).
+- Reading: occupancy was a limit (decode 1.4-2.4 times faster with a quarter of the local memory), not the
+  main one: v3 reaches 2.3-4.4 GB/s on the Llama files, 2-4% of the card's 112 GB/s. Next suspect
+  (hypothesis): each work-item decodes its block's symbols one after the other, a chain of dependent
+  lookups whose latency the GPU can hide only with more independent work per SM.
+- From v1 (section 13) to v3, median kernel time per Llama file at B = 256 fell from 3.3-4.4 s to
+  0.28-0.32 s.

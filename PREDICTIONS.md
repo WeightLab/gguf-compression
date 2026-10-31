@@ -640,3 +640,15 @@ shared memory) recorded.
 - O4. decode2's recorded static shared memory is 32,768 bytes and decode3's 8,192.
 If O2 fails (under 1.3x), occupancy is not the main limit, and the next suspect is the latency of each
 work-item's serial symbol chain.
+
+> Check 2026-10-31, after the runs (`RESULTS.md` section 16; medians of five rounds):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | O1 | v3 byte for byte on the GTX 1050 Ti, tests pass, its mutants caught | 140 of 140 restores, tests pass; 3 of 4 decode3 mutants caught after poisoning the buffers; the barrier-race mutant survives | half |
+> | O2 | decode3 1.5-4x less time than decode2, B = 64 and 256 | 1.36-2.38x; under 1.5 for IQ4_XS and TQ2_0 at B = 64 | half (8 of 10) |
+> | O3 | total per Llama file 1.3-3x less; 2-8 GB/s | 1.22-2.07x (IQ4_XS B = 64 under); 2.30-4.39 GB/s | half |
+> | O4 | static shared memory 32,768 (decode2) and 8,192 (decode3) bytes | 32,768 and 8,192 | right |
+>
+> Tally: 1 right, 3 half. Occupancy was a limit, not the main one. The first single-run session was too
+> noisy to judge; the tests' blindness to stale buffers was found and fixed (poisoned buffers).
