@@ -690,3 +690,15 @@ run).
 - J4. The decode3 barrier-race mutant (missed on the GTX 1050 Ti) is caught here: a work-group of 64 runs
   as several SIMD8/16 hardware threads.
 - J5. Under the 1.5 GB cap, at least Llama-3.2-1B IQ4_XS restores byte for byte; Q8_0 does not fit.
+
+> Check of J1-J5, 2026-10-31, after the run (`RESULTS.md` section 17):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | J1 | 66 GPU tests pass; v2, v3 restore TQ2_0 byte for byte | 98 tests pass (66 GPU); 84 of 84 restores identical, v1-v3 | right |
+> | J2 | v2 1.5-5x less kernel time than v1 on TQ2_0 | 1.92 (B = 64), 2.05 (B = 256) | right, but all of it from the repack: v2's decode is 2-3x slower than v1's |
+> | J3 | decode3 1.0-2x less time than decode2 | 2.14, 2.08 | half (just over) |
+> | J4 | barrier-race mutant caught here | missed, 28 of 29 caught | miss |
+> | J5 | under 1.5 GB at least IQ4_XS restores; Q8_0 does not fit | IQ4_XS, Q4_K_M, Q6_K fully; Q8_0's timing passes fit, its check pass was killed | half |
+>
+> Tally: 2 right, 2 half, 1 miss. Not foreseen: on this GPU v1's decode beats decode2 and, at B = 64, decode3.

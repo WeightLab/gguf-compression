@@ -43,10 +43,12 @@ not under the 5-trit code. The sign stream is incompressible; only the mask give
 
 A decoder for GPUs (one C source for OpenCL and CUDA/HIP, sections 12-14) restores the containers byte for
 byte on pocl (OpenCL on a CPU, all ten), a GTX 1050 Ti (CUDA, all ten) and an Intel HD Graphics 500
-(OpenCL, the TQ2_0 ones). On the GTX 1050 Ti the first kernels gave 0.20-0.94 GB/s of GGUF bytes
+(OpenCL, all ten; Q8_0 without the CPU cross-check, for memory). On the GTX 1050 Ti the first kernels gave 0.20-0.94 GB/s of GGUF bytes
 (section 13); v2, with aligned word reads and coalesced writes, gives 1.2-2.8 GB/s, 3.1-7.7 times faster,
 still 1-2.5% of the card's bandwidth (section 15); v3, with a quarter of the local memory per work-group,
-reaches 2.3-4.4 GB/s on the Llama files (section 16, medians of five runs). AMD is not measured yet.
+reaches 2.3-4.4 GB/s on the Llama files (section 16, medians of five runs). On the HD 500 v3 gives
+0.11-0.19 GB/s, and its decode kernel is no faster than v1's: the access-pattern gain does not carry
+over to that GPU (section 17). AMD is not measured yet.
 
 Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 

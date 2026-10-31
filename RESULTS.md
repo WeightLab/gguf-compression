@@ -792,3 +792,40 @@ limit on B. Kernels v3 = decode3 + v2's other kernels (`--kernels 3`).
   lookups whose latency the GPU can hide only with more independent work per SM.
 - From v1 (section 13) to v3, median kernel time per Llama file at B = 256 fell from 3.3-4.4 s to
   0.28-0.32 s.
+
+## 17. Kernels v1-v3 on the Intel HD Graphics 500 (2026-10-31)
+
+Predictions J1-J5 (commit a849355, before the run). Same box and runtime as section 14; code at commit
+a849355; pytest 9.2.0 added to the box's Python environment; every run under a 1.5 GB memory cap
+(`systemd-run --scope -p MemoryMax=1500M`), after stopping another session to free memory. Data:
+`results/gpu_decode/hd500_v123/` (TQ2_0: tests, mutants, timing and check passes, five repeat rounds) and
+`results/gpu_decode/hd500_llama/` (Llama-3.2-1B: one timing pass and one check pass per container and
+version; `table.txt`).
+
+- Correctness: the 98 tests pass on this device (66 of them the GPU decoder's); 84 of 84 restores byte for
+  byte (TQ2_0 42, Llama 42); the 24 check passes that ran equal the CPU decoder. Q8_0's check pass (the
+  file in memory twice) was killed by the memory cap at B = 64, so Q8_0 has timing passes only (3 per B).
+- Mutants: 28 of 29 caught, the same survivor as on the GTX 1050 Ti and pocl (decode3 without the
+  barrier after a chunk's write-out; `mutants_hd500.txt`).
+- Timing, TQ2_0, medians of five rounds (`repeats_table_v*.txt`; slowest round within 1.02x of the fastest):
+
+| B | v1 total / decode | v2 total / decode | v3 total / decode | repack_tq2_0 v1 / v2 |
+|---|---|---|---|---|
+| 64 | 4.561 / 0.615 s | 2.372 / 1.947 | 1.341 / 0.910 | 3.052 / 0.339 |
+| 256 | 4.894 / 1.013 | 2.389 / 2.004 | 1.348 / 0.962 | 3.058 / 0.342 |
+
+- Timing, Llama-3.2-1B, single passes (`hd500_llama/table.txt`): v3 total 6.5-7.4 s per file,
+  0.11-0.19 GB/s of GGUF bytes; v2 13.1-14.5 s. v1 total 6.3-27.0 s, its repacks dominating except for Q8_0.
+  Decode alone: v1 3.0-4.3 s at B = 64 and 5.8-7.3 s at B = 256; decode2 12.5-13.4 s; decode3 5.7-6.2 s
+  at either B.
+- Reading: on this GPU the decode kernel goes the other way from the GTX 1050 Ti. decode2 (aligned word
+  reads, a local tile, coalesced writes) is 2-3x slower than v1's decode; decode3 recovers about half of
+  that (2.1x faster than decode2, as occupancy predicts) but is still slower than v1's decode at B = 64
+  and equal at B = 256. v2's repack kernels gain 9x (TQ2_0) to 39x (Q6_K). So v3 is the fastest version
+  overall on every container except Q8_0 at B = 64 (v1 6.3 s, v3 7.4 s), and a v1 decode with v2 repacks
+  would be faster still at B = 64 (estimated from the per-kernel times, not run). Hypothesis, untested:
+  with memory shared with the CPU through the last-level cache, coalescing gains little here, while the
+  local tile and barriers cost more than they save.
+
+Scope: one Intel GPU (Gen9, 12 execution units), one session; Llama timings are single passes (TQ2_0's
+rounds varied by under 2%, the GTX 1050 Ti's by up to 47%).

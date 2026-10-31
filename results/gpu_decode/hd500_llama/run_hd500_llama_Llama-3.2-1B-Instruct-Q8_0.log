@@ -1,0 +1,24 @@
+2026-10-31T22:38:05Z tag hd500_llama backend opencl, code from commit a849355, Linux 7.0.0-31-generic x86_64, Python 3.14.4
+tests: GQZ_BACKEND=opencl ~/venvs/opencl/bin/python -m pytest -q test_gpu_decode.py test_gguf_pack.py
+........................................................................ [ 73%]
+..........................                                               [100%]
+98 passed in 25.74s
+22:38:34 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q8_0_B64.gqz restored.gguf --backend opencl --kernels 1  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q8_0_B64_v1_time.json
+time v1: 33.18 s wall, peak RSS 1550436 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 6.325682882000001,
+ "wall_s": 30.156654596328735
+Llama-3.2-1B-Instruct-Q8_0 B=64 time v1: sha256 recorded 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 restored 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 IDENTICAL
+22:39:18 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q8_0_B64.gqz restored.gguf --backend opencl --kernels 2  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q8_0_B64_v2_time.json
+time v2: 44.60 s wall, peak RSS 1541876 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 14.512391890000002,
+ "wall_s": 42.19609832763672
+Llama-3.2-1B-Instruct-Q8_0 B=64 time v2: sha256 recorded 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 restored 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 IDENTICAL
+22:40:12 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q8_0_B64.gqz restored.gguf --backend opencl --kernels 3  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q8_0_B64_v3_time.json
+time v3: 39.21 s wall, peak RSS 1540992 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 7.435508233000001,
+ "wall_s": 36.68029832839966
+Llama-3.2-1B-Instruct-Q8_0 B=64 time v3: sha256 recorded 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 restored 432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3 IDENTICAL
+22:41:03 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q8_0_B64.gqz restored.gguf --backend opencl --kernels 1 --check-cpu --json results/hd500_llama_Llama-3.2-1B-Instruct-Q8_0_B64_v1_check.json

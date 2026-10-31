@@ -1,0 +1,84 @@
+2026-10-31T21:55:53Z tag hd500_llama backend opencl, code from commit a849355, Linux 7.0.0-31-generic x86_64, Python 3.14.4
+tests: GQZ_BACKEND=opencl ~/venvs/opencl/bin/python -m pytest -q test_gpu_decode.py test_gguf_pack.py
+........................................................................ [ 73%]
+..........................                                               [100%]
+98 passed in 25.42s
+21:56:21 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B64.gqz restored.gguf --backend opencl --kernels 1  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B64_v1_time.json
+time v1: 43.49 s wall, peak RSS 1435228 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 24.98654189000003,
+ "wall_s": 42.477614879608154
+Llama-3.2-1B-Instruct-Q6_K B=64 time v1: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+21:57:12 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B64.gqz restored.gguf --backend opencl --kernels 2  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B64_v2_time.json
+time v2: 29.37 s wall, peak RSS 1433144 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 14.276978665999989,
+ "wall_s": 27.6745445728302
+Llama-3.2-1B-Instruct-Q6_K B=64 time v2: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+21:57:50 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B64.gqz restored.gguf --backend opencl --kernels 3  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B64_v3_time.json
+time v3: 21.09 s wall, peak RSS 1435340 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 7.036006779000008,
+ "wall_s": 19.938534021377563
+Llama-3.2-1B-Instruct-Q6_K B=64 time v3: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+21:58:19 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B64.gqz restored.gguf --backend opencl --kernels 1 --check-cpu --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B64_v1_check.json
+check v1: 297.06 s wall, peak RSS 1503768 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 24.47074527800003,
+ "wall_s": 295.8644759654999,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q6_K B=64 check v1: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+22:03:24 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B64.gqz restored.gguf --backend opencl --kernels 2 --check-cpu --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B64_v2_check.json
+check v2: 282.43 s wall, peak RSS 1503148 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 14.280893881999999,
+ "wall_s": 281.0957262516022,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q6_K B=64 check v2: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+22:08:15 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B64.gqz restored.gguf --backend opencl --kernels 3 --check-cpu --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B64_v3_check.json
+check v3: 275.20 s wall, peak RSS 1502808 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 6.992930598000002,
+ "wall_s": 274.0387644767761,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q6_K B=64 check v3: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+22:12:58 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B256.gqz restored.gguf --backend opencl --kernels 1  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B256_v1_time.json
+time v1: 42.78 s wall, peak RSS 1398416 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 26.969691410999996,
+ "wall_s": 41.51803660392761
+Llama-3.2-1B-Instruct-Q6_K B=256 time v1: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+22:13:48 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B256.gqz restored.gguf --backend opencl --kernels 2  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B256_v2_time.json
+time v2: 28.23 s wall, peak RSS 1398568 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 14.097276572999997,
+ "wall_s": 27.212678909301758
+Llama-3.2-1B-Instruct-Q6_K B=256 time v2: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+22:14:24 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B256.gqz restored.gguf --backend opencl --kernels 3  --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B256_v3_time.json
+time v3: 21.43 s wall, peak RSS 1398580 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 6.863806982999998,
+ "wall_s": 20.27418303489685
+Llama-3.2-1B-Instruct-Q6_K B=256 time v3: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+22:14:54 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B256.gqz restored.gguf --backend opencl --kernels 1 --check-cpu --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B256_v1_check.json
+check v1: 388.43 s wall, peak RSS 1398412 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 27.23491871700003,
+ "wall_s": 387.15251541137695,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q6_K B=256 check v1: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+22:21:30 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B256.gqz restored.gguf --backend opencl --kernels 2 --check-cpu --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B256_v2_check.json
+check v2: 376.69 s wall, peak RSS 1398568 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 13.984612676000006,
+ "wall_s": 375.6424129009247,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q6_K B=256 check v2: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+22:27:55 cmd: ~/venvs/opencl/bin/python gpu_decode.py packed/Llama-3.2-1B-Instruct-Q6_K_B256.gqz restored.gguf --backend opencl --kernels 3 --check-cpu --json results/hd500_llama_Llama-3.2-1B-Instruct-Q6_K_B256_v3_check.json
+check v3: 370.49 s wall, peak RSS 1398328 KB
+ "backend": "OpenCL Intel(R) OpenCL Graphics / Intel(R) HD Graphics 500",
+ "kernel_s": 6.862297000000003,
+ "wall_s": 369.23542976379395,
+ "all_equal_to_cpu": true
+Llama-3.2-1B-Instruct-Q6_K B=256 check v3: sha256 recorded 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 restored 0f4c510daf16e0d1b3bc94931fd9296c28936bebdda2593687d4eb70c5b70628 IDENTICAL
+REMOTEDONE
