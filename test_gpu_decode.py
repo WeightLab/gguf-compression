@@ -24,7 +24,7 @@ except Exception as e:  # noqa: BLE001
     BE = None
 
 
-@pytest.fixture(params=[1, 2], ids=["v1", "v2"])
+@pytest.fixture(params=[1, 2, 3], ids=["v1", "v2", "v3"])
 def version(request):
     """Kernel version (gpu_decode --kernels); v2 decodes B > 256 with v1's decode kernel."""
     if BE is not None:

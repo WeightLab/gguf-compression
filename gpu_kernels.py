@@ -14,7 +14,9 @@ Kernels v2 (2026-10-30, PREDICTIONS.md "kernels v2"), same inputs and outputs:
   blocks of output staged in local memory (B <= MAX_B2) and written out coalesced;
 - repack2_*: one work-item per output byte group of a quantization block, so neighbouring work-items read
   neighbouring values; TQ2_0's trits from a 243 x 5 digit table.
-v1 and v2 use no subgroup operations; v2 uses local memory and a work-group barrier (work-groups of WG).
+Kernels v3 (2026-10-31, PREDICTIONS.md "decode3"): decode3 stages chunks of CH symbols per block, so a
+work-group needs WG * CH ushort of local memory for any B; the other v3 kernels are v2's.
+v1-v3 use no subgroup operations; v2 uses local memory and a work-group barrier (work-groups of WG).
 Fields arrive as one value per element: q and 6/8-bit fields as uchar, FP16 fields as their 16-bit
 patterns (ushort); TQ2_0's q as 5-trit groups (uchar).
 """
@@ -378,5 +380,70 @@ KERNEL void repack2_tq2_0(G const ushort* RESTRICT groups, G const ushort* RESTR
     }
     out[k * 66 + 32 * j + m] = (uchar)v;
     if (j == 0 && m == 0) put16(out + k * 66 + 64, d[k]);
+}
+
+/* ---------------- v3 ---------------- */
+#define CH 64
+
+/* decode3: as decode2, staged in chunks of CH symbols per block (WG * CH ushort of local memory for any B):
+   every work-item decodes its block's chunk c into the tile, then the work-group writes the chunk out
+   coalesced (each block's chunk is contiguous in out) before chunk c + 1. */
+KERNEL void decode3(G const uint* RESTRICT words, G const ulong* RESTRICT starts, ulong nb, uint B, ulong n,
+                    uint lut_bits, G const uint* RESTRICT lut, uint maxl, G const uint* RESTRICT first,
+                    G const uint* RESTRICT rank, G const uint* RESTRICT count, G const ushort* RESTRICT sorted,
+                    G ushort* out) {
+    LOCAL ushort tile[WG * CH];
+    ulong b0 = GRP * WG;
+    ulong b = b0 + LID;
+    int active = b < nb;
+    ulong buf = 0, w = 0, o = 0, e = 0;
+    uint avail = 0;
+    if (active) {
+        ulong pos = starts[b];
+        w = pos >> 5;
+        buf = ((ulong)bswap32(words[w]) << 32) | (ulong)bswap32(words[w + 1]);
+        uint skip = (uint)(pos & 31);
+        buf <<= skip;
+        avail = 64 - skip;
+        w += 2;
+        o = b * B;
+        e = o + B < n ? o + B : n;
+    }
+    uint nch = (B + CH - 1) / CH;
+    for (uint c = 0; c < nch; c++) {
+        if (active) {
+            for (uint k = 0; k < CH && o < e; k++, o++) {
+                if (avail < 32) {
+                    buf |= (ulong)bswap32(words[w]) << (32 - avail);
+                    avail += 32;
+                    w++;
+                }
+                uint t = lut[(uint)(buf >> (64 - lut_bits))];
+                uint l = t & 31u, sym;
+                if (l) {
+                    sym = t >> 5;
+                } else {
+                    sym = 0xFFFFu;
+                    for (l = lut_bits + 1; l <= maxl; l++) {
+                        uint cc = (uint)(buf >> (64 - l));
+                        if (cc >= first[l] && cc - first[l] < count[l]) { sym = sorted[rank[l] + cc - first[l]]; break; }
+                    }
+                }
+                tile[LID * CH + k] = (ushort)sym;
+                buf <<= l;
+                avail -= l;
+            }
+        }
+        BARRIER();
+        for (uint i = LID; i < WG * CH; i += WG) {
+            ulong bj = b0 + i / CH;
+            uint kk = c * CH + i % CH;
+            if (bj < nb && kk < B) {
+                ulong gidx = bj * B + kk;
+                if (gidx < n) out[gidx] = tile[i];
+            }
+        }
+        BARRIER();
+    }
 }
 """

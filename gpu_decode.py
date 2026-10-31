@@ -96,6 +96,7 @@ class Cupy:
         self.cp = cp
         cp.cuda.Device(device).use()
         self.mod = cp.RawModule(code=SRC)
+        self.attrs = {}
         self.kernel_s = 0.0
         self.per_kernel = {}
         props = cp.cuda.runtime.getDeviceProperties(device)
@@ -110,6 +111,11 @@ class Cupy:
 
     def run(self, name, n, *args):
         f = self.mod.get_function(name)
+        if name not in self.attrs:  # registers and static shared memory, from the driver
+            self.attrs[name] = {
+                k: getattr(f, k, None)
+                for k in ("num_regs", "shared_size_bytes", "max_threads_per_block", "local_size_bytes")
+            }
         s, e = self.cp.cuda.Event(), self.cp.cuda.Event()
         s.record()
         f((math.ceil(n / 64),), (64,), args)
@@ -192,14 +198,14 @@ def device_stream(be, f, n, lengths, B):
     )
     lut, first, rank, count, sorted_syms, maxl, lb = code_tables(lengths)
     out = be.empty(n, np.uint16)
-    v2 = be.version == 2 and B <= MAX_B2
+    v2 = (be.version == 2 and B <= MAX_B2) or be.version == 3
     if v2:  # the stream as little-endian uint32 words of its bytes, padded
         sb = stream + b"\0" * (-len(stream) % 4 + 16)
         stream_buf = be.up(np.frombuffer(sb, "<u4"))
     else:
         stream_buf = be.up(np.frombuffer(stream + PAD, np.uint8))
     be.run(
-        "decode2" if v2 else "decode",
+        ("decode3" if be.version == 3 else "decode2") if v2 else "decode",
         sizes_n,
         stream_buf,
         starts,
@@ -256,7 +262,7 @@ def device_tensor(be, f, B):
         dev[name] = device_field(be, f, kind, name, m, B)
     kern, names = KIND_FIELDS[kind]
     out = be.empty(nblk * BYTES[kind], np.uint8)
-    if be.version == 2:
+    if be.version >= 2:
         extra = [be.up(DIGITS)] if kind == "TQ2_0" else []
         be.run(
             "repack2" + kern[len("repack") :], nblk * ITEMS2[kind], *[dev[x] for x in names], *extra, be.u64(nblk), out
@@ -302,6 +308,7 @@ def restore(src, dst, be, check_cpu=False):
         "tensors": len(rows),
         "kernel_s": be.kernel_s,
         "per_kernel_s": dict(be.per_kernel),
+        "kernel_attributes": dict(getattr(be, "attrs", {})),
         "wall_s": time.time() - t0,
         "rows": rows,
     }
@@ -314,7 +321,13 @@ def main():
     ap.add_argument("--backend", choices=("opencl", "cupy"), default="opencl")
     ap.add_argument("--device", type=int, default=0)
     ap.add_argument("--check-cpu", action="store_true")
-    ap.add_argument("--kernels", type=int, choices=(1, 2), default=1, help="kernel version (v2: RESULTS section 15)")
+    ap.add_argument(
+        "--kernels",
+        type=int,
+        choices=(1, 2, 3),
+        default=1,
+        help="kernel version (v2: RESULTS section 15; v3: section 16)",
+    )
     ap.add_argument("--json")
     a = ap.parse_args()
     be = OpenCL(a.device, a.kernels) if a.backend == "opencl" else Cupy(a.device, a.kernels)

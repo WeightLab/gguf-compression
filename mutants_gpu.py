@@ -66,10 +66,10 @@ MUTANTS = [
     # v2
     (
         "decode2: start offset in the word off by one",
-        "uint skip = (uint)(pos & 31);",
-        "uint skip = (uint)(pos & 31) + 1;",
+        "uint skip = (uint)(pos & 31);\n        buf <<= skip;\n        uint avail",
+        "uint skip = (uint)(pos & 31) + 1;\n        buf <<= skip;\n        uint avail",
     ),
-    ("decode2: refill too late for long codes", "if (avail < 32) {", "if (avail < 8) {"),
+    ("decode2: refill too late for long codes", "\n            if (avail < 32) {", "\n            if (avail < 8) {"),
     (
         "decode2: words not byte-swapped",
         "DEV uint bswap32(uint x) { return",
@@ -80,7 +80,7 @@ MUTANTS = [
         "uint c = (uint)(buf >> (64 - l));",
         "uint c = (uint)(buf >> (65 - l));",
     ),
-    ("decode2: no barrier before the staged write", "    BARRIER();\n", "\n"),
+    ("decode2: no barrier before the staged write", "    BARRIER();\n    ulong base", "    ulong base"),
     ("decode2: staged write misplaced", "out[base + i] = tile[i];", "out[base + i] = tile[i ^ 1];"),
     ("repack2_q8_0: sign bit not restored", "o[2 + i] = (uchar)(q[g] ^ 0x80);", "o[2 + i] = (uchar)(q[g]);"),
     (
@@ -93,6 +93,15 @@ MUTANTS = [
         "\n        h |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c + 1));",
         "\n        h |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c));",
     ),
+    # v3
+    ("decode3: chunk written to the wrong place", "uint kk = c * CH + i % CH;", "uint kk = c * CH + (i + 1) % CH;"),
+    ("decode3: no barrier after the chunk write", "        BARRIER();\n    }\n}", "    }\n}"),
+    (
+        "decode3: refill too late for long codes",
+        "                if (avail < 32) {\n                    buf |= (ulong)bswap32(words[w]) << (32 - avail);\n                    avail += 32;\n                    w++;\n                }\n                uint t = lut[(uint)(buf >> (64 - lut_bits))];\n                uint l = t & 31u, sym;\n                if (l) {\n                    sym = t >> 5;\n                } else {\n                    sym = 0xFFFFu;\n                    for (l = lut_bits + 1; l <= maxl; l++) {\n                        uint cc",
+        "                if (avail < 8) {\n                    buf |= (ulong)bswap32(words[w]) << (32 - avail);\n                    avail += 32;\n                    w++;\n                }\n                uint t = lut[(uint)(buf >> (64 - lut_bits))];\n                uint l = t & 31u, sym;\n                if (l) {\n                    sym = t >> 5;\n                } else {\n                    sym = 0xFFFFu;\n                    for (l = lut_bits + 1; l <= maxl; l++) {\n                        uint cc",
+    ),
+    ("decode3: chunk count one short", "uint nch = (B + CH - 1) / CH;", "uint nch = B / CH;"),
     # ("repack2_iq4_xs: header written by every position", "if (ib == 0 && i == 0)" -> "if (i == 0)") was tried
     # on 2026-10-30 and survived: every writer stores the same bytes, so it is an equivalent mutant, replaced by:
     (
