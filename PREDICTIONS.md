@@ -619,3 +619,24 @@ dependence of each block's symbol chain is the next suspect.
 > | V5 | on pocl v2 takes 0.5-2x v1's time | 0.71-1.31x | right |
 >
 > Tally: 4 right, 1 half. The access-pattern hypothesis of section 13 holds.
+
+---
+
+# Predictions: decode3, the occupancy hypothesis (2026-10-31)
+
+Written 2026-10-31, before the code, committed on its own (NORMS 3.1). Hypothesis (RESULTS section 15):
+decode2 is limited by occupancy. Its static local tile is 64 x 256 ushort = 32 KiB per work-group of 64
+work-items whatever B is; on the GTX 1050 Ti (96 KiB of shared memory per SM, specification) that allows
+at most 3 work-groups, 192 threads, per SM (9% of the 2048 it can hold). decode3: the same per-block decoding,
+staged in chunks of 64 symbols per block (8 KiB per work-group for any B, so B is no longer limited to 256);
+each chunk written out coalesced before the next. Kernels v3 = decode3 + v2's other kernels. Measured on the
+GTX 1050 Ti, v2 and v3 alternating within each container; cupy's kernel attributes (registers, static
+shared memory) recorded.
+
+- O1. v3 restores all ten containers byte for byte on the GTX 1050 Ti, passes the tests, and its mutants are
+  caught.
+- O2. decode3 takes 1.5-4x less time than decode2, at B = 64 and at B = 256.
+- O3. Total kernel time per Llama file falls 1.3-3x from v2; output rate 2-8 GB/s.
+- O4. decode2's recorded static shared memory is 32,768 bytes and decode3's 8,192.
+If O2 fails (under 1.3x), occupancy is not the main limit, and the next suspect is the latency of each
+work-item's serial symbol chain.
