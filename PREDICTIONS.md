@@ -652,3 +652,41 @@ work-item's serial symbol chain.
 >
 > Tally: 1 right, 3 half. Occupancy was a limit, not the main one. The first single-run session was too
 > noisy to judge; the tests' blindness to stale buffers was found and fixed (poisoned buffers).
+
+---
+
+# Predictions: other models (2026-10-31)
+
+Written 2026-10-31, before any of these files is downloaded in full, committed on its own (NORMS 3.1).
+Question: do the container's sizes and the GPU decoder (kernels v3) carry over from Llama-3.2-1B to other
+models? Files (bartowski's GGUF repos, Q8_0, Q6_K, Q4_K_M and IQ4_XS of each; tensor types read from the
+headers: Q8_0, Q6_K, Q4_K, Q5_K, IQ4_XS and F32 only, all handled by the container):
+Qwen2.5-1.5B-Instruct (another family, similar size), gemma-2-2b-it (another family; a 590 M-weight
+embedding), Meta-Llama-3.1-8B-Instruct (the same family, 8x the size). Containers written and decoded on
+the CPU of the desktop (WSL2), the GPU decoder on its GTX 1050 Ti. Reference values, Llama-3.2-1B (RESULTS
+sections 4 and 10): container B = 256 Q8_0 93.29%, Q6_K 96.27, Q4_K_M 96.04, IQ4_XS 97.19; zstd -3 on the
+whole file 95.55, 99.40, 97.92, 98.56; v3 output rate 2.30-4.39 GB/s.
+
+- M1. All 24 containers (12 files, B = 64 and 256) restore byte for byte on the CPU decoder.
+- M2. Container size at B = 256 within 2 points of Llama-3.2-1B's for the same format, on all 12 files.
+- M3. The container is smaller than zstd -3 on the whole file for all 12 files, by 1-4 points.
+- M4. Llama-3.1-8B is within 1 point of Llama-3.2-1B at each format (size does not move it).
+- M5. v3 on the GTX 1050 Ti restores all 24 byte for byte (tensors equal to the CPU decoder), the largest
+  tensors (525-590 M weights) included, within the 4 GB of device memory.
+- M6. v3 output rate 2-6 GB/s on every file; Llama-3.1-8B's rate at least Llama-3.2-1B's for the same
+  format (larger tensors fill the GPU better).
+
+# Predictions: kernels v2 and v3 on the Intel HD Graphics 500 (2026-10-31)
+
+Same commit. Same box and runtime as section 14. pytest is added to the box's Python environment (it was
+not changed in section 14). Kernels v1, v2 and v3 alternating; the TQ2_0 containers first, then the Llama
+files that fit in memory (another service session is stopped to make room, a 1.5 GB memory cap on the
+run).
+
+- J1. The GPU-decoder tests (66) pass on this device; v2 and v3 restore both TQ2_0 containers byte for byte.
+- J2. On TQ2_0, v2 takes 1.5-5x less kernel time than v1 (v1: 4.81-5.12 s).
+- J3. decode3 takes 1.0-2x less time than decode2 (64 KiB of local memory per subslice: 2 work-groups of
+  decode2 at most).
+- J4. The decode3 barrier-race mutant (missed on the GTX 1050 Ti) is caught here: a work-group of 64 runs
+  as several SIMD8/16 hardware threads.
+- J5. Under the 1.5 GB cap, at least Llama-3.2-1B IQ4_XS restores byte for byte; Q8_0 does not fit.
