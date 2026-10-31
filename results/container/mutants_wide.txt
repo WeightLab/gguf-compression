@@ -1,0 +1,16 @@
+2026-10-31 python mutants_gguf_pack.py (wide offsets added, uncommitted at run time, committed with this file), Python 3.14.4
+mutant [superblock offsets ignored (global cumsum)]: exit 1, caught (1 failed, 34 passed in 2.54s)
+mutant [escapes not applied]: exit 1, caught (2 failed, 33 passed in 2.61s)
+mutant [short last block not handled]: exit 1, caught (16 failed, 19 passed in 2.34s)
+mutant [window shifted by one bit]: exit 1, caught (28 failed, 7 passed in 2.04s)
+mutant [metadata always raw]: exit 1, caught (7 failed, 28 passed in 2.14s)
+mutant [block size stored in one byte (the bug of the first B = 256 run)]: exit 1, caught (3 failed, 32 passed in 2.37s)
+mutant [fixed-width fields read LSB first]: exit 1, caught (28 failed, 7 passed in 6.57s)
+mutant [5-trit groups unpacked in the wrong digit order]: exit 1, caught (6 failed, 29 passed in 3.10s)
+mutant [short last block kept in the index fields (the bug of the first TQ2_0 run)]: exit 1, caught (1 failed, 34 passed in 2.62s)
+mutant [constant field decoded as zeros]: exit 1, caught (6 failed, 29 passed in 2.38s)
+mutant [wide flag ignored when reading the index]: exit 1, caught (3 failed, 32 passed in 2.64s)
+mutant [wide offsets written as u32]: exit 1, caught (3 failed, 32 passed in 2.66s)
+mutant [short block start read as u32 in a wide stream]: exit 1, caught (1 failed, 34 passed in 2.62s)
+mutant [wide from one bit later]: exit 1, caught (2 failed, 33 passed in 2.59s)
+exit 0

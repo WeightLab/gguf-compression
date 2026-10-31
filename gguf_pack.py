@@ -21,7 +21,9 @@ Layout (little-endian):
   follows as one u32): u8 form, u32 shortest block length; form 0 (idx8): one u8 per block (length - shortest, 255 =
   escape), u32 escapes + (u32 block, u32 length) each; form 1 (fixed): u8 width w, w bits per block packed
   MSB first; then one u32 absolute bit offset per 32 blocks. The form is the smaller of the two by the
-  size model of kq_measure.py (index_bits / index_bits_fixed).
+  size model of kq_measure.py (index_bits / index_bits_fixed). Wide streams (added 2026-10-31, RESULTS
+  section 18): when the last block starts at bit 2^32 or later, the form byte has its bit 0x80 set and the
+  superblock offsets and the short block's start are u64; every other stream is written as before.
 
 The decoder finds every block's start from the index (superblock offset plus the lengths before it in
 its superblock), never from the encoder. Code lengths are capped at CAP bits. Symbols are held in 8 or 16
@@ -58,6 +60,8 @@ from q8_measure import canonical_codes, huffman_lengths
 
 MAGIC = b"GQZ2"
 SUPER = 32  # blocks per absolute offset
+WIDE = 1 << 32  # a stream whose last block starts here or later stores its offsets as u64 (wide)
+WIDE_FLAG = 0x80  # set in the index's form byte of a wide stream
 DG = 64  # metadata values per index block
 CAP = 24  # longest code; the window decoder needs CAP + 7 <= 32
 CHUNK = 1 << 17  # blocks encoded or decoded at once
@@ -189,10 +193,10 @@ def index_choice(bb):
     return (0, idx8) if idx8 <= fixed else (1, fixed)
 
 
-def write_index(f, bb):
+def write_index(f, bb, wide=False):
     form, _ = index_choice(bb)
     mn = int(bb.min())
-    f.write(struct.pack("<BI", form, mn))
+    f.write(struct.pack("<BI", form | (WIDE_FLAG if wide else 0), mn))
     rel = bb - mn
     if form == 0:
         f.write(np.minimum(rel, 255).astype(np.uint8).tobytes())
@@ -205,15 +209,16 @@ def write_index(f, bb):
         f.write(pack_fixed(rel, w))
     starts = np.cumsum(bb) - bb
     so = starts[::SUPER]
-    if so.size and int(so.max()) >= 1 << 32:
+    if not wide and so.size and int(so.max()) >= 1 << 32:
         raise ValueError("stream past the u32 offsets")
-    f.write(so.astype("<u4").tobytes())
+    f.write(so.astype("<u8" if wide else "<u4").tobytes())
     return form
 
 
 def read_index(f, nb):
     """Start bit of every block, from the index alone."""
     form, mn = struct.unpack("<BI", f.read(5))
+    wide, form = form & WIDE_FLAG, form & ~WIDE_FLAG
     if form == 0:
         rel = np.frombuffer(f.read(nb), np.uint8).astype(np.int64)
         (ne,) = struct.unpack("<I", f.read(4))
@@ -223,7 +228,7 @@ def read_index(f, nb):
     else:
         (w,) = struct.unpack("<B", f.read(1))
         lens = read_fixed(f.read(math.ceil(nb * w / 8)), nb, w) + mn
-    so = np.frombuffer(f.read(4 * math.ceil(nb / SUPER)), "<u4").astype(np.int64)
+    so = np.frombuffer(f.read((8 if wide else 4) * math.ceil(nb / SUPER)), "<u8" if wide else "<u4").astype(np.int64)
     cs = np.cumsum(lens) - lens
     return so[np.arange(nb) // SUPER] + cs - cs[(np.arange(nb) // SUPER) * SUPER]
 
@@ -255,9 +260,18 @@ def short_tail(n, B):
     return n > B and n % B != 0
 
 
+def is_wide(bb):
+    """True when the last block of a stream with per-block lengths bb starts at bit WIDE or later."""
+    return int(bb[:-1].sum()) >= WIDE
+
+
 def stream_index_bits(bb, n, B):
-    """Size-model bits of the index of a stream with per-block lengths bb."""
-    return index_choice(bb[:-1])[1] + 32 if short_tail(n, B) else index_choice(bb)[1]
+    """Size-model bits of the index of a stream with per-block lengths bb (wide: 32 more bits per offset)."""
+    tail = short_tail(n, B)
+    bits = index_choice(bb[:-1])[1] + 32 if tail else index_choice(bb)[1]
+    if is_wide(bb):
+        bits += 32 * (math.ceil((len(bb) - tail) / SUPER) + tail)
+    return bits
 
 
 def encode_stream(f, sym, lengths, B, acct, key):
@@ -266,11 +280,13 @@ def encode_stream(f, sym, lengths, B, acct, key):
     l8 = lengths.astype(np.uint8)
     bb = block_bits(sym, lengths, B)
     p0 = f.tell()
+    wide = is_wide(bb)
     if short_tail(len(sym), B):
-        acct[f"{key}_index_form"] = write_index(f, bb[:-1])
-        f.write(struct.pack("<I", int(bb[:-1].sum())))
+        acct[f"{key}_index_form"] = write_index(f, bb[:-1], wide)
+        f.write(struct.pack("<Q" if wide else "<I", int(bb[:-1].sum())))
     else:
-        acct[f"{key}_index_form"] = write_index(f, bb)
+        acct[f"{key}_index_form"] = write_index(f, bb, wide)
+    acct[f"{key}_index_wide"] = wide
     acct[f"{key}_index_bytes"] = f.tell() - p0
     acct[f"{key}_index_model_bits"] = stream_index_bits(bb, len(sym), B)
     bw = BitWriter()
@@ -289,8 +305,10 @@ def encode_stream(f, sym, lengths, B, acct, key):
 def decode_stream(f, n, lengths, B):
     sizes = block_sizes(n, B)
     if short_tail(n, B):
+        wide = f.read(1)[0] & WIDE_FLAG
+        f.seek(-1, 1)
         starts = read_index(f, len(sizes) - 1)
-        starts = np.append(starts, struct.unpack("<I", f.read(4))[0])
+        starts = np.append(starts, struct.unpack("<Q" if wide else "<I", f.read(8 if wide else 4))[0])
     else:
         starts = read_index(f, len(sizes))
     (nbits,) = struct.unpack("<Q", f.read(8))

@@ -50,6 +50,23 @@ MUTANTS = [
         "return np.full(n, np.frombuffer(f.read(np.dtype(dtype).itemsize), dtype)[0])",
         "return np.zeros(n, dtype) + 0 * len(f.read(np.dtype(dtype).itemsize))",
     ),
+    # wide streams (u64 offsets, 2026-10-31)
+    (
+        "wide flag ignored when reading the index",
+        "wide, form = form & WIDE_FLAG, form & ~WIDE_FLAG",
+        "wide, form = 0, form & ~WIDE_FLAG",
+    ),
+    (
+        "wide offsets written as u32",
+        'f.write(so.astype("<u8" if wide else "<u4").tobytes())',
+        'f.write(so.astype("<u4").tobytes())',
+    ),
+    (
+        "short block start read as u32 in a wide stream",
+        'starts = np.append(starts, struct.unpack("<Q" if wide else "<I", f.read(8 if wide else 4))[0])',
+        'starts = np.append(starts, struct.unpack("<I", f.read(4))[0])',
+    ),
+    ("wide from one bit later", "return int(bb[:-1].sum()) >= WIDE", "return int(bb[:-1].sum()) > WIDE"),
 ]
 src = (HERE / "gguf_pack.py").read_text()
 missed = 0

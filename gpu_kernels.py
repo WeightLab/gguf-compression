@@ -74,9 +74,10 @@ DEV uint block_len(uint form, uint mn, G const uchar* fields, uint w, G const ui
     return esc[2 * lo + 1];
 }
 
-/* nb indexed blocks; with has_tail, a short last block nb starts at tail (its own u32 in the container). */
+/* nb indexed blocks; with has_tail, a short last block nb starts at tail (its own u32 or u64 in the
+   container); so: the superblock offsets, widened to u64 on the host. */
 KERNEL void idx_starts(uint form, uint mn, G const uchar* fields, uint w, G const uint* esc, uint nesc,
-                       G const uint* so, ulong nb, uint has_tail, uint tail, G ulong* starts) {
+                       G const ulong* so, ulong nb, uint has_tail, ulong tail, G ulong* starts) {
     ulong b = GID;
     if (has_tail && b == nb) { starts[b] = tail; return; }
     if (b >= nb) return;

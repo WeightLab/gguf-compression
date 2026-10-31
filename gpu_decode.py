@@ -177,6 +177,7 @@ def device_stream(be, f, n, lengths, B):
     tail = gp.short_tail(n, B)
     nb_idx = sizes_n - 1 if tail else sizes_n
     form, mn = struct.unpack("<BI", f.read(5))
+    wide, form = form & gp.WIDE_FLAG, form & ~gp.WIDE_FLAG
     w, esc = 0, np.zeros(0, np.uint32)
     if form == 0:
         fields = f.read(nb_idx)
@@ -185,8 +186,8 @@ def device_stream(be, f, n, lengths, B):
     else:
         (w,) = struct.unpack("<B", f.read(1))
         fields = f.read(math.ceil(nb_idx * w / 8))
-    so = np.frombuffer(f.read(4 * math.ceil(nb_idx / gp.SUPER)), "<u4")
-    tail_start = struct.unpack("<I", f.read(4))[0] if tail else 0
+    so = np.frombuffer(f.read((8 if wide else 4) * math.ceil(nb_idx / gp.SUPER)), "<u8" if wide else "<u4")
+    tail_start = struct.unpack("<Q" if wide else "<I", f.read(8 if wide else 4))[0] if tail else 0
     (nbits,) = struct.unpack("<Q", f.read(8))
     stream = f.read(math.ceil(nbits / 8))
     starts = be.empty(sizes_n, np.uint64)
@@ -199,10 +200,10 @@ def device_stream(be, f, n, lengths, B):
         be.u32(w),
         be.up(esc.astype(np.uint32)),
         be.u32(len(esc) // 2),
-        be.up(so.astype(np.uint32)),
+        be.up(so.astype(np.uint64)),
         be.u64(nb_idx),
         be.u32(int(tail)),
-        be.u32(tail_start),
+        be.u64(tail_start),
         starts,
     )
     lut, first, rank, count, sorted_syms, maxl, lb = code_tables(lengths)

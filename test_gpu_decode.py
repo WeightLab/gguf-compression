@@ -74,6 +74,48 @@ def test_stream_with_escapes_and_fixed_form(version):
         assert ((bb - bb.min()) >= 255).any() == spread  # escapes only in the spread case
 
 
+@pytest.mark.parametrize("n", [64 * 40, 64 * 33 + 17])
+def test_wide_stream(monkeypatch, n, version):
+    # a stream written wide (u64 offsets) by lowering the limit; the device path must read the flag
+    need()
+    sym = skewed(n, 3)
+    lengths = gp.huffman_lengths(np.bincount(sym, minlength=256), maxlen=gp.CAP)
+    monkeypatch.setattr(gp, "WIDE", 0)
+    f, acct = io.BytesIO(), {}
+    gp.encode_stream(f, sym.astype(np.uint8), lengths, 64, acct, "x")
+    assert acct["x_index_wide"]
+    f.seek(0)
+    assert np.array_equal(BE.down(gd.device_stream(BE, f, n, lengths, 64), n, np.uint16), sym)
+
+
+def test_idx_starts_past_u32(version):
+    # offsets and a short block's start past 2^32 through the kernel (no stream that long is needed)
+    need()
+    bb = (np.full(70, 1 << 30) + np.arange(70)).astype(np.int64)
+    mn = int(bb.min())
+    w = int(bb.max() - mn).bit_length()
+    fields = gp.pack_fixed(bb - mn, w)
+    so = (np.cumsum(bb) - bb)[:: gp.SUPER].astype(np.uint64)
+    tail = int(bb.sum())
+    starts = BE.empty(71, np.uint64)
+    BE.run(
+        "idx_starts",
+        71,
+        BE.u32(1),
+        BE.u32(mn),
+        BE.up(np.frombuffer(fields + gd.PAD, np.uint8)),
+        BE.u32(w),
+        BE.up(np.zeros(2, np.uint32)),
+        BE.u32(0),
+        BE.up(so),
+        BE.u64(70),
+        BE.u32(1),
+        BE.u64(tail),
+        starts,
+    )
+    assert np.array_equal(BE.down(starts, 71, np.uint64), np.r_[np.cumsum(bb) - bb, tail].astype(np.uint64))
+
+
 @pytest.mark.parametrize("B", [64, 256, 1000])
 def test_file(tmp_path, B, version):
     need()

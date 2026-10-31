@@ -48,6 +48,35 @@ def test_index_forms_and_escapes():
         assert np.array_equal(gp.read_index(f, len(bb)), np.cumsum(bb) - bb)
 
 
+def test_wide_index_past_u32():
+    # block lengths of about 2^30 bits: superblock offsets past 2^32 need the wide (u64) form
+    bb = (np.full(70, 1 << 30) + np.arange(70)).astype(np.int64)
+    with pytest.raises(ValueError):
+        gp.write_index(io.BytesIO(), bb)
+    f = io.BytesIO()
+    gp.write_index(f, bb, True)
+    assert f.getvalue()[0] & gp.WIDE_FLAG
+    f.seek(0)
+    assert np.array_equal(gp.read_index(f, len(bb)), np.cumsum(bb) - bb)
+
+
+@pytest.mark.parametrize("n,B", [(64 * 40, 64), (64 * 33 + 17, 64)])
+def test_wide_stream_roundtrip(monkeypatch, n, B):
+    sym = skewed(n, 3)
+    lengths = huffman_lengths(np.bincount(sym, minlength=256), maxlen=gp.CAP)
+    last = int(gp.block_bits(sym.astype(np.uint8), lengths, B)[:-1].sum())  # start bit of the last block
+    for limit, wide in ((last, True), (last + 1, False)):  # the boundary: wide from WIDE on
+        monkeypatch.setattr(gp, "WIDE", limit)
+        f, acct = io.BytesIO(), {}
+        gp.encode_stream(f, sym.astype(np.uint8), lengths, B, acct, "x")
+        assert acct["x_index_wide"] == wide
+        assert bool(f.getvalue()[0] & gp.WIDE_FLAG) == wide
+        assert acct["x_index_model_bits"] == gp.stream_index_bits(gp.block_bits(sym.astype(np.uint8), lengths, B), n, B)
+        f.seek(0)
+        monkeypatch.setattr(gp, "WIDE", 1 << 32)  # the decoder reads the flag, not the limit
+        assert np.array_equal(gp.decode_stream(f, n, lengths, B), sym), (limit, wide)
+
+
 def fields_of(kind, nblk, seed, meta="few"):
     """Fields of nblk blocks: q skewed over the type's range; metadata from few values (coded), many
     values (raw) or one value (constant)."""

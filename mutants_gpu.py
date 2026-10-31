@@ -1,5 +1,5 @@
-"""Shows that test_gpu_decode.py can fail: runs it on copies of gpu_kernels.py, each with one deliberate bug
-in a kernel. Every mutant must make a test fail; a collection error (exit code 2 or more) does not count.
+"""Shows that test_gpu_decode.py can fail: runs it on copies of gpu_kernels.py (or, where a mutant names it,
+gpu_decode.py), each with one deliberate bug. Every mutant must make a test fail; a collection error (exit code 2 or more) does not count.
 
     .venv/bin/python mutants_gpu.py
 """
@@ -114,16 +114,32 @@ MUTANTS = [
         "v |= (uint)digits[5 * (uint)groups[w / 5] + (uint)(w % 5)] << (2 * l);",
         "v |= (uint)digits[5 * (uint)groups[w / 5] + (uint)((w + 1) % 5)] << (2 * l);",
     ),
+    # wide streams (u64 offsets, 2026-10-31)
+    ("idx_starts: superblock offset cut to 32 bits", "ulong s = so[sb];", "ulong s = (uint)so[sb];"),
+    ("idx_starts: short block start cut to 32 bits", "starts[b] = tail; return;", "starts[b] = (uint)tail; return;"),
+    (
+        "device_stream: wide flag ignored",
+        "wide, form = form & gp.WIDE_FLAG, form & ~gp.WIDE_FLAG",
+        "wide, form = 0, form & ~gp.WIDE_FLAG",
+        "gpu_decode.py",
+    ),
+    (
+        "device_stream: short block start read as u32 in a wide stream",
+        'tail_start = struct.unpack("<Q" if wide else "<I", f.read(8 if wide else 4))[0] if tail else 0',
+        'tail_start = struct.unpack("<I", f.read(4))[0] if tail else 0',
+        "gpu_decode.py",
+    ),
 ]
-src = (HERE / "gpu_kernels.py").read_text()
 missed = 0
-for name, old, new in MUTANTS:
+for name, old, new, *target in MUTANTS:
+    target = target[0] if target else "gpu_kernels.py"
+    src = (HERE / target).read_text()
     if src.count(old) != 1:
         sys.exit(f"pattern not found once for mutant {name!r}")
     with tempfile.TemporaryDirectory() as d:
         for f in HERE.glob("*.py"):
             shutil.copy(f, d)
-        pathlib.Path(d, "gpu_kernels.py").write_text(src.replace(old, new, 1))
+        pathlib.Path(d, target).write_text(src.replace(old, new, 1))
         r = subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_gpu_decode.py"],
             cwd=d,
