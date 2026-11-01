@@ -54,7 +54,9 @@ On three more models (Qwen2.5-1.5B, gemma-2-2b, Llama-3.1-8B; Q8_0, Q6_K, Q4_K_M
 comes within 1 point of Llama-3.2-1B's size at each format (93.43-98.15% at B = 256), 0.66-3.23 points under
 zstd -3 on the whole file; all 24 containers restore byte for byte on the CPU and on the GTX 1050 Ti
 (1.6-4.5 GB/s). gemma's 590 M-weight embedding passed the format's u32 offsets; streams that long now use
-u64 offsets (section 18).
+u64 offsets (section 18). The 8B file's slower decode there was the GPU clock, not the model: the driver
+lowers the clock while the GPU waits between kernels, and at the same clock the 8B file decodes as fast per
+cycle (section 19).
 
 Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 

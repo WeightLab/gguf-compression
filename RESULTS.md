@@ -888,7 +888,59 @@ B = 64); slowest round within 1.04-2.13x of the fastest. decode3 is 59-82% of th
   rounds, B = 256 (`control/`): Llama-3.2-1B 4.09 GB/s (Q8_0) and 2.50 (IQ4_XS), Llama-3.1-8B 3.36 and
   2.16, so the 8B file is decoded at 0.82-0.86 of the 1B file's rate. Per tensor size the two are close
   (3.2-4.4 G weights/s for tensors of 4.2 M weights and up), so the gap is not explained by tensor size;
-  the cause is not measured.
+  the cause is not measured. *Update 2026-11-01: measured in section 19; the GPU's clock, which the driver
+  lowers while the GPU waits between kernels, not the model.*
 
 Scope: three more model families and sizes, four formats each, one GPU. Timings: three rounds per
 container (five in the control), with run-to-run spread up to 2.13x.
+
+## 19. Why Llama-3.1-8B decoded slower than Llama-3.2-1B: the GPU clock (2026-11-01)
+
+Predictions K1-K6 (commit c7d0077, before the run). Section 18's control gave the 8B file 0.82-0.86 of the
+1B file's rate. From the data already recorded, the code was ruled out for Q8_0: both q codes take
+7.69-7.75 bits per symbol and the longest code is 11 bits, so every symbol is found in the 12-bit window
+table; the repack kernel, which does not read the code, was slower too.
+
+Method (`clock_probe.py`; script `results/clock/run_clock.sh`; tables `results/clock/table.txt` from
+`clock_table.py`): Q8_0, B = 256, kernels v3, GTX 1050 Ti (driver 560.94, WSL2). Before every decode3 and
+repack launch a one-thread kernel counts 100,000 `clock64` cycles against `globaltimer`: the SM clock at that
+moment. Under a steady load the probe reads 0.980-0.987 of nvidia-smi's clock (calibration at start and
+end). nvidia-smi logged at 4 Hz with P-state and throttle reasons. Five conditions, three rounds,
+alternating: each model as is; the 1B file with a 0.8 s sleep before each tensor (the 8B run's idle time per
+tensor); each model with a keep-alive thread (a one-block spin kernel, 0.5 ms on, 0.5 ms off, on its own
+stream). Then one run of each without probes.
+
+Measured (medians of three runs; GB/s of GGUF bytes per kernel second):
+
+| condition | GB/s (runs) | probed SM clock at decode3, median (MHz) | decode3 symbols per SM cycle, 16.8 M q streams |
+|---|---|---|---|
+| 1B | 4.44 (4.27, 4.48, 4.44) | 1684 | 3.59 |
+| 8B | 3.14 (2.70, 3.14, 3.53) | 1269 | 3.96 |
+| 1B, 0.8 s sleep per tensor | 0.93 (1.18, 0.82, 0.93) | 607 | 3.58 |
+| 8B, keep-alive | 4.05 (3.84, 4.05, 4.11) | 1684 | 3.21 |
+| 1B, keep-alive | 3.39 (3.39, 3.43, 2.13) | 1685 | 3.27 |
+| 1B, no probe (one run) | 3.37 | | |
+| 8B, no probe (one run) | 3.49 | | |
+
+- All 17 restores byte for byte.
+- The cause: the driver lowers the SM clock while the GPU waits between kernels. nvidia-smi gives "GPU idle"
+  as the throttle reason and P-states P5 and P8 in every 8B run, and P0 only in the 1B runs that ran at full
+  clock. The 8B run spends 2.1-3.2 s in kernels out of 72-158 s of wall time, so most of its kernels start
+  after a wait, at 291-1303 MHz instead of 1708-1721 (nvidia-smi medians while busy).
+- Shown both ways. Adding waits to the 1B run (sleep per tensor) drops its clock to 607 MHz and its rate to
+  0.21 of the plain run. Keeping the GPU busy (keep-alive) holds the 8B run at full clock, and it is then
+  1.19x the rate of the 1B run under the same keep-alive.
+- At the same clock the 8B file is decoded no slower: decode3 does 0.98 of the 1B run's symbols per cycle on
+  the same stream size with the keep-alive. Without it the 8B run does 1.10 times as many symbols per cycle,
+  because the memory clock stays at 3504 MHz while the SM clock drops, so memory waits cost fewer SM cycles.
+- The rate of a run depends on the state the GPU starts in: the probes alone (one short kernel before each
+  launch) kept the 1B run at full clock (4.44 GB/s), while without them it ran at 1303 MHz (3.37 GB/s). In one
+  of three keep-alive runs (1B, round 3) the clock still dropped (median 997 MHz, 2.13 GB/s). Sections 13-18
+  timed runs without a fixed clock, so their GB/s carry this variation (section 16 recorded clocks of
+  1303-1708 MHz); the clock cannot be locked on this machine (no administrator rights in WSL).
+
+Not measured: the driver's thresholds (how long a wait lowers the clock, how quickly it rises again); other
+formats than Q8_0 for the probe (section 18's IQ4_XS gap, 0.86, is assumed to have the same cause, not
+measured); a native Linux driver.
+
+Scope: one GPU (GTX 1050 Ti) under WSL2, driver 560.94, one format, three rounds per condition.

@@ -105,6 +105,9 @@ CPU through pocl, section 12), for orientation only.
   (per tensor, or on de-interleaved fields) may close part of the gap (hypothesis).
 - Predictions for section 7 (P1, P3, P4) were arithmetic on counts already measured; only P2 was
   a test (RESULTS section 7, note of 2026-10-28).
+- GPU timings (sections 13-19) run without a locked clock: the driver lowers the SM clock while the GPU
+  waits between kernels, so a run's GB/s depends on its idle time and on the state it starts in (section 19).
+  Compare rates only within one session, or per SM cycle.
 - Env files record the parent commit plus "uncommitted script, committed with the results"; the
   exact script is the one in the next commit.
 

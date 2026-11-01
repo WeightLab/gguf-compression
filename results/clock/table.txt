@@ -1,0 +1,43 @@
+calibrate: probe median 1686.9 MHz, nvidia-smi median 1721 MHz, ratio 0.9802
+calibrate_end: probe median 1685.0 MHz, nvidia-smi median 1708.0 MHz, ratio 0.9865
+
+condition    runs  GB/s (median, each run)             decode3 MHz med / time-weighted  G sym/s 16.8M q   sym/cycle   repack items/cycle
+1B_plain        3  4.444 (4.266 4.476 4.444)         1684.4 /  1683.4           6.046            3.5878      10.900
+8B_plain        3  3.140 (2.695 3.140 3.532)         1268.7 /  1056.8           4.526            3.9629      11.948
+1B_gap          3  0.927 (1.178 0.821 0.927)          607.0 /   527.8           1.229            3.5791      9.392
+8B_keep         3  4.051 (3.841 4.051 4.111)         1684.3 /  1654.4           5.378            3.2112      7.890
+1B_keep         3  3.392 (3.392 3.433 2.130)         1684.5 /  1681.5           5.500            3.2741      8.049
+1B_noprobe      1  3.370 (3.370)                    
+8B_noprobe      1  3.489 (3.489)                    
+
+8B_plain / 1B_plain, gbs: 0.707
+8B_plain / 1B_plain, mhz_med: 0.753
+8B_plain / 1B_plain, mhz_tw: 0.628
+8B_plain / 1B_plain, sym_per_cycle: 1.105
+8B_plain / 1B_plain, repack_per_cycle: 1.096
+1B_gap / 1B_plain, gbs: 0.209
+1B_gap / 1B_plain, mhz_med: 0.360
+1B_gap / 1B_plain, mhz_tw: 0.314
+8B_keep / 1B_keep, gbs: 1.194
+8B_keep / 1B_keep, mhz_med: 1.000
+8B_keep / 1B_keep, sym_per_cycle: 0.981
+8B_noprobe / 1B_noprobe, gbs: 1.035
+
+nvidia-smi, 4 Hz (throttle reasons, last byte: 00 none, 01 GPU idle):
+r1_1B_plain      busy samples   29  SM median while busy   1721 MHz  P-states P0         reasons 00
+r1_8B_plain      busy samples  306  SM median while busy   1303 MHz  P-states P0,P5,P8   reasons 00,01
+r1_1B_gap        busy samples  217  SM median while busy    607 MHz  P-states P0,P5,P8   reasons 00,01
+r1_8B_keep       busy samples  202  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r1_1B_keep       busy samples   31  SM median while busy   1708 MHz  P-states P0         reasons 00
+r2_1B_plain      busy samples   17  SM median while busy   1708 MHz  P-states P0         reasons 00
+r2_8B_plain      busy samples  192  SM median while busy    936 MHz  P-states P0,P5      reasons 00,01
+r2_1B_gap        busy samples  199  SM median while busy    291 MHz  P-states P0,P5,P8   reasons 00,01
+r2_8B_keep       busy samples  228  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r2_1B_keep       busy samples   40  SM median while busy   1708 MHz  P-states P0         reasons 00
+r3_1B_plain      busy samples   22  SM median while busy   1708 MHz  P-states P0         reasons 00
+r3_8B_plain      busy samples  133  SM median while busy   1303 MHz  P-states P0,P5      reasons 00,01
+r3_1B_gap        busy samples  273  SM median while busy    696 MHz  P-states P0,P5,P8   reasons 00,01
+r3_8B_keep       busy samples  203  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r3_1B_keep       busy samples   42  SM median while busy   1303 MHz  P-states P0,P5      reasons 00,01
+r4_1B_noprobe    busy samples   29  SM median while busy   1303 MHz  P-states P0,P5,P8   reasons 00,01
+r4_8B_noprobe    busy samples  212  SM median while busy   1303 MHz  P-states P0,P5,P8   reasons 00,01

@@ -746,3 +746,17 @@ with a keep-alive thread that runs a one-block spin kernel on its own stream abo
   run is within 5% of the 1B run.
 - K5. The 1B run with sleeps falls to 0.75-0.92 of the plain 1B rate, with a lower probed clock.
 - K6. With the keep-alive, the 8B run's rate is 0.95-1.05 of the 1B run's with keep-alive.
+
+> Check of K1-K6, 2026-11-01, after the run (`RESULTS.md` section 19):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | K1 | all restores byte for byte | 17 of 17 | right |
+> | K2 | plain 8B at 0.75-0.92 of 1B's rate | 0.71 (runs 0.61-0.79) | miss (gap larger than in section 18) |
+> | K3 | probed clock lower for 8B; ratio of medians within 0.06 of the rate ratio | 1269 / 1684 MHz = 0.75, rates 0.71 | right |
+> | K4 | 8B within 5% of 1B per SM cycle | 1.10 without keep-alive (8B higher), 0.98 with it | half: within 5% at equal clocks, not at different clocks |
+> | K5 | 1B with sleeps at 0.75-0.92 of plain 1B, lower clock | 0.21, clock 607 MHz | half: direction right, effect four times larger |
+> | K6 | 8B with keep-alive at 0.95-1.05 of 1B with keep-alive | 1.19 | miss: the 8B file is faster at equal clock |
+>
+> Tally: 2 right, 2 half, 2 misses. H holds: the gap is the clock. Not foreseen: that the probes alone keep
+> the clock up, and that the clock can still drop under the keep-alive.
