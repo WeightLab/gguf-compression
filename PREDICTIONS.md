@@ -715,3 +715,34 @@ run).
 > | M6 | 2-6 GB/s on every file; 8B at least 1B's rate | 1.63-4.52, 4 of 24 under 2; same-session control: 8B at 0.82-0.86 of 1B | half, and the second part a miss |
 >
 > Tally: 3 right, 3 half (one with a miss in it). Not foreseen: the u32 limit of the superblock offsets.
+
+---
+
+# Predictions: why Llama-3.1-8B decodes slower than Llama-3.2-1B (2026-11-01)
+
+Written 2026-11-01, before the runs, committed on its own (NORMS 3.1). Section 18's same-session control
+gave the 8B file 0.82-0.86 of the 1B file's kernel rate (v3, B = 256, GTX 1050 Ti). What is already known
+from the recorded data: for Q8_0 the two q codes are alike (7.69-7.75 bits per symbol, longest code 11 bits,
+so no symbol leaves the 12-bit window table); tensors of the same size are about 10% slower in the 8B run;
+the repack kernel, which does not depend on the code, is slower too (0.72 of the 1B rate). In the 1 Hz
+nvidia-smi samples taken while the GPU was busy the SM clock had a median of 1556 MHz in the 1B Q8_0 runs and
+1303 MHz in the 8B runs; within an 8B run it steps between 480 and 1594 MHz. The 8B run spends 2.5 s in
+kernels out of about 190 s of wall time, the 1B run 0.3 s out of about 6 s.
+
+Hypothesis H: the cause is the GPU's clock control, not the model. The 8B run leaves the GPU idle most of the
+time between kernels for long enough that the driver lowers the SM clock, and its kernels run at that lower
+clock; the 1B run ends within the high-clock period after start.
+
+Test (`clock_probe.py`, Q8_0, B = 256, three rounds alternating): the SM clock measured on the GPU before
+every decode3 and repack launch (a one-thread kernel timing clock64 against globaltimer), in five
+conditions: 1B; 8B; 1B with a sleep before each tensor (0.8 s, the 8B run's idle time per tensor); 8B and 1B
+with a keep-alive thread that runs a one-block spin kernel on its own stream about half of the time.
+
+- K1. All restores byte for byte.
+- K2. Plain runs repeat the gap: 8B kernel rate 0.75-0.92 of 1B's.
+- K3. The probed SM clock at decode3 launches has a lower median in the 8B runs, and the ratio of the
+  medians (8B / 1B) is within 0.06 of the ratio of the rates.
+- K4. Per SM cycle (decode3 symbols per cycle, 16.8 M-weight tensors, the size both models have), the 8B
+  run is within 5% of the 1B run.
+- K5. The 1B run with sleeps falls to 0.75-0.92 of the plain 1B rate, with a lower probed clock.
+- K6. With the keep-alive, the 8B run's rate is 0.95-1.05 of the 1B run's with keep-alive.
