@@ -1,0 +1,50 @@
+2026-10-31T21:44:05Z, code from commit a849355, Linux 6.18.54.1-microsoft-standard-WSL2 x86_64, Python 3.12.3, numpy 2.5.4, zstandard 0.25.0, zstd stand-in: python-zstandard 0.25.0, CPU: AMD Ryzen 3 1300X Quad-Core Processor, 24036 MiB RAM (WSL2)
+cmd: python gguf_pack.py pack models/gemma-2-2b-it-Q8_0.gguf models/packed/gemma-2-2b-it-Q8_0_B64.gqz --block 64 --json results/container/pack_gemma-2-2b-it-Q8_0_B64.json
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gguf_pack.py", line 512, in <module>
+    main()
+  File "~/compression/gguf-models/gguf_pack.py", line 506, in main
+    pack(a.src, a.dst, a.block, a.json)
+  File "~/compression/gguf-models/gguf_pack.py", line 453, in pack
+    encode_tensor(f, t["type_name"], fields, B, r)
+  File "~/compression/gguf-models/gguf_pack.py", line 396, in encode_tensor
+    encode_field(f, kind, name, v, B, acct)
+  File "~/compression/gguf-models/gguf_pack.py", line 359, in encode_field
+    encode_stream(f, sym, lengths, B if name == "q" else DG, acct, key)
+  File "~/compression/gguf-models/gguf_pack.py", line 273, in encode_stream
+    acct[f"{key}_index_form"] = write_index(f, bb)
+                                ^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gguf_pack.py", line 209, in write_index
+    raise ValueError("stream past the u32 offsets")
+ValueError: stream past the u32 offsets
+Command exited with non-zero status 1
+pack: 11.50 s wall, 9.22 s user, peak RSS 5286232 KB
+cmd: python gguf_pack.py unpack models/packed/gemma-2-2b-it-Q8_0_B64.gqz models/packed/gemma-2-2b-it-Q8_0_B64_restored.gguf
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gguf_pack.py", line 512, in <module>
+    main()
+  File "~/compression/gguf-models/gguf_pack.py", line 508, in main
+    unpack(a.src, a.dst)
+  File "~/compression/gguf-models/gguf_pack.py", line 487, in unpack
+    o.write(decode_tensor(f, B))
+            ^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gguf_pack.py", line 412, in decode_tensor
+    v = decode_field(f, kind, name, m, B)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gguf_pack.py", line 379, in decode_field
+    sym = decode_stream(f, n, lengths, B if name == "q" else DG)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gguf_pack.py", line 295, in decode_stream
+    starts = read_index(f, len(sizes))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gguf_pack.py", line 228, in read_index
+    return so[np.arange(nb) // SUPER] + cs - cs[(np.arange(nb) // SUPER) * SUPER]
+           ~~^^^^^^^^^^^^^^^^^^^^^^^^
+IndexError: index 0 is out of bounds for axis 0 with size 0
+Command exited with non-zero status 1
+unpack: 0.83 s wall, 0.74 s user, peak RSS 326320 KB
+2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe  models/gemma-2-2b-it-Q8_0.gguf
+0cb7324c0dba63e1eb88cb04fa843ce2dd2c9019ab97d46fa354ceff669fffd1  models/packed/gemma-2-2b-it-Q8_0_B64_restored.gguf
+cmp: EOF on models/packed/gemma-2-2b-it-Q8_0_B64_restored.gguf after byte 6046560, in line 20470
+cmp: DIFFERENT
+written bytes: 10224656

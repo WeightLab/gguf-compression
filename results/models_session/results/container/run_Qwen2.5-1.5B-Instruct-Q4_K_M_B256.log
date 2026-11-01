@@ -1,0 +1,223 @@
+2026-10-31T21:15:18Z, code from commit a849355, Linux 6.18.54.1-microsoft-standard-WSL2 x86_64, Python 3.12.3, numpy 2.5.4, zstandard 0.25.0, zstd stand-in: python-zstandard 0.25.0, CPU: AMD Ryzen 3 1300X Quad-Core Processor, 24036 MiB RAM (WSL2)
+cmd: python gguf_pack.py pack models/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf models/packed/Qwen2.5-1.5B-Instruct-Q4_K_M_B256.gqz --block 256 --json results/container/pack_Qwen2.5-1.5B-Instruct-Q4_K_M_B256.json
+token_embd.weight            Q6_K   233,373,696 w  185,546,999 B  q:1 scales:1 d:1
+blk.0.ffn_down.weight        Q6_K    13,762,560 w   10,937,256 B  q:1 scales:1 d:1
+blk.0.ffn_gate.weight        Q4_K    13,762,560 w    7,467,797 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.0.ffn_up.weight          Q4_K    13,762,560 w    7,454,262 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.0.attn_k.weight          Q4_K       393,216 w      215,432 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.0.attn_output.weight     Q4_K     2,359,296 w    1,296,981 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.0.attn_q.weight          Q4_K     2,359,296 w    1,292,978 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.0.attn_v.weight          Q6_K       393,216 w      311,267 B  q:1 scales:1 d:1
+blk.1.ffn_down.weight        Q6_K    13,762,560 w   10,910,131 B  q:1 scales:1 d:1
+blk.1.ffn_gate.weight        Q4_K    13,762,560 w    7,477,941 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.1.ffn_up.weight          Q4_K    13,762,560 w    7,475,270 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.1.attn_k.weight          Q4_K       393,216 w      215,380 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.1.attn_output.weight     Q4_K     2,359,296 w    1,290,870 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.1.attn_q.weight          Q4_K     2,359,296 w    1,291,414 B  q:1 scales:1 mins:1 d:1 dmin:0
+blk.1.attn_v.weight          Q6_K       393,216 w      312,654 B  q:1 scales:1 d:1
+blk.10.ffn_down.weight       Q6_K    13,762,560 w   10,903,436 B  q:1 scales:1 d:1
+blk.10.ffn_gate.weight       Q4_K    13,762,560 w    7,487,182 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.10.ffn_up.weight         Q4_K    13,762,560 w    7,468,800 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.10.attn_k.weight         Q4_K       393,216 w      215,095 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.10.attn_output.weight    Q4_K     2,359,296 w    1,294,754 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.10.attn_q.weight         Q4_K     2,359,296 w    1,292,788 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.10.attn_v.weight         Q6_K       393,216 w      310,352 B  q:1 scales:1 d:1
+blk.11.ffn_down.weight       Q4_K    13,762,560 w    7,477,297 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.11.ffn_gate.weight       Q4_K    13,762,560 w    7,490,621 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.11.ffn_up.weight         Q4_K    13,762,560 w    7,468,696 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.11.attn_k.weight         Q4_K       393,216 w      215,165 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.11.attn_output.weight    Q4_K     2,359,296 w    1,294,248 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.11.attn_q.weight         Q4_K     2,359,296 w    1,292,045 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.11.attn_v.weight         Q4_K       393,216 w      214,463 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.12.ffn_down.weight       Q4_K    13,762,560 w    7,479,734 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.12.ffn_gate.weight       Q4_K    13,762,560 w    7,491,678 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.12.ffn_up.weight         Q4_K    13,762,560 w    7,468,908 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.12.attn_k.weight         Q4_K       393,216 w      215,239 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.12.attn_output.weight    Q4_K     2,359,296 w    1,296,007 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.12.attn_q.weight         Q4_K     2,359,296 w    1,291,119 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.12.attn_v.weight         Q4_K       393,216 w      214,545 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.13.ffn_down.weight       Q6_K    13,762,560 w   10,910,567 B  q:1 scales:1 d:1
+blk.13.ffn_gate.weight       Q4_K    13,762,560 w    7,486,074 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.13.ffn_up.weight         Q4_K    13,762,560 w    7,469,515 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.13.attn_k.weight         Q4_K       393,216 w      215,138 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.13.attn_output.weight    Q4_K     2,359,296 w    1,294,568 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.13.attn_q.weight         Q4_K     2,359,296 w    1,290,977 B  q:1 scales:1 mins:1 d:1 dmin:0
+blk.13.attn_v.weight         Q6_K       393,216 w      311,919 B  q:1 scales:1 d:1
+blk.14.ffn_down.weight       Q4_K    13,762,560 w    7,479,786 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.14.ffn_gate.weight       Q4_K    13,762,560 w    7,484,376 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.14.ffn_up.weight         Q4_K    13,762,560 w    7,467,210 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.14.attn_k.weight         Q4_K       393,216 w      214,930 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.14.attn_output.weight    Q4_K     2,359,296 w    1,296,957 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.14.attn_q.weight         Q4_K     2,359,296 w    1,291,301 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.14.attn_v.weight         Q4_K       393,216 w      214,137 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.15.ffn_down.weight       Q4_K    13,762,560 w    7,478,999 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.15.ffn_gate.weight       Q4_K    13,762,560 w    7,486,145 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.15.ffn_up.weight         Q4_K    13,762,560 w    7,466,060 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.15.attn_k.weight         Q4_K       393,216 w      215,212 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.15.attn_output.weight    Q4_K     2,359,296 w    1,295,063 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.15.attn_q.weight         Q4_K     2,359,296 w    1,293,347 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.15.attn_v.weight         Q4_K       393,216 w      214,560 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.16.ffn_down.weight       Q6_K    13,762,560 w   10,902,804 B  q:1 scales:1 d:1
+blk.16.ffn_gate.weight       Q4_K    13,762,560 w    7,483,795 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.16.ffn_up.weight         Q4_K    13,762,560 w    7,466,124 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.16.attn_k.weight         Q4_K       393,216 w      215,263 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.16.attn_output.weight    Q4_K     2,359,296 w    1,294,685 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.16.attn_q.weight         Q4_K     2,359,296 w    1,289,673 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.16.attn_v.weight         Q6_K       393,216 w      311,925 B  q:1 scales:1 d:1
+blk.17.ffn_down.weight       Q4_K    13,762,560 w    7,475,635 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.17.ffn_gate.weight       Q4_K    13,762,560 w    7,486,798 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.17.ffn_up.weight         Q4_K    13,762,560 w    7,468,021 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.17.attn_k.weight         Q4_K       393,216 w      215,430 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.17.attn_output.weight    Q4_K     2,359,296 w    1,293,775 B  q:1 scales:1 mins:1 d:1 dmin:0
+blk.17.attn_q.weight         Q4_K     2,359,296 w    1,291,583 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.17.attn_v.weight         Q4_K       393,216 w      214,173 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.18.ffn_down.weight       Q4_K    13,762,560 w    7,478,702 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.18.ffn_gate.weight       Q4_K    13,762,560 w    7,487,744 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.18.ffn_up.weight         Q4_K    13,762,560 w    7,468,760 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.18.attn_k.weight         Q4_K       393,216 w      215,275 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.18.attn_output.weight    Q4_K     2,359,296 w    1,291,702 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.18.attn_q.weight         Q4_K     2,359,296 w    1,290,888 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.18.attn_v.weight         Q4_K       393,216 w      215,000 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.19.ffn_down.weight       Q6_K    13,762,560 w   10,888,557 B  q:1 scales:1 d:1
+blk.19.ffn_gate.weight       Q4_K    13,762,560 w    7,492,094 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.19.ffn_up.weight         Q4_K    13,762,560 w    7,476,088 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.19.attn_k.weight         Q4_K       393,216 w      215,090 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.19.attn_output.weight    Q4_K     2,359,296 w    1,291,351 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.19.attn_q.weight         Q4_K     2,359,296 w    1,289,223 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.19.attn_v.weight         Q6_K       393,216 w      309,215 B  q:1 scales:1 d:0
+blk.2.ffn_down.weight        Q4_K    13,762,560 w    7,472,147 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.2.ffn_gate.weight        Q4_K    13,762,560 w    7,484,433 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.2.ffn_up.weight          Q4_K    13,762,560 w    7,480,189 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.2.attn_k.weight          Q4_K       393,216 w      215,248 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.2.attn_output.weight     Q4_K     2,359,296 w    1,291,588 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.2.attn_q.weight          Q4_K     2,359,296 w    1,292,226 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.2.attn_v.weight          Q4_K       393,216 w      214,941 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.20.ffn_down.weight       Q4_K    13,762,560 w    7,484,001 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.20.ffn_gate.weight       Q4_K    13,762,560 w    7,491,397 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.20.ffn_up.weight         Q4_K    13,762,560 w    7,473,764 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.20.attn_k.weight         Q4_K       393,216 w      215,492 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.20.attn_output.weight    Q4_K     2,359,296 w    1,295,367 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.20.attn_q.weight         Q4_K     2,359,296 w    1,285,285 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.20.attn_v.weight         Q4_K       393,216 w      214,537 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.21.ffn_down.weight       Q6_K    13,762,560 w   10,914,223 B  q:1 scales:1 d:1
+blk.21.ffn_gate.weight       Q4_K    13,762,560 w    7,495,799 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.21.ffn_up.weight         Q4_K    13,762,560 w    7,472,038 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.21.attn_k.weight         Q4_K       393,216 w      215,402 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.21.attn_output.weight    Q4_K     2,359,296 w    1,290,831 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.21.attn_q.weight         Q4_K     2,359,296 w    1,287,965 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.21.attn_v.weight         Q6_K       393,216 w      311,635 B  q:1 scales:1 d:0
+blk.22.ffn_down.weight       Q4_K    13,762,560 w    7,482,961 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.22.ffn_gate.weight       Q4_K    13,762,560 w    7,491,939 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.22.ffn_up.weight         Q4_K    13,762,560 w    7,474,397 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.22.attn_k.weight         Q4_K       393,216 w      214,958 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.22.attn_output.weight    Q4_K     2,359,296 w    1,293,717 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.22.attn_q.weight         Q4_K     2,359,296 w    1,287,109 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.22.attn_v.weight         Q4_K       393,216 w      217,570 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.23.ffn_down.weight       Q4_K    13,762,560 w    7,490,680 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.23.ffn_gate.weight       Q4_K    13,762,560 w    7,484,195 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.23.ffn_up.weight         Q4_K    13,762,560 w    7,472,071 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.23.attn_k.weight         Q4_K       393,216 w      215,102 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.23.attn_output.weight    Q4_K     2,359,296 w    1,291,342 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.23.attn_q.weight         Q4_K     2,359,296 w    1,287,654 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.23.attn_v.weight         Q4_K       393,216 w      218,277 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.24.ffn_down.weight       Q6_K    13,762,560 w   10,948,203 B  q:1 scales:1 d:1
+blk.24.ffn_gate.weight       Q4_K    13,762,560 w    7,481,745 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.24.ffn_up.weight         Q4_K    13,762,560 w    7,472,738 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.24.attn_k.weight         Q4_K       393,216 w      215,304 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.24.attn_output.weight    Q4_K     2,359,296 w    1,292,606 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.24.attn_q.weight         Q4_K     2,359,296 w    1,288,313 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.24.attn_v.weight         Q6_K       393,216 w      306,135 B  q:1 scales:1 d:0
+blk.25.ffn_down.weight       Q4_K    13,762,560 w    7,493,083 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.25.ffn_gate.weight       Q4_K    13,762,560 w    7,480,645 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.25.ffn_up.weight         Q4_K    13,762,560 w    7,474,344 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.25.attn_k.weight         Q4_K       393,216 w      215,230 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.25.attn_output.weight    Q4_K     2,359,296 w    1,299,987 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.25.attn_q.weight         Q4_K     2,359,296 w    1,287,740 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.25.attn_v.weight         Q4_K       393,216 w      216,522 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.26.ffn_down.weight       Q4_K    13,762,560 w    7,479,188 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.26.ffn_gate.weight       Q4_K    13,762,560 w    7,481,179 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.26.ffn_up.weight         Q4_K    13,762,560 w    7,473,299 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.26.attn_k.weight         Q4_K       393,216 w      215,201 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.26.attn_output.weight    Q4_K     2,359,296 w    1,289,907 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.26.attn_q.weight         Q4_K     2,359,296 w    1,290,518 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.26.attn_v.weight         Q4_K       393,216 w      214,951 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.27.ffn_down.weight       Q6_K    13,762,560 w   10,886,472 B  q:1 scales:1 d:1
+blk.27.ffn_gate.weight       Q4_K    13,762,560 w    7,487,885 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.27.ffn_up.weight         Q4_K    13,762,560 w    7,474,709 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.27.attn_k.weight         Q4_K       393,216 w      215,317 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.27.attn_output.weight    Q4_K     2,359,296 w    1,295,166 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.27.attn_q.weight         Q4_K     2,359,296 w    1,289,189 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.27.attn_v.weight         Q6_K       393,216 w      307,659 B  q:1 scales:1 d:0
+blk.3.ffn_down.weight        Q4_K    13,762,560 w    7,469,179 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.3.ffn_gate.weight        Q4_K    13,762,560 w    7,489,285 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.3.ffn_up.weight          Q4_K    13,762,560 w    7,472,934 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.3.attn_k.weight          Q4_K       393,216 w      215,529 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.3.attn_output.weight     Q4_K     2,359,296 w    1,291,692 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.3.attn_q.weight          Q4_K     2,359,296 w    1,291,729 B  q:1 scales:1 mins:1 d:1 dmin:0
+blk.3.attn_v.weight          Q4_K       393,216 w      215,036 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.4.ffn_down.weight        Q4_K    13,762,560 w    7,480,326 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.4.ffn_gate.weight        Q4_K    13,762,560 w    7,491,795 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.4.ffn_up.weight          Q4_K    13,762,560 w    7,468,723 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.4.attn_k.weight          Q4_K       393,216 w      215,535 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.4.attn_output.weight     Q4_K     2,359,296 w    1,291,697 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.4.attn_q.weight          Q4_K     2,359,296 w    1,293,042 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.4.attn_v.weight          Q4_K       393,216 w      214,961 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.5.ffn_down.weight        Q6_K    13,762,560 w   10,916,092 B  q:1 scales:1 d:1
+blk.5.ffn_gate.weight        Q4_K    13,762,560 w    7,489,667 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.5.ffn_up.weight          Q4_K    13,762,560 w    7,476,529 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.5.attn_k.weight          Q4_K       393,216 w      215,261 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.5.attn_output.weight     Q4_K     2,359,296 w    1,296,302 B  q:1 scales:1 mins:1 d:1 dmin:0
+blk.5.attn_q.weight          Q4_K     2,359,296 w    1,291,088 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.5.attn_v.weight          Q6_K       393,216 w      310,866 B  q:1 scales:1 d:0
+blk.6.ffn_down.weight        Q6_K    13,762,560 w   10,928,148 B  q:1 scales:1 d:1
+blk.6.ffn_gate.weight        Q4_K    13,762,560 w    7,489,199 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.6.ffn_up.weight          Q4_K    13,762,560 w    7,467,967 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.6.attn_k.weight          Q4_K       393,216 w      215,170 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.6.attn_output.weight     Q4_K     2,359,296 w    1,293,019 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.6.attn_q.weight          Q4_K     2,359,296 w    1,290,558 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.6.attn_v.weight          Q6_K       393,216 w      310,830 B  q:1 scales:1 d:0
+blk.7.ffn_down.weight        Q6_K    13,762,560 w   10,920,744 B  q:1 scales:1 d:1
+blk.7.ffn_gate.weight        Q4_K    13,762,560 w    7,490,485 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.7.ffn_up.weight          Q4_K    13,762,560 w    7,475,029 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.7.attn_k.weight          Q4_K       393,216 w      215,550 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.7.attn_output.weight     Q4_K     2,359,296 w    1,292,505 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.7.attn_q.weight          Q4_K     2,359,296 w    1,292,415 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.7.attn_v.weight          Q6_K       393,216 w      312,807 B  q:1 scales:1 d:0
+blk.8.ffn_down.weight        Q6_K    13,762,560 w   10,925,314 B  q:1 scales:1 d:1
+blk.8.ffn_gate.weight        Q4_K    13,762,560 w    7,488,309 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.8.ffn_up.weight          Q4_K    13,762,560 w    7,466,635 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.8.attn_k.weight          Q4_K       393,216 w      215,236 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.8.attn_output.weight     Q4_K     2,359,296 w    1,291,556 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.8.attn_q.weight          Q4_K     2,359,296 w    1,291,147 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.8.attn_v.weight          Q6_K       393,216 w      311,976 B  q:1 scales:1 d:1
+blk.9.ffn_down.weight        Q6_K    13,762,560 w   10,919,913 B  q:1 scales:1 d:1
+blk.9.ffn_gate.weight        Q4_K    13,762,560 w    7,485,473 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.9.ffn_up.weight          Q4_K    13,762,560 w    7,467,115 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.9.attn_k.weight          Q4_K       393,216 w      215,390 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.9.attn_output.weight     Q4_K     2,359,296 w    1,294,015 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.9.attn_q.weight          Q4_K     2,359,296 w    1,292,305 B  q:1 scales:1 mins:1 d:0 dmin:0
+blk.9.attn_v.weight          Q6_K       393,216 w      312,199 B  q:1 scales:1 d:1
+{
+ "file": "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
+ "format": "GQZ2",
+ "original_bytes": 986048768,
+ "block": 256,
+ "d_block": 64,
+ "cap": 24,
+ "header_zstd_bytes": 1715034,
+ "header_bytes": 5951232,
+ "packed_bytes": 949932927,
+ "raw_chunk_bytes": 579584,
+ "chunks": 338,
+ "coded_tensors": 197,
+ "fraction_of_original": 0.9633731695915471,
+ "seconds": 327.7
+}
+pack: 327.89 s wall, 258.42 s user, peak RSS 2437968 KB
+cmd: python gguf_pack.py unpack models/packed/Qwen2.5-1.5B-Instruct-Q4_K_M_B256.gqz models/packed/Qwen2.5-1.5B-Instruct-Q4_K_M_B256_restored.gguf
+restored 986048768 bytes in 196.6 s
+unpack: 198.94 s wall, 143.87 s user, peak RSS 849872 KB
+1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370  models/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf
+1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370  models/packed/Qwen2.5-1.5B-Instruct-Q4_K_M_B256_restored.gguf
+cmp: identical
+written bytes: 949932927

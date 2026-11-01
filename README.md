@@ -50,6 +50,12 @@ reaches 2.3-4.4 GB/s on the Llama files (section 16, medians of five runs). On t
 0.11-0.19 GB/s, and its decode kernel is no faster than v1's: the access-pattern gain does not carry
 over to that GPU (section 17). AMD is not measured yet.
 
+On three more models (Qwen2.5-1.5B, gemma-2-2b, Llama-3.1-8B; Q8_0, Q6_K, Q4_K_M, IQ4_XS each) the container
+comes within 1 point of Llama-3.2-1B's size at each format (93.43-98.15% at B = 256), 0.66-3.23 points under
+zstd -3 on the whole file; all 24 containers restore byte for byte on the CPU and on the GTX 1050 Ti
+(1.6-4.5 GB/s). gemma's 590 M-weight embedding passed the format's u32 offsets; streams that long now use
+u64 offsets (section 18).
+
 Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 
 Also measured, outside the GGUF question (`RESULTS.md` section 5, Qwen3-0.6B BF16): weight

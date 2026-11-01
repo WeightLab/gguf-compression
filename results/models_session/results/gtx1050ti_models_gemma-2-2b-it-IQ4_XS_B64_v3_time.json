@@ -1,0 +1,965 @@
+{
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernels": 3,
+ "file": "packed/gemma-2-2b-it-IQ4_XS_B64.gqz",
+ "bytes": 1566250848,
+ "tensors": 183,
+ "kernel_s": 2.647027682242921,
+ "per_kernel_s": {
+  "idx_starts": 0.207649563120213,
+  "decode3": 1.8068382801152756,
+  "map_values": 0.004626336083281784,
+  "repack2_q6_k": 0.020242431640625,
+  "repack2_iq4_xs": 0.6076710712835192
+ },
+ "kernel_attributes": {
+  "idx_starts": {
+   "num_regs": 32,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "decode3": {
+   "num_regs": 48,
+   "shared_size_bytes": 8192,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "map_values": {
+   "num_regs": 8,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "repack2_q6_k": {
+   "num_regs": 27,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "repack2_iq4_xs": {
+   "num_regs": 19,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  }
+ },
+ "wall_s": 45.581209659576416,
+ "rows": [
+  {
+   "type": "Q6_K",
+   "weights": 589824000,
+   "kernel_s": 0.1426405436322093
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.004917792013846345
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.004880031865555801
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.004902751915622505
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0006540479939430854
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0011754559939727016
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0011869759815744674
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0006643520169890837
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.0049035839242860535
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.004862976002041192
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.004902144100982664
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0006496000061743112
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0011759679904207454
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0011844799788668647
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0006671680067665553
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.01431142360903323
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.014231584139168252
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.014184447867795796
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.001788991971872711
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0033055040817707715
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.003345408016815793
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0017458880050107983
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.014193663949146867
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.014165024012327276
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.014267391568049792
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.001780735982581938
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.003308544000610647
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0033167680548504275
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0016977919656783191
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.014216159936040584
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.014222304003313202
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.014635007986798954
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.00174489598162475
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0033167359586804834
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0033054719753563555
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.00173875194322326
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.027918367676436906
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029107167111709686
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029078496525064057
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003644416054710775
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.00677683194540446
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.007052288223057979
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003643360031768683
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029290495455265075
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02874982337839893
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02905500885285439
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036597760953008818
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006809600077569367
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006887423960492023
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003674112042412192
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028772351354360737
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02906828729994604
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02779852764494728
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036741120368244395
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006817791968584119
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.00773939185403294
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036567040067166934
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028718079306185307
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02895875217206778
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02899353584833453
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003627008035779089
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006774783795699624
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006820863930508403
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003673055965453309
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028877824567258292
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029149184303358222
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028402719365432816
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036423680195584174
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006807551911100607
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006855680149048471
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.006553600020706818
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.05127270550280805
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.05122665474563837
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02900480049848575
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036423999890686787
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006793215913698081
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0068444159291685125
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036290560048075626
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028379136763513113
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028658720122650472
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028866561034694094
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003658720022067463
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006833152001723741
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006931488115340834
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036577280648053545
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028615680657327225
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.0284743686858564
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02876620782911754
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003639264039695389
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0068003842215988985
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006717472061514851
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003643360019661923
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029093887984752653
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02846819250471877
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028632064491510345
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003615744002163579
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0068075200822204085
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0068802240341900855
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036597760375591815
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028710879564284975
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029125728102401105
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028374048003926733
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036444480251522915
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006777856154367656
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006855680171400369
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036311040651055837
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02908467222005129
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028701663898303975
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028924896331503858
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003661824038252215
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006806527823209896
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0067727679051459155
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003643391963094489
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029029375612735553
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029847551802173022
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028828671850263943
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003633152030408704
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0068003838341685885
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006804512044414901
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003663872068747853
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028961792225017602
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036576960990206686
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006790175709873614
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006848448101431259
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036474880333992044
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029184032909572055
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028700671309605186
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029121536316349728
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036608000751585656
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006813695972785361
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006822912011295701
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036495360191912685
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02906111980974657
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028984288217499543
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02905497659929046
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003644416019320751
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006770688124001278
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.007473151907324782
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036618240755053044
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029001727722585358
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02896076868660713
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028527616098523723
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003667936055921306
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0068618557006114855
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006935552038252357
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036648960337033465
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02894233629107479
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02899353622086398
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.0284405433554209
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.00372940802760402
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006829055912792814
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006903808042406645
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036546559240671073
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029203455291688662
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028426239864901337
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02856649525649857
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0037263360694050895
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006831104023382384
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0069837118238211815
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003672064006327691
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02889113517105546
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02897920082695782
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029819903448224494
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.003700799975544289
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006870016230270615
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.007829503834247298
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036689920648931285
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02852249685302377
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028914688335731853
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028946432359516994
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036597760375585153
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0068188481777906595
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006919168081134686
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036546240439636613
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02890854439139412
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.02854400034248883
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.028911583758891357
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.029044704006985445
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 21233664,
+   "kernel_s": 0.0289177601654087
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.00368121605366456
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.0067921917587514535
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4718592,
+   "kernel_s": 0.006884352114052028
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 2359296,
+   "kernel_s": 0.0036597759407008823
+  }
+ ]
+}

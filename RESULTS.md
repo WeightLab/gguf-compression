@@ -829,3 +829,66 @@ version; `table.txt`).
 
 Scope: one Intel GPU (Gen9, 12 execution units), one session; Llama timings are single passes (TQ2_0's
 rounds varied by under 2%, the GTX 1050 Ti's by up to 47%).
+
+## 18. Other models: Qwen2.5-1.5B, gemma-2-2b, Llama-3.1-8B (2026-10-31 to 11-01)
+
+Predictions M1-M6 (commit a849355, before the files were downloaded). Twelve files from bartowski's GGUF
+repos (Q8_0, Q6_K, Q4_K_M, IQ4_XS of Qwen2.5-1.5B-Instruct, gemma-2-2b-it and Meta-Llama-3.1-8B-Instruct;
+revisions and SHA-256 in `results/model_sha256.txt`, all equal to the Hugging Face LFS records). Containers
+written and decoded on the desktop's CPU (Ryzen 3 1300X, WSL2, 24 GB; three files at a time), the GPU
+decoder (kernels v3) on its GTX 1050 Ti (driver 560.94, cupy 14.2). Data: `results/models_session/`
+(scripts `cpu.sh`, `wide/wide.sh`, `control/ctl.sh`; tables `table.txt` from `models_table.py`).
+The box has no zstd command line and no sudo: the zstd numbers come from a stand-in on python-zstandard
+0.25.0 (libzstd 1.5.7, `zstd_standin.sh`), which gives the same bytes as the zstd 1.5.7 CLI reading stdin on
+a test file (`zstd_standin_check.txt`; its first version read its own script from stdin and was fixed
+before any run used stdin).
+
+**A format limit found.** gemma-2-2b Q8_0's embedding (256,000 x 2,304 = 590 M weights) codes to
+4,500,988,735 bits, past the u32 superblock offsets (2^32 bits); the packer refused it ("stream past the
+u32 offsets"). The format now stores u64 offsets for a stream whose last block starts at bit 2^32 or later,
+flagged by bit 0x80 of the index's form byte (commit 8540793). Every other stream is written as before:
+three section 10 containers rewritten byte for byte (`results/container/wide_compat.txt`). Tests at the
+boundary and past 2^32 through idx_starts; mutants 14 of 14 (`results/container/mutants_wide.txt`), GPU 32
+of 33 on pocl and on the GTX 1050 Ti (`results/gpu_decode/mutants_pocl_wide.txt`,
+`models_session/wide/mutants_gtx1050ti_wide.txt`; the survivor is section 16's barrier race). gemma Q8_0
+was then redone with that code (`models_session/wide/`); in it only the embedding's q stream is wide.
+Llama-3.1-8B's 525 M-weight tensors stayed under the limit.
+
+Container size, fraction of the original file (`table.txt`; reference Llama-3.2-1B from section 10):
+
+| model | Q8_0 B = 256 | Q6_K | Q4_K_M | IQ4_XS | same at B = 64 |
+|---|---|---|---|---|---|
+| Llama-3.2-1B (section 10) | 93.29% | 96.27 | 96.04 | 97.19 | |
+| Qwen2.5-1.5B | 93.43 | 96.51 | 96.34 | 97.66 | 94.48, 97.86, 98.08, 99.53 |
+| gemma-2-2b | 93.48 | 96.57 | 96.37 | 97.58 | 94.56, 97.93, 98.08, 99.32 |
+| Llama-3.1-8B | 93.68 | 96.77 | 96.52 | 98.15 | 94.75, 98.15, 98.35, 100.11 |
+| zstd -3, whole file: Qwen / gemma / 8B | 95.59 / 95.84 / 96.15 | 99.45 / 99.80 / 99.87 | 97.84 / 98.52 / 98.28 | 98.32 / 99.11 / 99.41 | |
+| zstd -3 per type and field (Z1): Qwen / gemma / 8B | 93.96 / 94.20 / 94.36 | 95.75 / 96.02 / 96.21 | 99.35 / 99.26 / 100.43 | 100.88 / 100.56 / 101.99 | |
+
+- All 24 containers restore byte for byte on the CPU decoder (gemma Q8_0 with the wide-offset code).
+- The sizes carry over: every file is within 1 point of Llama-3.2-1B at the same format, each a little
+  larger (+0.14 to +0.96). Llama-3.1-8B is the farthest at each format (+0.39 to +0.96).
+- At B = 256 the container is smaller than zstd -3 on the whole file by 0.66-3.23 points. Z1 (zstd per type
+  and field, no random access) is smaller than the container for the three Q6_K files (by 0.55-0.76
+  points) and larger for the rest, as for Llama-3.2-1B (section 11).
+- At B = 64 the index costs 1.05-1.96 points more; Llama-3.1-8B IQ4_XS at B = 64 is 0.11% larger than the
+  original file.
+- CPU cost: packing Llama-3.1-8B Q8_0 took 2,604 s with 4.7 GB peak RSS; the largest peak was 5.3 GB (gemma
+  Q8_0, its 590 M-weight embedding).
+
+GPU decoder, kernels v3, GTX 1050 Ti (`table.txt`): 120 of 120 restores byte for byte (24 containers, five
+runs each), and in the 24 check passes every tensor equals the CPU decoder's. The 525-590 M-weight tensors
+fit: peak device memory 2,994 MiB of 4,096 (nvidia-smi samples). Medians of three timing rounds: 1.63-4.52
+GB/s of GGUF bytes, under 2 GB/s for 4 of 24 (Llama-3.1-8B Q4_K_M at both B, Q6_K at B = 256, Qwen IQ4_XS at
+B = 64); slowest round within 1.04-2.13x of the fastest. decode3 is 59-82% of the kernel time.
+
+- Size and speed, separated from session conditions: in this session, tensors of the same size ran about
+  30% slower than in section 16's session (4.2 M and 16.8 M weights, Q8_0), so comparing Llama-3.1-8B with
+  section 16's Llama-3.2-1B would mix the two. A control in one session, both models alternating, five
+  rounds, B = 256 (`control/`): Llama-3.2-1B 4.09 GB/s (Q8_0) and 2.50 (IQ4_XS), Llama-3.1-8B 3.36 and
+  2.16, so the 8B file is decoded at 0.82-0.86 of the 1B file's rate. Per tensor size the two are close
+  (3.2-4.4 G weights/s for tensors of 4.2 M weights and up), so the gap is not explained by tensor size;
+  the cause is not measured.
+
+Scope: three more model families and sizes, four formats each, one GPU. Timings: three rounds per
+container (five in the control), with run-to-run spread up to 2.13x.

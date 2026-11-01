@@ -1,0 +1,12 @@
+2026-10-31T23:35:49Z, code from commit a849355, Linux 6.18.54.1-microsoft-standard-WSL2 x86_64, Python 3.12.3, numpy 2.5.4, zstandard 0.25.0, zstd stand-in: python-zstandard 0.25.0, CPU: AMD Ryzen 3 1300X Quad-Core Processor, 24036 MiB RAM (WSL2)
+cmd: python zstd_fields.py models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --levels 3
+317.47 s wall, peak RSS 1591456 KB (python only)
+-3 Z1 Q4_K.q: 6498025472 -> 3396062154
+-3 Z1 Q4_K.scales: 203063296 -> 125898254
+-3 Z1 Q4_K.mins: 203063296 -> 132658719
+-3 Z1 Q4_K.d: 50765824 -> 36866869
+-3 Z1 Q4_K.dmin: 50765824 -> 38216563
+-3 Z1 Q6_K.q: 1531969536 -> 1114177627
+-3 Z1 Q6_K.scales: 95748096 -> 87388113
+-3 Z1 Q6_K.d: 11968512 -> 7371877
+-3: Z1 4941901778 = 100.4301%, Z2 4940894458 = 100.4096%

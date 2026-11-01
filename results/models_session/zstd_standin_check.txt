@@ -1,0 +1,8 @@
+2026-10-31 zstd stand-in (python-zstandard 0.25.0, libzstd 1.5.7; script in this folder) against the zstd 1.5.7 CLI,
+same file bitnet_b1_58-large-TQ2_0_B256.gqz (SHA-256 prefix 8444bdb88ad93957, 174,713,217 bytes), level 3, -T0:
+  CLI, file argument: 174247520 bytes (the CLI records the content size when reading a file: 4 bytes more)
+  CLI, stdin:         174247516
+  stand-in, file:     174247516
+  stand-in, stdin:    174247516 (after a fix: the first version read its own script from stdin and gave 13 bytes;
+                      fixed before any run used stdin)
+So the stand-in equals the CLI reading stdin, the way zstd_fields.py and the earlier whole-file baselines feed it.

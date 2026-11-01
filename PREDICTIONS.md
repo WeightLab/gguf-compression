@@ -702,3 +702,16 @@ run).
 > | J5 | under 1.5 GB at least IQ4_XS restores; Q8_0 does not fit | IQ4_XS, Q4_K_M, Q6_K fully; Q8_0's timing passes fit, its check pass was killed | half |
 >
 > Tally: 2 right, 2 half, 1 miss. Not foreseen: on this GPU v1's decode beats decode2 and, at B = 64, decode3.
+
+> Check of M1-M6, 2026-11-01, after the runs (`RESULTS.md` section 18):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | M1 | 24 containers byte for byte on the CPU decoder | 22 at first; gemma Q8_0 refused by the packer (a stream past the u32 offsets); 24 of 24 after the wide-offset change | half: the format had a limit the prediction did not foresee |
+> | M2 | B = 256 within 2 points of Llama-3.2-1B, same format | +0.14 to +0.96 | right |
+> | M3 | container smaller than zstd -3 whole file by 1-4 points | 0.66-3.23; Qwen IQ4_XS under 1 | half (11 of 12 in range) |
+> | M4 | Llama-3.1-8B within 1 point of Llama-3.2-1B | +0.39 to +0.96 | right |
+> | M5 | v3 restores all 24, largest tensors within 4 GB | 120 of 120 runs, checks equal; peak 2,994 MiB | right (gemma Q8_0 after the format change) |
+> | M6 | 2-6 GB/s on every file; 8B at least 1B's rate | 1.63-4.52, 4 of 24 under 2; same-session control: 8B at 0.82-0.86 of 1B | half, and the second part a miss |
+>
+> Tally: 3 right, 3 half (one with a miss in it). Not foreseen: the u32 limit of the superblock offsets.

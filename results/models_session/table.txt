@@ -1,0 +1,48 @@
+Container (GQZ2) and zstd, fraction of the original file (%); zstd -3 whole file and Z1 (per type and field)
+file | original bytes | B = 64 | B = 256 | zstd -3 whole | zstd -3 Z1 | whole - B256 | restored (B 64, 256)
+Meta-Llama-3.1-8B-Instruct-IQ4_XS | 4447667616 | 100.1104 | 98.1503 | 99.4097 | 101.9914 | 1.26 | True, True
+Meta-Llama-3.1-8B-Instruct-Q4_K_M | 4920739232 | 98.3468 | 96.5232 | 98.2846 | 100.4301 | 1.76 | True, True
+Meta-Llama-3.1-8B-Instruct-Q6_K | 6596011424 | 98.1504 | 96.7687 | 99.8671 | 96.2065 | 3.10 | True, True
+Meta-Llama-3.1-8B-Instruct-Q8_0 | 8540775840 | 94.7516 | 93.6835 | 96.1527 | 94.3640 | 2.47 | True, True
+Qwen2.5-1.5B-Instruct-IQ4_XS | 895731968 | 99.5257 | 97.6566 | 98.3175 | 100.8809 | 0.66 | True, True
+Qwen2.5-1.5B-Instruct-Q4_K_M | 986048768 | 98.0825 | 96.3373 | 97.8361 | 99.3486 | 1.50 | True, True
+Qwen2.5-1.5B-Instruct-Q6_K | 1272740096 | 97.8648 | 96.5051 | 99.4548 | 95.7532 | 2.95 | True, True
+Qwen2.5-1.5B-Instruct-Q8_0 | 1646573312 | 94.4803 | 93.4253 | 95.5924 | 93.9601 | 2.17 | True, True
+gemma-2-2b-it-IQ4_XS | 1566250848 | 99.3183 | 97.5820 | 99.1148 | 100.5621 | 1.53 | True, True
+gemma-2-2b-it-Q4_K_M | 1708582752 | 98.0774 | 96.3696 | 98.5160 | 99.2552 | 2.15 | True, True
+gemma-2-2b-it-Q6_K | 2151393120 | 97.9328 | 96.5699 | 99.8039 | 96.0221 | 3.23 | True, True
+gemma-2-2b-it-Q8_0 | 2784495456 | 94.5627 | 93.4774 | 95.8361 | 94.1989 | 2.36 | True, True
+
+GPU decoder, kernels v3, GTX 1050 Ti: median of the timing rounds (repeats, 3) of total kernel seconds;
+GB/s = GGUF bytes / median kernel s; check = tensors equal to the CPU decoder in the --check-cpu pass
+file | B | rounds | median kernel s (max/min) | GB/s | decode3 share | restores identical | check
+Meta-Llama-3.1-8B-Instruct-IQ4_XS | 64 | 3 | 2.145 (1.30) | 2.07 | 0.65 | 5 of 5 | True
+Meta-Llama-3.1-8B-Instruct-IQ4_XS | 256 | 3 | 2.031 (1.07) | 2.19 | 0.76 | 5 of 5 | True
+Meta-Llama-3.1-8B-Instruct-Q4_K_M | 64 | 3 | 3.015 (1.42) | 1.63 | 0.59 | 5 of 5 | True
+Meta-Llama-3.1-8B-Instruct-Q4_K_M | 256 | 3 | 2.518 (1.47) | 1.95 | 0.68 | 5 of 5 | True
+Meta-Llama-3.1-8B-Instruct-Q6_K | 64 | 3 | 2.823 (1.37) | 2.34 | 0.68 | 5 of 5 | True
+Meta-Llama-3.1-8B-Instruct-Q6_K | 256 | 3 | 3.447 (1.18) | 1.91 | 0.73 | 5 of 5 | True
+Meta-Llama-3.1-8B-Instruct-Q8_0 | 64 | 3 | 2.877 (1.04) | 2.97 | 0.65 | 5 of 5 | True
+Meta-Llama-3.1-8B-Instruct-Q8_0 | 256 | 3 | 3.114 (1.15) | 2.74 | 0.71 | 5 of 5 | True
+Qwen2.5-1.5B-Instruct-IQ4_XS | 64 | 3 | 0.456 (1.25) | 1.96 | 0.70 | 5 of 5 | True
+Qwen2.5-1.5B-Instruct-IQ4_XS | 256 | 3 | 0.357 (1.08) | 2.51 | 0.76 | 5 of 5 | True
+Qwen2.5-1.5B-Instruct-Q4_K_M | 64 | 3 | 0.414 (1.26) | 2.38 | 0.65 | 5 of 5 | True
+Qwen2.5-1.5B-Instruct-Q4_K_M | 256 | 3 | 0.436 (1.10) | 2.26 | 0.70 | 5 of 5 | True
+Qwen2.5-1.5B-Instruct-Q6_K | 64 | 3 | 0.358 (1.04) | 3.56 | 0.75 | 5 of 5 | True
+Qwen2.5-1.5B-Instruct-Q6_K | 256 | 3 | 0.378 (1.07) | 3.37 | 0.82 | 5 of 5 | True
+Qwen2.5-1.5B-Instruct-Q8_0 | 64 | 3 | 0.453 (2.13) | 3.64 | 0.63 | 5 of 5 | True
+Qwen2.5-1.5B-Instruct-Q8_0 | 256 | 3 | 0.424 (1.16) | 3.89 | 0.72 | 5 of 5 | True
+gemma-2-2b-it-IQ4_XS | 64 | 3 | 0.687 (1.65) | 2.28 | 0.63 | 5 of 5 | True
+gemma-2-2b-it-IQ4_XS | 256 | 3 | 0.563 (1.07) | 2.78 | 0.77 | 5 of 5 | True
+gemma-2-2b-it-Q4_K_M | 64 | 3 | 0.675 (1.32) | 2.53 | 0.65 | 5 of 5 | True
+gemma-2-2b-it-Q4_K_M | 256 | 3 | 0.711 (1.15) | 2.40 | 0.72 | 5 of 5 | True
+gemma-2-2b-it-Q6_K | 64 | 3 | 0.641 (1.28) | 3.36 | 0.75 | 5 of 5 | True
+gemma-2-2b-it-Q6_K | 256 | 3 | 0.578 (1.13) | 3.72 | 0.82 | 5 of 5 | True
+gemma-2-2b-it-Q8_0 | 64 | 3 | 0.617 (1.11) | 4.52 | 0.67 | 5 of 5 | True
+gemma-2-2b-it-Q8_0 | 256 | 3 | 0.779 (1.30) | 3.58 | 0.72 | 5 of 5 | True
+
+Same-session control (control/, ctl.sh): kernels v3, B = 256, 5 rounds alternating; median total kernel s, GB/s of GGUF bytes
+Llama-3.2-1B-Instruct-IQ4_XS | 5 | 0.298 (1.06) | 2.50
+Llama-3.2-1B-Instruct-Q8_0 | 5 | 0.323 (1.63) | 4.09
+Meta-Llama-3.1-8B-Instruct-IQ4_XS | 5 | 2.060 (1.55) | 2.16
+Meta-Llama-3.1-8B-Instruct-Q8_0 | 5 | 2.546 (1.27) | 3.36

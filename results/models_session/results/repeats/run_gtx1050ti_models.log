@@ -1,0 +1,134 @@
+2026-11-01T03:04:10Z tag gtx1050ti_models backend cupy kernels 3 rounds 3, code from commit a849355, Linux 6.18.54.1-microsoft-standard-WSL2 x86_64, Python 3.12.3
+03:06:28 r1 Meta-Llama-3.1-8B-Instruct-IQ4_XS B=64 v3 IDENTICAL
+03:08:38 r1 Meta-Llama-3.1-8B-Instruct-IQ4_XS B=256 v3 IDENTICAL
+03:10:58 r1 Meta-Llama-3.1-8B-Instruct-Q4_K_M B=64 v3 IDENTICAL
+03:13:08 r1 Meta-Llama-3.1-8B-Instruct-Q4_K_M B=256 v3 IDENTICAL
+03:16:31 r1 Meta-Llama-3.1-8B-Instruct-Q6_K B=64 v3 IDENTICAL
+03:19:52 r1 Meta-Llama-3.1-8B-Instruct-Q6_K B=256 v3 IDENTICAL
+03:24:48 r1 Meta-Llama-3.1-8B-Instruct-Q8_0 B=64 v3 IDENTICAL
+03:29:02 r1 Meta-Llama-3.1-8B-Instruct-Q8_0 B=256 v3 IDENTICAL
+03:29:22 r1 Qwen2.5-1.5B-Instruct-IQ4_XS B=64 v3 IDENTICAL
+03:29:35 r1 Qwen2.5-1.5B-Instruct-IQ4_XS B=256 v3 IDENTICAL
+03:29:58 r1 Qwen2.5-1.5B-Instruct-Q4_K_M B=64 v3 IDENTICAL
+03:30:22 r1 Qwen2.5-1.5B-Instruct-Q4_K_M B=256 v3 IDENTICAL
+03:30:49 r1 Qwen2.5-1.5B-Instruct-Q6_K B=64 v3 IDENTICAL
+03:31:29 r1 Qwen2.5-1.5B-Instruct-Q6_K B=256 v3 IDENTICAL
+03:32:04 r1 Qwen2.5-1.5B-Instruct-Q8_0 B=64 v3 IDENTICAL
+03:32:38 r1 Qwen2.5-1.5B-Instruct-Q8_0 B=256 v3 IDENTICAL
+03:33:15 r1 gemma-2-2b-it-IQ4_XS B=64 v3 IDENTICAL
+03:33:34 r1 gemma-2-2b-it-IQ4_XS B=256 v3 IDENTICAL
+03:34:04 r1 gemma-2-2b-it-Q4_K_M B=64 v3 IDENTICAL
+03:34:50 r1 gemma-2-2b-it-Q4_K_M B=256 v3 IDENTICAL
+03:35:21 r1 gemma-2-2b-it-Q6_K B=64 v3 IDENTICAL
+03:35:46 r1 gemma-2-2b-it-Q6_K B=256 v3 IDENTICAL
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B64.gqz'
+03:35:48 r1 gemma-2-2b-it-Q8_0 B=64 v3 DIFFERENT
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B256.gqz'
+03:35:51 r1 gemma-2-2b-it-Q8_0 B=256 v3 DIFFERENT
+03:37:49 r2 Meta-Llama-3.1-8B-Instruct-IQ4_XS B=64 v3 IDENTICAL
+03:39:43 r2 Meta-Llama-3.1-8B-Instruct-IQ4_XS B=256 v3 IDENTICAL
+03:41:50 r2 Meta-Llama-3.1-8B-Instruct-Q4_K_M B=64 v3 IDENTICAL
+03:43:56 r2 Meta-Llama-3.1-8B-Instruct-Q4_K_M B=256 v3 IDENTICAL
+03:47:05 r2 Meta-Llama-3.1-8B-Instruct-Q6_K B=64 v3 IDENTICAL
+03:50:05 r2 Meta-Llama-3.1-8B-Instruct-Q6_K B=256 v3 IDENTICAL
+03:54:36 r2 Meta-Llama-3.1-8B-Instruct-Q8_0 B=64 v3 IDENTICAL
+03:59:08 r2 Meta-Llama-3.1-8B-Instruct-Q8_0 B=256 v3 IDENTICAL
+03:59:19 r2 Qwen2.5-1.5B-Instruct-IQ4_XS B=64 v3 IDENTICAL
+03:59:40 r2 Qwen2.5-1.5B-Instruct-IQ4_XS B=256 v3 IDENTICAL
+04:00:17 r2 Qwen2.5-1.5B-Instruct-Q4_K_M B=64 v3 IDENTICAL
+04:00:45 r2 Qwen2.5-1.5B-Instruct-Q4_K_M B=256 v3 IDENTICAL
+04:00:58 r2 Qwen2.5-1.5B-Instruct-Q6_K B=64 v3 IDENTICAL
+04:01:31 r2 Qwen2.5-1.5B-Instruct-Q6_K B=256 v3 IDENTICAL
+04:02:08 r2 Qwen2.5-1.5B-Instruct-Q8_0 B=64 v3 IDENTICAL
+04:02:59 r2 Qwen2.5-1.5B-Instruct-Q8_0 B=256 v3 IDENTICAL
+04:03:36 r2 gemma-2-2b-it-IQ4_XS B=64 v3 IDENTICAL
+04:04:26 r2 gemma-2-2b-it-IQ4_XS B=256 v3 IDENTICAL
+04:04:49 r2 gemma-2-2b-it-Q4_K_M B=64 v3 IDENTICAL
+04:05:33 r2 gemma-2-2b-it-Q4_K_M B=256 v3 IDENTICAL
+04:06:08 r2 gemma-2-2b-it-Q6_K B=64 v3 IDENTICAL
+04:07:02 r2 gemma-2-2b-it-Q6_K B=256 v3 IDENTICAL
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B64.gqz'
+04:07:04 r2 gemma-2-2b-it-Q8_0 B=64 v3 DIFFERENT
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B256.gqz'
+04:07:06 r2 gemma-2-2b-it-Q8_0 B=256 v3 DIFFERENT
+04:08:55 r3 Meta-Llama-3.1-8B-Instruct-IQ4_XS B=64 v3 IDENTICAL
+04:11:01 r3 Meta-Llama-3.1-8B-Instruct-IQ4_XS B=256 v3 IDENTICAL
+04:13:16 r3 Meta-Llama-3.1-8B-Instruct-Q4_K_M B=64 v3 IDENTICAL
+04:15:24 r3 Meta-Llama-3.1-8B-Instruct-Q4_K_M B=256 v3 IDENTICAL
+04:19:00 r3 Meta-Llama-3.1-8B-Instruct-Q6_K B=64 v3 IDENTICAL
+04:21:49 r3 Meta-Llama-3.1-8B-Instruct-Q6_K B=256 v3 IDENTICAL
+04:26:33 r3 Meta-Llama-3.1-8B-Instruct-Q8_0 B=64 v3 IDENTICAL
+04:31:12 r3 Meta-Llama-3.1-8B-Instruct-Q8_0 B=256 v3 IDENTICAL
+04:31:23 r3 Qwen2.5-1.5B-Instruct-IQ4_XS B=64 v3 IDENTICAL
+04:31:45 r3 Qwen2.5-1.5B-Instruct-IQ4_XS B=256 v3 IDENTICAL
+04:32:10 r3 Qwen2.5-1.5B-Instruct-Q4_K_M B=64 v3 IDENTICAL
+04:32:39 r3 Qwen2.5-1.5B-Instruct-Q4_K_M B=256 v3 IDENTICAL
+04:33:05 r3 Qwen2.5-1.5B-Instruct-Q6_K B=64 v3 IDENTICAL
+04:33:39 r3 Qwen2.5-1.5B-Instruct-Q6_K B=256 v3 IDENTICAL
+04:34:24 r3 Qwen2.5-1.5B-Instruct-Q8_0 B=64 v3 IDENTICAL
+04:35:04 r3 Qwen2.5-1.5B-Instruct-Q8_0 B=256 v3 IDENTICAL
+04:35:44 r3 gemma-2-2b-it-IQ4_XS B=64 v3 IDENTICAL
+04:36:26 r3 gemma-2-2b-it-IQ4_XS B=256 v3 IDENTICAL
+04:36:59 r3 gemma-2-2b-it-Q4_K_M B=64 v3 IDENTICAL
+04:37:36 r3 gemma-2-2b-it-Q4_K_M B=256 v3 IDENTICAL
+04:38:10 r3 gemma-2-2b-it-Q6_K B=64 v3 IDENTICAL
+04:39:11 r3 gemma-2-2b-it-Q6_K B=256 v3 IDENTICAL
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B64.gqz'
+04:39:13 r3 gemma-2-2b-it-Q8_0 B=64 v3 DIFFERENT
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B256.gqz'
+04:39:15 r3 gemma-2-2b-it-Q8_0 B=256 v3 DIFFERENT
+REPEATSDONE

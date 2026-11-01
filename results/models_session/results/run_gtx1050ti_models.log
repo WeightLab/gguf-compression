@@ -1,0 +1,350 @@
+2026-11-01T00:16:45Z tag gtx1050ti_models backend cupy, code from commit a849355, Linux 6.18.54.1-microsoft-standard-WSL2 x86_64, Python 3.12.3
+name, driver_version, memory.total [MiB], pcie.link.gen.max, pcie.link.width.max
+NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB, 3, 16
+tests: GQZ_BACKEND=cupy ~/venv_gpu/bin/python -m pytest -q test_gpu_decode.py test_gguf_pack.py
+........................................................................ [ 73%]
+..........................                                               [100%]
+98 passed in 13.22s
+00:17:09 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64_v3_time.json
+time v3: 61.15 s wall, peak RSS 2048748 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.234781173292553,
+ "wall_s": 60.394362688064575
+Meta-Llama-3.1-8B-Instruct-IQ4_XS B=64 time v3: sha256 recorded ca364e65589a519b537a2b4eff6b4f5f9c2c0ea0b62d6070c73c366087ba00a3 restored ca364e65589a519b537a2b4eff6b4f5f9c2c0ea0b62d6070c73c366087ba00a3 IDENTICAL
+00:18:13 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64_v3_check.json
+check v3: 477.20 s wall, peak RSS 3593824 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.162986121477097,
+ "wall_s": 475.05721282958984,
+ "all_equal_to_cpu": true
+Meta-Llama-3.1-8B-Instruct-IQ4_XS B=64 check v3: sha256 recorded ca364e65589a519b537a2b4eff6b4f5f9c2c0ea0b62d6070c73c366087ba00a3 restored ca364e65589a519b537a2b4eff6b4f5f9c2c0ea0b62d6070c73c366087ba00a3 IDENTICAL
+00:26:17 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256_v3_time.json
+time v3: 67.82 s wall, peak RSS 2046812 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 1.9210861956095393,
+ "wall_s": 67.01203727722168
+Meta-Llama-3.1-8B-Instruct-IQ4_XS B=256 time v3: sha256 recorded ca364e65589a519b537a2b4eff6b4f5f9c2c0ea0b62d6070c73c366087ba00a3 restored ca364e65589a519b537a2b4eff6b4f5f9c2c0ea0b62d6070c73c366087ba00a3 IDENTICAL
+00:28:04 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256_v3_check.json
+check v3: 734.08 s wall, peak RSS 3445680 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.8394342984044973,
+ "wall_s": 731.2185320854187,
+ "all_equal_to_cpu": true
+Meta-Llama-3.1-8B-Instruct-IQ4_XS B=256 check v3: sha256 recorded ca364e65589a519b537a2b4eff6b4f5f9c2c0ea0b62d6070c73c366087ba00a3 restored ca364e65589a519b537a2b4eff6b4f5f9c2c0ea0b62d6070c73c366087ba00a3 IDENTICAL
+00:40:58 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q4_K_M_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q4_K_M_B64_v3_time.json
+time v3: 91.02 s wall, peak RSS 2114404 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.7514932147883937,
+ "wall_s": 89.55093145370483
+Meta-Llama-3.1-8B-Instruct-Q4_K_M B=64 time v3: sha256 recorded 7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c restored 7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c IDENTICAL
+00:43:16 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q4_K_M_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q4_K_M_B64_v3_check.json
+check v3: 569.30 s wall, peak RSS 3659192 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.721236385465608,
+ "wall_s": 567.6742541790009,
+ "all_equal_to_cpu": true
+Meta-Llama-3.1-8B-Instruct-Q4_K_M B=64 check v3: sha256 recorded 7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c restored 7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c IDENTICAL
+00:53:32 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q4_K_M_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q4_K_M_B256_v3_time.json
+time v3: 83.66 s wall, peak RSS 2113268 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 4.0579003718942435,
+ "wall_s": 81.69290852546692
+Meta-Llama-3.1-8B-Instruct-Q4_K_M B=256 time v3: sha256 recorded 7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c restored 7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c IDENTICAL
+00:55:57 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q4_K_M_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q4_K_M_B256_v3_check.json
+check v3: 753.52 s wall, peak RSS 3511360 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 4.00295033842837,
+ "wall_s": 749.6504099369049,
+ "all_equal_to_cpu": true
+Meta-Llama-3.1-8B-Instruct-Q4_K_M B=256 check v3: sha256 recorded 7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c restored 7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c IDENTICAL
+01:09:14 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q6_K_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q6_K_B64_v3_time.json
+time v3: 120.69 s wall, peak RSS 1832376 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 4.30816761113424,
+ "wall_s": 119.12883234024048
+Meta-Llama-3.1-8B-Instruct-Q6_K B=64 time v3: sha256 recorded 33981adf6bae52c503fb5c24f72539010632f7ed290a56c1315a8cd50adca587 restored 33981adf6bae52c503fb5c24f72539010632f7ed290a56c1315a8cd50adca587 IDENTICAL
+01:12:33 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q6_K_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q6_K_B64_v3_check.json
+check v3: 626.64 s wall, peak RSS 3345128 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.585189003798634,
+ "wall_s": 619.36989402771,
+ "all_equal_to_cpu": true
+Meta-Llama-3.1-8B-Instruct-Q6_K B=64 check v3: sha256 recorded 33981adf6bae52c503fb5c24f72539010632f7ed290a56c1315a8cd50adca587 restored 33981adf6bae52c503fb5c24f72539010632f7ed290a56c1315a8cd50adca587 IDENTICAL
+01:24:10 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q6_K_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q6_K_B256_v3_time.json
+time v3: 145.51 s wall, peak RSS 1825444 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.532685691460958,
+ "wall_s": 121.02581644058228
+Meta-Llama-3.1-8B-Instruct-Q6_K B=256 time v3: sha256 recorded 33981adf6bae52c503fb5c24f72539010632f7ed290a56c1315a8cd50adca587 restored 33981adf6bae52c503fb5c24f72539010632f7ed290a56c1315a8cd50adca587 IDENTICAL
+01:27:16 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q6_K_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q6_K_B256_v3_check.json
+check v3: 798.87 s wall, peak RSS 3242664 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.5002163410037674,
+ "wall_s": 789.078860282898,
+ "all_equal_to_cpu": true
+Meta-Llama-3.1-8B-Instruct-Q6_K B=256 check v3: sha256 recorded 33981adf6bae52c503fb5c24f72539010632f7ed290a56c1315a8cd50adca587 restored 33981adf6bae52c503fb5c24f72539010632f7ed290a56c1315a8cd50adca587 IDENTICAL
+01:41:46 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q8_0_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q8_0_B64_v3_time.json
+time v3: 181.58 s wall, peak RSS 2039716 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.5813985286001127,
+ "wall_s": 152.09444665908813
+Meta-Llama-3.1-8B-Instruct-Q8_0 B=64 time v3: sha256 recorded 9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283 restored 9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283 IDENTICAL
+01:46:09 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q8_0_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q8_0_B64_v3_check.json
+check v3: 692.77 s wall, peak RSS 3698324 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.492212195134723,
+ "wall_s": 682.2817265987396,
+ "all_equal_to_cpu": true
+Meta-Llama-3.1-8B-Instruct-Q8_0 B=64 check v3: sha256 recorded 9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283 restored 9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283 IDENTICAL
+01:59:13 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q8_0_B256_v3_time.json
+time v3: 185.66 s wall, peak RSS 2030676 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.819996162109076,
+ "wall_s": 158.36012291908264
+Meta-Llama-3.1-8B-Instruct-Q8_0 B=256 time v3: sha256 recorded 9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283 restored 9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283 IDENTICAL
+02:02:53 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Meta-Llama-3.1-8B-Instruct-Q8_0_B256_v3_check.json
+check v3: 788.48 s wall, peak RSS 3569992 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 4.105210722287186,
+ "wall_s": 779.8522217273712,
+ "all_equal_to_cpu": true
+Meta-Llama-3.1-8B-Instruct-Q8_0 B=256 check v3: sha256 recorded 9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283 restored 9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283 IDENTICAL
+02:17:36 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-IQ4_XS_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-IQ4_XS_B64_v3_time.json
+time v3: 27.24 s wall, peak RSS 949836 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.42582796682463997,
+ "wall_s": 9.446475982666016
+Qwen2.5-1.5B-Instruct-IQ4_XS B=64 time v3: sha256 recorded 6a5911b95eacbfe2d5ac45b529c7de822530e4cb7a58ac162f16ae64e166dae4 restored 6a5911b95eacbfe2d5ac45b529c7de822530e4cb7a58ac162f16ae64e166dae4 IDENTICAL
+02:18:04 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-IQ4_XS_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-IQ4_XS_B64_v3_check.json
+check v3: 96.84 s wall, peak RSS 1638560 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.20790391189186,
+ "wall_s": 96.08839273452759,
+ "all_equal_to_cpu": true
+Qwen2.5-1.5B-Instruct-IQ4_XS B=64 check v3: sha256 recorded 6a5911b95eacbfe2d5ac45b529c7de822530e4cb7a58ac162f16ae64e166dae4 restored 6a5911b95eacbfe2d5ac45b529c7de822530e4cb7a58ac162f16ae64e166dae4 IDENTICAL
+02:19:41 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-IQ4_XS_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-IQ4_XS_B256_v3_time.json
+time v3: 10.44 s wall, peak RSS 940792 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.43196502287546107,
+ "wall_s": 9.682522773742676
+Qwen2.5-1.5B-Instruct-IQ4_XS B=256 time v3: sha256 recorded 6a5911b95eacbfe2d5ac45b529c7de822530e4cb7a58ac162f16ae64e166dae4 restored 6a5911b95eacbfe2d5ac45b529c7de822530e4cb7a58ac162f16ae64e166dae4 IDENTICAL
+02:19:52 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-IQ4_XS_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-IQ4_XS_B256_v3_check.json
+check v3: 138.39 s wall, peak RSS 1592240 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.515616350759291,
+ "wall_s": 137.67310523986816,
+ "all_equal_to_cpu": true
+Qwen2.5-1.5B-Instruct-IQ4_XS B=256 check v3: sha256 recorded 6a5911b95eacbfe2d5ac45b529c7de822530e4cb7a58ac162f16ae64e166dae4 restored 6a5911b95eacbfe2d5ac45b529c7de822530e4cb7a58ac162f16ae64e166dae4 IDENTICAL
+02:22:11 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q4_K_M_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q4_K_M_B64_v3_time.json
+time v3: 10.32 s wall, peak RSS 950540 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.4954570582553279,
+ "wall_s": 9.620789527893066
+Qwen2.5-1.5B-Instruct-Q4_K_M B=64 time v3: sha256 recorded 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 restored 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 IDENTICAL
+02:22:22 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q4_K_M_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q4_K_M_B64_v3_check.json
+check v3: 110.78 s wall, peak RSS 1638712 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.627781154828615,
+ "wall_s": 110.00599789619446,
+ "all_equal_to_cpu": true
+Qwen2.5-1.5B-Instruct-Q4_K_M B=64 check v3: sha256 recorded 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 restored 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 IDENTICAL
+02:24:14 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q4_K_M_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q4_K_M_B256_v3_time.json
+time v3: 12.11 s wall, peak RSS 940504 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.3965920355394501,
+ "wall_s": 11.391233682632446
+Qwen2.5-1.5B-Instruct-Q4_K_M B=256 time v3: sha256 recorded 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 restored 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 IDENTICAL
+02:24:27 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q4_K_M_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q4_K_M_B256_v3_check.json
+check v3: 145.30 s wall, peak RSS 1592304 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.666610402456507,
+ "wall_s": 144.58362317085266,
+ "all_equal_to_cpu": true
+Qwen2.5-1.5B-Instruct-Q4_K_M B=256 check v3: sha256 recorded 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 restored 1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370 IDENTICAL
+02:26:53 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q6_K_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q6_K_B64_v3_time.json
+time v3: 12.43 s wall, peak RSS 950556 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.5205955185692287,
+ "wall_s": 11.668368816375732
+Qwen2.5-1.5B-Instruct-Q6_K B=64 time v3: sha256 recorded 1b01b4ea4ccdd5aa6a5972790002e120a5d500a5175be571114d642a8db4d14e restored 1b01b4ea4ccdd5aa6a5972790002e120a5d500a5175be571114d642a8db4d14e IDENTICAL
+02:27:06 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q6_K_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q6_K_B64_v3_check.json
+check v3: 121.74 s wall, peak RSS 1638752 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.1864147887197283,
+ "wall_s": 120.98872518539429,
+ "all_equal_to_cpu": true
+Qwen2.5-1.5B-Instruct-Q6_K B=64 check v3: sha256 recorded 1b01b4ea4ccdd5aa6a5972790002e120a5d500a5175be571114d642a8db4d14e restored 1b01b4ea4ccdd5aa6a5972790002e120a5d500a5175be571114d642a8db4d14e IDENTICAL
+02:29:09 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q6_K_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q6_K_B256_v3_time.json
+time v3: 12.57 s wall, peak RSS 940868 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.49498288178280886,
+ "wall_s": 11.809184074401855
+Qwen2.5-1.5B-Instruct-Q6_K B=256 time v3: sha256 recorded 1b01b4ea4ccdd5aa6a5972790002e120a5d500a5175be571114d642a8db4d14e restored 1b01b4ea4ccdd5aa6a5972790002e120a5d500a5175be571114d642a8db4d14e IDENTICAL
+02:29:22 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q6_K_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q6_K_B256_v3_check.json
+check v3: 160.12 s wall, peak RSS 1592468 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.3461055985505284,
+ "wall_s": 159.38188934326172,
+ "all_equal_to_cpu": true
+Qwen2.5-1.5B-Instruct-Q6_K B=256 check v3: sha256 recorded 1b01b4ea4ccdd5aa6a5972790002e120a5d500a5175be571114d642a8db4d14e restored 1b01b4ea4ccdd5aa6a5972790002e120a5d500a5175be571114d642a8db4d14e IDENTICAL
+02:32:03 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q8_0_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q8_0_B64_v3_time.json
+time v3: 19.27 s wall, peak RSS 1052332 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.7347339212298394,
+ "wall_s": 18.463290452957153
+Qwen2.5-1.5B-Instruct-Q8_0 B=64 time v3: sha256 recorded 7185d306cf45956c8c017cd0d3b05ecc6bc18b3ea8eb5c240dce40e87563db7f restored 7185d306cf45956c8c017cd0d3b05ecc6bc18b3ea8eb5c240dce40e87563db7f IDENTICAL
+02:32:29 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q8_0_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q8_0_B64_v3_check.json
+check v3: 116.23 s wall, peak RSS 1792504 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.7742386188432575,
+ "wall_s": 108.58192110061646,
+ "all_equal_to_cpu": true
+Qwen2.5-1.5B-Instruct-Q8_0 B=64 check v3: sha256 recorded 7185d306cf45956c8c017cd0d3b05ecc6bc18b3ea8eb5c240dce40e87563db7f restored 7185d306cf45956c8c017cd0d3b05ecc6bc18b3ea8eb5c240dce40e87563db7f IDENTICAL
+02:34:27 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q8_0_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q8_0_B256_v3_time.json
+time v3: 33.25 s wall, peak RSS 1042644 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.9797399970833198,
+ "wall_s": 32.47099804878235
+Qwen2.5-1.5B-Instruct-Q8_0 B=256 time v3: sha256 recorded 7185d306cf45956c8c017cd0d3b05ecc6bc18b3ea8eb5c240dce40e87563db7f restored 7185d306cf45956c8c017cd0d3b05ecc6bc18b3ea8eb5c240dce40e87563db7f IDENTICAL
+02:35:02 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/Qwen2.5-1.5B-Instruct-Q8_0_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_Qwen2.5-1.5B-Instruct-Q8_0_B256_v3_check.json
+check v3: 153.31 s wall, peak RSS 1724792 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.069233780660674,
+ "wall_s": 151.00811791419983,
+ "all_equal_to_cpu": true
+Qwen2.5-1.5B-Instruct-Q8_0 B=256 check v3: sha256 recorded 7185d306cf45956c8c017cd0d3b05ecc6bc18b3ea8eb5c240dce40e87563db7f restored 7185d306cf45956c8c017cd0d3b05ecc6bc18b3ea8eb5c240dce40e87563db7f IDENTICAL
+02:37:38 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-IQ4_XS_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_gemma-2-2b-it-IQ4_XS_B64_v3_time.json
+time v3: 48.92 s wall, peak RSS 1843732 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.647027682242921,
+ "wall_s": 45.581209659576416
+gemma-2-2b-it-IQ4_XS B=64 time v3: sha256 recorded cdbe7160ce8caadcbe8cc060c0d54bae94529cb99bb5f7b1f0745dc86d80ef25 restored cdbe7160ce8caadcbe8cc060c0d54bae94529cb99bb5f7b1f0745dc86d80ef25 IDENTICAL
+02:38:36 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-IQ4_XS_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_gemma-2-2b-it-IQ4_XS_B64_v3_check.json
+check v3: 172.58 s wall, peak RSS 3583384 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 1.830089960509916,
+ "wall_s": 170.71524333953857,
+ "all_equal_to_cpu": true
+gemma-2-2b-it-IQ4_XS B=64 check v3: sha256 recorded cdbe7160ce8caadcbe8cc060c0d54bae94529cb99bb5f7b1f0745dc86d80ef25 restored cdbe7160ce8caadcbe8cc060c0d54bae94529cb99bb5f7b1f0745dc86d80ef25 IDENTICAL
+02:41:32 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-IQ4_XS_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_gemma-2-2b-it-IQ4_XS_B256_v3_time.json
+time v3: 30.90 s wall, peak RSS 1834840 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.8932163554681473,
+ "wall_s": 28.700594186782837
+gemma-2-2b-it-IQ4_XS B=256 time v3: sha256 recorded cdbe7160ce8caadcbe8cc060c0d54bae94529cb99bb5f7b1f0745dc86d80ef25 restored cdbe7160ce8caadcbe8cc060c0d54bae94529cb99bb5f7b1f0745dc86d80ef25 IDENTICAL
+02:42:11 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-IQ4_XS_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_gemma-2-2b-it-IQ4_XS_B256_v3_check.json
+check v3: 238.08 s wall, peak RSS 3401808 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 3.286830830283466,
+ "wall_s": 235.374760389328,
+ "all_equal_to_cpu": true
+gemma-2-2b-it-IQ4_XS B=256 check v3: sha256 recorded cdbe7160ce8caadcbe8cc060c0d54bae94529cb99bb5f7b1f0745dc86d80ef25 restored cdbe7160ce8caadcbe8cc060c0d54bae94529cb99bb5f7b1f0745dc86d80ef25 IDENTICAL
+02:46:10 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q4_K_M_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_gemma-2-2b-it-Q4_K_M_B64_v3_time.json
+time v3: 38.31 s wall, peak RSS 1843744 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.7080801914259853,
+ "wall_s": 34.81109595298767
+gemma-2-2b-it-Q4_K_M B=64 time v3: sha256 recorded e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787 restored e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787 IDENTICAL
+02:46:50 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q4_K_M_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_gemma-2-2b-it-Q4_K_M_B64_v3_check.json
+check v3: 165.01 s wall, peak RSS 3583324 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 1.3234265913777217,
+ "wall_s": 163.67548632621765,
+ "all_equal_to_cpu": true
+gemma-2-2b-it-Q4_K_M B=64 check v3: sha256 recorded e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787 restored e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787 IDENTICAL
+02:49:36 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q4_K_M_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_gemma-2-2b-it-Q4_K_M_B256_v3_time.json
+time v3: 35.30 s wall, peak RSS 1834888 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.6977718368652329,
+ "wall_s": 34.02266573905945
+gemma-2-2b-it-Q4_K_M B=256 time v3: sha256 recorded e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787 restored e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787 IDENTICAL
+02:50:12 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q4_K_M_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_gemma-2-2b-it-Q4_K_M_B256_v3_check.json
+check v3: 225.37 s wall, peak RSS 3402380 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.059269154945871,
+ "wall_s": 221.01260924339294,
+ "all_equal_to_cpu": true
+gemma-2-2b-it-Q4_K_M B=256 check v3: sha256 recorded e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787 restored e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787 IDENTICAL
+02:53:59 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q6_K_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_gemma-2-2b-it-Q6_K_B64_v3_time.json
+time v3: 36.70 s wall, peak RSS 1843788 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.8057691126531024,
+ "wall_s": 35.913591384887695
+gemma-2-2b-it-Q6_K B=64 time v3: sha256 recorded f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 restored f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 IDENTICAL
+02:54:59 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q6_K_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_gemma-2-2b-it-Q6_K_B64_v3_check.json
+check v3: 213.94 s wall, peak RSS 3583580 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 1.8311437795851457,
+ "wall_s": 208.34285974502563,
+ "all_equal_to_cpu": true
+gemma-2-2b-it-Q6_K B=64 check v3: sha256 recorded f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 restored f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 IDENTICAL
+02:58:37 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q6_K_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_gemma-2-2b-it-Q6_K_B256_v3_time.json
+time v3: 40.39 s wall, peak RSS 1834968 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 1.5213228472480542,
+ "wall_s": 39.05685806274414
+gemma-2-2b-it-Q6_K B=256 time v3: sha256 recorded f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 restored f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 IDENTICAL
+02:59:33 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q6_K_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_gemma-2-2b-it-Q6_K_B256_v3_check.json
+check v3: 262.82 s wall, peak RSS 3401860 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 2.743707902421247,
+ "wall_s": 260.32922554016113,
+ "all_equal_to_cpu": true
+gemma-2-2b-it-Q6_K B=256 check v3: sha256 recorded f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 restored f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 IDENTICAL
+03:04:01 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q8_0_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_gemma-2-2b-it-Q8_0_B64_v3_time.json
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B64.gqz'
+Command exited with non-zero status 1
+time v3: 0.93 s wall, peak RSS 263252 KB
+gemma-2-2b-it-Q8_0 B=64 time v3: sha256 recorded 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe restored f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 DIFFERENT
+03:04:04 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q8_0_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_gemma-2-2b-it-Q8_0_B64_v3_check.json
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B64.gqz'
+Command exited with non-zero status 1
+check v3: 0.62 s wall, peak RSS 263468 KB
+gemma-2-2b-it-Q8_0 B=64 check v3: sha256 recorded 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe restored f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 DIFFERENT
+03:04:06 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q8_0_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_models_gemma-2-2b-it-Q8_0_B256_v3_time.json
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B256.gqz'
+Command exited with non-zero status 1
+time v3: 0.61 s wall, peak RSS 263376 KB
+gemma-2-2b-it-Q8_0 B=256 time v3: sha256 recorded 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe restored f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 DIFFERENT
+03:04:08 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q8_0_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_models_gemma-2-2b-it-Q8_0_B256_v3_check.json
+Traceback (most recent call last):
+  File "~/compression/gguf-models/gpu_decode.py", line 356, in <module>
+    main()
+  File "~/compression/gguf-models/gpu_decode.py", line 343, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gguf-models/gpu_decode.py", line 287, in restore
+    with open(src, "rb") as f, open(dst, "wb") as o:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'packed/gemma-2-2b-it-Q8_0_B256.gqz'
+Command exited with non-zero status 1
+check v3: 0.61 s wall, peak RSS 263240 KB
+gemma-2-2b-it-Q8_0 B=256 check v3: sha256 recorded 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe restored f82c5c2230a8b452221706461eb93203443373625d96a05912d4f96c845c2775 DIFFERENT
+REMOTEDONE

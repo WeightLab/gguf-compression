@@ -1,0 +1,34 @@
+2026-11-01T05:06:54Z tag gtx1050ti_wide backend cupy, code from commit 8540793, Linux 6.18.54.1-microsoft-standard-WSL2 x86_64, Python 3.12.3
+name, driver_version, memory.total [MiB], pcie.link.gen.max, pcie.link.width.max
+NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB, 3, 16
+tests: GQZ_BACKEND=cupy ~/venv_gpu/bin/python -m pytest -q test_gpu_decode.py test_gguf_pack.py
+........................................................................ [ 65%]
+......................................                                   [100%]
+110 passed in 14.78s
+05:07:16 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q8_0_B64.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_wide_gemma-2-2b-it-Q8_0_B64_v3_time.json
+time v3: 11.70 s wall, peak RSS 2609232 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.6445668178061051,
+ "wall_s": 9.318959474563599
+gemma-2-2b-it-Q8_0 B=64 time v3: sha256 recorded 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe restored 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe IDENTICAL
+05:07:29 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q8_0_B64.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_wide_gemma-2-2b-it-Q8_0_B64_v3_check.json
+check v3: 184.95 s wall, peak RSS 4479296 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 1.3576899203155226,
+ "wall_s": 184.13873720169067,
+ "all_equal_to_cpu": true
+gemma-2-2b-it-Q8_0 B=64 check v3: sha256 recorded 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe restored 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe IDENTICAL
+05:10:36 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q8_0_B256.gqz restored.gguf --backend cupy --kernels 3  --json results/gtx1050ti_wide_gemma-2-2b-it-Q8_0_B256_v3_time.json
+time v3: 31.98 s wall, peak RSS 2601524 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 0.6427904634643351,
+ "wall_s": 27.60361623764038
+gemma-2-2b-it-Q8_0 B=256 time v3: sha256 recorded 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe restored 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe IDENTICAL
+05:11:10 cmd: ~/venv_gpu/bin/python gpu_decode.py packed/gemma-2-2b-it-Q8_0_B256.gqz restored.gguf --backend cupy --kernels 3 --check-cpu --json results/gtx1050ti_wide_gemma-2-2b-it-Q8_0_B256_v3_check.json
+check v3: 224.92 s wall, peak RSS 4297488 KB
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernel_s": 1.6324311387836925,
+ "wall_s": 224.0031383037567,
+ "all_equal_to_cpu": true
+gemma-2-2b-it-Q8_0 B=256 check v3: sha256 recorded 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe restored 2d448a9aab894b8e8e18168cf3f490cb9f65632222f29f93514ac9ecc754debe IDENTICAL
+REMOTEDONE

@@ -19,6 +19,7 @@ neuron reordering) for DF11 and idx8.
 | 3, 4 | same repo, IQ4_XS | all 113 quantized tensors; roundtrip on 3 |
 | 5 | Qwen/Qwen3-0.6B, BF16 safetensors | 198 matrices; FFN neurons of 28 layers reordered |
 | 6, 7 | gianni-cor/bitnet_b1_58-large-TQ2_0 | section 6: all 169 quantized tensors; section 7: the 168 TQ2_0 tensors; roundtrip on 3 |
+| 18 | bartowski's Qwen2.5-1.5B-Instruct, gemma-2-2b-it and Meta-Llama-3.1-8B-Instruct GGUF repos: Q8_0, Q6_K, Q4_K_M, IQ4_XS | whole files: containers, zstd, GPU decoder |
 
 Revisions and SHA-256 of every file: `results/model_sha256.txt` (Qwen3-0.6B:
 `results/structure/env.txt`). The files are not in the repository (`models/` is ignored); the
