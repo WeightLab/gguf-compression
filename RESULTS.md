@@ -944,3 +944,31 @@ formats than Q8_0 for the probe (section 18's IQ4_XS gap, 0.86, is assumed to ha
 measured); a native Linux driver.
 
 Scope: one GPU (GTX 1050 Ti) under WSL2, driver 560.94, one format, three rounds per condition.
+
+## 21. The container read by llama.cpp (2026-11-03)
+
+Plan `LLAMACPP_GQZ_PLAN.md`; predictions F1-F4 (commit 95706e7, before any code); patch `llamacpp_gqz/gqz.patch`
+on llama.cpp b11727; data `results/llamacpp_gqz/` (conditions in `conditions.txt`). Dev box, Intel i5-3470T, 4
+cores, CPU build. (Section 20 is reserved for the clock-threshold run, queued on the desktop.) All *measured*.
+
+The patch ports `gguf_pack.py unpack` to C++ and makes llama.cpp's loader accept a .gqz path: the container is
+restored into a memory file and loaded as the GGUF it was made from.
+
+- **Byte for byte**: `llama-gqz-unpack` restores the 10 containers of section 10 (Llama-3.2-1B-Instruct Q8_0, Q6_K,
+  Q4_K_M, IQ4_XS and bitnet TQ2_0, B = 64 and 256) to files with the original sha256, 10 of 10 (`f1.txt`).
+- **Through the loader**: `llama-perplexity` on the .gqz (B = 256) and on the .gguf, Q4_K_M and Q8_0, 4 chunks of
+  512 tokens: logit files byte for byte identical, KLD 0.000000, same top token 100% (`f2.txt`).
+- **Decode speed** (4 threads): 61.6-97.6 MB/s of GGUF bytes when the tool writes the file to disk (TQ2_0 62-63,
+  the others 76-98; `f1.txt`), 150.5 MB/s (Q4_K_M, 5.37 s) and 233.1 MB/s (Q8_0, 5.67 s) when the loader restores
+  into memory (`f2_*_gqz.log`). Python's `unpack` does 8-13 MB/s on the same machine.
+- **Memory**: peak RSS of the one-chunk runs 1,625,992 kB from the .gqz against 1,275,172 from the .gguf (Q4_K_M),
+  2,573,156 against 1,777,176 (Q8_0): the restored file is held in RAM (the memory file) while the container is
+  mapped too. Load from the .gguf was 8.3 s and 13.2 s here, from a cold page cache on this machine's disk; the
+  runs were not repeated warm, so no load-time comparison is drawn.
+- **Mutants** (`mutants.txt`): wrong canonical code order and block starts without the preceding lengths change all
+  10 files; the swapped nibbles in the 12-byte scale/min packing change the Q4_K_M and the IQ4_XS files (the
+  IQ4_XS file holds 16 Q5_K tensors, which share that packing); the reversed trit order changes only TQ2_0.
+- Not measured: GPU back ends with a .gqz (the restored file is an ordinary GGUF, so any back end should load it;
+  not tested); the other three models of section 18; a streaming restore that would not hold both copies.
+- Predictions: F1, F2 right; F3 half (in-memory restore in range, the tool's restore to disk below 80 MB/s for 3 of
+  10 files); F4 half (every mutant caught; the Q4_K mutant also hit Q5_K tensors).

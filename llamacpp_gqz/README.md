@@ -1,0 +1,13 @@
+# GQZ2 containers in llama.cpp (patch)
+
+`gqz.patch` applies to llama.cpp b11727 (commit 8f97d82) and adds:
+
+- `src/llama-gqz.{h,cpp}`: `gguf_pack.py unpack` in C++ (zstd header through the system `libzstd.so.1`, raw chunks,
+  the coded fields of Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS and TQ2_0 packed back into ggml blocks; blocks decoded in
+  parallel from the index);
+- `src/llama-model-loader.cpp`: a model path that starts with `GQZ2` is restored into a memory file (`memfd_create`,
+  Linux) and loaded through `/proc/self/fd/<n>`;
+- `tools/gqz-unpack`: `llama-gqz-unpack IN.gqz OUT.gguf [threads]`.
+
+Results: `RESULTS.md` section 21. Build as `mixed-precision-quantization/llamacpp_idx8/README.md`, targets
+`llama-perplexity llama-gqz-unpack`.

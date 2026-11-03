@@ -787,3 +787,12 @@ Plan `LLAMACPP_GQZ_PLAN.md`. Dev box (i5-3470T, 4 cores). Python's `unpack` rest
   about 50-150 M symbols/s), so 2-20 s per 1B file.
 - F4. Each of the four decoder mutants changes the sha256 of at least one of the 10 files; the mutant of the
   TQ2_0 trit order changes only the TQ2_0 files, the Q4_K one only Q4_K_M (its Q4_K tensors) files.
+
+> Check of F1-F4, 2026-11-03, after the run (`RESULTS.md` section 21):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | F1 | 10 of 10 restore with the original sha256 | 10 of 10 | right |
+> | F2 | logits byte-identical, KLD 0, same top 100% | identical (Q4_K_M, Q8_0), 0.000000, 100% | right |
+> | F3 | 80-600 MB/s on 4 threads | in memory 150.5 and 233.1; tool to disk 61.6-97.6 (3 of 10 below 80) | half |
+> | F4 | every mutant caught; TQ2_0 one only TQ2_0, Q4_K one only Q4_K_M | all caught; TQ2_0 right; Q4_K one also IQ4_XS (its Q5_K tensors) | half |

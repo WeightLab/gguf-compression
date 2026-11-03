@@ -1,0 +1,571 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 97250c2e8..17628694b 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -35,6 +35,7 @@ set(LLAMA_CORE_SOURCES
+     llama-memory-recurrent.cpp
+     llama-mmap.cpp
+     llama-model-loader.cpp
++    llama-gqz.cpp
+     llama-model-saver.cpp
+     llama-model.cpp
+     llama-quant.cpp
+@@ -70,6 +71,7 @@ target_include_directories(llama PUBLIC ../include)
+ target_compile_features   (llama PRIVATE cxx_std_17) # don't bump
+ 
+ target_link_libraries(llama PUBLIC ggml)
++target_link_libraries(llama PRIVATE -l:libzstd.so.1) # GQZ2 header (llama-gqz.cpp)
+ 
+ if (BUILD_SHARED_LIBS)
+     set_target_properties(llama PROPERTIES POSITION_INDEPENDENT_CODE ON)
+diff --git a/src/llama-gqz.cpp b/src/llama-gqz.cpp
+new file mode 100644
+index 000000000..36f80dc65
+--- /dev/null
++++ b/src/llama-gqz.cpp
+@@ -0,0 +1,388 @@
++#include "llama-gqz.h"
++
++#include <algorithm>
++#include <atomic>
++#include <chrono>
++#include <cstring>
++#include <stdexcept>
++#include <thread>
++#include <vector>
++
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++// the system libzstd (no headers needed for these two calls)
++extern "C" {
++size_t ZSTD_decompress(void * dst, size_t dst_cap, const void * src, size_t src_size);
++unsigned ZSTD_isError(size_t code);
++}
++
++namespace {
++
++constexpr uint32_t SUPER    = 32;   // blocks per absolute offset
++constexpr uint8_t  WIDE     = 0x80; // index form flag: u64 offsets
++constexpr uint64_t DG       = 64;   // metadata values per index block
++constexpr int      GROUP    = 5;    // TQ2_0 trits per symbol
++constexpr int      FAST     = 11;   // bits of the one-lookup decode table
++
++enum kind_t { Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0, N_KINDS };
++const int PER_BLOCK[N_KINDS] = { 32, 256, 256, 256, 256, 256 };
++const int BYTES[N_KINDS]     = { 34, 144, 176, 210, 136, 66 };
++const int ALPHABET_Q[N_KINDS] = { 256, 16, 32, 64, 16, 243 };
++
++struct field_spec { const char * name; int per; int bytes; int stored_bits; int alphabet; };
++// in the container's order (gguf_pack.SPEC); bytes: 1 for u1/i1, 2 for fp16
++const std::vector<field_spec> SPEC[N_KINDS] = {
++    { { "q", 32, 1, 8, 256 }, { "d", 1, 2, 16, 0 } },
++    { { "q", 256, 1, 4, 16 }, { "scales", 8, 1, 6, 64 }, { "mins", 8, 1, 6, 64 }, { "d", 1, 2, 16, 0 }, { "dmin", 1, 2, 16, 0 } },
++    { { "q", 256, 1, 5, 32 }, { "scales", 8, 1, 6, 64 }, { "mins", 8, 1, 6, 64 }, { "d", 1, 2, 16, 0 }, { "dmin", 1, 2, 16, 0 } },
++    { { "q", 256, 1, 6, 64 }, { "scales", 16, 1, 8, 256 }, { "d", 1, 2, 16, 0 } },
++    { { "q", 256, 1, 4, 16 }, { "scales", 8, 1, 6, 64 }, { "d", 1, 2, 16, 0 } },
++    { { "q", 256, 1, 2, 243 }, { "d", 1, 2, 16, 0 } },
++};
++
++struct reader {
++    const uint8_t * p; size_t n; size_t off = 0;
++    const uint8_t * take(size_t k) {
++        if (k > n - off) throw std::runtime_error("container truncated");
++        const uint8_t * r = p + off; off += k; return r;
++    }
++    template <typename T> T get() { T x; memcpy(&x, take(sizeof(T)), sizeof(T)); return x; }
++};
++
++// n values of w bits, MSB first
++std::vector<uint64_t> read_fixed(reader & r, uint64_t n, int w) {
++    const uint8_t * b = r.take((n * w + 7) / 8);
++    std::vector<uint64_t> out(n);
++    uint64_t bit = 0;
++    for (uint64_t i = 0; i < n; i++) {
++        uint64_t v = 0;
++        for (int k = 0; k < w; k++, bit++) {
++            v = (v << 1) | ((b[bit >> 3] >> (7 - (bit & 7))) & 1);
++        }
++        out[i] = v;
++    }
++    return out;
++}
++
++// start bit of each of nb blocks
++std::vector<uint64_t> read_index(reader & r, uint64_t nb) {
++    uint8_t form = r.get<uint8_t>();
++    const uint32_t mn = r.get<uint32_t>();
++    const bool wide = form & WIDE;
++    form &= ~WIDE;
++    std::vector<uint64_t> lens(nb);
++    if (form == 0) {
++        const uint8_t * rel = r.take(nb);
++        for (uint64_t i = 0; i < nb; i++) lens[i] = rel[i] + (uint64_t) mn;
++        const uint32_t ne = r.get<uint32_t>();
++        for (uint32_t e = 0; e < ne; e++) {
++            const uint32_t blk = r.get<uint32_t>(), len = r.get<uint32_t>();
++            if (blk >= nb) throw std::runtime_error("escape past the blocks");
++            lens[blk] = len;
++        }
++    } else if (form == 1) {
++        const int w = r.get<uint8_t>();
++        std::vector<uint64_t> rel = read_fixed(r, nb, w);
++        for (uint64_t i = 0; i < nb; i++) lens[i] = rel[i] + mn;
++    } else {
++        throw std::runtime_error("unknown index form");
++    }
++    const uint64_t ns = (nb + SUPER - 1) / SUPER;
++    std::vector<uint64_t> starts(nb);
++    for (uint64_t s = 0; s < ns; s++) {
++        uint64_t p = wide ? r.get<uint64_t>() : r.get<uint32_t>();
++        for (uint64_t i = s * SUPER; i < std::min<uint64_t>(nb, (s + 1) * SUPER); i++) {
++            starts[i] = p;
++            p += lens[i];
++        }
++    }
++    return starts;
++}
++
++struct huffman {
++    int maxl = 0;
++    std::vector<uint16_t> fast_sym; std::vector<uint8_t> fast_len; // FAST-bit table, len 0 = longer code
++    uint64_t first[33] = {}; uint32_t count[33] = {}, offset[33] = {};
++    std::vector<uint16_t> sorted; // symbols by (length, symbol): canonical order
++
++    explicit huffman(const std::vector<uint64_t> & lengths) {
++        for (uint64_t l : lengths) if (l) { if (l > 32) throw std::runtime_error("code too long"); count[l]++; maxl = std::max<int>(maxl, (int) l); }
++        if (maxl == 0) throw std::runtime_error("empty code");
++        uint64_t code = 0; uint32_t off = 0;
++        for (int l = 1; l <= maxl; l++) {
++            code = (code + (l > 1 ? count[l - 1] : 0)) << (l > 1 ? 1 : 0);
++            if (l == 1) code = 0;
++            first[l] = code; offset[l] = off; off += count[l];
++        }
++        sorted.resize(off);
++        uint32_t fill[33]; memcpy(fill, offset, sizeof(fill));
++        for (int l = 1; l <= maxl; l++)
++            for (size_t s = 0; s < lengths.size(); s++) if ((int) lengths[s] == l) sorted[fill[l]++] = (uint16_t) s;
++        fast_sym.assign(1u << FAST, 0); fast_len.assign(1u << FAST, 0);
++        for (int l = 1; l <= std::min(maxl, FAST); l++)
++            for (uint32_t k = 0; k < count[l]; k++) {
++                const uint64_t lo = (first[l] + k) << (FAST - l), hi = (first[l] + k + 1) << (FAST - l);
++                for (uint64_t x = lo; x < hi; x++) { fast_sym[x] = sorted[offset[l] + k]; fast_len[x] = (uint8_t) l; }
++            }
++    }
++};
++
++// MSB-first 32-bit window at bit p (zeros past the end)
++inline uint32_t window(const uint8_t * s, size_t n, uint64_t p) {
++    const size_t i = p >> 3; const int k = p & 7; uint64_t w = 0;
++    for (int j = 0; j < 5; j++) w = (w << 8) | (i + j < n ? s[i + j] : 0);
++    return (uint32_t) (w >> (8 - k));
++}
++
++// the symbols of a coded stream of n values in blocks of b
++std::vector<uint16_t> decode_stream(reader & r, uint64_t n, const huffman & h, uint64_t b, int n_threads) {
++    const uint64_t nb = (n + b - 1) / b;
++    std::vector<uint64_t> starts;
++    if (n > b && n % b != 0) { // short tail: left out of the index, its start follows
++        const bool wide = r.p[r.off] & WIDE;
++        starts = read_index(r, nb - 1);
++        starts.push_back(wide ? r.get<uint64_t>() : r.get<uint32_t>());
++    } else {
++        starts = read_index(r, nb);
++    }
++    const uint64_t nbits = r.get<uint64_t>();
++    const size_t nbytes = (nbits + 7) / 8;
++    const uint8_t * s = r.take(nbytes);
++    std::vector<uint16_t> out(n);
++    std::atomic<bool> ok{true};
++    auto work = [&](uint64_t b0, uint64_t b1) {
++        for (uint64_t blk = b0; blk < b1 && ok; blk++) {
++            uint64_t p = starts[blk];
++            for (uint64_t i = blk * b; i < std::min(n, (blk + 1) * b); i++) {
++                const uint32_t w = window(s, nbytes, p);
++                int len = h.fast_len[w >> (32 - FAST)];
++                uint16_t sym = h.fast_sym[w >> (32 - FAST)];
++                if (len == 0) {
++                    for (int l = FAST + 1; l <= h.maxl; l++) {
++                        const uint64_t c = w >> (32 - l);
++                        if (c >= h.first[l] && c - h.first[l] < h.count[l]) { sym = h.sorted[h.offset[l] + (c - h.first[l])]; len = l; break; }
++                    }
++                    if (len == 0) { ok = false; return; }
++                }
++                p += len;
++                if (p > nbits) { ok = false; return; }
++                out[i] = sym;
++            }
++        }
++    };
++    n_threads = (int) std::max<uint64_t>(1, std::min<uint64_t>(n_threads, nb / 64 + 1));
++    std::vector<std::thread> th;
++    for (int t = 0; t < n_threads; t++) th.emplace_back(work, nb * t / n_threads, nb * (t + 1) / n_threads);
++    for (auto & x : th) x.join();
++    if (!ok) throw std::runtime_error("invalid code or block past the stream");
++    return out;
++}
++
++// one field: n values, as u16 (fp16 bits, or the value of an 8-bit field)
++std::vector<uint16_t> decode_field(reader & r, const field_spec & f, uint64_t n, uint64_t b, int n_threads) {
++    const uint8_t mode = r.get<uint8_t>();
++    if (mode == 2) {
++        const uint16_t v = f.bytes == 2 ? r.get<uint16_t>() : r.get<uint8_t>();
++        return std::vector<uint16_t>(n, v);
++    }
++    if (mode == 0) {
++        std::vector<uint64_t> raw = read_fixed(r, n, f.stored_bits);
++        return std::vector<uint16_t>(raw.begin(), raw.end());
++    }
++    if (mode != 1) throw std::runtime_error("unknown field mode");
++    std::vector<uint16_t> vals;
++    uint64_t A = f.alphabet;
++    if (f.bytes == 2) {
++        A = r.get<uint32_t>();
++        vals.resize(A);
++        memcpy(vals.data(), r.take(2 * A), 2 * A);
++    }
++    const huffman h(read_fixed(r, A, 5));
++    std::vector<uint16_t> sym = decode_stream(r, n, h, strcmp(f.name, "q") == 0 ? b : DG, n_threads);
++    if (f.bytes == 2) for (auto & x : sym) { if (x >= A) throw std::runtime_error("fp16 symbol past its table"); x = vals[x]; }
++    return sym;
++}
++
++inline uint8_t u8(const std::vector<uint16_t> & v, size_t i) { return (uint8_t) v[i]; }
++inline void put16(uint8_t * o, uint16_t v) { memcpy(o, &v, 2); }
++
++void pack12(uint8_t * o, const uint8_t * sc, const uint8_t * mn) {
++    for (int j = 0; j < 4; j++) {
++        o[j]     = (sc[j] & 63) | ((sc[j + 4] >> 4) << 6);
++        o[4 + j] = (mn[j] & 63) | ((mn[j + 4] >> 4) << 6);
++        o[8 + j] = (sc[4 + j] & 0xF) | ((mn[4 + j] & 0xF) << 4);
++    }
++}
++
++// the ggml blocks of one tensor from its fields (kquants.py PACK)
++void pack(int kind, uint64_t nblk, const std::vector<std::vector<uint16_t>> & F, uint8_t * out) {
++    const auto & q = F[0];
++    for (uint64_t k = 0; k < nblk; k++) {
++        uint8_t * o = out + k * BYTES[kind];
++        const size_t q0 = k * PER_BLOCK[kind];
++        switch (kind) {
++            case Q8_0:
++                put16(o, F[1][k]);
++                for (int i = 0; i < 32; i++) o[2 + i] = u8(q, q0 + i) ^ 0x80;
++                break;
++            case Q6_K: {
++                for (int hh = 0; hh < 2; hh++) {
++                    const size_t b = q0 + 128 * hh;
++                    for (int i = 0; i < 32; i++) {
++                        const uint8_t a0 = u8(q, b + i), a1 = u8(q, b + 32 + i), a2 = u8(q, b + 64 + i), a3 = u8(q, b + 96 + i);
++                        o[64 * hh + i]       = (a0 & 0xF) | ((a2 & 0xF) << 4);
++                        o[64 * hh + 32 + i]  = (a1 & 0xF) | ((a3 & 0xF) << 4);
++                        o[128 + 32 * hh + i] = (a0 >> 4) | ((a1 >> 4) << 2) | ((a2 >> 4) << 4) | ((a3 >> 4) << 6);
++                    }
++                }
++                for (int j = 0; j < 16; j++) o[192 + j] = u8(F[1], k * 16 + j);
++                put16(o + 208, F[2][k]);
++                break;
++            }
++            case Q4_K:
++            case Q5_K: {
++                put16(o, F[3][k]);
++                put16(o + 2, F[4][k]);
++                uint8_t sc[8], mn[8];
++                for (int j = 0; j < 8; j++) { sc[j] = u8(F[1], k * 8 + j); mn[j] = u8(F[2], k * 8 + j); }
++                pack12(o + 4, sc, mn);
++                if (kind == Q4_K) {
++                    for (int c = 0; c < 4; c++)
++                        for (int i = 0; i < 32; i++)
++                            o[16 + 32 * c + i] = u8(q, q0 + 64 * c + i) | (u8(q, q0 + 64 * c + 32 + i) << 4);
++                } else {
++                    uint8_t * qh = o + 16;
++                    memset(qh, 0, 32);
++                    for (int c = 0; c < 4; c++)
++                        for (int i = 0; i < 32; i++) {
++                            const uint8_t lo = u8(q, q0 + 64 * c + i), hi = u8(q, q0 + 64 * c + 32 + i);
++                            o[48 + 32 * c + i] = (lo & 0xF) | ((hi & 0xF) << 4);
++                            qh[i] |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c + 1));
++                        }
++                }
++                break;
++            }
++            case IQ4_XS: {
++                put16(o, F[2][k]);
++                uint16_t sh = 0;
++                for (int ib = 0; ib < 8; ib++) sh |= (uint16_t) ((u8(F[1], k * 8 + ib) >> 4) << (2 * ib));
++                put16(o + 2, sh);
++                for (int j = 0; j < 4; j++) o[4 + j] = (u8(F[1], k * 8 + 2 * j) & 0xF) | ((u8(F[1], k * 8 + 2 * j + 1) & 0xF) << 4);
++                for (int ib = 0; ib < 8; ib++)
++                    for (int i = 0; i < 16; i++) o[8 + 16 * ib + i] = u8(q, q0 + 32 * ib + i) | (u8(q, q0 + 32 * ib + 16 + i) << 4);
++                break;
++            }
++            case TQ2_0: {
++                memset(o, 0, 64);
++                for (int j = 0; j < 2; j++)
++                    for (int kk = 0; kk < 4; kk++)
++                        for (int m = 0; m < 32; m++) o[32 * j + m] |= u8(q, q0 + 128 * j + 32 * kk + m) << (2 * kk);
++                put16(o + 64, F[1][k]);
++                break;
++            }
++        }
++    }
++}
++
++} // namespace
++
++bool llama_gqz_is_container(const char * path) {
++    FILE * f = fopen(path, "rb");
++    if (!f) return false;
++    char m[4] = {};
++    const bool yes = fread(m, 1, 4, f) == 4 && memcmp(m, "GQZ2", 4) == 0;
++    fclose(f);
++    return yes;
++}
++
++std::string llama_gqz_restore_fd(const char * path, int fd, int n_threads, llama_gqz_stats & st) {
++    const auto t0 = std::chrono::steady_clock::now();
++    const int in = open(path, O_RDONLY);
++    if (in < 0) return "cannot open the container";
++    struct stat sb;
++    fstat(in, &sb);
++    void * src = mmap(nullptr, sb.st_size, PROT_READ, MAP_PRIVATE, in, 0);
++    close(in);
++    if (src == MAP_FAILED) return "cannot map the container";
++    std::string err;
++    uint8_t * dst = nullptr;
++    uint64_t size = 0;
++    try {
++        reader r { (const uint8_t *) src, (size_t) sb.st_size };
++        if (memcmp(r.take(4), "GQZ2", 4) != 0) throw std::runtime_error("not a GQZ2 container");
++        size = r.get<uint64_t>();
++        const uint64_t off = r.get<uint64_t>();
++        const uint16_t B = r.get<uint16_t>();
++        const uint32_t hl = r.get<uint32_t>();
++        if (ftruncate(fd, (off_t) size) != 0) throw std::runtime_error("cannot size the output");
++        void * m = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++        if (m == MAP_FAILED) throw std::runtime_error("cannot map the output");
++        dst = (uint8_t *) m;
++        const size_t got = ZSTD_decompress(dst, off, r.take(hl), hl);
++        if (ZSTD_isError(got) || got != off) throw std::runtime_error("header does not decompress to its size");
++        uint64_t pos = off;
++        const uint32_t nc = r.get<uint32_t>();
++        for (uint32_t c = 0; c < nc; c++) {
++            const uint8_t kind = r.get<uint8_t>();
++            if (kind == 0) {
++                const uint64_t n = r.get<uint64_t>();
++                if (n > size - pos) throw std::runtime_error("raw chunk past the original size");
++                memcpy(dst + pos, r.take(n), n);
++                pos += n;
++                continue;
++            }
++            if (kind != 1) throw std::runtime_error("unknown chunk kind");
++            const uint8_t t = r.get<uint8_t>();
++            const uint64_t n = r.get<uint64_t>();
++            if (t >= N_KINDS || n % PER_BLOCK[t]) throw std::runtime_error("bad tensor type or size");
++            const uint64_t nblk = n / PER_BLOCK[t];
++            std::vector<std::vector<uint16_t>> F;
++            for (const auto & f : SPEC[t]) {
++                if (t == TQ2_0 && f.name[0] == 'q') { // 5-trit groups, first trit lowest
++                    const std::vector<uint16_t> g = decode_field(r, f, (n + GROUP - 1) / GROUP, B, n_threads);
++                    std::vector<uint16_t> trits(n);
++                    for (uint64_t i = 0; i < n; i++) {
++                        uint16_t v = g[i / GROUP];
++                        for (uint64_t j = 0; j < i % GROUP; j++) v /= 3;
++                        trits[i] = v % 3;
++                    }
++                    F.push_back(std::move(trits));
++                } else {
++                    F.push_back(decode_field(r, f, nblk * f.per, B, n_threads));
++                }
++            }
++            const uint64_t nbytes = nblk * BYTES[t];
++            if (nbytes > size - pos) throw std::runtime_error("tensor past the original size");
++            pack(t, nblk, F, dst + pos);
++            pos += nbytes;
++            st.tensors++;
++        }
++        if (pos != size) throw std::runtime_error("restored size differs from the recorded size");
++        if (r.off != r.n) throw std::runtime_error("bytes left after the last chunk");
++    } catch (const std::exception & e) {
++        err = e.what();
++    }
++    if (dst) munmap(dst, size);
++    munmap(src, sb.st_size);
++    st.in_bytes = sb.st_size;
++    st.out_bytes = size;
++    st.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
++    return err;
++}
++
++int llama_gqz_restore_memfd(const char * path, int n_threads, llama_gqz_stats & st, std::string & err) {
++    const int fd = memfd_create("gqz-restored-gguf", 0);
++    if (fd < 0) {
++        err = "memfd_create failed";
++        return -1;
++    }
++    err = llama_gqz_restore_fd(path, fd, n_threads, st);
++    if (!err.empty()) {
++        close(fd);
++        return -1;
++    }
++    return fd;
++}
+diff --git a/src/llama-gqz.h b/src/llama-gqz.h
+new file mode 100644
+index 000000000..13e983746
+--- /dev/null
++++ b/src/llama-gqz.h
+@@ -0,0 +1,26 @@
++#pragma once
++
++// GQZ2 containers: a GGUF file whose quantized tensors (Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0) are split into their
++// fields and entropy-coded, restored byte for byte. Format: gguf_pack.py of the gguf-compression repo (its docstring);
++// this is its `unpack` in C++.
++
++#include <cstddef>
++#include <cstdint>
++#include <string>
++
++struct llama_gqz_stats {
++    uint64_t in_bytes  = 0;
++    uint64_t out_bytes = 0;
++    int      tensors   = 0;
++    double   ms        = 0.0;
++};
++
++// true if the file starts with the GQZ2 magic
++bool llama_gqz_is_container(const char * path);
++
++// restore the container `path` into the file descriptor `fd` (truncated to the original size, then written through a
++// shared mapping); returns an empty string on success, else the reason
++std::string llama_gqz_restore_fd(const char * path, int fd, int n_threads, llama_gqz_stats & st);
++
++// restore into an anonymous memory file (memfd); returns its descriptor, or -1 with err set
++int llama_gqz_restore_memfd(const char * path, int n_threads, llama_gqz_stats & st, std::string & err);
+diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
+index bc93c6f9e..ad002938d 100644
+--- a/src/llama-model-loader.cpp
++++ b/src/llama-model-loader.cpp
+@@ -1,4 +1,5 @@
+ #include "llama-model-loader.h"
++#include "llama-gqz.h"
+ 
+ #include "ggml-alloc.h"
+ #include "ggml.h"
+@@ -12,6 +13,8 @@
+ #include <cstdint>
+ #include <cstring>
+ #include <future>
++#include <thread>
++#include <unistd.h>
+ #include <regex>
+ #include <unordered_set>
+ 
+@@ -534,7 +537,7 @@ llama_model_loader::llama_model_loader(
+         struct gguf_context * meta,
+         llama_model_set_tensor_data_t set_tensor_data,
+         void * set_tensor_data_ud,
+-        const std::string & fname,
++        const std::string & fname_arg,
+         std::vector<std::string> & splits,
+         FILE * file,
+         llama_load_mode load_mode,
+@@ -544,6 +547,22 @@ llama_model_loader::llama_model_loader(
+         const llama_model_kv_override * param_overrides_p,
+         const llama_model_tensor_buft_override * param_tensor_buft_overrides_p)
+         : metadata(meta), set_tensor_data(set_tensor_data), set_tensor_data_ud(set_tensor_data_ud) {
++    // a GQZ2 container is restored into a memory file, and the loader reads that file as the GGUF it was made from
++    std::string fname_gqz;
++    int gqz_fd = -1;
++    if (!fname_arg.empty() && llama_gqz_is_container(fname_arg.c_str())) {
++        llama_gqz_stats st;
++        std::string err;
++        gqz_fd = llama_gqz_restore_memfd(fname_arg.c_str(), (int) std::thread::hardware_concurrency(), st, err);
++        if (gqz_fd < 0) {
++            throw std::runtime_error(format("%s: GQZ2 container %s: %s", __func__, fname_arg.c_str(), err.c_str()));
++        }
++        fname_gqz = "/proc/self/fd/" + std::to_string(gqz_fd);
++        LLAMA_LOG_INFO("%s: GQZ2: restored %" PRIu64 " bytes from %" PRIu64 " (%d coded tensors) in %.1f ms\n",
++                __func__, st.out_bytes, st.in_bytes, st.tensors, st.ms);
++    }
++    const std::string & fname = fname_gqz.empty() ? fname_arg : fname_gqz;
++
+     int trace = 0;
+     if (getenv("LLAMA_TRACE")) {
+         trace = atoi(getenv("LLAMA_TRACE"));
+@@ -835,6 +854,10 @@ llama_model_loader::llama_model_loader(
+     this->check_tensors = check_tensors;
+     this->no_alloc = no_alloc;
+     this->load_mtp = load_mtp;
++
++    if (gqz_fd >= 0) {
++        close(gqz_fd); // the file opened through /proc keeps the memory file alive
++    }
+ }
+ 
+ std::string llama_model_loader::get_arch_name() const {
+diff --git a/tools/CMakeLists.txt b/tools/CMakeLists.txt
+index c8ad1db43..999635e3b 100644
+--- a/tools/CMakeLists.txt
++++ b/tools/CMakeLists.txt
+@@ -27,6 +27,7 @@ else()
+         add_subdirectory(server)
+     endif()
+     add_subdirectory(tokenize)
++    add_subdirectory(gqz-unpack)
+     add_subdirectory(tts)
+     add_subdirectory(mtmd)
+     if (GGML_RPC)
+diff --git a/tools/gqz-unpack/CMakeLists.txt b/tools/gqz-unpack/CMakeLists.txt
+new file mode 100644
+index 000000000..f4fe94827
+--- /dev/null
++++ b/tools/gqz-unpack/CMakeLists.txt
+@@ -0,0 +1,5 @@
++set(TARGET llama-gqz-unpack)
++add_executable(${TARGET} gqz-unpack.cpp ${PROJECT_SOURCE_DIR}/src/llama-gqz.cpp)
++target_include_directories(${TARGET} PRIVATE ${PROJECT_SOURCE_DIR}/src)
++target_link_libraries(${TARGET} PRIVATE -l:libzstd.so.1 ${CMAKE_THREAD_LIBS_INIT})
++target_compile_features(${TARGET} PRIVATE cxx_std_17)
+diff --git a/tools/gqz-unpack/gqz-unpack.cpp b/tools/gqz-unpack/gqz-unpack.cpp
+new file mode 100644
+index 000000000..0a26c1d18
+--- /dev/null
++++ b/tools/gqz-unpack/gqz-unpack.cpp
+@@ -0,0 +1,34 @@
++// Restore a GQZ2 container to its GGUF file: llama-gqz-unpack IN.gqz OUT.gguf [threads]
++#include "llama-gqz.h"
++
++#include <cstdio>
++#include <cstdlib>
++#include <string>
++#include <thread>
++
++#include <fcntl.h>
++#include <unistd.h>
++
++int main(int argc, char ** argv) {
++    if (argc < 3) {
++        fprintf(stderr, "usage: %s IN.gqz OUT.gguf [threads]\n", argv[0]);
++        return 2;
++    }
++    const int n_threads = argc > 3 ? atoi(argv[3]) : (int) std::thread::hardware_concurrency();
++    const int fd = open(argv[2], O_RDWR | O_CREAT | O_TRUNC, 0644);
++    if (fd < 0) {
++        fprintf(stderr, "cannot create %s\n", argv[2]);
++        return 2;
++    }
++    llama_gqz_stats st;
++    const std::string err = llama_gqz_restore_fd(argv[1], fd, n_threads, st);
++    close(fd);
++    if (!err.empty()) {
++        fprintf(stderr, "FAIL %s: %s\n", argv[1], err.c_str());
++        return 1;
++    }
++    printf("restored %llu bytes from %llu, %d coded tensors, in %.1f ms with %d threads (%.1f MB/s of GGUF bytes)\n",
++           (unsigned long long) st.out_bytes, (unsigned long long) st.in_bytes, st.tensors, st.ms, n_threads,
++           st.out_bytes / st.ms / 1e3);
++    return 0;
++}
