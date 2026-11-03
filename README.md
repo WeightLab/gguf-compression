@@ -86,7 +86,7 @@ its env file:
 | 12 | `.venv/bin/python` with pyopencl and pocl (`requirements.txt`): `./run_gpu_decode.sh pocl`; `gpu_compile_check.py --nvrtc LIB --sm 61 80 90` | `results/gpu_decode/run_pocl.log` |
 
 Tests: `python test_q8_measure.py`, `python -m pytest test_structure.py test_ternary_split.py test_gguf_pack.py
-test_zstd_fields.py test_zstd_ranges.py`, and with pyopencl `python -m pytest test_gpu_decode.py`;
+test_zstd_fields.py test_zstd_ranges.py test_clock_threshold_table.py`, and with pyopencl `python -m pytest test_gpu_decode.py`;
 mutant runners `mutants_kquants.py`, `mutants_ternary.py`, `mutants_gguf_pack.py`, `mutants_gpu.py` (records in `results/`). Method,
 accounting and threats to validity: `METHODOLOGY.md`.
 

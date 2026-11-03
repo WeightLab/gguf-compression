@@ -32,15 +32,15 @@ def stats(d):
     return out
 
 
-def monitor():
+def monitor(log=f"{D}/run_clock.log", csv_path=f"{D}/gpu_monitor_clock.csv"):
     """Per run, from the 4 Hz nvidia-smi log: median SM clock while busy, P-states, throttle reasons while busy."""
     runs = []
-    with open(f"{D}/run_clock.log") as f:
+    with open(log) as f:
         for line in f:
             p = line.split()
-            if len(p) > 2 and p[2] in ("IDENTICAL", "DIFFERENT"):
+            if len(p) > 2 and p[2] in ("IDENTICAL", "DIFFERENT", "exit"):  # "exit": a step without a restore
                 runs.append((p[0], p[1]))
-    with open(f"{D}/gpu_monitor_clock.csv") as f:
+    with open(csv_path) as f:
         rows = list(csv.reader(f))[1:]
     samples = []
     for r in rows:

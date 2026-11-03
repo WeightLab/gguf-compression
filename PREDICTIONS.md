@@ -776,6 +776,19 @@ IQ4_XS, B = 256, plain and with keep-alive, three rounds alternating.
 - T5. IQ4_XS, every restore byte for byte; plain runs: the 8B median probed clock at decode3 below the 1B one;
   with keep-alive the 8B run's rate at least 0.95 of the 1B run's (section 18's gap, 0.86, closes).
 
+> **Check, 2026-11-03** (`results/clock_threshold/table.txt`; `RESULTS.md` section 20):
+>
+> | | prediction | measured | verdict |
+> |---|---|---|---|
+> | T1 | gaps of 10 ms or less: first probe at least 0.95 of before | 0.9994-1.0038 | right |
+> | T2 | gaps of 500 ms or more: first probe at most 0.6 of before | 0.9980-1.0005 | miss: no drop |
+> | T3 | first gap below 0.9 of before in 20-300 ms | none up to 2000 ms | miss |
+> | T4 | after 2000 ms, back to 0.95 within 5-200 ms | never fell; first probe at 0.38-0.41 ms | miss (no drop to recover from) |
+> | T5 | restores exact; plain 8B clock below 1B's; keep-alive 8B rate at least 0.95 of 1B's | 12 of 12; 1684.1 against 1684.4 (one run of three lower); 1.244 | half: the clock part holds in one run of three |
+>
+> Tally: 1 right, 1 half, 3 misses. The wrong assumption: that the length of one wait sets the drop (section 19's
+> 607 MHz came from a run idle most of the time for tens of seconds, not from one 0.8 s wait).
+
 ## GQZ2 read by llama.cpp (written 2026-11-03 before any code of it; committed on their own)
 
 Plan `LLAMACPP_GQZ_PLAN.md`. Dev box (i5-3470T, 4 cores). Python's `unpack` restores these files at 8-13 MB/s

@@ -1,0 +1,40 @@
+clock_threshold.py: {'gpu': 'NVIDIA GeForce GTX 1050 Ti', 'cupy': '14.2.0', 'probe_cycles': 100000, 'warm_s': 1.0, 'spin_ms': 2.0, 'probes': 150, 'gaps_ms': [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000], 'seed': 0}
+
+gap ms  slept ms  before MHz  first MHz  first/before  ramp min MHz  first probe ms  back to 0.95 (ms)
+     0      0.10      1684.7     1684.1        0.9997        1683.8           0.185  [0.194, 0.185, 0.174]
+     1      1.07      1684.8     1684.6        0.9996        1683.7           0.309  [0.328, 0.309, 0.213]
+     2      2.05      1685.9     1687.5        1.0009        1683.7           0.316  [0.325, 0.221, 0.316]
+     5      5.06      1685.8     1684.7        0.9994        1683.7           0.299  [0.213, 0.313, 0.299]
+    10     10.04      1684.6     1691.0        1.0038        1683.7           0.382  [0.462, 0.382, 0.315]
+    20     20.08      1689.3     1684.3        0.9970        1683.8           0.350  [0.35, 0.452, 0.317]
+    50     50.07      1684.1     1684.0        1.0000        1668.0           0.355  [0.314, 0.374, 0.355]
+   100    100.06      1684.9     1685.0        0.9998        1683.8           0.359  [0.38, 0.359, 0.348]
+   200    200.08      1692.6     1693.1        0.9952        1683.7           0.473  [0.473, 0.381, 0.518]
+   500    500.07      1684.3     1684.8        1.0003        1683.7           0.352  [0.475, 0.338, 0.352]
+  1000   1000.06      1685.2     1684.5        0.9980        1667.9           0.393  [0.357, 0.393, 0.512]
+  2000   2000.06      1684.9     1684.9        1.0005        1667.2           0.399  [0.412, 0.399, 0.378]
+
+IQ4_XS, B = 256 (clock_probe.py): GB/s of GGUF bytes per kernel second; decode3 probed clock, median
+1B_plain  runs 3  GB/s 2.859  MHz 1684.4  (2.859 at 1684.4 MHz, 2.860 at 1684.4 MHz, 2.852 at 1684.2 MHz)
+8B_plain  runs 3  GB/s 2.597  MHz 1684.1  (2.208 at 1482.7 MHz, 2.597 at 1684.3 MHz, 2.746 at 1684.1 MHz)
+1B_keep   runs 3  GB/s 1.920  MHz 1684.6  (1.920 at 1684.6 MHz, 1.947 at 1684.0 MHz, 1.908 at 1684.6 MHz)
+8B_keep   runs 3  GB/s 2.388  MHz 1684.8  (2.388 at 1684.9 MHz, 2.388 at 1684.8 MHz, 2.363 at 1684.8 MHz)
+8B_plain / 1B_plain: GB/s 0.908, MHz 1.000
+8B_keep / 1B_keep: GB/s 1.244, MHz 1.000
+1B_keep / 1B_plain: GB/s 0.671, MHz 1.000
+8B_keep / 8B_plain: GB/s 0.919, MHz 1.000
+
+nvidia-smi, 4 Hz (throttle reasons, last byte: 00 none, 01 GPU idle):
+thresholds       busy samples  211  SM median while busy   1708 MHz  P-states P0,P8      reasons 00
+r1_1B_plain      busy samples   12  SM median while busy   1708 MHz  P-states P0         reasons 00
+r1_8B_plain      busy samples  118  SM median while busy   1518 MHz  P-states P0,P5,P8   reasons 00,01
+r1_8B_keep       busy samples  143  SM median while busy   1708 MHz  P-states P0         reasons 00
+r1_1B_keep       busy samples   15  SM median while busy   1708 MHz  P-states P0         reasons 00
+r2_1B_plain      busy samples   10  SM median while busy   1708 MHz  P-states P0         reasons 00
+r2_8B_plain      busy samples   53  SM median while busy   1708 MHz  P-states P0         reasons 00,01
+r2_8B_keep       busy samples  123  SM median while busy   1708 MHz  P-states P0,P5      reasons 00
+r2_1B_keep       busy samples   17  SM median while busy   1695 MHz  P-states P0         reasons 00
+r3_1B_plain      busy samples   10  SM median while busy   1695 MHz  P-states P0         reasons 00
+r3_8B_plain      busy samples   54  SM median while busy   1695 MHz  P-states P0,P5,P8   reasons 00,01
+r3_8B_keep       busy samples  135  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00
+r3_1B_keep       busy samples   26  SM median while busy   1708 MHz  P-states P0,P5      reasons 00

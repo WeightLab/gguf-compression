@@ -942,8 +942,55 @@ Measured (medians of three runs; GB/s of GGUF bytes per kernel second):
 Not measured: the driver's thresholds (how long a wait lowers the clock, how quickly it rises again); other
 formats than Q8_0 for the probe (section 18's IQ4_XS gap, 0.86, is assumed to have the same cause, not
 measured); a native Linux driver.
+*Note 2026-11-03*: section 20 measured both: a single wait of up to 2000 ms after 1 s of load does not lower
+the clock, and at IQ4_XS the clock explains part of the gap, not all of it.
 
 Scope: one GPU (GTX 1050 Ti) under WSL2, driver 560.94, one format, three rounds per condition.
+
+## 20. The driver's clock thresholds, and IQ4_XS under the probe (2026-11-03)
+
+Predictions T1-T5 (commit 2076568, before the run). Script `results/clock_threshold/run_clock2.sh` (code e7c153f);
+data `results/clock_threshold/` (`trials.json`, `r*_*.json`, `gpu_monitor_clock2.csv`, `run_clock2.log`); tables
+`table.{txt,json}` from `clock_threshold_table.py`. GTX 1050 Ti, driver 560.94, WSL2, cupy 14.2.0, as section 19.
+Measured.
+
+**Thresholds** (`clock_threshold.py`): 1 s of spin kernels on 6 blocks, a probe ("before"), a host sleep of 0-2000
+ms, then 150 probes each followed by a 2 ms spin kernel; 12 gaps, three rounds, shuffled.
+
+| gap (ms) | 0 | 1-10 | 20-200 | 500 | 1000 | 2000 |
+|---|---|---|---|---|---|---|
+| first probe / before, median of 3 | 0.9997 | 0.9994-1.0038 | 0.9952-1.0000 | 1.0003 | 0.9980 | 1.0005 |
+| lowest probe of the ramp (MHz) | 1683.8 | 1683.7 | 1668.0-1683.8 | 1683.7 | 1667.9 | 1667.2 |
+
+- **No wait of up to 2000 ms after 1 s of load lowered the clock.** The first probe, 0.17-0.52 ms after the sleep,
+  reads 1684.0-1693.1 MHz (median per gap); the lowest single probe of any ramp is 1667.2 MHz. nvidia-smi agrees: 1708 MHz in 211 busy samples, P0, no throttle reason,
+  through the whole step (it reads 0 % utilisation in the gaps). So the drop of section 19 is not set by the
+  length of one wait. *Hypothesis*, not tested: the driver decides on the load over a longer window; the runs that
+  dropped in section 19 were idle most of the time for tens of seconds (8B: 2.1-3.2 s in kernels out of 72-158 s;
+  the 1B run with a 0.8 s sleep before each of its tensors).
+- The ramp could not be measured: the clock never fell.
+
+**IQ4_XS** (`clock_probe.py`, B = 256, Llama-3.2-1B and Llama-3.1-8B; three rounds alternating). GB/s of GGUF bytes
+per kernel second, medians of three runs; decode3 probed clock, median per run:
+
+| condition | GB/s (runs) | probed clock at decode3 (MHz, runs) |
+|---|---|---|
+| 1B | 2.859 (2.859, 2.860, 2.852) | 1684.4 (1684.4, 1684.4, 1684.2) |
+| 8B | 2.597 (2.208, 2.597, 2.746) | 1684.1 (1482.7, 1684.3, 1684.1) |
+| 1B, keep-alive | 1.920 (1.920, 1.947, 1.908) | 1684.6 |
+| 8B, keep-alive | 2.388 (2.388, 2.388, 2.363) | 1684.8 |
+
+- All 12 restores byte for byte.
+- 8B / 1B: 0.908 plain (section 18: 0.86), 1.244 with keep-alive. Only the first 8B run lost clock (1482.7 MHz,
+  nvidia-smi 1518 MHz while busy, P5 and P8, "GPU idle"; wall 81.3 s against 39.2-40.6 s for the others); the
+  other two ran at full clock and still reached 0.908 and 0.960 of the 1B rate. At IQ4_XS the clock explains part
+  of section 18's gap, not all of it; what else differs was not measured.
+- The keep-alive costs rate at full clock: 0.671 of plain for the 1B file and 0.919 for the 8B (section 19 at
+  Q8_0: 0.76 for the 1B file). The keep-alive kernel takes one block of the GPU's six SMs half of the time; the
+  8B / 1B ratio with keep-alive (1.244) is therefore not a like-for-like comparison of the files.
+
+Scope: one GPU under WSL2, driver 560.94; the threshold test uses one load pattern (1 s busy, then one wait).
+Predictions: T1 held; T2, T3, T4 missed (the clock did not drop); T5 half (details in `PREDICTIONS.md`).
 
 ## 21. The container read by llama.cpp (2026-11-03)
 
