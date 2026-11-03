@@ -760,3 +760,18 @@ with a keep-alive thread that runs a one-block spin kernel on its own stream abo
 >
 > Tally: 2 right, 2 half, 2 misses. H holds: the gap is the clock. Not foreseen: that the probes alone keep
 > the clock up, and that the clock can still drop under the keep-alive.
+
+## Clock thresholds and IQ4_XS (written 2026-11-03 before the run; committed on their own)
+
+Section 19's open points. GTX 1050 Ti, driver 560.94, WSL2, as section 19. `clock_threshold.py`: after 1 s of
+load, a host sleep of 0-2000 ms (12 gaps, three rounds, shuffled), then probes between 2 ms spin kernels for about
+300 ms; "before" = the probe at the end of the load. IQ4_XS: `clock_probe.py` on Llama-3.2-1B and Llama-3.1-8B
+IQ4_XS, B = 256, plain and with keep-alive, three rounds alternating.
+
+- T1. Gaps of 10 ms or less: median first probe after the wait at least 0.95 of the median "before" clock.
+- T2. Gaps of 500 ms or more: median first probe at most 0.6 of "before" (section 19: 607 MHz at decode3 with
+  0.8 s sleeps, 0.36 of 1684).
+- T3. The shortest gap whose median first probe is below 0.9 of "before" is in 20-300 ms.
+- T4. After the 2000 ms gaps, the clock is back to at least 0.95 of "before" within 5-200 ms of load (median).
+- T5. IQ4_XS, every restore byte for byte; plain runs: the 8B median probed clock at decode3 below the 1B one;
+  with keep-alive the 8B run's rate at least 0.95 of the 1B run's (section 18's gap, 0.86, closes).
