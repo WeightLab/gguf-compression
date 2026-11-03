@@ -775,3 +775,15 @@ IQ4_XS, B = 256, plain and with keep-alive, three rounds alternating.
 - T4. After the 2000 ms gaps, the clock is back to at least 0.95 of "before" within 5-200 ms of load (median).
 - T5. IQ4_XS, every restore byte for byte; plain runs: the 8B median probed clock at decode3 below the 1B one;
   with keep-alive the 8B run's rate at least 0.95 of the 1B run's (section 18's gap, 0.86, closes).
+
+## GQZ2 read by llama.cpp (written 2026-11-03 before any code of it; committed on their own)
+
+Plan `LLAMACPP_GQZ_PLAN.md`. Dev box (i5-3470T, 4 cores). Python's `unpack` restores these files at 8-13 MB/s
+(section 10 logs).
+
+- F1. `llama-gqz-unpack`: 10 of 10 containers restore to files with the original sha256.
+- F2. Logits from the .gqz and from the .gguf (Q4_K_M and Q8_0, B = 256) byte-identical; KLD 0, same top 100%.
+- F3. C++ decode with 4 threads at 80-600 MB/s of GGUF bytes (estimate: Huffman decode with a table, one core
+  about 50-150 M symbols/s), so 2-20 s per 1B file.
+- F4. Each of the four decoder mutants changes the sha256 of at least one of the 10 files; the mutant of the
+  TQ2_0 trit order changes only the TQ2_0 files, the Q4_K one only Q4_K_M (its Q4_K tensors) files.
