@@ -28,8 +28,9 @@ VARIANTS = ("decode3", "decode4p", "decode5_32", "decode5_16", "decode5_32r", "d
 
 
 class InlineBench(gd.Cupy):
-    def __init__(self, rounds, rng, rows, src):
+    def __init__(self, rounds, rng, rows, src, variants=VARIANTS):
         super().__init__(0, 3)
+        self.variants = ("decode3", *[v for v in variants if v != "decode3"])
         self.rounds, self.rng, self.rows, self.src, self.sizes = rounds, rng, rows, src, set()
         pm = cp.RawModule(code=PROBE_SRC)
         self.probe, self.spin = pm.get_function("probe"), pm.get_function("spin")
@@ -54,7 +55,7 @@ class InlineBench(gd.Cupy):
         nb, B, ns = int(args[2]), int(args[3]), int(args[4])
         ref = args[-1]
         for r in range(self.rounds):
-            order = list(VARIANTS)
+            order = list(self.variants)
             self.rng.shuffle(order)
             self.warm()
             for v in order:
@@ -65,7 +66,10 @@ class InlineBench(gd.Cupy):
                 m = self.mhz()
                 s, e = cp.cuda.Event(), cp.cuda.Event()
                 s.record()
-                f((math.ceil(items / 64),), (64,), (*args[:-1], out))
+                kargs = list(args[:-1])
+                if v in ("diag_notable", "diag_nothing"):  # the stream's mean code length, rounded down
+                    kargs[5] = np.uint32(max(1, (int(args[0].size) * 32 - 128) // ns))
+                f((math.ceil(items / 64),), (64,), (*kargs, out))
                 e.record()
                 e.synchronize()
                 free, total = cp.cuda.runtime.memGetInfo()
@@ -95,13 +99,14 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--json", required=True)
     ap.add_argument("--tmp", default="restored_bench.gguf")
+    ap.add_argument("--variants", nargs="+", default=list(VARIANTS), help="kernels after decode3 (diag_*: diagnostics)")
     a = ap.parse_args()
     rng = random.Random(a.seed)
     rows = []
     attrs = {}
     for src in a.src:
-        be = InlineBench(a.rounds, rng, rows, src)
-        for v in VARIANTS:
+        be = InlineBench(a.rounds, rng, rows, src, a.variants)
+        for v in be.variants:
             f = be.mod.get_function(v)
             attrs[v] = {k: getattr(f, k, None) for k in ("num_regs", "shared_size_bytes", "local_size_bytes")}
         gd.restore(src, a.tmp, be)

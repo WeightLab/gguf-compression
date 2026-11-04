@@ -660,4 +660,34 @@ DECODE_CH(decode5_32, 32, )
 DECODE_CH(decode5_16, 16, )
 DECODE_CH(decode5_32r, 32, BOUNDS(24))
 DECODE_CH(decode5_16r, 16, BOUNDS(32))
+
+/* ---------------- round 3 diagnostics (2026-11-04, PREDICTIONS.md "kernels v4, round 3") ---------------- */
+/* Each is decode3 with one part taken out, to measure what that part costs; their outputs are NOT the decode (each
+   writes one checksum per block to out[b], or the symbols without the table), so they are never used to restore.
+   diag_notable: every code read as lut_bits bits, symbol = those bits, no window-table read (the bench passes the
+   stream's mean code length rounded down as lut_bits, so it reads no more bits than the stream has);
+   diag_norefill: the window table and shifts as decode3, but the bit buffer is never refilled from memory (it
+   wraps around its 64 bits); diag_notile: decode3's decode, no tile and no write-out (a checksum per block). */
+#define DIAG_LOOP(REFILL_STMT, LOOKUP)                                                                       \
+    ulong b = GID;                                                                                           \
+    if (b >= nb) return;                                                                                     \
+    ulong buf, w, o, e;                                                                                      \
+    uint avail, acc = 0;                                                                                     \
+    start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);                                           \
+    for (; o < e; o++) {                                                                                     \
+        uint sym;                                                                                            \
+        REFILL_STMT                                                                                          \
+        LOOKUP                                                                                               \
+        acc = acc * 31u + sym;                                                                               \
+    }                                                                                                        \
+    out[b] = (ushort)acc;
+
+#define LOOKUP_TABLE DECODE_ONE(lut, buf, avail, sym)
+#define LOOKUP_FIXED { sym = (uint)(buf >> (64 - lut_bits)); buf <<= lut_bits; avail -= lut_bits; }
+#define REFILL_NONE { if (avail < 32) { buf = (buf << 1) | (buf >> 63); avail += 32; } }
+
+KERNEL void diag_notile(DECODE_ARGS) { DIAG_LOOP(REFILL(buf, avail, w), LOOKUP_TABLE) }
+KERNEL void diag_notable(DECODE_ARGS) { DIAG_LOOP(REFILL(buf, avail, w), LOOKUP_FIXED) }
+KERNEL void diag_norefill(DECODE_ARGS) { DIAG_LOOP(REFILL_NONE, LOOKUP_TABLE) }
+KERNEL void diag_nothing(DECODE_ARGS) { DIAG_LOOP(REFILL_NONE, LOOKUP_FIXED) }
 """
