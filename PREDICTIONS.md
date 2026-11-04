@@ -938,3 +938,17 @@ logged on every row), Llama-3.2-1B and Llama-3.1-8B Q8_0 and IQ4_XS.
   decode3 in 0.50-0.85.
 - V10. Every output equal to decode3's; the 300 tests pass on pocl and on the GTX 1050 Ti.
 - V11. Free device memory at least 0.5 GiB on every bench row.
+
+### One pass, second run (written 2026-11-04 after S3 failed and the fix, before the second run; committed on their own)
+
+S3 failed in the first run (`results/llamacpp_gqz_stream/run1_before_release/README.md`): the container's own
+mapped pages stayed resident. Fix: each chunk's container pages released after it is read (MADV_DONTNEED). Done
+before these were written, so they are not blind: one Q4_K_M run (peak RSS 1,287,492 kB against the .gguf without
+mmap's 1,275,620) and, on an idle machine, two timings of each format (3.8-3.9 s for Q4_K_M and Q8_0).
+
+- S6. Peak RSS of the one-pass run at most 1.05x the .gguf run without mmap, Q4_K_M and Q8_0; below the
+  LLAMA_GQZ_FULL=1 path's by at least the restored file's size minus 5% (it holds that copy and the one-pass run
+  does not).
+- S7. Decode during load, on an idle machine (load average under 0.5 before each run): 180-400 MB/s of GGUF bytes
+  for Q4_K_M and Q8_0, and at most 1.05x the time of the LLAMA_GQZ_FULL=1 path's restore.
+- S1, S2 and S5 rerun with the fixed code: S1 and S2 hold again; every S5 mutant is caught.
