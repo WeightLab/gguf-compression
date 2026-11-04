@@ -1137,3 +1137,34 @@ run (TQ1_0 1.6875; mask 1.50-1.66 bits per weight with each distinct d stored on
 Result, added 2026-11-04 (`RESULTS.md` section 28, second run). D1 missed (6.68-7.29). D2 held (2.00-2.11). D3 missed (3.33-3.49). D4 half: mask_scalar / tq2_ggml 12.9-17.5
 missed, tq1_ggml / tq2_ggml 2.07-2.14 held. D5 held (2.97-3.74). D6 missed (for example 6.99 at 1 thread, 3.95 at 4). D7 held.
 
+
+## F16 and BF16 in the container; decode7 as the GPU default (written 2026-11-04 before any run on a real file; committed on their own)
+
+`gguf_pack.py` now codes F16 and BF16 tensors: one 8-bit field coded (BF16 exponent; F16 exponent and its three low mantissa bits), the
+other (sign and seven high mantissa bits) raw unless coding shrinks it; a tensor that would not shrink stays a raw chunk. Tested on
+synthetic files only so far. Files: BitNet 2B4T TQ2_0 (one F16 tensor, 55% of the file; `.gqz` at B = 256 was 88.61%, zstd -3 76.32%), and
+`model-bf16.gguf` of `mixed-precision-quantization` (Llama-3.2-1B, 197 BF16 tensors). The estimate for 2B4T comes from the entropies of
+section 24; here it is 847.0 MB plus the F16 index, about 1.4 MB at B = 256 and 5.3 MB at B = 64.
+
+- F1. BitNet 2B4T: B = 256 in 70.3-70.8% of the file, B = 64 in 71.0-71.5%.
+- F2. `model-bf16.gguf`: B = 256 in 66.0-67.5% of the file; zstd -3 of the file in 72-80%, so at least 4.5 points above the container.
+- F3. Every container restored byte for byte by `gguf_pack.py unpack`, by `llama-gqz-unpack` and by the GPU decoder (v3 and v5).
+- F4. Logits of the `.gqz` (B = 256) and the `.gguf` byte-identical in llama.cpp on the dev box's CPU, both files.
+- F5. Peak RSS of the `.gqz` in one pass at most 1.05x the `.gguf` with `--load-mode none`, both files, one chunk.
+- F6. `llama-gqz-unpack`, dev box, 4 threads: BitNet 2B4T at 55-110 MB/s of GGUF bytes (the TQ2_0 file of section 25 was 52; the F16 half has
+  short codes and raw bytes), `model-bf16.gguf` at 80-200 MB/s.
+- F7. Mutants of the C++ reassembly (F16 low bits, BF16 exponent shift, the 8-bit raw path, the alphabet of m) change the restored bytes.
+
+Then the GPU default. `gpu_decode.py --kernels 5` picks decode7_16r when B <= 64 and decode7_64 otherwise (section 27's best on each, except
+IQ4_XS at B = 256, where decode7_32 won some streams). GTX 1050 Ti, whole restores of `bitnet-2b4t` and `model-bf16` and of the five files of
+section 10, B = 64 and 256, v3 and v5 alternating, three rounds, medians of kernel time (time v5 / time v3 on the same container).
+
+- R1. Decode kernels only, B = 256, the four Llama-3.2-1B quantized files: 0.75-0.95.
+- R2. Decode kernels only, B = 64, same files: 0.50-0.75.
+- R3. TQ2_0 (never timed with decode7; about 8 bits per symbol, as Q8_0): decode kernels 0.75-0.95 at B = 256, 0.50-0.80 at B = 64.
+- R4. All kernels (index, decode, repack, map): the ratio at most 0.05 above the decode-only ratio of R1-R2 on at least 8 of the 10 Llama-3.2-1B
+  and bitnet-large containers, since decoding took most of the kernel time in the runs I recall (not checked before writing this).
+- R5. The F16/BF16 q streams (about 2.65 bits per symbol, the shortest codes tried so far): v5 / v3 decode kernels in 0.70-1.00, and decode3 at
+  least its Q8_0 rate in symbols/s (6 G symbols/s at B = 256), since a word read holds more symbols.
+- R6. The 2B4T restore fits in the GPU's 4 GiB (three 16-bit arrays of 328 M values, about 2 GB, plus the inputs).
+- R7. The tests pass on the GTX 1050 Ti and pocl; the new mutants (rule swapped, f16 and bf16 repack) are caught on both.
