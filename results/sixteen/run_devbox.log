@@ -1,0 +1,39 @@
+2026-11-04T18:15:42Z commit 7cb3d2c, llama.cpp 8f97d82da + llamacpp_gqz/gqz_stream.patch, Model name: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz, Python 3.14.4, zstd v1.5.7, ulimit -v 6500000 kB
+bitnet-2b4t-tq2_0: 1203563648 B, sha256 9f8e1097502528a0d80d885c603ea7ee3e4d214a6685356e39baaf697c02cbb6
+bitnet-2b4t-tq2_0 B=256 pack: 127.67 s wall, peak RSS 3324816 kB
+bitnet-2b4t-tq2_0 B=256 pack exit 0, 850282612 B, 70.6471% of the file
+bitnet-2b4t-tq2_0 B=256 python unpack: 79.86 s wall, peak RSS 3884516 kB
+bitnet-2b4t-tq2_0 B=256 python unpack: IDENTICAL
+bitnet-2b4t-tq2_0 B=256 llama-gqz-unpack round 1: exit 0, IDENTICAL, restored 1203563648 bytes from 850282612, 211 coded tensors, in 8723.6 ms with 4 threads (138.0 MB/s of GGUF bytes)
+bitnet-2b4t-tq2_0 B=256 llama-gqz-unpack round 2: exit 0, IDENTICAL, restored 1203563648 bytes from 850282612, 211 coded tensors, in 8710.3 ms with 4 threads (138.2 MB/s of GGUF bytes)
+bitnet-2b4t-tq2_0 B=256 llama-gqz-unpack round 3: exit 0, IDENTICAL, restored 1203563648 bytes from 850282612, 211 coded tensors, in 8689.8 ms with 4 threads (138.5 MB/s of GGUF bytes)
+bitnet-2b4t-tq2_0 B=64 pack: 135.76 s wall, peak RSS 2956892 kB
+bitnet-2b4t-tq2_0 B=64 pack exit 0, 858883142 B, 71.3617% of the file
+bitnet-2b4t-tq2_0 B=64 python unpack: 74.89 s wall, peak RSS 3894652 kB
+bitnet-2b4t-tq2_0 B=64 python unpack: IDENTICAL
+bitnet-2b4t-tq2_0 B=64 llama-gqz-unpack round 1: exit 0, IDENTICAL, restored 1203563648 bytes from 858883142, 211 coded tensors, in 12379.6 ms with 4 threads (97.2 MB/s of GGUF bytes)
+bitnet-2b4t-tq2_0 B=64 llama-gqz-unpack round 2: exit 0, IDENTICAL, restored 1203563648 bytes from 858883142, 211 coded tensors, in 8826.8 ms with 4 threads (136.4 MB/s of GGUF bytes)
+bitnet-2b4t-tq2_0 B=64 llama-gqz-unpack round 3: exit 0, IDENTICAL, restored 1203563648 bytes from 858883142, 211 coded tensors, in 8832.5 ms with 4 threads (136.3 MB/s of GGUF bytes)
+model-bf16: 1198182176 B, sha256 b220c2138bc99e238b28e5a5e6ab5725e9538c048ea3c00f41c634ea06ade295
+model-bf16 B=256 pack: 120.78 s wall, peak RSS 2497524 kB
+model-bf16 B=256 pack exit 0, 799431402 B, 66.7204% of the file
+model-bf16 B=256 python unpack: 48.24 s wall, peak RSS 1557932 kB
+model-bf16 B=256 python unpack: IDENTICAL
+model-bf16 B=256 llama-gqz-unpack round 1: exit 0, IDENTICAL, restored 1198182176 bytes from 799431402, 197 coded tensors, in 3573.6 ms with 4 threads (335.3 MB/s of GGUF bytes)
+model-bf16 B=256 llama-gqz-unpack round 2: exit 0, IDENTICAL, restored 1198182176 bytes from 799431402, 197 coded tensors, in 3576.9 ms with 4 threads (335.0 MB/s of GGUF bytes)
+model-bf16 B=256 llama-gqz-unpack round 3: exit 0, IDENTICAL, restored 1198182176 bytes from 799431402, 197 coded tensors, in 3557.9 ms with 4 threads (336.8 MB/s of GGUF bytes)
+model-bf16 B=64 pack: 81.77 s wall, peak RSS 1250320 kB
+model-bf16 B=64 pack exit 0, 806986741 B, 67.3509% of the file
+model-bf16 B=64 python unpack: 42.75 s wall, peak RSS 1553060 kB
+model-bf16 B=64 python unpack: IDENTICAL
+model-bf16 B=64 llama-gqz-unpack round 1: exit 0, IDENTICAL, restored 1198182176 bytes from 806986741, 197 coded tensors, in 2897.8 ms with 4 threads (413.5 MB/s of GGUF bytes)
+model-bf16 B=64 llama-gqz-unpack round 2: exit 0, IDENTICAL, restored 1198182176 bytes from 806986741, 197 coded tensors, in 2898.0 ms with 4 threads (413.5 MB/s of GGUF bytes)
+model-bf16 B=64 llama-gqz-unpack round 3: exit 0, IDENTICAL, restored 1198182176 bytes from 806986741, 197 coded tensors, in 2867.2 ms with 4 threads (417.9 MB/s of GGUF bytes)
+model-bf16.gguf zstd -3: 933757434 B of 1198182176
+bitnet-2b4t-tq2_0 logits: exits 0 0, identical, 65414668 B; peak RSS gguf 1687740 kB, gqz 1707608 kB; Final estimate: PPL = 62.5571 +/- 12.85491
+llama_model_loader: GQZ2: 332 chunks, 1203563648 bytes from 850282612; tensors decoded at load, mmap off
+load_all_data: GQZ2: 211 coded tensors decoded in 10452.4 ms
+model-bf16 logits: exits 0 0, identical, 77491468 B; peak RSS gguf 1750840 kB, gqz 1757448 kB; Final estimate: PPL = 13.0801 +/- 2.12862
+llama_model_loader: GQZ2: 310 chunks, 1198182176 bytes from 799431402; tensors decoded at load, mmap off
+load_all_data: GQZ2: 197 coded tensors decoded in 3270.7 ms
+DEVBOXDONE

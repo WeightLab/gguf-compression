@@ -13,7 +13,12 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 MUTANTS = [
     # v5: the kernel chosen by B (2026-11-04); a mutant in gpu_decode.py
-    ("v5: rule swapped", 'return "decode7_16r" if B <= 64 else "decode7_64"', 'return "decode7_64" if B <= 64 else "decode7_16r"', "gpu_decode.py"),
+    (
+        "v5: rule swapped",
+        'return "decode7_16r" if B <= 64 else "decode7_64"',
+        'return "decode7_64" if B <= 64 else "decode7_16r"',
+        "gpu_decode.py",
+    ),
     # F16 and BF16 (2026-11-04)
     ("f16_value: sign not restored", "return ((m >> 7) << 15) | ((q >> 3) << 10)", "return ((q >> 3) << 10)"),
     ("f16_value: low bits lost", "((m & 0x7F) << 3) | (q & 7); }", "((m & 0x7F) << 3); }"),

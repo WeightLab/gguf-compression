@@ -153,7 +153,9 @@ def test_file(tmp_path, B, version):
     assert all(x["equal_to_cpu"] for x in r["rows"])
 
 
-@pytest.mark.parametrize("B,kernel", [(64, "decode7_16r"), (32, "decode7_16r"), (256, "decode7_64"), (1000, "decode7_64")])
+@pytest.mark.parametrize(
+    "B,kernel", [(64, "decode7_16r"), (32, "decode7_16r"), (256, "decode7_64"), (1000, "decode7_64")]
+)
 def test_v5_runs_the_kernel_of_its_block_size(B, kernel):
     # through a real decode, read from what the backend ran, not from the choice function alone
     need()

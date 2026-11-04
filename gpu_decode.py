@@ -34,7 +34,16 @@ KIND_FIELDS = {  # repack kernel and its field arguments, in order
     "F16": ("repack_f16", ["q", "m"]),
     "BF16": ("repack_bf16", ["q", "m"]),
 }
-ITEMS2 = {"Q8_0": 32, "Q6_K": 64, "Q4_K": 128, "Q5_K": 32, "IQ4_XS": 128, "TQ2_0": 64, "F16": 1, "BF16": 1}  # v2 work-items per block
+ITEMS2 = {
+    "Q8_0": 32,
+    "Q6_K": 64,
+    "Q4_K": 128,
+    "Q5_K": 32,
+    "IQ4_XS": 128,
+    "TQ2_0": 64,
+    "F16": 1,
+    "BF16": 1,
+}  # v2 work-items per block
 DIGITS = np.array([(v // 3**r) % 3 for v in range(243) for r in range(5)], np.uint8)  # repack2_tq2_0's table
 BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136, "TQ2_0": 66, "F16": 2, "BF16": 2}
 PAD = b"\0" * 8

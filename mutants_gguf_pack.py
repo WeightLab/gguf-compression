@@ -79,8 +79,16 @@ MUTANTS = [
         'return 256 if dtype == "i1" or name == "m" else 64',
         'return 256 if dtype == "i1" else 64',
     ),
-    ("8-bit raw read skips one byte", "return np.frombuffer(f.read(n), np.uint8).view(dtype)", "return np.frombuffer(f.read(n) + b'x', np.uint8)[1:].view(dtype)"),
-    ("8-bit raw write truncated to 7 bits", "return np.asarray(values).astype(np.uint8).tobytes()", "return (np.asarray(values).astype(np.uint8) & 127).tobytes()"),
+    (
+        "8-bit raw read skips one byte",
+        "return np.frombuffer(f.read(n), np.uint8).view(dtype)",
+        "return np.frombuffer(f.read(n) + b'x', np.uint8)[1:].view(dtype)",
+    ),
+    (
+        "8-bit raw write truncated to 7 bits",
+        "return np.asarray(values).astype(np.uint8).tobytes()",
+        "return (np.asarray(values).astype(np.uint8) & 127).tobytes()",
+    ),
 ]
 src = (HERE / "gguf_pack.py").read_text()
 missed = 0
