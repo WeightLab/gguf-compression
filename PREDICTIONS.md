@@ -836,3 +836,27 @@ with keep-alive, five rounds alternating.
   (median over matched launches), in both models and both formats.
 - W4. decode3 on q streams of 16.8-58.7 M symbols: 8B within 5% of 1B in symbols per second (IQ4_XS, plain, full
   clock).
+
+## Kernels v4: what limits decode3 (written 2026-11-04 before any GPU run of v4; committed on their own)
+
+Section 16 left a hypothesis: decode3 is limited by each work-item's serial chain of dependent lookups (H-chain,
+latency). Arithmetic from section 20's data says the chain alone is too short to explain the time: on the GTX 1050
+Ti, decode3 does 6.7 G symbols/s on IQ4_XS q streams at 1684 MHz, 0.66 symbols per SM cycle; with 12 work-groups of
+64 resident per SM (8 KiB of static local memory each, 96 KiB per SM), that is one symbol per about 1,160 cycles per
+work-item, against about 100-200 for one window-table hit in L1 and its shifts (*estimate*). Two throughput suspects
+(H-lsu): (a) the tile write `tile[LID * CH + k]` with CH = 64 ushort puts the 32 lanes of a warp in one bank (32-way
+conflict on every symbol); (b) the window-table read is a gather of 32 different addresses per warp from global
+memory. Candidates (`gpu_kernels.py` v4): decode4p (tile rows padded to CH + 2), decode4s (+ table in local memory),
+decode4i (+ two blocks per work-item, two chains), decode4si (both), decode4n (no tile, diagnostic). Bench
+`gpu_v4_bench.py` on the GTX 1050 Ti: up to 4 q streams of at least 1 M symbols per container, Llama-3.2-1B and
+Llama-3.1-8B Q8_0 and IQ4_XS, B = 256 and 64, five rounds, variants shuffled, a clock probe before each launch.
+
+- V1. Occupancy sweep (extra dynamic local memory): decode3 time at 6 resident work-groups per SM within 1.3x of
+  the time at 12, and from 2 to 12 resident work-groups the time falls less than 3x (a latency limit would give
+  about 6x). H-chain is then not the main limit.
+- V2. decode4p / decode3 time 0.55-0.85 on every stream (B = 256).
+- V3. decode4s / decode4p 0.60-0.95.
+- V4. decode4i / decode4p 0.85-1.10.
+- V5. The fastest candidate decodes the q streams at 1.4-2.5 times decode3's symbols per second (B = 256).
+- V6. Every candidate's output equals decode3's on every stream and round; the 200 pocl tests pass; every v4
+  mutant is caught on pocl, except possibly the barrier one (as decode3's, section 16).
