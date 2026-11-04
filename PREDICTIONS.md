@@ -1208,3 +1208,10 @@ Second design, before its first run: a tensor in a host buffer is decoded on the
 Note on L13, added 2026-11-04 before the mutants ran: the dev box's memory-pressure guard stopped the pack of Q4_K_M at B = 1000, and it was not restarted. `gguf_pack.py` used about 131 M symbols per encoding step at that B; the step is now capped (`MAX_STEP`). The mutants run instead on two existing containers at B = 256: Q4_K_M, and bitnet-large, whose 5-trit groups leave short last blocks. The check and the mutants' expected outcomes in L13 are otherwise unchanged. Results of L8-L12, from the run before this note: L8 held; L9 held (793, 400, 1,295, 610 ms); L10 held (0.38-0.71); L11 held (1.19-1.36); L12 held (1.002-1.143).
 
 Result of L13, added 2026-11-04 (`results/llamacpp_gqz_decode/run_mutants.log`, `RESULTS.md` section 30). Held on the two containers of the note above: the check passes, the six named mutants are caught, padding and rule survive with equal output, forced "oom" falls back with identical logits.
+
+## decode7 and the 16-bit types on the Intel HD Graphics 500 (written 2026-11-04 before any run there; committed on their own)
+
+`gpu_decode.py` now defaults to v5 on OpenCL too, and decode7 has only run on the GTX 1050 Ti and pocl. Section 17's Intel box (Celeron J3455, HD 500, NEO 24.35, about 1 GB free, so the bitnet-large containers only), v3 and v5, three rounds, medians of kernel time, plus the tests of v3 and v5 on all eight types.
+
+- I4. The tests of v3 and v5 pass; restores of bitnet-large at B = 64 and 256 equal the recorded sha256.
+- I5. Decode kernels v5 / v3 at most 1.0 at B = 64 and within 0.8-1.2 at B = 256. Section 17 found this GPU behaves differently from the GTX 1050 Ti, so decode7's chain latency gain may not carry over; a ratio over 1 keeps the default in question for Intel.
