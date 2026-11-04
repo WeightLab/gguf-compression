@@ -1179,3 +1179,5 @@ Rule changed on this result, before the second restore: at B > 64, decode7_32 wh
 
 - R9. Decode kernels, v5 / v3: `model-bf16` 0.75-0.95, 2B4T 0.60-0.80, Q4_K_M and IQ4_XS 0.70-0.90; Q8_0, Q6_K and bitnet-large within 0.05 of the first run (rule unchanged for their q streams).
 - R10. Every restore identical to the recorded sha256; the tests pass; the two mutants of the rule are caught.
+
+Result of F1-F7 and R1-R7, R9-R10, added 2026-11-04 (`RESULTS.md` section 29). F1 held (70.65, 71.36). F2 held (66.72; zstd -3 77.93). F3, F4 held. F5 held (1.012, 1.004). F6 missed upward (136-139, 330-418 MB/s). F7 held (5 of 5). R1 missed narrowly (0.747-0.871). R2 held (0.564-0.684). R3 held (0.781, 0.647). R4 missed (4 of 10). R5 half (1.087 on BF16; decode3 6.76 G symbols/s held). R6 held (2,715 MiB). R7 held. R9 missed for BF16 (0.727), 2B4T (0.824), bitnet-large (0.636 against 0.781); held for Q4_K_M, IQ4_XS, Q8_0, Q6_K. R10 held.

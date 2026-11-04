@@ -1206,7 +1206,7 @@ Measured.
   844 MB, 70.2% of the file (*estimate*: entropy, no index or table counted), against zstd -3's 76.3%. Coding F16
   and BF16 tensors (DF11 or idx8 style, as in this project's other repositories) is the container's missing piece
   for files that keep their embedding in 16 bits. Llama3-8B-1.58 keeps its embedding in Q6_K and its output in Q4_K,
-  and there the container is 2.35 points under zstd -3.
+  and there the container is 2.35 points under zstd -3. *Added 2026-11-04: F16 and BF16 are coded in section 29; BitNet 2B4T went from 88.61% to 70.65%.*
 - **The split of a 16-bit value, added 2026-11-04** (`f16_split.py`, one histogram over all tensors of the type,
   `results/ternary2/f16_split.txt`, entropies only, no table or index counted). Bits per value:
 
@@ -1345,7 +1345,8 @@ Time / decode3's time on the same stream (lower is faster):
 - Predictions: V19 held (decode7_32 / decode3 0.739-0.914), V20 held (decode7_16r / decode5_16r 0.844-0.849), V21 held.
   None predicted decode7_64 as the best on Q8_0.
 - Not done: decode7 is not the default of `gpu_decode.py` (v3 is), no per-stream choice is built, and no restore or TQ2_0
-  was timed with it.
+  was timed with it. *Corrected 2026-11-04: the default of `--kernels` was v1, not v3; the runs named v3 passed it explicitly.
+  All of this was done in section 29.*
 
 Scope: one GPU (Pascal, 6 SMs), two model families, q streams of two types; B = 64 on one file only.
 
@@ -1399,3 +1400,55 @@ These tensors hold one or two distinct d; with d stored per block, as TQ1_0 does
 what limits them, and a whole model could behave differently. The bench is the product alone, not inference: other work would dilute these ratios. mask_avx2_lut was not tuned further, and the dev
 box has no SSE version of it. Two CPUs, four tensors, one input vector.
 
+## 29. F16 and BF16 in the container; decode7 as the GPU default (2026-11-04)
+
+Predictions F1-F7, R1-R7 (commit 7cb3d2c, after synthetic tests, before any real file), R8 (fe4661c), R9-R10 (e0d0b47). Code: commit c4a87ec, the
+rule in the commit before e0d0b47. Measured.
+
+**Format.** Types 6 (F16) and 7 (BF16); older containers are unchanged. Two 8-bit fields per value: q (BF16 exponent; F16 exponent and its three
+low mantissa bits) coded with the usual index, m (sign and seven high mantissa bits) raw unless coding shrinks it. A tensor that would not shrink stays a
+raw chunk. In `gguf_pack.py`, `gpu_kernels.py` and `llamacpp_gqz/gqz_stream.patch`. Scripts `results/sixteen/run_devbox.sh`, `run_cpp_mutants.sh`.
+
+Sizes, % of the file (`results/sixteen/run_devbox.log`, `pack_*.json`; zstd -3 of 2B4T from section 24):
+
+| file | before (F16 raw), B = 256 | B = 64 | B = 256 | zstd -3 |
+|---|---|---|---|---|
+| BitNet b1.58 2B4T, TQ2_0 + one F16 tensor (1,203,563,648 B) | 88.61% | 71.36% | **70.65%** | 76.32% |
+| `model-bf16.gguf` of `mixed-precision-quantization`, Llama-3.2-1B, 197 BF16 tensors (1,198,182,176 B) | not written | 67.35% | **66.72%** | 77.93% |
+
+- The container is now 5.67 and 11.21 points under zstd -3 at B = 256, with random access to each index block.
+- 2B4T is above section 24's 70.4% estimate: that estimate used q's entropy, 2.6524 bits per value, and the Huffman code takes 2.6963 (F16 tensor total
+  10.7317 bits per value with its index and table). On this one tensor a code of the whole 16-bit value would be about 0.15 bits smaller (*estimate*: 10.5852 entropy, no table or index); not tried, since it needs a table of up to 65,536 values per tensor and longer codes.
+- **Exact:** all four containers restored with the original sha256 by `gguf_pack.py unpack`, by `llama-gqz-unpack` (three rounds each) and by the GPU decoder (section below). Logits of the `.gqz` (B = 256) and `.gguf` byte-identical on the dev box CPU, both files, one 512-token chunk. All five C++ mutants caught, 19 of 19 Python mutants caught, the three new GPU mutants caught on pocl and on the GPU.
+- **Memory:** peak RSS of the `.gqz` in one pass / `.gguf` with `--load-mode none`: 1.012 (2B4T), 1.004 (BF16).
+- **CPU speed:** `llama-gqz-unpack`, dev box, 4 threads, MB/s of GGUF bytes after the first round: 2B4T 136-139; BF16 330-337 at B = 256, 397-418 at B = 64 (`order_check.txt`, B alternating). B = 64 is faster than B = 256 on BF16 on every round; the cause is not located (`perf` is not allowed on this box without sudo).
+
+**GPU default.** `gpu_decode.py --kernels 5`, now the default: decode7_16r at B <= 64; at larger B, decode7_32 when the stream's mean code is under 5 bits and decode7_64 otherwise. `results/gpu_restore/` (first run, rule on B alone) and `run2/` (B = 256, this rule); `table.txt` in each, from `gpu_restore_table.py`. GTX 1050 Ti, driver 560.94, whole restores, v3 and v5 alternating, medians of three rounds, time v5 / time v3. `--check-cpu` on v5's first round.
+
+| container | B | decode kernels, v5 / v3 | all kernels, v5 / v3 | all kernels v5, GB/s of GGUF bytes |
+|---|---|---|---|---|
+| Q8_0 | 64 | 0.684 | 0.781 | 5.80 |
+| Q8_0 | 256 | 0.871 | 0.918 | 4.61 |
+| Q6_K | 64 | 0.625 | 0.722 | 5.52 |
+| Q6_K | 256 | 0.847 | 0.877 | 4.35 |
+| Q4_K_M | 64 | 0.637 | 0.796 | 3.03 |
+| Q4_K_M | 256 | 0.760 | 0.828 | 2.89 |
+| IQ4_XS | 64 | 0.564 | 0.694 | 4.14 |
+| IQ4_XS | 256 | 0.759 | 0.812 | 3.42 |
+| bitnet-large TQ2_0 | 64 | 0.647 | 0.873 | 3.05 |
+| bitnet-large TQ2_0 | 256 | 0.636-0.781 (two runs) | 0.707-0.898 | 2.57 |
+| BitNet 2B4T TQ2_0 + F16 | 64 | 0.635 | 0.872 | 4.62 |
+| BitNet 2B4T TQ2_0 + F16 | 256 | 0.824 | 0.974 | 3.94 |
+| BF16 | 64 | 0.608 | 0.805 | 8.12 |
+| BF16 | 256 | 0.727 | 0.857 | 8.29 |
+
+- **Failure kept:** the first rule used decode7_64 at every B > 64, and on BF16 at B = 256 it gave 1.087 over the restore. The stream bench at full clock (`bench_r8.json`, five rounds, 1684 MHz or more) then gave decode7_32 0.660-0.669, decode7_16r 0.902-0.909, decode7_64 0.868-0.870 of decode3 on streams of 2.7 bits per symbol, so the rule changed. The gap between 1.087 and 0.87 for the same kernel is not located.
+- **Limit of these ratios:** whole restores do not control the clock. decode3's median on bitnet-large at B = 256 moved from 0.0439 s to 0.0539 s between the two runs while decode7_64's stayed 0.0343 s, hence the two ratios in the table. Treat differences under about 0.2 on small files as noise.
+- The threshold of 5 bits is a choice: no stream between about 3.9 and 5.8 bits was compared. decode7_32 was never timed against decode7_64 on Q6_K (rule: decode7_64).
+- **Kernels are a small part of a whole restore here:** wall time 1-6 s per file against 0.08-0.31 s of kernels; the rest is reading, Python, the copy back and writing the file. The decode kernels' gain does not show in wall time in this path.
+- The 2B4T restore peaks at 2,715 MiB of GPU memory in a monitor sampled every 500 ms (`gpu_monitor.csv`), under the 4 GiB.
+- 84 of 84 and 42 of 42 restores identical to the recorded sha256; `--check-cpu` equal on all 14 containers; 583 tests pass on the GPU; 50 of 52 mutants caught, the two survivors the known barrier ones.
+
+Predictions: F1-F5, F7 held. F6 missed upward (136-139 MB/s against 55-110; 330-418 against 80-200). R1 missed narrowly (Q4_K_M 0.747 in the first run, under 0.75), R2, R3 held, R4 missed (4 of 10 within 0.05: repack takes more of the kernel time than I recalled), R5 half (1.087 above 1.00; decode3 on BF16 6.76 G symbols/s over 6, held), R6, R7, R8 held, R9 missed for BF16 (0.727, under 0.75), 2B4T (0.824, over 0.80) and bitnet-large (0.636, a change over 0.05), R10 held.
+
+Scope: two files with 16-bit tensors; one GPU; three rounds per container; one model family per BF16 file. Not done: a whole-value code, and any test on an F16 file that did not come from BF16 (its three low mantissa bits would not be zero, so q would be larger).
