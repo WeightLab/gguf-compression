@@ -1113,3 +1113,24 @@ timing of them exists yet.
   caught there.
 
 Result, added 2026-11-04 (`RESULTS.md` section 27). V19 held (0.739-0.914). V20 held (0.844-0.849). V21 held.
+
+## A product over ternary weights decoded while multiplying (written 2026-11-04 before any timing; committed on their own)
+
+Until now a .gqz is decoded once, at load, so RAM holds TQ2_0. The question is what the zero mask + sign stream of section 7
+costs when a CPU reads it during the product. `ternary_dot/ternary_dot.cpp`: one matrix-vector product over real tensors
+(the largest TQ2_0 tensor, ffn_down, and attn_q, of bitnet_b1_58-large and BitNet 2B4T), against a Q8_K vector of Gaussian
+values. tq2_ggml and tq1_ggml are ggml's own kernels at llama.cpp b11727; mask_scalar walks the mask's set bits;
+mask_avx2_lut and mask_avx2_pdep do 32 weights at a time, expanding the signs by a 64 KiB table or by pdep. Dev box
+(i5-3470T: no AVX2, so ggml's generic kernels) and desktop (Ryzen 3 1300X: AVX2, and pdep is known to be slow on this
+family). 1 and 4 threads, medians of 7 rounds, time A / time B on the same tensor. The sizes are already known from the check
+run (TQ1_0 1.6875; mask 1.50-1.66 bits per weight with each distinct d stored once) and are not predicted.
+
+- D1. Desktop, 1 thread: mask_avx2_lut / tq2_ggml in 1.1-1.6.
+- D2. Desktop, 1 thread: tq1_ggml / tq2_ggml in 1.5-3.0.
+- D3. Desktop, 1 thread: mask_avx2_lut / tq1_ggml in 0.5-0.9.
+- D4. Dev box, 1 thread: mask_scalar / tq2_ggml in 1.0-2.0, tq1_ggml / tq2_ggml in 1.5-3.0.
+- D5. Desktop: mask_avx2_pdep / mask_avx2_lut at least 1.3.
+- D6. Each of these ratios at 4 threads within 15% of its value at 1 thread.
+- D7. Every kernel equals the scalar product of the trits on every row; mutants of the sign offset, a dropped mask bit (AVX2)
+  are caught.
+
