@@ -173,6 +173,8 @@ def code_tables(lengths):
 
 V4 = ("decode4p", "decode4s", "decode4i", "decode4si", "decode4n")  # kernels v4 candidates (gpu_kernels.py)
 V4 += ("decode5_32", "decode5_16", "decode5_32r", "decode5_16r")  # round 2
+V4 += ("decode6_32", "decode6_16")  # round 4
+STREAM_PAD = 16 + 4 * 34  # zero bytes after a v2+ stream: decode6 copies up to 16 words past a block's position
 PER_ITEM = {"decode4i": 2, "decode4si": 2}  # blocks per work-item
 
 
@@ -220,7 +222,7 @@ def device_stream(be, f, n, lengths, B):
     out = be.empty(n, np.uint16)
     v2 = (be.version == 2 and B <= MAX_B2) or be.version >= 3
     if v2:  # the stream as little-endian uint32 words of its bytes, padded
-        sb = stream + b"\0" * (-len(stream) % 4 + 16)
+        sb = stream + b"\0" * (-len(stream) % 4 + STREAM_PAD)
         stream_buf = be.up(np.frombuffer(sb, "<u4"))
     else:
         stream_buf = be.up(np.frombuffer(stream + PAD, np.uint8))

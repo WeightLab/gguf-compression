@@ -155,6 +155,17 @@ MUTANTS = [
         "uint kk = c * CHV + (i + 1) % CHV;",
     ),
     ("decode5: chunk count one short", "uint nck = (B + CHV - 1) / CHV;", "uint nck = B / CHV;"),
+    # v4 round 4 (2026-11-04)
+    (
+        "decode6: staged word of the wrong place in its block",
+        "inw[blk * (KV + 1) + j] = words[wpos[blk] + j];",
+        "inw[blk * (KV + 1) + j] = words[wpos[blk] + j + 1];",
+    ),
+    (
+        "decode6: staged words used one past those copied",
+        "uint x = jj < KV ? inw[LID * (KV + 1) + (uint)jj] : words[w];",
+        "uint x = jj <= KV ? inw[LID * (KV + 1) + (uint)jj] : words[w];",
+    ),
     # wide streams (u64 offsets, 2026-10-31)
     ("idx_starts: superblock offset cut to 32 bits", "ulong s = so[sb];", "ulong s = (uint)so[sb];"),
     ("idx_starts: short block start cut to 32 bits", "starts[b] = tail; return;", "starts[b] = (uint)tail; return;"),
