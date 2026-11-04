@@ -1168,3 +1168,7 @@ section 10, B = 64 and 256, v3 and v5 alternating, three rounds, medians of kern
   least its Q8_0 rate in symbols/s (6 G symbols/s at B = 256), since a word read holds more symbols.
 - R6. The 2B4T restore fits in the GPU's 4 GiB (three 16-bit arrays of 328 M values, about 2 GB, plus the inputs).
 - R7. The tests pass on the GTX 1050 Ti and pocl; the new mutants (rule swapped, f16 and bf16 repack) are caught on both.
+
+Added 2026-11-04 after R1-R7 ran, before this bench: on `model-bf16` at B = 256 decode7_64 / decode3 was 1.087 on decode kernels (R5 expected at most 1.00). These q streams average 2.66 bits per symbol, against about 7.4 for Q8_0.
+
+- R8. On the F16 and BF16 q streams at B = 256 (at least 16 M symbols; `gpu_v5_bench.py`, clock probed on every row, medians of five rounds), decode7_32 or decode7_16r is at least 5% faster than decode7_64, and the fastest of the three is at most 0.95 of decode3's time.
