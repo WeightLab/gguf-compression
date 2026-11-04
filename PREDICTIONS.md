@@ -920,3 +920,21 @@ ramp), the start time of every trial recorded, nvidia-smi at 4 Hz.
 - I2. In every trial whose first probe is at most 0.6 of before, nvidia-smi shows P5 or P8 during the sleep; in
   every trial without a drop, P0 throughout the sleep (the drop happens during the wait, not at the first kernel).
 - I3. After a drop, back to 0.95 of before within 0.5-3 s of load (median).
+
+## Kernels v4, round 2: more chains per SM (written 2026-11-04 after round 1's results, before round 2's run; committed on their own)
+
+Round 1 (V1-V6): every candidate was as slow as decode3 or slower, and the occupancy sweep on Llama-3.2-1B showed
+time growing as fewer work-groups fit per SM (12 resident: 1.00; 6: 1.68; 2: 3.64, against 2.0 and 6.0 for a pure
+latency limit), so decode3 is largely latency-bound and the candidates lost by taking more local memory or registers
+per chain. The 8B streams of round 1 ran with the card's memory full (WDDM paging) and are not used. Round 2
+(`gpu_kernels.py` decode5_*): chunks of 32 or 16 symbols (4 or 2 KiB of tile per work-group, so registers, 48 per
+work-item, limit residency to 21 work-groups), and the same with registers capped by `__launch_bounds__` so 24 or 32
+fit. Bench `gpu_v5_bench.py`: each stream measured when the restore decodes it (no streams kept, free device memory
+logged on every row), Llama-3.2-1B and Llama-3.1-8B Q8_0 and IQ4_XS.
+
+- V7. decode5_32 / decode3 in 0.65-0.90 on q streams of at least 16 M symbols, B = 256 and B = 64.
+- V8. decode5_16 within 0.05 (relative) of decode5_32 (both limited by registers at 21 work-groups).
+- V9. decode5_16r compiles without register spills (no local memory) and is faster than decode5_16; decode5_16r /
+  decode3 in 0.50-0.85.
+- V10. Every output equal to decode3's; the 300 tests pass on pocl and on the GTX 1050 Ti.
+- V11. Free device memory at least 0.5 GiB on every bench row.
