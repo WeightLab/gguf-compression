@@ -1003,3 +1003,19 @@ class, class ids, tables, optional one-bit flag per row for rows of zeros only).
 - RC2. The other four models: the best saving is at most 0.012 bits per weight.
 - RC3. The flags alone (K = 1 with flags, against K = 1) save at least 0.01 bits per weight in BitNet 2B4T and cost
   (not save) in both Falcon models.
+
+## Kernels v4, round 4: the stream read through local memory (written 2026-11-04 after round 3's bench, before any code of round 4; committed on their own)
+
+Round 3 (`results/gpu_v4/bench3.json`, B = 256, ten q streams): against decode3 without its tile (diag_notile),
+taking out the stream reads leaves 0.14-0.27 of the time, taking out the table 0.28-0.71, both 0.07-0.14: the
+per-work-item stream reads are the largest cost. Each work-item reads its own block's 32-bit words, and blocks are
+about 120-250 bytes apart in the stream, so a warp's 32 loads touch 32 sectors. decode6_<CH>: at every chunk of CH
+symbols the work-group first copies each of its 64 blocks' next K words (K = CH / 2) into local memory with
+consecutive work-items reading consecutive words of one block (coalesced), then each work-item decodes from local
+memory (a global read only if a chunk needs more than K words). CH = 32 (K = 16) and CH = 16 (K = 8). Same bench as
+round 2 (`gpu_v5_bench.py`), same files.
+
+- V16. decode6_32 / decode3 in 0.45-0.80 on q streams of at least 16 M symbols at B = 256, Q8_0 and IQ4_XS.
+- V17. decode6_32 / decode5_16r in at most 0.95 at B = 64 (the best of round 2 there).
+- V18. Every output equal to decode3's; the tests pass on pocl and on the GTX 1050 Ti; mutants of the staging (wrong
+  word of the block; staged words used past K) caught.
