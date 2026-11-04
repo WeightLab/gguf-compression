@@ -172,6 +172,7 @@ def code_tables(lengths):
 
 
 V4 = ("decode4p", "decode4s", "decode4i", "decode4si", "decode4n")  # kernels v4 candidates (gpu_kernels.py)
+V4 += ("decode5_32", "decode5_16", "decode5_32r", "decode5_16r")  # round 2
 PER_ITEM = {"decode4i": 2, "decode4si": 2}  # blocks per work-item
 
 

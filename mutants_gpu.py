@@ -148,6 +148,13 @@ MUTANTS = [
         "for (; o < e; o++) {\n        uint sym;",
         "for (; o + 1 < e; o++) {\n        uint sym;",
     ),
+    # v4 round 2 (2026-11-04)
+    (
+        "decode5: chunk written to the wrong place",
+        "uint kk = c * CHV + i % CHV;",
+        "uint kk = c * CHV + (i + 1) % CHV;",
+    ),
+    ("decode5: chunk count one short", "uint nck = (B + CHV - 1) / CHV;", "uint nck = B / CHV;"),
     # wide streams (u64 offsets, 2026-10-31)
     ("idx_starts: superblock offset cut to 32 bits", "ulong s = so[sb];", "ulong s = (uint)so[sb];"),
     ("idx_starts: short block start cut to 32 bits", "starts[b] = tail; return;", "starts[b] = (uint)tail; return;"),

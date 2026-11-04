@@ -19,6 +19,8 @@ work-group needs WG * CH ushort of local memory for any B; the other v3 kernels 
 Kernels v4 candidates (2026-11-04, PREDICTIONS.md "kernels v4"), same inputs and output as decode3: decode4p (the
 tile's rows padded to CH + 2 so a warp's writes hit 32 banks), decode4s (+ the window table in local memory),
 decode4i (+ two blocks per work-item, decoded in alternation), decode4si (both), decode4n (no tile; diagnostic).
+Round 2 (2026-11-04): decode5_32, decode5_16 (chunks of 32 or 16 symbols: a smaller tile, more work-groups per SM)
+and decode5_32r, decode5_16r (the same with registers capped on CUDA so 24 or 32 work-groups fit).
 v1-v3 use no subgroup operations; v2 uses local memory and a work-group barrier (work-groups of WG).
 Fields arrive as one value per element: q and 6/8-bit fields as uchar, FP16 fields as their 16-bit
 patterns (ushort); TQ2_0's q as 5-trit groups (uchar).
@@ -611,4 +613,51 @@ KERNEL void decode4si(DECODE_ARGS) {
     BARRIER();
     DECODE_PAIR(slut)
 }
+
+/* ---------------- v4 round 2 (2026-11-04, PREDICTIONS.md "kernels v4, round 2") ---------------- */
+/* Round 1 found decode3 limited by latency: time falls with the work-groups resident per SM, and every candidate that
+   used more local memory or registers per chain was slower. decode5_<CH>: decode3 with chunks of CHV symbols (a tile
+   of WG * CHV ushort, so more work-groups fit); the _r forms also cap registers (CUDA __launch_bounds__: at least MINB
+   work-groups of WG per SM), so registers do not become the limit instead. */
+#if defined(__CUDACC_RTC__) || defined(__CUDACC__)
+#define BOUNDS(minb) __launch_bounds__(WG, minb)
+#else
+#define BOUNDS(minb)
+#endif
+
+#define DECODE_CH(NAME, CHV, B_ATTR)                                                                         \
+    KERNEL void B_ATTR NAME(DECODE_ARGS) {                                                                   \
+        LOCAL ushort tile[WG * CHV];                                                                         \
+        ulong b0 = GRP * WG, b = b0 + LID;                                                                   \
+        int active = b < nb;                                                                                 \
+        ulong buf = 0, w = 0, o = 0, e = 0;                                                                  \
+        uint avail = 0;                                                                                      \
+        if (active) start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);                           \
+        uint nck = (B + CHV - 1) / CHV;                                                                      \
+        for (uint c = 0; c < nck; c++) {                                                                     \
+            if (active) {                                                                                    \
+                for (uint k = 0; k < CHV && o < e; k++, o++) {                                               \
+                    uint sym;                                                                                \
+                    REFILL(buf, avail, w)                                                                    \
+                    DECODE_ONE(lut, buf, avail, sym)                                                         \
+                    tile[LID * CHV + k] = (ushort)sym;                                                       \
+                }                                                                                            \
+            }                                                                                                \
+            BARRIER();                                                                                       \
+            for (uint i = LID; i < WG * CHV; i += WG) {                                                      \
+                ulong bj = b0 + i / CHV;                                                                     \
+                uint kk = c * CHV + i % CHV;                                                                 \
+                if (bj < nb && kk < B) {                                                                     \
+                    ulong gidx = bj * B + kk;                                                                \
+                    if (gidx < n) out[gidx] = tile[i];                                                       \
+                }                                                                                            \
+            }                                                                                                \
+            BARRIER();                                                                                       \
+        }                                                                                                    \
+    }
+
+DECODE_CH(decode5_32, 32, )
+DECODE_CH(decode5_16, 16, )
+DECODE_CH(decode5_32r, 32, BOUNDS(24))
+DECODE_CH(decode5_16r, 16, BOUNDS(32))
 """
