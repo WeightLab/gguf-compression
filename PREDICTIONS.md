@@ -1093,3 +1093,7 @@ and Q8_0 (B = 256), `-ngl 99`, one chunk of 512 of C1p (as section 25), one run 
 - G2. Peak host RSS of the one-pass run at most 1.10x the .gguf run with `--load-mode none`; the LLAMA_GQZ_FULL=1
   run's at least that plus 0.9 of the restored file's size.
 - G3. Every run's perplexity value identical across the four ways of loading the same model.
+
+Result, added 2026-11-04 (`RESULTS.md` section 26). G1 held. G2 first part missed in the first run (1.30x on Q8_0; Q4_K_M
+did not run, wrong container path) and held after the slice upload (1.024-1.025x); G2 second part missed in both runs
+(0.34 and 0.55 of the restored file, against at least 0.9). G3 held.

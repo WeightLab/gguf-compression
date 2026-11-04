@@ -1,0 +1,15 @@
+2026-11-04T13:58:09Z commit cfaee3d + f16_split.py; numpy 2.5.4; ulimit -v 2000000 kB; dev box
+bitnet-2b4t-tq2_0.gguf F16: 1 tensors, 328,335,360 values (one histogram over all of them)
+  whole value 10.5852 bits
+  split: first field 2.6524 + sign and high mantissa 7.9717 = 10.6241
+  split with the second field raw: 2.6524 + 8 = 10.6524
+  DF11 style: exponent 2.6522 + 11 raw = 13.6522
+peak RSS 199636 kB, 8.88 s
+rc 0
+model-bf16.gguf BF16: 197 tensors, 595,984,384 values (one histogram over all of them)
+  whole value 10.5800 bits
+  split: first field 2.6478 + sign and high mantissa 7.9721 = 10.6199
+  split with the second field raw: 2.6478 + 8 = 10.6478
+  DF11 style: exponent 2.6478 + 8 raw = 10.6478
+peak RSS 199496 kB, 13.58 s
+rc 0

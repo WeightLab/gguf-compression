@@ -1,0 +1,39 @@
+0.00.085.779 I ggml_cuda_init: found 1 CUDA devices (Total VRAM: 4095 MiB):
+0.00.086.812 I   Device 0: NVIDIA GeForce GTX 1050 Ti, compute capability 6.1, VMM: yes, VRAM: 4095 MiB
+0.00.088.572 I cmn  common_init_: fitting params to device memory ...
+0.00.088.594 I cmn  common_init_: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+0.00.088.645 I common_params_fit_impl: getting device memory data for initial parameters:
+0.00.088.712 E gguf_init_from_reader: failed to read magic
+0.00.088.848 E llama_model_load: error loading model: llama_model_loader: failed to load model from ~/compression/gqz_gpu/Llama-3.2-1B-Instruct-Q4_K_M.gguf
+0.00.088.881 E llama_model_load_from_file_impl: failed to load model
+0.00.088.911 E common_fit_params: encountered an error while trying to fit params to free device memory: failed to load model
+0.00.088.934 I common_fit_params: fitting params to free memory took 0.00 seconds
+0.00.088.952 E gguf_init_from_reader: failed to read magic
+0.00.088.962 E llama_model_load: error loading model: llama_model_loader: failed to load model from ~/compression/gqz_gpu/Llama-3.2-1B-Instruct-Q4_K_M.gguf
+0.00.088.983 E llama_model_load_from_file_impl: failed to load model
+0.00.088.985 E cmn  common_init_: failed to load model '~/compression/gqz_gpu/Llama-3.2-1B-Instruct-Q4_K_M.gguf'
+0.00.088.988 E llama_perplexity: unable to load model
+Command exited with non-zero status 1
+	Command being timed: "~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/llama-perplexity -m ~/compression/gqz_gpu/Llama-3.2-1B-Instruct-Q4_K_M.gguf -f ~/compression/gqz_gpu/C1p.txt -c 512 -b 512 -t 4 --chunks 1 -lv 4 -ngl 99 --kl-divergence-base ~/compression/gqz_gpu/gguf_mmap.kld"
+	User time (seconds): 0.02
+	System time (seconds): 0.10
+	Percent of CPU this job got: 4%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.66
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 166564
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 332
+	Minor (reclaiming a frame) page faults: 21048
+	Voluntary context switches: 653
+	Involuntary context switches: 0
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1

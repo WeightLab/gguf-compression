@@ -11,3 +11,6 @@
 
 Results: `RESULTS.md` section 21. Build as `mixed-precision-quantization/llamacpp_idx8/README.md`, targets
 `llama-perplexity llama-gqz-unpack`.
+
+`gqz_stream.patch` replaces it on the same commit: the container is read in one pass, each tensor decoded into its
+buffer and, for a non-host buffer, sent to the device slice by slice. Results: `RESULTS.md` sections 25 and 26.

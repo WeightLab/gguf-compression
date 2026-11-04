@@ -1,0 +1,19 @@
+2026-11-04T12:32:52Z llama.cpp 8f97d82da + gqz_stream.patch, CUDA build; NVIDIA GeForce GTX 1050 Ti, 560.94, Enabled, Disabled; text sha256 ec721025fca8c707
+FAIL /mnt/f/gqz_ctl/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz: cannot open the container
+Llama-3.2-1B-Instruct-Q4_K_M.gguf restored: DIFFERENT (e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)
+Q4_K_M gguf_mmap: exit 1, peak RSS 166564 kB, , offloaded 
+Q4_K_M gguf_nommap: exit 1, peak RSS 169432 kB, , offloaded 
+Q4_K_M gqz_stream: exit 1, peak RSS 169328 kB, , offloaded 
+Q4_K_M gqz_full: exit 1, peak RSS 169212 kB, , offloaded 
+Q4_K_M logits gguf_nommap vs gguf_mmap: DIFFERENT
+Q4_K_M logits gqz_stream vs gguf_mmap: DIFFERENT
+Q4_K_M logits gqz_full vs gguf_mmap: DIFFERENT
+Llama-3.2-1B-Instruct-Q8_0.gguf restored: IDENTICAL to the recorded sha256
+Q8_0 gguf_mmap: exit 0, peak RSS 1578520 kB, Final estimate: PPL = 13.3857 +/- 2.23488, offloaded offloaded 17/17 layers to GPU
+Q8_0 gguf_nommap: exit 0, peak RSS 870048 kB, Final estimate: PPL = 13.3857 +/- 2.23488, offloaded offloaded 17/17 layers to GPU
+Q8_0 gqz_stream: exit 0, peak RSS 1133216 kB, Final estimate: PPL = 13.3857 +/- 2.23488, offloaded offloaded 17/17 layers to GPU
+Q8_0 gqz_full: exit 0, peak RSS 1580248 kB, Final estimate: PPL = 13.3857 +/- 2.23488, offloaded offloaded 17/17 layers to GPU
+Q8_0 logits gguf_nommap vs gguf_mmap: identical
+Q8_0 logits gqz_stream vs gguf_mmap: identical
+Q8_0 logits gqz_full vs gguf_mmap: identical
+GPUSTREAMDONE

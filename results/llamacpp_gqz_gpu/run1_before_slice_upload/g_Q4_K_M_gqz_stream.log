@@ -1,0 +1,39 @@
+0.00.066.349 I ggml_cuda_init: found 1 CUDA devices (Total VRAM: 4095 MiB):
+0.00.067.117 I   Device 0: NVIDIA GeForce GTX 1050 Ti, compute capability 6.1, VMM: yes, VRAM: 4095 MiB
+0.00.068.753 I cmn  common_init_: fitting params to device memory ...
+0.00.068.776 I cmn  common_init_: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+0.00.068.828 I common_params_fit_impl: getting device memory data for initial parameters:
+0.00.070.142 E gguf_init_from_file: failed to open GGUF file '/mnt/f/gqz_ctl/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz' (No such file or directory)
+0.00.070.237 E llama_model_load: error loading model: llama_model_loader: failed to load model from /mnt/f/gqz_ctl/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz
+0.00.070.266 E llama_model_load_from_file_impl: failed to load model
+0.00.070.297 E common_fit_params: encountered an error while trying to fit params to free device memory: failed to load model
+0.00.070.320 I common_fit_params: fitting params to free memory took 0.00 seconds
+0.00.071.523 E gguf_init_from_file: failed to open GGUF file '/mnt/f/gqz_ctl/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz' (No such file or directory)
+0.00.071.558 E llama_model_load: error loading model: llama_model_loader: failed to load model from /mnt/f/gqz_ctl/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz
+0.00.071.559 E llama_model_load_from_file_impl: failed to load model
+0.00.071.563 E cmn  common_init_: failed to load model '/mnt/f/gqz_ctl/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz'
+0.00.071.568 E llama_perplexity: unable to load model
+Command exited with non-zero status 1
+	Command being timed: "~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/llama-perplexity -m /mnt/f/gqz_ctl/Llama-3.2-1B-Instruct-Q4_K_M_B256.gqz -f ~/compression/gqz_gpu/C1p.txt -c 512 -b 512 -t 4 --chunks 1 -lv 4 -ngl 99 --kl-divergence-base ~/compression/gqz_gpu/gqz_stream.kld"
+	User time (seconds): 0.02
+	System time (seconds): 0.04
+	Percent of CPU this job got: 51%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.13
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 169328
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 88
+	Minor (reclaiming a frame) page faults: 21166
+	Voluntary context switches: 402
+	Involuntary context switches: 0
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1

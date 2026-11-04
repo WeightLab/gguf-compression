@@ -20,14 +20,15 @@ index 97250c2e8..17628694b 100644
      set_target_properties(llama PROPERTIES POSITION_INDEPENDENT_CODE ON)
 diff --git a/src/llama-gqz.cpp b/src/llama-gqz.cpp
 new file mode 100644
-index 000000000..5d5e651ac
+index 000000000..0fd78058e
 --- /dev/null
 +++ b/src/llama-gqz.cpp
-@@ -0,0 +1,567 @@
+@@ -0,0 +1,574 @@
 +#include "llama-gqz.h"
 +
 +#include <algorithm>
 +#include <atomic>
++#include <functional>
 +#include <memory>
 +#include <numeric>
 +#include <chrono>
@@ -391,8 +392,9 @@ index 000000000..5d5e651ac
 +    return std::max<uint64_t>(1, std::min(S, nblk));
 +}
 +
-+// one coded tensor chunk (r at its fields) into dst (nblk * BYTES bytes), slice by slice
-+void decode_chunk(reader & r, int t, uint64_t n, uint64_t B, uint8_t * dst, int n_threads) {
++// one coded tensor chunk (r at its fields), slice by slice: each slice's bytes (offset within the tensor, length) to
++// sink, from a buffer of one slice
++void decode_chunk(reader & r, int t, uint64_t n, uint64_t B, const llama_gqz_sink & sink, int n_threads) {
 +    const uint64_t nblk = n / PER_BLOCK[t];
 +    const auto & spec = SPEC[t];
 +    std::vector<field_view> fv(spec.size());
@@ -403,6 +405,7 @@ index 000000000..5d5e651ac
 +    const uint64_t S = slice_blocks(t, B, nblk);
 +    std::vector<std::vector<uint16_t>> F(spec.size());
 +    std::vector<uint16_t> g;
++    std::vector<uint8_t> slice(std::min(S, nblk) * BYTES[t]);
 +    for (uint64_t k0 = 0; k0 < nblk; k0 += S) {
 +        const uint64_t k1 = std::min(nblk, k0 + S), m = k1 - k0;
 +        for (size_t i = 0; i < spec.size(); i++) {
@@ -422,7 +425,8 @@ index 000000000..5d5e651ac
 +                decode_range(fv[i], k0 * per, k1 * per, F[i].data(), n_threads);
 +            }
 +        }
-+        pack(t, m, F, dst + k0 * BYTES[t]);
++        pack(t, m, F, slice.data());
++        sink(slice.data(), k0 * BYTES[t], m * BYTES[t]);
 +    }
 +}
 +
@@ -508,15 +512,14 @@ index 000000000..5d5e651ac
 +    if (b > a) madvise((void *) (ix.base + a), b - a, MADV_DONTNEED);
 +}
 +
-+std::string llama_gqz_read(llama_gqz_index & ix, uint64_t off, void * dst_v, size_t len, int n_threads) {
-+    uint8_t * dst = (uint8_t *) dst_v;
++std::string llama_gqz_read_to(llama_gqz_index & ix, uint64_t off, size_t len, int n_threads, const llama_gqz_sink & sink) {
 +    if (off > ix.out_size || len > ix.out_size - off) return "read past the original size";
 +    const auto t0 = std::chrono::steady_clock::now();
 +    const uint64_t end = off + len;
 +    try {
 +        if (off < ix.header.size()) {
 +            const uint64_t hi = std::min<uint64_t>(end, ix.header.size());
-+            memcpy(dst, ix.header.data() + off, hi - off);
++            sink(ix.header.data() + off, 0, hi - off);
 +        }
 +        // the first chunk ending past off
 +        auto it = std::upper_bound(ix.chunks.begin(), ix.chunks.end(), off,
@@ -525,18 +528,16 @@ index 000000000..5d5e651ac
 +            const llama_gqz_chunk & c = *it;
 +            const uint64_t lo = std::max(off, c.out_off), hi = std::min(end, c.out_off + c.out_len);
 +            if (!c.coded) {
-+                memcpy(dst + (lo - off), ix.base + c.in_off + (lo - c.out_off), hi - lo);
++                sink(ix.base + c.in_off + (lo - c.out_off), lo - off, hi - lo);
 +                if (ix.release && hi == c.out_off + c.out_len) release_pages(ix, c);
 +                continue;
 +            }
 +            reader r { ix.base, ix.in_size, (size_t) c.in_off };
-+            if (lo == c.out_off && hi == c.out_off + c.out_len) {
-+                decode_chunk(r, c.type, c.n, ix.B, dst + (lo - off), n_threads);
-+            } else { // part of a tensor: decoded whole, the part copied
-+                std::vector<uint8_t> tmp(c.out_len);
-+                decode_chunk(r, c.type, c.n, ix.B, tmp.data(), n_threads);
-+                memcpy(dst + (lo - off), tmp.data() + (lo - c.out_off), hi - lo);
-+            }
++            // slices of the tensor, clipped to [lo, hi) and placed relative to off
++            decode_chunk(r, c.type, c.n, ix.B, [&](const uint8_t * p, uint64_t rel, uint64_t k) {
++                const uint64_t a = std::max(c.out_off + rel, lo), b = std::min(c.out_off + rel + k, hi);
++                if (b > a) sink(p + (a - c.out_off - rel), a - off, b - a);
++            }, n_threads);
 +            ix.n_decoded++;
 +            if (ix.release) release_pages(ix, c);
 +        }
@@ -545,6 +546,12 @@ index 000000000..5d5e651ac
 +    }
 +    ix.ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 +    return "";
++}
++
++std::string llama_gqz_read(llama_gqz_index & ix, uint64_t off, void * dst_v, size_t len, int n_threads) {
++    uint8_t * dst = (uint8_t *) dst_v;
++    return llama_gqz_read_to(ix, off, len, n_threads,
++                             [dst](const uint8_t * p, uint64_t rel, uint64_t k) { memcpy(dst + rel, p, k); });
 +}
 +
 +int llama_gqz_header_memfd(const llama_gqz_index & ix, std::string & err) {
@@ -593,10 +600,10 @@ index 000000000..5d5e651ac
 +}
 diff --git a/src/llama-gqz.h b/src/llama-gqz.h
 new file mode 100644
-index 000000000..d727f82d3
+index 000000000..d07626dbb
 --- /dev/null
 +++ b/src/llama-gqz.h
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,75 @@
 +#pragma once
 +
 +// GQZ2 containers: a GGUF file whose quantized tensors (Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0) are split into their
@@ -607,6 +614,7 @@ index 000000000..d727f82d3
 +
 +#include <cstddef>
 +#include <cstdint>
++#include <functional>
 +#include <string>
 +#include <vector>
 +
@@ -651,7 +659,14 @@ index 000000000..d727f82d3
 +// map the container, decompress its header, locate its chunks; empty string on success, else the reason
 +std::string llama_gqz_open(const char * path, llama_gqz_index & ix);
 +
-+// bytes off..off+len of the original file into dst; empty string on success, else the reason
++// receives the restored bytes piece by piece: (data, offset relative to the start of the read, length); a coded
++// tensor arrives one slice of quantization blocks (about 2 M weights) at a time, from a buffer of one slice
++using llama_gqz_sink = std::function<void(const uint8_t * data, uint64_t rel, uint64_t len)>;
++
++// bytes off..off+len of the original file, in order, to sink; empty string on success, else the reason
++std::string llama_gqz_read_to(llama_gqz_index & ix, uint64_t off, size_t len, int n_threads, const llama_gqz_sink & sink);
++
++// bytes off..off+len of the original file into dst (llama_gqz_read_to with a copy); empty string on success, else the reason
 +std::string llama_gqz_read(llama_gqz_index & ix, uint64_t off, void * dst, size_t len, int n_threads);
 +
 +// a memory file of the original size holding only the header (sparse: the tensor data takes no memory), for a
@@ -665,7 +680,7 @@ index 000000000..d727f82d3
 +// restore into an anonymous memory file (memfd); returns its descriptor, or -1 with err set
 +int llama_gqz_restore_memfd(const char * path, int n_threads, llama_gqz_stats & st, std::string & err);
 diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
-index bc93c6f9e..fb59bdb68 100644
+index bc93c6f9e..cde4ccd6e 100644
 --- a/src/llama-model-loader.cpp
 +++ b/src/llama-model-loader.cpp
 @@ -1,4 +1,5 @@
@@ -771,31 +786,38 @@ index bc93c6f9e..fb59bdb68 100644
      } else {
          GGML_ASSERT(buf != nullptr);
          GGML_ASSERT(w.idx < files.size());
-@@ -1698,7 +1746,22 @@ bool llama_model_loader::load_all_data(
+@@ -1698,7 +1746,29 @@ bool llama_model_loader::load_all_data(
  
          const bool from_mapping = use_mmap || lazy.has(cur);
  
 -        if (from_mapping) {
 +        if (gqz) {
-+            // decoded straight into a host buffer, or into one staging buffer the size of the tensor
++            // decoded straight into a host buffer; into a device buffer one slice at a time (no staging copy of the
++            // whole tensor)
 +            const bool host = ggml_backend_buffer_is_host(cur->buffer);
-+            std::vector<no_init<uint8_t>> stage(host ? 0 : n_size);
-+            uint8_t * dst = host ? (uint8_t *) cur->data : (uint8_t *) stage.data();
-+            const std::string err = llama_gqz_read(*gqz, weight->offs, dst, n_size, (int) std::thread::hardware_concurrency());
++            const int nt = (int) std::thread::hardware_concurrency();
++            std::string err;
++            if (host) {
++                err = llama_gqz_read(*gqz, weight->offs, cur->data, n_size, nt);
++            } else {
++                err = llama_gqz_read_to(*gqz, weight->offs, n_size, nt, [&](const uint8_t * p, uint64_t rel, uint64_t k) {
++                    if (check_tensors && !ggml_validate_row_data(cur->type, p, k)) {
++                        throw std::runtime_error(format("tensor '%s' has invalid data", ggml_get_name(cur)));
++                    }
++                    ggml_backend_tensor_set(cur, p, rel, k);
++                });
++            }
 +            if (!err.empty()) {
 +                throw std::runtime_error(format("tensor '%s': GQZ2: %s", ggml_get_name(cur), err.c_str()));
 +            }
-+            if (check_tensors && !ggml_validate_row_data(cur->type, dst, n_size)) {
++            if (host && check_tensors && !ggml_validate_row_data(cur->type, cur->data, n_size)) {
 +                throw std::runtime_error(format("tensor '%s' has invalid data", ggml_get_name(cur)));
-+            }
-+            if (!host) {
-+                ggml_backend_tensor_set(cur, dst, 0, n_size);
 +            }
 +        } else if (from_mapping) {
              const auto & mapping = mappings.at(weight->idx);
              uint8_t * data = (uint8_t *) mapping->addr() + weight->offs;
  
-@@ -1840,6 +1903,9 @@ bool llama_model_loader::load_all_data(
+@@ -1840,6 +1910,9 @@ bool llama_model_loader::load_all_data(
  
      // check if this is the last call and do final cleanup
      if (size_done >= size_data) {

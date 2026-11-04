@@ -1019,7 +1019,7 @@ restored into a memory file and loaded as the GGUF it was made from.
   10 files; the swapped nibbles in the 12-byte scale/min packing change the Q4_K_M and the IQ4_XS files (the
   IQ4_XS file holds 16 Q5_K tensors, which share that packing); the reversed trit order changes only TQ2_0.
 - Not measured: GPU back ends with a .gqz (the restored file is an ordinary GGUF, so any back end should load it;
-  not tested); the other three models of section 18; a streaming restore that would not hold both copies.
+  not tested; measured on CUDA in section 26, added 2026-11-04); the other three models of section 18; a streaming restore that would not hold both copies.
 - Predictions: F1, F2 right; F3 half (in-memory restore in range, the tool's restore to disk below 80 MB/s for 3 of
   10 files); F4 half (every mutant caught; the Q4_K mutant also hit Q5_K tensors).
 
@@ -1205,6 +1205,20 @@ Measured.
   and BF16 tensors (DF11 or idx8 style, as in this project's other repositories) is the container's missing piece
   for files that keep their embedding in 16 bits. Llama3-8B-1.58 keeps its embedding in Q6_K and its output in Q4_K,
   and there the container is 2.35 points under zstd -3.
+- **The split of a 16-bit value, added 2026-11-04** (`f16_split.py`, one histogram over all tensors of the type,
+  `results/ternary2/f16_split.txt`, entropies only, no table or index counted). Bits per value:
+
+| file, type, values | whole value | first field + second field | first field + 8 raw | exponent + raw |
+|---|---|---|---|---|
+| BitNet 2B4T, F16, 328,335,360 | 10.5852 | 2.6524 + 7.9717 = 10.6241 | 10.6524 | 2.6522 + 11 = 13.6522 |
+| `model-bf16.gguf` of `mixed-precision-quantization`, BF16, 595,984,384 | 10.5800 | 2.6478 + 7.9721 = 10.6199 | 10.6478 | 2.6478 + 8 = 10.6478 |
+
+  First field: BF16 exponent; F16 exponent and its lowest three mantissa bits. Second field: sign and the seven high
+  mantissa bits. The second field is close to incompressible, so coding only the first gives up 0.067-0.068 bits per
+  value against the whole value. For BitNet 2B4T that is about 2.8 MB, moving the 70.2% estimate above to about 70.4%
+  (*estimate*). A plain DF11 split of F16 leaves 13.65 bits, because its 11 raw bits include the three zero bits. The first run of this
+  measurement widened every field to int64, about 10.5 GB for the F16 tensor, and the kernel OOM killer stopped it and
+  the session on the 7 GB dev box; it produced no output.
 - No ternary model quantized after training without retraining was found to compare; the converted group is the
   closest (continued training from a full-precision model).
 
@@ -1225,7 +1239,7 @@ with its README). Dev box, Intel i5-3470T, 4 threads, CPU build; text C1p, 512-t
 The reader (`src/llama-gqz.{h,cpp}`): the container is mapped and its chunks located without decoding; the GGUF
 reader gets a memory file of the original size holding only the header (sparse: the tensor data is never stored
 there); `load_all_data` decodes each tensor straight into its buffer (or into one staging buffer the size of the
-tensor for a non-host buffer), in slices of quantization blocks of about 2 M weights, each slice starting on an index
+tensor for a non-host buffer; replaced in section 26 by one slice at a time), in slices of quantization blocks of about 2 M weights, each slice starting on an index
 block of every field; each chunk's container pages are released after it is read. `LLAMA_GQZ_FULL=1` keeps section
 21's path (restore into a memory file, then load it), now through the same decoder.
 
@@ -1257,4 +1271,46 @@ block of every field; each chunk's container pages are released after it is read
   (replaced by S7); S6 held for the one-pass reader (1.005-1.010x) and missed its second part (section 21's path fell
   to 1.000x with the same fix). Details in `PREDICTIONS.md`.
 
-Scope: one CPU, CPU build, one model per format; not measured: GPU back ends with a .gqz, the 8B models.
+Scope: one CPU, CPU build, one model per format; not measured here: GPU back ends with a .gqz (section 26, added
+2026-11-04), the 8B models.
+
+## 26. The container read by llama.cpp with the model on the GPU (2026-11-04)
+
+Predictions G1-G3 (commit cfaee3d, before the run). Desktop: Ryzen 3 1300X, GTX 1050 Ti 4 GiB, driver 560.94, WSL2, CUDA
+12.6 build for sm_61 of llama.cpp b11727 (8f97d82) + `llamacpp_gqz/gqz_stream.patch`. Llama-3.2-1B Q4_K_M and Q8_0,
+B = 256, `-ngl 99` (17 of 17 layers), one chunk of 512 tokens of C1p, one run of each way of loading, CPU decoder with
+4 threads. Script `results/llamacpp_gqz_gpu/run_gpu_stream.sh`; data `results/llamacpp_gqz_gpu/`. Measured.
+
+**First run: 1.30x, and the fix.** With one staging buffer the size of the tensor, Q8_0's one-pass run peaked at
+1,133,216 kB against 870,048 for the .gguf without mmap. The excess, 263,168 kB, is close to the largest tensor (the
+embedding, 279,085,056 B = 272,544 kB), which a non-host buffer does not need in host memory all at once. Now each slice is sent to
+the device as it is decoded, from a buffer of one slice (`llama_gqz_read_to`). That run is in
+`run1_before_slice_upload/` with its README; its Q4_K_M part did not run (wrong container path).
+
+Second run, with the fix:
+
+| | .gguf, mmap | .gguf, `--load-mode none` | .gqz one pass | .gqz, section 21's path |
+|---|---|---|---|---|
+| Q4_K_M, peak host RSS (kB) | 1,077,136 | 810,232 | 830,672 (1.025x no mmap) | 1,077,856 |
+| Q8_0, peak host RSS (kB) | 1,578,416 | 870,012 | 890,868 (1.024x no mmap) | 1,579,516 |
+| Q4_K_M, elapsed (s) | 5.16 | 5.37 | 7.32 | 11.67 |
+| Q8_0, elapsed (s) | 2.43 | 2.65 | 7.19 | 11.92 |
+
+- **Exact:** logits of the three other ways byte-identical to the .gguf with mmap, for both files, and the same perplexity
+  in all four (Q4_K_M 13.7557 +/- 2.27860, Q8_0 13.3857 +/- 2.23488). The two .gguf files restored by the patched
+  `llama-gqz-unpack` have the recorded sha256. On the dev box the ten containers of section 10 restore with the original
+  sha256, 10 of 10 (`f1_sink_devbox.txt`).
+- **Memory:** one pass peaks 2.4-2.5% over the .gguf without mmap, and 247,184 kB (Q4_K_M) and 688,648 kB (Q8_0) under
+  section 21's path.
+- **Time:** the elapsed figures are single runs with the page cache in no controlled state, and they only rank the ways
+  of loading. Q8_0's one-pass run took 4.68 s to decode its coded tensors on the CPU (log line `load_all_data`), about
+  the 4.54 s it took over the .gguf without mmap. The loader does not use this repository's GPU decoder.
+- **Mutants** (`mutants.txt`, on the GPU, Q4_K_M): every slice sent to offset 0 (perplexity 109,713.7) and every slice
+  one byte short: each makes the logits differ. With the source restored and rebuilt, logits identical again.
+- Predictions: G1 and G3 held. G2's first part missed in the first run (1.30x, cause and fix above) and held in the
+  second (1.024-1.025x). G2's second part missed in both: section 21's path peaked at 0.34 (Q4_K_M) and 0.55 (Q8_0) of
+  the restored file over the .gguf without mmap, against at least 0.9 predicted. The whole file is not resident at the
+  peak, and that path peaks where the .gguf with mmap does; we did not locate why.
+
+Scope: one GPU, one desktop, two models, one run of each way of loading after the fix; not measured: the 8B models, a .gqz
+on a GPU with less memory than the model, GPU back ends other than CUDA.
