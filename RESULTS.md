@@ -1150,6 +1150,71 @@ on every row, rates equal to a plain restore's).
 
 Scope: one GPU (Pascal, 6 SMs), work-groups of 64, five model files of two families.
 
+## 24. Ternary models trained from scratch against ternary models converted from full precision (2026-11-04)
+
+Predictions TT1-TT6 (commit e48b97f, before any statistic) and RC1-RC3 (c5a6bfb, before the coded sizes). Files and
+revisions: `results/ternary2/sources.txt` and `sha256.txt` (each equal to the Hugging Face LFS record). Scripts
+`results/ternary2/run_measure.sh` (section 6's measurement: `kq_measure.py` on the TQ2_0 GGUF files,
+`ternary_safetensors.py` on the packed safetensors, its unpacking checked against transformers' own BitNet packer),
+`ternary_rows.py` (rows and columns), `ternary_rowclass.py` (a code using them), `results/ternary2/run_containers.sh`;
+tables `results/ternary2/table.txt` (`ternary_models_table.py`). Dev box CPU. Bits per weight are over the ternary
+linear tensors only (embeddings and output layers are not ternary in these files); TQ2_0 stores 2.0625, TQ1_0 1.6875.
+Measured.
+
+| model | how it became ternary | ternary weights | -1 / 0 / +1 | trit entropy | coded, index every 256 groups | / TQ2_0 | / TQ1_0 |
+|---|---|---|---|---|---|---|---|
+| bitnet_b1_58-large (0.7 B, section 6) | trained ternary from scratch | 679 M | 0.317 / 0.366 / 0.317 | 1.5778 | 1.5858 | 0.769 | 0.940 |
+| BitNet b1.58 2B4T (Microsoft) | trained ternary from scratch | 2,084 M | 0.289 / 0.422 / 0.289 | 1.5546 | 1.5579 | 0.755 | 0.923 |
+| Falcon-E-1B-Base (TII) | trained ternary from scratch | 1,585 M | 0.294 / 0.411 / 0.295 | 1.5629 | 1.5752 | 0.764 | 0.933 |
+| Falcon3-1B-Instruct-1.58bit (TII) | converted from Falcon3-1B-Instruct, continued training | 1,132 M | 0.351 / 0.297 / 0.352 | 1.5801 | 1.5909 | 0.771 | 0.943 |
+| Llama3-8B-1.58-100B-tokens (HF1BitLLM) | converted from Llama-3-8B-Instruct, 100 B tokens | 6,979 M | 0.322 / 0.357 / 0.322 | 1.5784 | 1.5877 | 0.770 | 0.941 |
+
+- **The models trained from scratch have more zeros** (0.37-0.42 against 0.30-0.36) and so code smaller: 1.558-1.586
+  against 1.588-1.591 bits per weight with the index every 256 groups; the like-for-like pair (Falcon-E-1B against
+  Falcon3-1B, same family and architecture) differs by 0.0157. The converted Falcon3 sits at 0.297 zeros, close to
+  the 0.31 that absmean ternarization of Gaussian weights gives (*estimate*, 2 Phi(0.399) - 1).
+- **Where the zeros are differs too.** Median share of zeros by tensor type: in the three trained-from-scratch models
+  attn_q and attn_k have the most (0.436-0.459, against 0.351-0.424 for the other types); in Falcon3 every type is
+  0.292-0.308; in Llama3-8B-1.58 attn_v has the most (0.566) and attn_k the fewest (0.248).
+- **All five leave little to a code:** the trit entropy is 1.5546-1.5801 bits against log2 3 = 1.585, so the coded
+  tensors are 75.5-77.1% of TQ2_0 and 92.3-94.3% of TQ1_0. 5-trit groups gain 0.0005-0.0025 bits per weight over
+  single trits in four models and 0.0129 in BitNet 2B4T.
+- **BitNet 2B4T's rows and columns are uneven**: 19,847 rows and 11,242 columns hold only zeros; the zero share across
+  rows spreads 7.1x a binomial's (median per tensor; 2.6-9.1x in the five models); one distribution per row would
+  lower its trit entropy by 0.039 bits per weight (plug-in, bias 0.0005; side information not counted). As a real
+  code with every bit counted (`ternary_rowclass.py`: rows in K classes by share of zeros, a 5-trit Huffman code per
+  class, class ids, tables, a one-bit flag per row of zeros only; no index): BitNet 2B4T 1.5480 -> 1.5238 bits per
+  weight (8 classes and the flags; the flags alone 1.5294), the others 0.004-0.007 lower at best (bitnet-large 1.5823
+  -> 1.5750, Falcon-E 1.5692 -> 1.5642, Falcon3 1.5859 -> 1.5818, Llama3-8B 1.5822 -> 1.5758). Worth 1.6% at most; not
+  added to the container.
+- **Containers** of the two new TQ2_0 GGUF files (`results/container/run_*`, `results/ternary2/zstd.txt`): all four
+  restore byte for byte. % of the file:
+
+| file | B = 64 | B = 256 | zstd -3 | zstd -19 |
+|---|---|---|---|---|
+| BitNet b1.58 2B4T, TQ2_0 (1,203,563,648 B) | 89.02% | 88.61% | **76.32%** | **75.59%** |
+| Llama3-8B-1.58, TQ2_0 (2,534,699,776 B) | 83.47% | **82.50%** | 84.85% | 84.68% |
+
+  **zstd wins on BitNet 2B4T, because the container stores F16 tensors raw**: that file's embedding is F16
+  (656,670,720 B, 55% of the file), and the GQZ2 format codes only the quantized types. Measured on that tensor
+  (`results/ternary2/f16_embedding.txt`): entropy of the 16-bit value 10.5852 bits (of 16), mantissa 6.9727 (of 10),
+  sign and exponent 3.6519 (of 6); the lowest three mantissa bits are zero in 99.9952% of the values (the tensor was
+  converted from BF16, 7 mantissa bits; the exceptions are probably values that became subnormal); zstd -3 on the
+  tensor alone 0.7665 of it. A code of the whole value at its order-0 entropy would put the container at about
+  844 MB, 70.2% of the file (*estimate*: entropy, no index or table counted), against zstd -3's 76.3%. Coding F16
+  and BF16 tensors (DF11 or idx8 style, as in this project's other repositories) is the container's missing piece
+  for files that keep their embedding in 16 bits. Llama3-8B-1.58 keeps its embedding in Q6_K and its output in Q4_K,
+  and there the container is 2.35 points under zstd -3.
+- No ternary model quantized after training without retraining was found to compare; the converted group is the
+  closest (continued training from a full-precision model).
+
+- Predictions: TT1, TT4, RC1, RC2, RC3 held; TT2 missed for BitNet 2B4T (1.5579, under the 1.56 predicted), TT3
+  missed for BitNet 2B4T (0.0129), TT6 missed for both converted models (attn_v, not attn_q or attn_k); TT5 held
+  (details in `PREDICTIONS.md`).
+
+Scope: five models, one file each (two of them converted to TQ2_0 by third parties); weight statistics and coded
+sizes only, no quality measurement.
+
 ## 25. The container read by llama.cpp in one pass (2026-11-04)
 
 Predictions S1-S5 (commit 0a5841d) and S6-S7 (commit 8648f6c, written after one check each), before their runs.

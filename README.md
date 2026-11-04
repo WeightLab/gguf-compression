@@ -58,6 +58,17 @@ u64 offsets (section 18). The 8B file's slower decode there was the GPU clock, n
 lowers the clock while the GPU waits between kernels, and at the same clock the 8B file decodes as fast per
 cycle (section 19).
 
+Added 2026-11-04 (sections 22-25). The GTX 1050 Ti's driver lowers the clock when the load stays at 1.25% or less
+for 3.2 s, and usually after 2.6 s or more of idle; a restore keeps the GPU busy 1.4-10.8% of its wall time, so it
+loses clock unless the host work is overlapped. At equal clock the decoder's cost is per element (one line per kernel
+fits Llama-3.2-1B and Llama-3.1-8B); the 8B file's lower GB/s is its fewer bytes per weight. Kernels v4 (four rounds,
+section 23): decode3 is limited by latency, chiefly the stream reads inside each block's chain; a smaller tile with
+fewer registers decodes 1.58x faster at B = 64, about 1.1x at B = 256 (not the default yet). llama.cpp now reads a
+container in one pass, decoding each tensor into its buffer: logits identical, peak RSS 1.005-1.010x the .gguf's
+(section 25). Five ternary models (section 24): the ones trained ternary from scratch have more zeros (0.37-0.42)
+than the ones converted from full precision (0.30-0.36) and code to 75.5-77.1% of TQ2_0; where a file keeps its
+embedding in F16 (BitNet b1.58 2B4T), zstd beats the container, which does not code 16-bit tensors yet.
+
 Details and scope: `RESULTS.md`. Untested ideas: `IDEAS.md`.
 
 Also measured, outside the GGUF question (`RESULTS.md` section 5, Qwen3-0.6B BF16): weight
@@ -86,7 +97,8 @@ its env file:
 | 12 | `.venv/bin/python` with pyopencl and pocl (`requirements.txt`): `./run_gpu_decode.sh pocl`; `gpu_compile_check.py --nvrtc LIB --sm 61 80 90` | `results/gpu_decode/run_pocl.log` |
 
 Tests: `python test_q8_measure.py`, `python -m pytest test_structure.py test_ternary_split.py test_gguf_pack.py
-test_zstd_fields.py test_zstd_ranges.py test_clock_threshold_table.py`, and with pyopencl `python -m pytest test_gpu_decode.py`;
+test_zstd_fields.py test_zstd_ranges.py test_clock_threshold_table.py test_ternary_safetensors.py test_ternary_rows.py
+test_ternary_rowclass.py`, and with pyopencl `python -m pytest test_gpu_decode.py`;
 mutant runners `mutants_kquants.py`, `mutants_ternary.py`, `mutants_gguf_pack.py`, `mutants_gpu.py` (records in `results/`). Method,
 accounting and threats to validity: `METHODOLOGY.md`.
 

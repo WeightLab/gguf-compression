@@ -1,0 +1,521 @@
+2026-11-04T10:59:39Z, commit 8197caf, Linux 7.0.0-38-generic x86_64, Python 3.14.4, numpy 2.3.5, CPU: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz, 7215 MiB RAM
+cmd: python gguf_pack.py pack models/llama3-8b-1.58-tq2_0.gguf models/packed/llama3-8b-1.58-tq2_0_B64.gqz --block 64 --json results/container/pack_llama3-8b-1.58-tq2_0_B64.json
+output.weight                Q6_K   525,336,576 w  423,390,958 B  q:1 scales:1 d:1
+token_embd.weight            Q4_K   525,336,576 w  290,974,553 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.0.ffn_down.weight        TQ2_0   58,720,256 w   11,799,304 B  q:1 d:2
+blk.0.ffn_gate.weight        TQ2_0   58,720,256 w   11,793,335 B  q:1 d:2
+blk.0.ffn_up.weight          TQ2_0   58,720,256 w   11,792,924 B  q:1 d:2
+blk.0.attn_k.weight          TQ2_0    4,194,304 w      841,586 B  q:1 d:2
+blk.0.attn_output.weight     TQ2_0   16,777,216 w    3,362,487 B  q:1 d:2
+blk.0.attn_q.weight          TQ2_0   16,777,216 w    3,235,832 B  q:1 d:2
+blk.0.attn_v.weight          TQ2_0    4,194,304 w      665,867 B  q:1 d:2
+blk.1.ffn_down.weight        TQ2_0   58,720,256 w   11,794,687 B  q:1 d:2
+blk.1.ffn_gate.weight        TQ2_0   58,720,256 w   11,792,318 B  q:1 d:2
+blk.1.ffn_up.weight          TQ2_0   58,720,256 w   11,818,283 B  q:1 d:2
+blk.1.attn_k.weight          TQ2_0    4,194,304 w      831,568 B  q:1 d:2
+blk.1.attn_output.weight     TQ2_0   16,777,216 w    3,364,718 B  q:1 d:2
+blk.1.attn_q.weight          TQ2_0   16,777,216 w    3,353,073 B  q:1 d:2
+blk.1.attn_v.weight          TQ2_0    4,194,304 w      662,776 B  q:1 d:2
+blk.10.ffn_down.weight       TQ2_0   58,720,256 w   11,789,736 B  q:1 d:2
+blk.10.ffn_gate.weight       TQ2_0   58,720,256 w   11,792,882 B  q:1 d:2
+blk.10.ffn_up.weight         TQ2_0   58,720,256 w   11,763,179 B  q:1 d:2
+blk.10.attn_k.weight         TQ2_0    4,194,304 w      832,768 B  q:1 d:2
+blk.10.attn_output.weight    TQ2_0   16,777,216 w    3,369,068 B  q:1 d:2
+blk.10.attn_q.weight         TQ2_0   16,777,216 w    3,342,997 B  q:1 d:2
+blk.10.attn_v.weight         TQ2_0    4,194,304 w      737,685 B  q:1 d:2
+blk.11.ffn_down.weight       TQ2_0   58,720,256 w   11,794,085 B  q:1 d:2
+blk.11.ffn_gate.weight       TQ2_0   58,720,256 w   11,814,396 B  q:1 d:2
+blk.11.ffn_up.weight         TQ2_0   58,720,256 w   11,758,420 B  q:1 d:2
+blk.11.attn_k.weight         TQ2_0    4,194,304 w      830,186 B  q:1 d:2
+blk.11.attn_output.weight    TQ2_0   16,777,216 w    3,361,020 B  q:1 d:2
+blk.11.attn_q.weight         TQ2_0   16,777,216 w    3,350,452 B  q:1 d:2
+blk.11.attn_v.weight         TQ2_0    4,194,304 w      752,933 B  q:1 d:2
+blk.12.ffn_down.weight       TQ2_0   58,720,256 w   11,789,235 B  q:1 d:2
+blk.12.ffn_gate.weight       TQ2_0   58,720,256 w   11,802,824 B  q:1 d:2
+blk.12.ffn_up.weight         TQ2_0   58,720,256 w   11,779,968 B  q:1 d:2
+blk.12.attn_k.weight         TQ2_0    4,194,304 w      828,697 B  q:1 d:2
+blk.12.attn_output.weight    TQ2_0   16,777,216 w    3,363,185 B  q:1 d:2
+blk.12.attn_q.weight         TQ2_0   16,777,216 w    3,366,937 B  q:1 d:2
+blk.12.attn_v.weight         TQ2_0    4,194,304 w      787,025 B  q:1 d:2
+blk.13.ffn_down.weight       TQ2_0   58,720,256 w   11,797,253 B  q:1 d:2
+blk.13.ffn_gate.weight       TQ2_0   58,720,256 w   11,810,941 B  q:1 d:2
+blk.13.ffn_up.weight         TQ2_0   58,720,256 w   11,783,367 B  q:1 d:2
+blk.13.attn_k.weight         TQ2_0    4,194,304 w      831,480 B  q:1 d:2
+blk.13.attn_output.weight    TQ2_0   16,777,216 w    3,361,503 B  q:1 d:2
+blk.13.attn_q.weight         TQ2_0   16,777,216 w    3,349,011 B  q:1 d:2
+blk.13.attn_v.weight         TQ2_0    4,194,304 w      774,119 B  q:1 d:2
+blk.14.ffn_down.weight       TQ2_0   58,720,256 w   11,803,732 B  q:1 d:2
+blk.14.ffn_gate.weight       TQ2_0   58,720,256 w   11,813,795 B  q:1 d:2
+blk.14.ffn_up.weight         TQ2_0   58,720,256 w   11,760,992 B  q:1 d:2
+blk.14.attn_k.weight         TQ2_0    4,194,304 w      832,244 B  q:1 d:2
+blk.14.attn_output.weight    TQ2_0   16,777,216 w    3,367,913 B  q:1 d:2
+blk.14.attn_q.weight         TQ2_0   16,777,216 w    3,351,382 B  q:1 d:2
+blk.14.attn_v.weight         TQ2_0    4,194,304 w      764,068 B  q:1 d:2
+blk.15.ffn_down.weight       TQ2_0   58,720,256 w   11,795,825 B  q:1 d:2
+blk.15.ffn_gate.weight       TQ2_0   58,720,256 w   11,811,990 B  q:1 d:2
+blk.15.ffn_up.weight         TQ2_0   58,720,256 w   11,780,402 B  q:1 d:2
+blk.15.attn_k.weight         TQ2_0    4,194,304 w      836,366 B  q:1 d:2
+blk.15.attn_output.weight    TQ2_0   16,777,216 w    3,361,934 B  q:1 d:2
+blk.15.attn_q.weight         TQ2_0   16,777,216 w    3,335,657 B  q:1 d:2
+blk.15.attn_v.weight         TQ2_0    4,194,304 w      744,009 B  q:1 d:2
+blk.16.ffn_down.weight       TQ2_0   58,720,256 w   11,795,512 B  q:1 d:2
+blk.16.ffn_gate.weight       TQ2_0   58,720,256 w   11,814,495 B  q:1 d:2
+blk.16.ffn_up.weight         TQ2_0   58,720,256 w   11,771,907 B  q:1 d:2
+blk.16.attn_k.weight         TQ2_0    4,194,304 w      832,768 B  q:1 d:2
+blk.16.attn_output.weight    TQ2_0   16,777,216 w    3,370,998 B  q:1 d:2
+blk.16.attn_q.weight         TQ2_0   16,777,216 w    3,351,511 B  q:1 d:2
+blk.16.attn_v.weight         TQ2_0    4,194,304 w      761,187 B  q:1 d:2
+blk.17.ffn_down.weight       TQ2_0   58,720,256 w   11,786,883 B  q:1 d:2
+blk.17.ffn_gate.weight       TQ2_0   58,720,256 w   11,792,654 B  q:1 d:2
+blk.17.ffn_up.weight         TQ2_0   58,720,256 w   11,751,009 B  q:1 d:2
+blk.17.attn_k.weight         TQ2_0    4,194,304 w      834,115 B  q:1 d:2
+blk.17.attn_output.weight    TQ2_0   16,777,216 w    3,371,949 B  q:1 d:2
+blk.17.attn_q.weight         TQ2_0   16,777,216 w    3,348,045 B  q:1 d:2
+blk.17.attn_v.weight         TQ2_0    4,194,304 w      758,131 B  q:1 d:2
+blk.18.ffn_down.weight       TQ2_0   58,720,256 w   11,799,737 B  q:1 d:2
+blk.18.ffn_gate.weight       TQ2_0   58,720,256 w   11,794,134 B  q:1 d:2
+blk.18.ffn_up.weight         TQ2_0   58,720,256 w   11,792,225 B  q:1 d:2
+blk.18.attn_k.weight         TQ2_0    4,194,304 w      831,131 B  q:1 d:2
+blk.18.attn_output.weight    TQ2_0   16,777,216 w    3,366,581 B  q:1 d:2
+blk.18.attn_q.weight         TQ2_0   16,777,216 w    3,360,860 B  q:1 d:2
+blk.18.attn_v.weight         TQ2_0    4,194,304 w      736,843 B  q:1 d:2
+blk.19.ffn_down.weight       TQ2_0   58,720,256 w   11,795,788 B  q:1 d:2
+blk.19.ffn_gate.weight       TQ2_0   58,720,256 w   11,792,113 B  q:1 d:2
+blk.19.ffn_up.weight         TQ2_0   58,720,256 w   11,752,307 B  q:1 d:2
+blk.19.attn_k.weight         TQ2_0    4,194,304 w      831,908 B  q:1 d:2
+blk.19.attn_output.weight    TQ2_0   16,777,216 w    3,371,039 B  q:1 d:2
+blk.19.attn_q.weight         TQ2_0   16,777,216 w    3,361,361 B  q:1 d:2
+blk.19.attn_v.weight         TQ2_0    4,194,304 w      732,293 B  q:1 d:2
+blk.2.ffn_down.weight        TQ2_0   58,720,256 w   11,793,291 B  q:1 d:2
+blk.2.ffn_gate.weight        TQ2_0   58,720,256 w   11,792,371 B  q:1 d:2
+blk.2.ffn_up.weight          TQ2_0   58,720,256 w   11,787,476 B  q:1 d:2
+blk.2.attn_k.weight          TQ2_0    4,194,304 w      831,342 B  q:1 d:2
+blk.2.attn_output.weight     TQ2_0   16,777,216 w    3,364,912 B  q:1 d:2
+blk.2.attn_q.weight          TQ2_0   16,777,216 w    3,356,914 B  q:1 d:2
+blk.2.attn_v.weight          TQ2_0    4,194,304 w      658,471 B  q:1 d:2
+blk.20.ffn_down.weight       TQ2_0   58,720,256 w   11,803,457 B  q:1 d:2
+blk.20.ffn_gate.weight       TQ2_0   58,720,256 w   11,789,378 B  q:1 d:2
+blk.20.ffn_up.weight         TQ2_0   58,720,256 w   11,782,208 B  q:1 d:2
+blk.20.attn_k.weight         TQ2_0    4,194,304 w      832,025 B  q:1 d:2
+blk.20.attn_output.weight    TQ2_0   16,777,216 w    3,368,998 B  q:1 d:2
+blk.20.attn_q.weight         TQ2_0   16,777,216 w    3,357,561 B  q:1 d:2
+blk.20.attn_v.weight         TQ2_0    4,194,304 w      776,801 B  q:1 d:2
+blk.21.ffn_down.weight       TQ2_0   58,720,256 w   11,789,553 B  q:1 d:2
+blk.21.ffn_gate.weight       TQ2_0   58,720,256 w   11,794,358 B  q:1 d:2
+blk.21.ffn_up.weight         TQ2_0   58,720,256 w   11,761,553 B  q:1 d:2
+blk.21.attn_k.weight         TQ2_0    4,194,304 w      830,917 B  q:1 d:2
+blk.21.attn_output.weight    TQ2_0   16,777,216 w    3,366,392 B  q:1 d:2
+blk.21.attn_q.weight         TQ2_0   16,777,216 w    3,365,802 B  q:1 d:2
+blk.21.attn_v.weight         TQ2_0    4,194,304 w      788,645 B  q:1 d:2
+blk.22.ffn_down.weight       TQ2_0   58,720,256 w   11,803,043 B  q:1 d:2
+blk.22.ffn_gate.weight       TQ2_0   58,720,256 w   11,791,258 B  q:1 d:2
+blk.22.ffn_up.weight         TQ2_0   58,720,256 w   11,754,950 B  q:1 d:2
+blk.22.attn_k.weight         TQ2_0    4,194,304 w      831,703 B  q:1 d:2
+blk.22.attn_output.weight    TQ2_0   16,777,216 w    3,366,005 B  q:1 d:2
+blk.22.attn_q.weight         TQ2_0   16,777,216 w    3,363,618 B  q:1 d:2
+blk.22.attn_v.weight         TQ2_0    4,194,304 w      790,656 B  q:1 d:2
+blk.23.ffn_down.weight       TQ2_0   58,720,256 w   11,804,961 B  q:1 d:2
+blk.23.ffn_gate.weight       TQ2_0   58,720,256 w   11,787,948 B  q:1 d:2
+blk.23.ffn_up.weight         TQ2_0   58,720,256 w   11,763,610 B  q:1 d:2
+blk.23.attn_k.weight         TQ2_0    4,194,304 w      830,551 B  q:1 d:2
+blk.23.attn_output.weight    TQ2_0   16,777,216 w    3,366,702 B  q:1 d:2
+blk.23.attn_q.weight         TQ2_0   16,777,216 w    3,361,930 B  q:1 d:2
+blk.23.attn_v.weight         TQ2_0    4,194,304 w      810,994 B  q:1 d:2
+blk.24.ffn_down.weight       TQ2_0   58,720,256 w   11,810,392 B  q:1 d:2
+blk.24.ffn_gate.weight       TQ2_0   58,720,256 w   11,792,777 B  q:1 d:2
+blk.24.ffn_up.weight         TQ2_0   58,720,256 w   11,753,735 B  q:1 d:2
+blk.24.attn_k.weight         TQ2_0    4,194,304 w      835,350 B  q:1 d:2
+blk.24.attn_output.weight    TQ2_0   16,777,216 w    3,371,110 B  q:1 d:2
+blk.24.attn_q.weight         TQ2_0   16,777,216 w    3,359,686 B  q:1 d:2
+blk.24.attn_v.weight         TQ2_0    4,194,304 w      818,355 B  q:1 d:2
+blk.25.ffn_down.weight       TQ2_0   58,720,256 w   11,804,283 B  q:1 d:2
+blk.25.ffn_gate.weight       TQ2_0   58,720,256 w   11,786,571 B  q:1 d:2
+blk.25.ffn_up.weight         TQ2_0   58,720,256 w   11,767,708 B  q:1 d:2
+blk.25.attn_k.weight         TQ2_0    4,194,304 w      835,526 B  q:1 d:2
+blk.25.attn_output.weight    TQ2_0   16,777,216 w    3,366,888 B  q:1 d:2
+blk.25.attn_q.weight         TQ2_0   16,777,216 w    3,367,255 B  q:1 d:2
+blk.25.attn_v.weight         TQ2_0    4,194,304 w      822,815 B  q:1 d:2
+blk.26.ffn_down.weight       TQ2_0   58,720,256 w   11,805,236 B  q:1 d:2
+blk.26.ffn_gate.weight       TQ2_0   58,720,256 w   11,794,156 B  q:1 d:2
+blk.26.ffn_up.weight         TQ2_0   58,720,256 w   11,775,146 B  q:1 d:2
+blk.26.attn_k.weight         TQ2_0    4,194,304 w      833,478 B  q:1 d:2
+blk.26.attn_output.weight    TQ2_0   16,777,216 w    3,370,932 B  q:1 d:2
+blk.26.attn_q.weight         TQ2_0   16,777,216 w    3,364,172 B  q:1 d:2
+blk.26.attn_v.weight         TQ2_0    4,194,304 w      822,096 B  q:1 d:2
+blk.27.ffn_down.weight       TQ2_0   58,720,256 w   11,809,475 B  q:1 d:2
+blk.27.ffn_gate.weight       TQ2_0   58,720,256 w   11,788,138 B  q:1 d:2
+blk.27.ffn_up.weight         TQ2_0   58,720,256 w   11,789,223 B  q:1 d:2
+blk.27.attn_k.weight         TQ2_0    4,194,304 w      835,002 B  q:1 d:2
+blk.27.attn_output.weight    TQ2_0   16,777,216 w    3,366,165 B  q:1 d:2
+blk.27.attn_q.weight         TQ2_0   16,777,216 w    3,360,853 B  q:1 d:2
+blk.27.attn_v.weight         TQ2_0    4,194,304 w      821,312 B  q:1 d:2
+blk.28.ffn_down.weight       TQ2_0   58,720,256 w   11,807,440 B  q:1 d:2
+blk.28.ffn_gate.weight       TQ2_0   58,720,256 w   11,793,570 B  q:1 d:2
+blk.28.ffn_up.weight         TQ2_0   58,720,256 w   11,784,259 B  q:1 d:2
+blk.28.attn_k.weight         TQ2_0    4,194,304 w      832,893 B  q:1 d:2
+blk.28.attn_output.weight    TQ2_0   16,777,216 w    3,369,376 B  q:1 d:2
+blk.28.attn_q.weight         TQ2_0   16,777,216 w    3,379,462 B  q:1 d:1
+blk.28.attn_v.weight         TQ2_0    4,194,304 w      838,632 B  q:1 d:2
+blk.29.ffn_down.weight       TQ2_0   58,720,256 w   11,796,504 B  q:1 d:2
+blk.29.ffn_gate.weight       TQ2_0   58,720,256 w   11,819,175 B  q:1 d:2
+blk.29.ffn_up.weight         TQ2_0   58,720,256 w   11,782,283 B  q:1 d:2
+blk.29.attn_k.weight         TQ2_0    4,194,304 w      833,416 B  q:1 d:2
+blk.29.attn_output.weight    TQ2_0   16,777,216 w    3,372,104 B  q:1 d:2
+blk.29.attn_q.weight         TQ2_0   16,777,216 w    3,370,826 B  q:1 d:2
+blk.29.attn_v.weight         TQ2_0    4,194,304 w      836,885 B  q:1 d:2
+blk.3.ffn_down.weight        TQ2_0   58,720,256 w   11,802,731 B  q:1 d:2
+blk.3.ffn_gate.weight        TQ2_0   58,720,256 w   11,791,062 B  q:1 d:2
+blk.3.ffn_up.weight          TQ2_0   58,720,256 w   11,771,125 B  q:1 d:2
+blk.3.attn_k.weight          TQ2_0    4,194,304 w      831,728 B  q:1 d:2
+blk.3.attn_output.weight     TQ2_0   16,777,216 w    3,368,008 B  q:1 d:2
+blk.3.attn_q.weight          TQ2_0   16,777,216 w    3,363,001 B  q:1 d:2
+blk.3.attn_v.weight          TQ2_0    4,194,304 w      718,702 B  q:1 d:2
+blk.30.ffn_down.weight       TQ2_0   58,720,256 w   11,774,199 B  q:1 d:2
+blk.30.ffn_gate.weight       TQ2_0   58,720,256 w   11,807,067 B  q:1 d:2
+blk.30.ffn_up.weight         TQ2_0   58,720,256 w   11,781,607 B  q:1 d:2
+blk.30.attn_k.weight         TQ2_0    4,194,304 w      839,018 B  q:1 d:2
+blk.30.attn_output.weight    TQ2_0   16,777,216 w    3,370,941 B  q:1 d:2
+blk.30.attn_q.weight         TQ2_0   16,777,216 w    3,349,718 B  q:1 d:2
+blk.30.attn_v.weight         TQ2_0    4,194,304 w      840,647 B  q:1 d:2
+blk.31.ffn_down.weight       TQ2_0   58,720,256 w   11,775,097 B  q:1 d:2
+blk.31.ffn_gate.weight       TQ2_0   58,720,256 w   11,787,463 B  q:1 d:2
+blk.31.ffn_up.weight         TQ2_0   58,720,256 w   11,799,888 B  q:1 d:2
+blk.31.attn_k.weight         TQ2_0    4,194,304 w      835,766 B  q:1 d:2
+blk.31.attn_output.weight    TQ2_0   16,777,216 w    3,370,942 B  q:1 d:2
+blk.31.attn_q.weight         TQ2_0   16,777,216 w    3,366,969 B  q:1 d:2
+blk.31.attn_v.weight         TQ2_0    4,194,304 w      840,753 B  q:1 d:2
+blk.4.ffn_down.weight        TQ2_0   58,720,256 w   11,804,396 B  q:1 d:2
+blk.4.ffn_gate.weight        TQ2_0   58,720,256 w   11,784,657 B  q:1 d:2
+blk.4.ffn_up.weight          TQ2_0   58,720,256 w   11,783,928 B  q:1 d:2
+blk.4.attn_k.weight          TQ2_0    4,194,304 w      830,292 B  q:1 d:2
+blk.4.attn_output.weight     TQ2_0   16,777,216 w    3,370,382 B  q:1 d:2
+blk.4.attn_q.weight          TQ2_0   16,777,216 w    3,361,284 B  q:1 d:2
+blk.4.attn_v.weight          TQ2_0    4,194,304 w      751,350 B  q:1 d:2
+blk.5.ffn_down.weight        TQ2_0   58,720,256 w   11,791,617 B  q:1 d:2
+blk.5.ffn_gate.weight        TQ2_0   58,720,256 w   11,789,493 B  q:1 d:2
+blk.5.ffn_up.weight          TQ2_0   58,720,256 w   11,775,061 B  q:1 d:2
+blk.5.attn_k.weight          TQ2_0    4,194,304 w      830,025 B  q:1 d:2
+blk.5.attn_output.weight     TQ2_0   16,777,216 w    3,371,208 B  q:1 d:2
+blk.5.attn_q.weight          TQ2_0   16,777,216 w    3,354,606 B  q:1 d:2
+blk.5.attn_v.weight          TQ2_0    4,194,304 w      748,008 B  q:1 d:2
+blk.6.ffn_down.weight        TQ2_0   58,720,256 w   11,796,037 B  q:1 d:2
+blk.6.ffn_gate.weight        TQ2_0   58,720,256 w   11,786,878 B  q:1 d:2
+blk.6.ffn_up.weight          TQ2_0   58,720,256 w   11,782,028 B  q:1 d:2
+blk.6.attn_k.weight          TQ2_0    4,194,304 w      830,059 B  q:1 d:2
+blk.6.attn_output.weight     TQ2_0   16,777,216 w    3,368,343 B  q:1 d:2
+blk.6.attn_q.weight          TQ2_0   16,777,216 w    3,363,744 B  q:1 d:2
+blk.6.attn_v.weight          TQ2_0    4,194,304 w      739,433 B  q:1 d:2
+blk.7.ffn_down.weight        TQ2_0   58,720,256 w   11,790,459 B  q:1 d:2
+blk.7.ffn_gate.weight        TQ2_0   58,720,256 w   11,790,966 B  q:1 d:2
+blk.7.ffn_up.weight          TQ2_0   58,720,256 w   11,754,063 B  q:1 d:2
+blk.7.attn_k.weight          TQ2_0    4,194,304 w      828,133 B  q:1 d:2
+blk.7.attn_output.weight     TQ2_0   16,777,216 w    3,368,683 B  q:1 d:2
+blk.7.attn_q.weight          TQ2_0   16,777,216 w    3,368,396 B  q:1 d:1
+blk.7.attn_v.weight          TQ2_0    4,194,304 w      744,494 B  q:1 d:2
+blk.8.ffn_down.weight        TQ2_0   58,720,256 w   11,785,469 B  q:1 d:2
+blk.8.ffn_gate.weight        TQ2_0   58,720,256 w   11,790,113 B  q:1 d:2
+blk.8.ffn_up.weight          TQ2_0   58,720,256 w   11,759,047 B  q:1 d:2
+blk.8.attn_k.weight          TQ2_0    4,194,304 w      831,621 B  q:1 d:2
+blk.8.attn_output.weight     TQ2_0   16,777,216 w    3,360,355 B  q:1 d:2
+blk.8.attn_q.weight          TQ2_0   16,777,216 w    3,356,106 B  q:1 d:2
+blk.8.attn_v.weight          TQ2_0    4,194,304 w      749,723 B  q:1 d:2
+blk.9.ffn_down.weight        TQ2_0   58,720,256 w   11,787,230 B  q:1 d:2
+blk.9.ffn_gate.weight        TQ2_0   58,720,256 w   11,814,317 B  q:1 d:2
+blk.9.ffn_up.weight          TQ2_0   58,720,256 w   11,792,538 B  q:1 d:2
+blk.9.attn_k.weight          TQ2_0    4,194,304 w      830,615 B  q:1 d:2
+blk.9.attn_output.weight     TQ2_0   16,777,216 w    3,351,205 B  q:1 d:2
+blk.9.attn_q.weight          TQ2_0   16,777,216 w    3,356,674 B  q:1 d:2
+blk.9.attn_v.weight          TQ2_0    4,194,304 w      795,973 B  q:1 d:2
+{
+ "file": "llama3-8b-1.58-tq2_0.gguf",
+ "format": "GQZ2",
+ "original_bytes": 2534699776,
+ "block": 64,
+ "d_block": 64,
+ "cap": 24,
+ "header_zstd_bytes": 2194105,
+ "header_bytes": 7836416,
+ "packed_bytes": 2115739549,
+ "raw_chunk_bytes": 1064960,
+ "chunks": 291,
+ "coded_tensors": 226,
+ "fraction_of_original": 0.8347101179528411,
+ "seconds": 456.2
+}
+pack: 456.33 s wall, 379.96 s user, peak RSS 4748288 KB
+cmd: python gguf_pack.py unpack models/packed/llama3-8b-1.58-tq2_0_B64.gqz models/packed/llama3-8b-1.58-tq2_0_B64_restored.gguf
+restored 2534699776 bytes in 244.7 s
+unpack: 244.99 s wall, 233.08 s user, peak RSS 2011248 KB
+2565559c82a1d03ecd1101f536c5e99418d07e55a88bd5e391ed734f6b3989ac  models/llama3-8b-1.58-tq2_0.gguf
+2565559c82a1d03ecd1101f536c5e99418d07e55a88bd5e391ed734f6b3989ac  models/packed/llama3-8b-1.58-tq2_0_B64_restored.gguf
+cmp: identical
+written bytes: 2115739549
+Traceback (most recent call last):
+  File "./container_compare.py", line 24, in <module>
+    zh = next(
+        int(x.group(1))
+        for x in (re.search(rf"{re.escape(stem)}\.gguf header \(\d+ bytes\) zstd -3: (\d+)", y) for y in fh)
+        if x
+    )
+StopIteration
+2026-11-04T11:12:31Z, commit 8197caf, Linux 7.0.0-38-generic x86_64, Python 3.14.4, numpy 2.3.5, CPU: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz, 7215 MiB RAM
+cmd: python gguf_pack.py pack models/llama3-8b-1.58-tq2_0.gguf models/packed/llama3-8b-1.58-tq2_0_B256.gqz --block 256 --json results/container/pack_llama3-8b-1.58-tq2_0_B256.json
+output.weight                Q6_K   525,336,576 w  417,491,185 B  q:1 scales:1 d:1
+token_embd.weight            Q4_K   525,336,576 w  285,111,260 B  q:1 scales:1 mins:1 d:1 dmin:1
+blk.0.ffn_down.weight        TQ2_0   58,720,256 w   11,701,819 B  q:1 d:2
+blk.0.ffn_gate.weight        TQ2_0   58,720,256 w   11,701,584 B  q:1 d:2
+blk.0.ffn_up.weight          TQ2_0   58,720,256 w   11,695,439 B  q:1 d:2
+blk.0.attn_k.weight          TQ2_0    4,194,304 w      832,575 B  q:1 d:2
+blk.0.attn_output.weight     TQ2_0   16,777,216 w    3,334,634 B  q:1 d:2
+blk.0.attn_q.weight          TQ2_0   16,777,216 w    3,194,869 B  q:1 d:2
+blk.0.attn_v.weight          TQ2_0    4,194,304 w      654,398 B  q:1 d:2
+blk.1.ffn_down.weight        TQ2_0   58,720,256 w   11,702,936 B  q:1 d:2
+blk.1.ffn_gate.weight        TQ2_0   58,720,256 w   11,694,833 B  q:1 d:2
+blk.1.ffn_up.weight          TQ2_0   58,720,256 w   11,703,595 B  q:1 d:2
+blk.1.attn_k.weight          TQ2_0    4,194,304 w      822,557 B  q:1 d:2
+blk.1.attn_output.weight     TQ2_0   16,777,216 w    3,338,503 B  q:1 d:2
+blk.1.attn_q.weight          TQ2_0   16,777,216 w    3,317,028 B  q:1 d:2
+blk.1.attn_v.weight          TQ2_0    4,194,304 w      651,307 B  q:1 d:2
+blk.10.ffn_down.weight       TQ2_0   58,720,256 w   11,680,785 B  q:1 d:2
+blk.10.ffn_gate.weight       TQ2_0   58,720,256 w   11,695,397 B  q:1 d:2
+blk.10.ffn_up.weight         TQ2_0   58,720,256 w   11,671,428 B  q:1 d:2
+blk.10.attn_k.weight         TQ2_0    4,194,304 w      823,758 B  q:1 d:2
+blk.10.attn_output.weight    TQ2_0   16,777,216 w    3,333,023 B  q:1 d:2
+blk.10.attn_q.weight         TQ2_0   16,777,216 w    3,302,034 B  q:1 d:2
+blk.10.attn_v.weight         TQ2_0    4,194,304 w      726,216 B  q:1 d:2
+blk.11.ffn_down.weight       TQ2_0   58,720,256 w   11,685,134 B  q:1 d:2
+blk.11.ffn_gate.weight       TQ2_0   58,720,256 w   11,699,708 B  q:1 d:2
+blk.11.ffn_up.weight         TQ2_0   58,720,256 w   11,666,669 B  q:1 d:2
+blk.11.attn_k.weight         TQ2_0    4,194,304 w      820,976 B  q:1 d:2
+blk.11.attn_output.weight    TQ2_0   16,777,216 w    3,324,975 B  q:1 d:2
+blk.11.attn_q.weight         TQ2_0   16,777,216 w    3,314,407 B  q:1 d:2
+blk.11.attn_v.weight         TQ2_0    4,194,304 w      742,690 B  q:1 d:2
+blk.12.ffn_down.weight       TQ2_0   58,720,256 w   11,680,284 B  q:1 d:2
+blk.12.ffn_gate.weight       TQ2_0   58,720,256 w   11,693,873 B  q:1 d:2
+blk.12.ffn_up.weight         TQ2_0   58,720,256 w   11,665,280 B  q:1 d:2
+blk.12.attn_k.weight         TQ2_0    4,194,304 w      819,686 B  q:1 d:2
+blk.12.attn_output.weight    TQ2_0   16,777,216 w    3,327,140 B  q:1 d:2
+blk.12.attn_q.weight         TQ2_0   16,777,216 w    3,330,892 B  q:1 d:2
+blk.12.attn_v.weight         TQ2_0    4,194,304 w      776,782 B  q:1 d:2
+blk.13.ffn_down.weight       TQ2_0   58,720,256 w   11,688,302 B  q:1 d:2
+blk.13.ffn_gate.weight       TQ2_0   58,720,256 w   11,701,990 B  q:1 d:2
+blk.13.ffn_up.weight         TQ2_0   58,720,256 w   11,668,679 B  q:1 d:2
+blk.13.attn_k.weight         TQ2_0    4,194,304 w      822,182 B  q:1 d:2
+blk.13.attn_output.weight    TQ2_0   16,777,216 w    3,325,458 B  q:1 d:2
+blk.13.attn_q.weight         TQ2_0   16,777,216 w    3,308,048 B  q:1 d:2
+blk.13.attn_v.weight         TQ2_0    4,194,304 w      763,876 B  q:1 d:2
+blk.14.ffn_down.weight       TQ2_0   58,720,256 w   11,689,044 B  q:1 d:2
+blk.14.ffn_gate.weight       TQ2_0   58,720,256 w   11,704,844 B  q:1 d:2
+blk.14.ffn_up.weight         TQ2_0   58,720,256 w   11,669,241 B  q:1 d:2
+blk.14.attn_k.weight         TQ2_0    4,194,304 w      823,233 B  q:1 d:2
+blk.14.attn_output.weight    TQ2_0   16,777,216 w    3,330,232 B  q:1 d:2
+blk.14.attn_q.weight         TQ2_0   16,777,216 w    3,310,419 B  q:1 d:2
+blk.14.attn_v.weight         TQ2_0    4,194,304 w      752,599 B  q:1 d:2
+blk.15.ffn_down.weight       TQ2_0   58,720,256 w   11,686,874 B  q:1 d:2
+blk.15.ffn_gate.weight       TQ2_0   58,720,256 w   11,703,039 B  q:1 d:2
+blk.15.ffn_up.weight         TQ2_0   58,720,256 w   11,648,513 B  q:1 d:2
+blk.15.attn_k.weight         TQ2_0    4,194,304 w      827,244 B  q:1 d:2
+blk.15.attn_output.weight    TQ2_0   16,777,216 w    3,324,253 B  q:1 d:2
+blk.15.attn_q.weight         TQ2_0   16,777,216 w    3,294,694 B  q:1 d:2
+blk.15.attn_v.weight         TQ2_0    4,194,304 w      732,540 B  q:1 d:2
+blk.16.ffn_down.weight       TQ2_0   58,720,256 w   11,686,561 B  q:1 d:2
+blk.16.ffn_gate.weight       TQ2_0   58,720,256 w   11,705,544 B  q:1 d:2
+blk.16.ffn_up.weight         TQ2_0   58,720,256 w   11,640,018 B  q:1 d:2
+blk.16.attn_k.weight         TQ2_0    4,194,304 w      823,757 B  q:1 d:2
+blk.16.attn_output.weight    TQ2_0   16,777,216 w    3,333,317 B  q:1 d:2
+blk.16.attn_q.weight         TQ2_0   16,777,216 w    3,315,466 B  q:1 d:2
+blk.16.attn_v.weight         TQ2_0    4,194,304 w      750,944 B  q:1 d:2
+blk.17.ffn_down.weight       TQ2_0   58,720,256 w   11,677,932 B  q:1 d:2
+blk.17.ffn_gate.weight       TQ2_0   58,720,256 w   11,695,169 B  q:1 d:2
+blk.17.ffn_up.weight         TQ2_0   58,720,256 w   11,659,258 B  q:1 d:2
+blk.17.attn_k.weight         TQ2_0    4,194,304 w      825,049 B  q:1 d:2
+blk.17.attn_output.weight    TQ2_0   16,777,216 w    3,334,268 B  q:1 d:2
+blk.17.attn_q.weight         TQ2_0   16,777,216 w    3,307,082 B  q:1 d:2
+blk.17.attn_v.weight         TQ2_0    4,194,304 w      746,252 B  q:1 d:2
+blk.18.ffn_down.weight       TQ2_0   58,720,256 w   11,690,786 B  q:1 d:2
+blk.18.ffn_gate.weight       TQ2_0   58,720,256 w   11,702,383 B  q:1 d:2
+blk.18.ffn_up.weight         TQ2_0   58,720,256 w   11,660,336 B  q:1 d:2
+blk.18.attn_k.weight         TQ2_0    4,194,304 w      822,120 B  q:1 d:2
+blk.18.attn_output.weight    TQ2_0   16,777,216 w    3,333,813 B  q:1 d:2
+blk.18.attn_q.weight         TQ2_0   16,777,216 w    3,324,815 B  q:1 d:2
+blk.18.attn_v.weight         TQ2_0    4,194,304 w      725,374 B  q:1 d:2
+blk.19.ffn_down.weight       TQ2_0   58,720,256 w   11,686,837 B  q:1 d:2
+blk.19.ffn_gate.weight       TQ2_0   58,720,256 w   11,694,628 B  q:1 d:2
+blk.19.ffn_up.weight         TQ2_0   58,720,256 w   11,660,556 B  q:1 d:2
+blk.19.attn_k.weight         TQ2_0    4,194,304 w      822,818 B  q:1 d:2
+blk.19.attn_output.weight    TQ2_0   16,777,216 w    3,338,271 B  q:1 d:2
+blk.19.attn_q.weight         TQ2_0   16,777,216 w    3,325,316 B  q:1 d:2
+blk.19.attn_v.weight         TQ2_0    4,194,304 w      720,824 B  q:1 d:2
+blk.2.ffn_down.weight        TQ2_0   58,720,256 w   11,701,540 B  q:1 d:2
+blk.2.ffn_gate.weight        TQ2_0   58,720,256 w   11,694,886 B  q:1 d:2
+blk.2.ffn_up.weight          TQ2_0   58,720,256 w   11,695,725 B  q:1 d:2
+blk.2.attn_k.weight          TQ2_0    4,194,304 w      822,331 B  q:1 d:2
+blk.2.attn_output.weight     TQ2_0   16,777,216 w    3,332,144 B  q:1 d:2
+blk.2.attn_q.weight          TQ2_0   16,777,216 w    3,320,869 B  q:1 d:2
+blk.2.attn_v.weight          TQ2_0    4,194,304 w      647,002 B  q:1 d:2
+blk.20.ffn_down.weight       TQ2_0   58,720,256 w   11,694,506 B  q:1 d:2
+blk.20.ffn_gate.weight       TQ2_0   58,720,256 w   11,697,627 B  q:1 d:2
+blk.20.ffn_up.weight         TQ2_0   58,720,256 w   11,667,520 B  q:1 d:2
+blk.20.attn_k.weight         TQ2_0    4,194,304 w      823,014 B  q:1 d:2
+blk.20.attn_output.weight    TQ2_0   16,777,216 w    3,336,230 B  q:1 d:2
+blk.20.attn_q.weight         TQ2_0   16,777,216 w    3,321,516 B  q:1 d:2
+blk.20.attn_v.weight         TQ2_0    4,194,304 w      766,558 B  q:1 d:2
+blk.21.ffn_down.weight       TQ2_0   58,720,256 w   11,680,602 B  q:1 d:2
+blk.21.ffn_gate.weight       TQ2_0   58,720,256 w   11,702,607 B  q:1 d:2
+blk.21.ffn_up.weight         TQ2_0   58,720,256 w   11,652,602 B  q:1 d:2
+blk.21.attn_k.weight         TQ2_0    4,194,304 w      821,899 B  q:1 d:2
+blk.21.attn_output.weight    TQ2_0   16,777,216 w    3,333,624 B  q:1 d:2
+blk.21.attn_q.weight         TQ2_0   16,777,216 w    3,329,757 B  q:1 d:2
+blk.21.attn_v.weight         TQ2_0    4,194,304 w      778,402 B  q:1 d:2
+blk.22.ffn_down.weight       TQ2_0   58,720,256 w   11,694,092 B  q:1 d:2
+blk.22.ffn_gate.weight       TQ2_0   58,720,256 w   11,699,507 B  q:1 d:2
+blk.22.ffn_up.weight         TQ2_0   58,720,256 w   11,663,199 B  q:1 d:2
+blk.22.attn_k.weight         TQ2_0    4,194,304 w      822,692 B  q:1 d:2
+blk.22.attn_output.weight    TQ2_0   16,777,216 w    3,334,878 B  q:1 d:2
+blk.22.attn_q.weight         TQ2_0   16,777,216 w    3,327,573 B  q:1 d:2
+blk.22.attn_v.weight         TQ2_0    4,194,304 w      780,413 B  q:1 d:2
+blk.23.ffn_down.weight       TQ2_0   58,720,256 w   11,696,010 B  q:1 d:2
+blk.23.ffn_gate.weight       TQ2_0   58,720,256 w   11,690,463 B  q:1 d:2
+blk.23.ffn_up.weight         TQ2_0   58,720,256 w   11,671,859 B  q:1 d:2
+blk.23.attn_k.weight         TQ2_0    4,194,304 w      821,349 B  q:1 d:2
+blk.23.attn_output.weight    TQ2_0   16,777,216 w    3,333,934 B  q:1 d:2
+blk.23.attn_q.weight         TQ2_0   16,777,216 w    3,325,885 B  q:1 d:2
+blk.23.attn_v.weight         TQ2_0    4,194,304 w      800,751 B  q:1 d:2
+blk.24.ffn_down.weight       TQ2_0   58,720,256 w   11,695,704 B  q:1 d:2
+blk.24.ffn_gate.weight       TQ2_0   58,720,256 w   11,695,292 B  q:1 d:2
+blk.24.ffn_up.weight         TQ2_0   58,720,256 w   11,661,984 B  q:1 d:2
+blk.24.attn_k.weight         TQ2_0    4,194,304 w      826,196 B  q:1 d:2
+blk.24.attn_output.weight    TQ2_0   16,777,216 w    3,338,342 B  q:1 d:2
+blk.24.attn_q.weight         TQ2_0   16,777,216 w    3,323,641 B  q:1 d:2
+blk.24.attn_v.weight         TQ2_0    4,194,304 w      807,703 B  q:1 d:2
+blk.25.ffn_down.weight       TQ2_0   58,720,256 w   11,689,595 B  q:1 d:2
+blk.25.ffn_gate.weight       TQ2_0   58,720,256 w   11,689,086 B  q:1 d:2
+blk.25.ffn_up.weight         TQ2_0   58,720,256 w   11,675,957 B  q:1 d:2
+blk.25.attn_k.weight         TQ2_0    4,194,304 w      826,108 B  q:1 d:2
+blk.25.attn_output.weight    TQ2_0   16,777,216 w    3,334,120 B  q:1 d:2
+blk.25.attn_q.weight         TQ2_0   16,777,216 w    3,331,210 B  q:1 d:2
+blk.25.attn_v.weight         TQ2_0    4,194,304 w      813,804 B  q:1 d:2
+blk.26.ffn_down.weight       TQ2_0   58,720,256 w   11,696,285 B  q:1 d:2
+blk.26.ffn_gate.weight       TQ2_0   58,720,256 w   11,702,405 B  q:1 d:2
+blk.26.ffn_up.weight         TQ2_0   58,720,256 w   11,660,458 B  q:1 d:2
+blk.26.attn_k.weight         TQ2_0    4,194,304 w      824,467 B  q:1 d:2
+blk.26.attn_output.weight    TQ2_0   16,777,216 w    3,338,164 B  q:1 d:2
+blk.26.attn_q.weight         TQ2_0   16,777,216 w    3,328,127 B  q:1 d:2
+blk.26.attn_v.weight         TQ2_0    4,194,304 w      811,853 B  q:1 d:2
+blk.27.ffn_down.weight       TQ2_0   58,720,256 w   11,700,524 B  q:1 d:2
+blk.27.ffn_gate.weight       TQ2_0   58,720,256 w   11,696,387 B  q:1 d:2
+blk.27.ffn_up.weight         TQ2_0   58,720,256 w   11,674,535 B  q:1 d:2
+blk.27.attn_k.weight         TQ2_0    4,194,304 w      825,616 B  q:1 d:2
+blk.27.attn_output.weight    TQ2_0   16,777,216 w    3,335,038 B  q:1 d:2
+blk.27.attn_q.weight         TQ2_0   16,777,216 w    3,324,808 B  q:1 d:2
+blk.27.attn_v.weight         TQ2_0    4,194,304 w      810,660 B  q:1 d:2
+blk.28.ffn_down.weight       TQ2_0   58,720,256 w   11,692,752 B  q:1 d:2
+blk.28.ffn_gate.weight       TQ2_0   58,720,256 w   11,696,085 B  q:1 d:2
+blk.28.ffn_up.weight         TQ2_0   58,720,256 w   11,669,571 B  q:1 d:2
+blk.28.attn_k.weight         TQ2_0    4,194,304 w      823,882 B  q:1 d:2
+blk.28.attn_output.weight    TQ2_0   16,777,216 w    3,336,608 B  q:1 d:2
+blk.28.attn_q.weight         TQ2_0   16,777,216 w    3,336,861 B  q:1 d:1
+blk.28.attn_v.weight         TQ2_0    4,194,304 w      830,440 B  q:1 d:2
+blk.29.ffn_down.weight       TQ2_0   58,720,256 w   11,681,816 B  q:1 d:2
+blk.29.ffn_gate.weight       TQ2_0   58,720,256 w   11,710,224 B  q:1 d:2
+blk.29.ffn_up.weight         TQ2_0   58,720,256 w   11,667,595 B  q:1 d:2
+blk.29.attn_k.weight         TQ2_0    4,194,304 w      824,405 B  q:1 d:2
+blk.29.attn_output.weight    TQ2_0   16,777,216 w    3,339,336 B  q:1 d:2
+blk.29.attn_q.weight         TQ2_0   16,777,216 w    3,334,781 B  q:1 d:2
+blk.29.attn_v.weight         TQ2_0    4,194,304 w      827,467 B  q:1 d:2
+blk.3.ffn_down.weight        TQ2_0   58,720,256 w   11,693,780 B  q:1 d:2
+blk.3.ffn_gate.weight        TQ2_0   58,720,256 w   11,693,577 B  q:1 d:2
+blk.3.ffn_up.weight          TQ2_0   58,720,256 w   11,679,374 B  q:1 d:2
+blk.3.attn_k.weight          TQ2_0    4,194,304 w      822,406 B  q:1 d:2
+blk.3.attn_output.weight     TQ2_0   16,777,216 w    3,331,963 B  q:1 d:2
+blk.3.attn_q.weight          TQ2_0   16,777,216 w    3,326,956 B  q:1 d:2
+blk.3.attn_v.weight          TQ2_0    4,194,304 w      707,233 B  q:1 d:2
+blk.30.ffn_down.weight       TQ2_0   58,720,256 w   11,682,448 B  q:1 d:2
+blk.30.ffn_gate.weight       TQ2_0   58,720,256 w   11,698,116 B  q:1 d:2
+blk.30.ffn_up.weight         TQ2_0   58,720,256 w   11,650,046 B  q:1 d:2
+blk.30.attn_k.weight         TQ2_0    4,194,304 w      829,736 B  q:1 d:2
+blk.30.attn_output.weight    TQ2_0   16,777,216 w    3,331,619 B  q:1 d:2
+blk.30.attn_q.weight         TQ2_0   16,777,216 w    3,308,755 B  q:1 d:2
+blk.30.attn_v.weight         TQ2_0    4,194,304 w      832,867 B  q:1 d:2
+blk.31.ffn_down.weight       TQ2_0   58,720,256 w   11,700,550 B  q:1 d:2
+blk.31.ffn_gate.weight       TQ2_0   58,720,256 w   11,695,712 B  q:1 d:2
+blk.31.ffn_up.weight         TQ2_0   58,720,256 w   11,690,937 B  q:1 d:2
+blk.31.attn_k.weight         TQ2_0    4,194,304 w      826,755 B  q:1 d:2
+blk.31.attn_output.weight    TQ2_0   16,777,216 w    3,338,174 B  q:1 d:2
+blk.31.attn_q.weight         TQ2_0   16,777,216 w    3,330,924 B  q:1 d:2
+blk.31.attn_v.weight         TQ2_0    4,194,304 w      831,335 B  q:1 d:2
+blk.4.ffn_down.weight        TQ2_0   58,720,256 w   11,695,445 B  q:1 d:2
+blk.4.ffn_gate.weight        TQ2_0   58,720,256 w   11,687,172 B  q:1 d:2
+blk.4.ffn_up.weight          TQ2_0   58,720,256 w   11,669,240 B  q:1 d:2
+blk.4.attn_k.weight          TQ2_0    4,194,304 w      821,281 B  q:1 d:2
+blk.4.attn_output.weight     TQ2_0   16,777,216 w    3,339,255 B  q:1 d:2
+blk.4.attn_q.weight          TQ2_0   16,777,216 w    3,325,239 B  q:1 d:2
+blk.4.attn_v.weight          TQ2_0    4,194,304 w      739,881 B  q:1 d:2
+blk.5.ffn_down.weight        TQ2_0   58,720,256 w   11,682,666 B  q:1 d:2
+blk.5.ffn_gate.weight        TQ2_0   58,720,256 w   11,692,008 B  q:1 d:2
+blk.5.ffn_up.weight          TQ2_0   58,720,256 w   11,660,373 B  q:1 d:2
+blk.5.attn_k.weight          TQ2_0    4,194,304 w      821,014 B  q:1 d:2
+blk.5.attn_output.weight     TQ2_0   16,777,216 w    3,340,081 B  q:1 d:2
+blk.5.attn_q.weight          TQ2_0   16,777,216 w    3,318,561 B  q:1 d:2
+blk.5.attn_v.weight          TQ2_0    4,194,304 w      736,539 B  q:1 d:2
+blk.6.ffn_down.weight        TQ2_0   58,720,256 w   11,687,086 B  q:1 d:2
+blk.6.ffn_gate.weight        TQ2_0   58,720,256 w   11,695,127 B  q:1 d:2
+blk.6.ffn_up.weight          TQ2_0   58,720,256 w   11,667,340 B  q:1 d:2
+blk.6.attn_k.weight          TQ2_0    4,194,304 w      821,048 B  q:1 d:2
+blk.6.attn_output.weight     TQ2_0   16,777,216 w    3,332,298 B  q:1 d:2
+blk.6.attn_q.weight          TQ2_0   16,777,216 w    3,327,699 B  q:1 d:2
+blk.6.attn_v.weight          TQ2_0    4,194,304 w      727,964 B  q:1 d:2
+blk.7.ffn_down.weight        TQ2_0   58,720,256 w   11,681,508 B  q:1 d:2
+blk.7.ffn_gate.weight        TQ2_0   58,720,256 w   11,699,215 B  q:1 d:2
+blk.7.ffn_up.weight          TQ2_0   58,720,256 w   11,662,312 B  q:1 d:2
+blk.7.attn_k.weight          TQ2_0    4,194,304 w      819,122 B  q:1 d:2
+blk.7.attn_output.weight     TQ2_0   16,777,216 w    3,332,638 B  q:1 d:2
+blk.7.attn_q.weight          TQ2_0   16,777,216 w    3,325,795 B  q:1 d:1
+blk.7.attn_v.weight          TQ2_0    4,194,304 w      733,025 B  q:1 d:2
+blk.8.ffn_down.weight        TQ2_0   58,720,256 w   11,676,518 B  q:1 d:2
+blk.8.ffn_gate.weight        TQ2_0   58,720,256 w   11,692,628 B  q:1 d:2
+blk.8.ffn_up.weight          TQ2_0   58,720,256 w   11,667,296 B  q:1 d:2
+blk.8.attn_k.weight          TQ2_0    4,194,304 w      822,610 B  q:1 d:2
+blk.8.attn_output.weight     TQ2_0   16,777,216 w    3,324,310 B  q:1 d:2
+blk.8.attn_q.weight          TQ2_0   16,777,216 w    3,320,061 B  q:1 d:2
+blk.8.attn_v.weight          TQ2_0    4,194,304 w      739,802 B  q:1 d:2
+blk.9.ffn_down.weight        TQ2_0   58,720,256 w   11,678,279 B  q:1 d:2
+blk.9.ffn_gate.weight        TQ2_0   58,720,256 w   11,705,366 B  q:1 d:2
+blk.9.ffn_up.weight          TQ2_0   58,720,256 w   11,660,649 B  q:1 d:2
+blk.9.attn_k.weight          TQ2_0    4,194,304 w      821,604 B  q:1 d:2
+blk.9.attn_output.weight     TQ2_0   16,777,216 w    3,315,160 B  q:1 d:2
+blk.9.attn_q.weight          TQ2_0   16,777,216 w    3,320,629 B  q:1 d:2
+blk.9.attn_v.weight          TQ2_0    4,194,304 w      785,730 B  q:1 d:2
+{
+ "file": "llama3-8b-1.58-tq2_0.gguf",
+ "format": "GQZ2",
+ "original_bytes": 2534699776,
+ "block": 256,
+ "d_block": 64,
+ "cap": 24,
+ "header_zstd_bytes": 2194105,
+ "header_bytes": 7836416,
+ "packed_bytes": 2091042432,
+ "raw_chunk_bytes": 1064960,
+ "chunks": 291,
+ "coded_tensors": 226,
+ "fraction_of_original": 0.8249665115368677,
+ "seconds": 430.0
+}
+pack: 430.13 s wall, 368.91 s user, peak RSS 4748536 KB
+cmd: python gguf_pack.py unpack models/packed/llama3-8b-1.58-tq2_0_B256.gqz models/packed/llama3-8b-1.58-tq2_0_B256_restored.gguf
+restored 2534699776 bytes in 261.0 s
+unpack: 261.24 s wall, 255.79 s user, peak RSS 1862148 KB
+2565559c82a1d03ecd1101f536c5e99418d07e55a88bd5e391ed734f6b3989ac  models/llama3-8b-1.58-tq2_0.gguf
+2565559c82a1d03ecd1101f536c5e99418d07e55a88bd5e391ed734f6b3989ac  models/packed/llama3-8b-1.58-tq2_0_B256_restored.gguf
+cmp: identical
+written bytes: 2091042432
+Traceback (most recent call last):
+  File "./container_compare.py", line 24, in <module>
+    zh = next(
+        int(x.group(1))
+        for x in (re.search(rf"{re.escape(stem)}\.gguf header \(\d+ bytes\) zstd -3: (\d+)", y) for y in fh)
+        if x
+    )
+StopIteration
+ALLDONE

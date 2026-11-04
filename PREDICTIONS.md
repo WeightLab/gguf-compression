@@ -1062,3 +1062,20 @@ Wrong assumptions, in order: that throughput (bank conflicts, table gathers) lim
 latency); that more resident groups would keep helping (round 2: not beyond 12 at B = 256); that the table reads
 dominate (round 3: the stream reads do); that staging those reads through local memory would hide them (round 4:
 the copy's latency is exposed between barriers).
+
+### Check of TT1-TT6 and RC1-RC3, 2026-11-04 (`results/ternary2/table.txt`, `rowclass_*.json`; `RESULTS.md` section 24)
+
+| | prediction | measured | verdict |
+|---|---|---|---|
+| TT1 | zeros: converted 0.28-0.36, trained from scratch 0.33-0.45 | 0.297, 0.357; 0.366, 0.422, 0.411 | right |
+| TT2 | every model 1.56-1.60 bits per weight (index every 256 groups) | 1.5579 (BitNet 2B4T), others 1.5752-1.5909 | miss for BitNet 2B4T |
+| TT3 | 5-trit groups gain at most 0.01 bits per weight | 0.0005-0.0025; BitNet 2B4T 0.0129 | miss for BitNet 2B4T |
+| TT4 | groups differ by less than 0.03; within-group spread at least as large | group means 1.5730 and 1.5893 (0.016); spread among the trained 0.028 | right |
+| TT5 | the new GGUF containers restore byte for byte at B = 64 and 256 | 4 of 4 | right |
+| TT6 | the most-zero tensor type is attn_q or attn_k in every model | yes in the three trained from scratch; attn_v in both converted | miss for the converted models |
+| RC1 | BitNet 2B4T saves 0.02-0.04 bits per weight | 0.0241 | right |
+| RC2 | the others save at most 0.012 | 0.0041-0.0072 | right |
+| RC3 | flags alone save at least 0.01 in BitNet 2B4T, cost in both Falcon models | 0.0186; +0.0003 and +0.0004 | right |
+
+Tally: 6 right, 3 misses. BitNet 2B4T, with its rows and columns of zeros, is the exception in TT2 and TT3; TT6
+assumed the converted models would keep the trained models' pattern, and they do not.

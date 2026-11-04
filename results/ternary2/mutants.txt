@@ -1,0 +1,6 @@
+TS-M1 (values interleaved by row instead of in blocks of rows): 1 failed, 2 passed in 0.11s
+TR-M1 (columns counted as rows): 1 failed, 1 passed in 0.11s
+TR-M2 (row shares over the tensor total): 2 failed in 0.12s
+(test_ternary_rows first written with a wrong expected per-column entropy, 4 bits instead of 8; the unmutated run failed and TR-M1 survived; fixed 2026-11-04, then both rerun)
+RC-M1 (dead-row flags not counted): 1 failed, 1 passed in 0.25s
+RC-M2 (class tables not counted): 1 failed, 1 passed in 0.16s

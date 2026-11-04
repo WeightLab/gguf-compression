@@ -1,0 +1,7 @@
+Notes on run_containers.sh (2026-11-04):
+- run_container.sh ends with container_compare.py, section 10's comparison of a container with the size model; it is
+  written for the section 10 files (it reads their header's zstd size from results/zstd_split/zstd_split.txt) and
+  stops with StopIteration on these two files (container_*.out). Not needed here: TT5 is the cmp of the restored
+  file with the original (run_*.log in results/container/).
+- The zstd lines in run_containers.log read "0 bytes": zstd skips symbolic links (models/<stem>.gguf links to
+  models/ternary2/). Rerun on the files themselves: zstd.txt.
