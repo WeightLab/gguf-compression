@@ -1,5 +1,1002 @@
+diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
+new file mode 100644
+index 000000000..e83598075
+--- /dev/null
++++ b/ggml/src/ggml-cuda/gqz-decode.cu
+@@ -0,0 +1,196 @@
++// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
++#include "../../../src/llama-gqz-cuda.h"
++
++#include <algorithm>
++#include <chrono>
++#include <cstring>
++#include <memory>
++#include <utility>
++#include <vector>
++
++#include <cuda_runtime.h>
++
++// the kernels' own short type names, kept apart from glibc's (ulong is 64 bits on both, but a different type)
++#define uchar  gqz_uchar
++#define ushort gqz_ushort
++#define uint   gqz_uint
++#define ulong  gqz_ulong
++#include "gqz-kernels.inc"
++#undef uchar
++#undef ushort
++#undef uint
++#undef ulong
++
++namespace {
++
++constexpr int GQZ_WG = 64;
++constexpr int LUT_BITS_HOST = 12;   // gpu_kernels.LUT_BITS
++constexpr size_t PAD = 8;           // zero bytes after a byte buffer read through peek()
++constexpr size_t STREAM_PAD = 16 + 4 * 34; // gpu_decode.STREAM_PAD
++constexpr double SHORT_CODES = 5.0; // gpu_decode.SHORT_CODES
++
++using clk = std::chrono::steady_clock;
++double ms_since(clk::time_point t) { return std::chrono::duration<double, std::milli>(clk::now() - t).count(); }
++
++struct failure { const char * why; };
++
++void check(cudaError_t e) {
++    if (e == cudaSuccess) return;
++    throw failure { e == cudaErrorMemoryAllocation ? "oom" : cudaGetErrorString(e) };
++}
++
++// device allocations of one tensor, freed together
++struct arena {
++    std::vector<void *> p;
++    gqz_cuda_stats & st;
++    explicit arena(gqz_cuda_stats & s) : st(s) {}
++    ~arena() { for (void * x : p) cudaFree(x); }
++    void * alloc(size_t bytes) {
++        void * x = nullptr;
++        check(cudaMalloc(&x, std::max<size_t>(bytes, 4)));
++        p.push_back(x);
++        return x;
++    }
++    // bytes from the host, then pad zero bytes
++    void * up(const void * src, size_t bytes, size_t pad = 0) {
++        const auto t = clk::now();
++        void * x = alloc(bytes + pad);
++        if (pad) check(cudaMemset((char *) x + bytes, 0, pad));
++        if (bytes) check(cudaMemcpy(x, src, bytes, cudaMemcpyHostToDevice));
++        st.upload_ms += ms_since(t);
++        return x;
++    }
++};
++
++dim3 groups(uint64_t items) { return dim3((unsigned) ((items + GQZ_WG - 1) / GQZ_WG)); }
++
++template <typename F>
++void timed(gqz_cuda_stats & st, F && launch) {
++    const auto t = clk::now();
++    launch();
++    check(cudaGetLastError());
++    check(cudaDeviceSynchronize());
++    st.kernel_ms += ms_since(t);
++}
++
++// symbols (ushort) of one coded stream
++gqz_ushort * device_stream(arena & a, const gqz_cuda_stream & s, const uint8_t * lengths, uint32_t A) {
++    const uint64_t nb = (s.n + s.B - 1) / s.B;
++    auto * starts = (gqz_ulong *) a.alloc(nb * 8);
++    auto * fields = (gqz_uchar *) a.up(s.fields, s.fields_bytes, PAD);
++    auto * esc = (gqz_uint *) a.up(s.esc, 8ull * s.nesc);
++    std::vector<uint64_t> so((s.nb_idx + 31) / 32);
++    for (size_t i = 0; i < so.size(); i++) {
++        if (s.wide) { memcpy(&so[i], s.so + 8 * i, 8); } else { uint32_t x; memcpy(&x, s.so + 4 * i, 4); so[i] = x; }
++    }
++    auto * sod = (gqz_ulong *) a.up(so.data(), so.size() * 8);
++    timed(a.st, [&] {
++        idx_starts<<<groups(s.nb_idx + s.has_tail), GQZ_WG>>>(s.form, s.mn, fields, s.w, esc, s.nesc, sod, s.nb_idx,
++                                                              (gqz_uint) s.has_tail, s.tail_start, starts);
++    });
++
++    // gpu_decode.code_tables
++    int maxl = 0;
++    for (uint32_t i = 0; i < A; i++) maxl = std::max<int>(maxl, lengths[i]);
++    if (maxl == 0 || maxl > 25) throw failure { "bad code lengths" };
++    const int lb = std::min(maxl, LUT_BITS_HOST);
++    std::vector<uint32_t> lut(1u << lb, 0), first(26, 0), rank(26, 0), count(26, 0);
++    std::vector<uint16_t> sorted;
++    for (int l = 1; l <= maxl; l++) for (uint32_t i = 0; i < A; i++) if (lengths[i] == l) sorted.push_back((uint16_t) i);
++    uint64_t code = 0;
++    int prev = 0;
++    for (uint32_t r = 0; r < sorted.size(); r++) {
++        const int l = lengths[sorted[r]];
++        code <<= (l - prev);
++        prev = l;
++        if (count[l] == 0) { first[l] = (uint32_t) code; rank[l] = r; }
++        count[l]++;
++        if (l <= lb) {
++            const uint64_t lo = code << (lb - l), hi = (code + 1) << (lb - l);
++            if (hi > lut.size()) throw failure { "oversubscribed code" };
++            std::fill(lut.begin() + lo, lut.begin() + hi, ((uint32_t) sorted[r] << 5) | (uint32_t) l);
++        }
++        code++;
++    }
++
++    const size_t rem = (4 - s.bits_bytes % 4) % 4;
++    auto * words = (gqz_uint *) a.up(s.bits, s.bits_bytes, rem + STREAM_PAD);
++    auto * dlut = (gqz_uint *) a.up(lut.data(), lut.size() * 4);
++    auto * dfirst = (gqz_uint *) a.up(first.data(), 104);
++    auto * drank = (gqz_uint *) a.up(rank.data(), 104);
++    auto * dcount = (gqz_uint *) a.up(count.data(), 104);
++    auto * dsorted = (gqz_ushort *) a.up(sorted.data(), sorted.size() * 2);
++    auto * out = (gqz_ushort *) a.alloc(s.n * 2);
++    const double bps = (double) s.nbits / (double) s.n;
++    timed(a.st, [&] {
++        const dim3 g = groups(nb);
++        const gqz_uint B = (gqz_uint) s.B;
++        if (s.B <= 64) decode7_16r<<<g, GQZ_WG>>>(words, starts, nb, B, s.n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
++        else if (bps < SHORT_CODES) decode7_32<<<g, GQZ_WG>>>(words, starts, nb, B, s.n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
++        else decode7_64<<<g, GQZ_WG>>>(words, starts, nb, B, s.n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
++    });
++    return out;
++}
++
++gqz_ushort * device_field(arena & a, const gqz_cuda_field & f) {
++    if (f.mode == 2) {
++        std::vector<uint16_t> v(f.n, f.value);
++        return (gqz_ushort *) a.up(v.data(), f.n * 2);
++    }
++    if (f.mode == 0) {
++        auto * buf = (gqz_uchar *) a.up(f.raw, (f.n * f.stored_bits + 7) / 8, PAD);
++        auto * out = (gqz_ushort *) a.alloc(f.n * 2);
++        timed(a.st, [&] { unpack_fixed<<<groups(f.n), GQZ_WG>>>(buf, (gqz_uint) f.stored_bits, f.n, out); });
++        return out;
++    }
++    if (!f.vals) return device_stream(a, f.st, f.st.lengths, f.st.A);
++    // fp16 field: lengths per distinct value, 5 bits each, MSB first
++    std::vector<uint8_t> len(f.n_vals);
++    for (uint32_t i = 0; i < f.n_vals; i++) {
++        uint32_t v = 0;
++        for (uint32_t b = 5 * i; b < 5 * i + 5; b++) v = (v << 1) | ((f.fp16_lengths[b >> 3] >> (7 - (b & 7))) & 1);
++        len[i] = (uint8_t) v;
++    }
++    auto * sym = device_stream(a, f.st, len.data(), f.n_vals);
++    auto * vals = (gqz_ushort *) a.up(f.vals, 2ull * f.n_vals);
++    auto * out = (gqz_ushort *) a.alloc(f.n * 2);
++    timed(a.st, [&] { map_values<<<groups(f.n), GQZ_WG>>>(sym, vals, f.n, out); });
++    return out;
++}
++
++} // namespace
++
++const char * gqz_cuda_decode_tensor(int device, int type, uint64_t nblk, const gqz_cuda_field * fields, int n_fields,
++                                    void * dst, gqz_cuda_stats & st) {
++    const auto t0 = clk::now();
++    try {
++        check(cudaSetDevice(device));
++        arena a(st);
++        std::vector<gqz_ushort *> F;
++        for (int i = 0; i < n_fields; i++) F.push_back(device_field(a, fields[i]));
++        auto * out = (gqz_uchar *) dst;
++        // gpu_decode.ITEMS2 work-items per block; types in gguf_pack.TYPES order
++        switch (type) {
++            case 0: timed(st, [&] { repack2_q8_0<<<groups(nblk * 32), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
++            case 1: timed(st, [&] { repack2_q4_k<<<groups(nblk * 128), GQZ_WG>>>(F[0], F[1], F[2], F[3], F[4], nblk, out); }); break;
++            case 2: timed(st, [&] { repack2_q5_k<<<groups(nblk * 32), GQZ_WG>>>(F[0], F[1], F[2], F[3], F[4], nblk, out); }); break;
++            case 3: timed(st, [&] { repack2_q6_k<<<groups(nblk * 64), GQZ_WG>>>(F[0], F[1], F[2], nblk, out); }); break;
++            case 4: timed(st, [&] { repack2_iq4_xs<<<groups(nblk * 128), GQZ_WG>>>(F[0], F[1], F[2], nblk, out); }); break;
++            case 5: {
++                std::vector<uint8_t> digits(243 * 5);
++                for (int v = 0; v < 243; v++) { int x = v; for (int r = 0; r < 5; r++) { digits[5 * v + r] = x % 3; x /= 3; } }
++                auto * d = (gqz_uchar *) a.up(digits.data(), digits.size());
++                timed(st, [&] { repack2_tq2_0<<<groups(nblk * 64), GQZ_WG>>>(F[0], F[1], d, nblk, out); });
++                break;
++            }
++            case 6: timed(st, [&] { repack2_f16<<<groups(nblk), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
++            case 7: timed(st, [&] { repack2_bf16<<<groups(nblk), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
++            default: return "unknown tensor type";
++        }
++    } catch (const failure & f) {
++        cudaGetLastError(); // cleared: the caller may fall back to the CPU decoder
++        return f.why;
++    }
++    st.total_ms += ms_since(t0);
++    return nullptr;
++}
+diff --git a/ggml/src/ggml-cuda/gqz-kernels.inc b/ggml/src/ggml-cuda/gqz-kernels.inc
+new file mode 100644
+index 000000000..24c3ca35b
+--- /dev/null
++++ b/ggml/src/ggml-cuda/gqz-kernels.inc
+@@ -0,0 +1,789 @@
++// Generated by gen_cuda_kernels.py from gpu_kernels.py of the gguf-compression repo; do not edit.
++
++#ifdef __OPENCL_VERSION__
++#define KERNEL __kernel
++#define G __global
++#define GID ((ulong)get_global_id(0))
++#define DEV static inline
++#define LOCAL __local
++#define BARRIER() barrier(CLK_LOCAL_MEM_FENCE)
++#define LID ((uint)get_local_id(0))
++#define GRP ((ulong)get_group_id(0))
++#define RESTRICT restrict
++#else
++typedef unsigned char uchar;
++typedef unsigned short ushort;
++typedef unsigned int uint;
++typedef unsigned long long ulong;
++#define KERNEL extern "C" __global__
++#define G
++#define GID ((ulong)blockIdx.x * blockDim.x + threadIdx.x)
++#define DEV __device__ static inline
++#define LOCAL __shared__
++#define BARRIER() __syncthreads()
++#define LID ((uint)threadIdx.x)
++#define GRP ((ulong)blockIdx.x)
++#define RESTRICT __restrict__
++#endif
++
++#define SUPER 32
++
++/* L bits (L <= 25) of a big-endian bit string starting at bit pos; buffers are padded with 8 bytes. */
++DEV uint peek(G const uchar* s, ulong pos, uint L) {
++    ulong j = pos >> 3;
++    ulong v = ((ulong)s[j] << 32) | ((ulong)s[j + 1] << 24) | ((ulong)s[j + 2] << 16) | ((ulong)s[j + 3] << 8)
++              | (ulong)s[j + 4];
++    return (uint)((v >> (40 - (uint)(pos & 7) - L)) & ((1u << L) - 1u));
++}
++
++DEV uint block_len(uint form, uint mn, G const uchar* fields, uint w, G const uint* esc, uint nesc, ulong j) {
++    if (form == 1) return mn + peek(fields, j * w, w);
++    uint f = fields[j];
++    if (f != 255) return mn + f;
++    uint lo = 0, hi = nesc; /* escapes sorted by block: (block, length) pairs */
++    while (lo < hi) {
++        uint mid = (lo + hi) >> 1;
++        if ((ulong)esc[2 * mid] < j) lo = mid + 1; else hi = mid;
++    }
++    return esc[2 * lo + 1];
++}
++
++/* nb indexed blocks; with has_tail, a short last block nb starts at tail (its own u32 or u64 in the
++   container); so: the superblock offsets, widened to u64 on the host. */
++KERNEL void idx_starts(uint form, uint mn, G const uchar* fields, uint w, G const uint* esc, uint nesc,
++                       G const ulong* so, ulong nb, uint has_tail, ulong tail, G ulong* starts) {
++    ulong b = GID;
++    if (has_tail && b == nb) { starts[b] = tail; return; }
++    if (b >= nb) return;
++    ulong sb = b / SUPER;
++    ulong s = so[sb];
++    for (ulong j = sb * SUPER; j < b; j++) s += block_len(form, mn, fields, w, esc, nesc, j);
++    starts[b] = s;
++}
++
++/* lut: (symbol << 5) | length for every LUT_BITS-bit window whose code has at most lut_bits bits, else 0;
++   first/rank/count: per length 1..24, the canonical first code, the rank of its first symbol, the count;
++   sorted: symbols in canonical order. */
++KERNEL void decode(G const uchar* stream, G const ulong* starts, ulong nb, uint B, ulong n, uint lut_bits,
++                   G const uint* lut, uint maxl, G const uint* first, G const uint* rank, G const uint* count,
++                   G const ushort* sorted, G ushort* out) {
++    ulong b = GID;
++    if (b >= nb) return;
++    ulong pos = starts[b];
++    ulong o = b * B;
++    ulong e = o + B < n ? o + B : n;
++    for (; o < e; o++) {
++        uint t = lut[peek(stream, pos, lut_bits)];
++        uint l = t & 31u, sym;
++        if (l) {
++            sym = t >> 5;
++        } else {
++            sym = 0xFFFFu;
++            for (l = lut_bits + 1; l <= maxl; l++) {
++                uint c = peek(stream, pos, l);
++                if (c >= first[l] && c - first[l] < count[l]) { sym = sorted[rank[l] + c - first[l]]; break; }
++            }
++        }
++        out[o] = (ushort)sym;
++        pos += l;
++    }
++}
++
++KERNEL void map_values(G const ushort* idx, G const ushort* vals, ulong n, G ushort* out) {
++    ulong i = GID;
++    if (i < n) out[i] = vals[idx[i]];
++}
++
++KERNEL void unpack_fixed(G const uchar* buf, uint w, ulong n, G ushort* out) {
++    ulong i = GID;
++    if (i < n) out[i] = (ushort)peek(buf, i * w, w);
++}
++
++DEV void put16(G uchar* o, ushort v) { o[0] = (uchar)(v & 255); o[1] = (uchar)(v >> 8); }
++
++KERNEL void repack_q8_0(G const ushort* q, G const ushort* d, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k >= nblk) return;
++    G uchar* o = out + k * 34;
++    put16(o, d[k]);
++    for (int i = 0; i < 32; i++) o[2 + i] = (uchar)(q[k * 32 + i] ^ 0x80);
++}
++
++KERNEL void repack_q6_k(G const ushort* q, G const ushort* scales, G const ushort* d, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k >= nblk) return;
++    G const ushort* x = q + k * 256;
++    G uchar* o = out + k * 210;
++    for (int h = 0; h < 2; h++)
++        for (int i = 0; i < 32; i++) {
++            uint q0 = x[128 * h + i], q1 = x[128 * h + 32 + i], q2 = x[128 * h + 64 + i], q3 = x[128 * h + 96 + i];
++            o[64 * h + i] = (uchar)((q0 & 15) | ((q2 & 15) << 4));
++            o[64 * h + 32 + i] = (uchar)((q1 & 15) | ((q3 & 15) << 4));
++            o[128 + 32 * h + i] = (uchar)((q0 >> 4) | ((q1 >> 4) << 2) | ((q2 >> 4) << 4) | ((q3 >> 4) << 6));
++        }
++    for (int i = 0; i < 16; i++) o[192 + i] = (uchar)scales[k * 16 + i];
++    put16(o + 208, d[k]);
++}
++
++DEV void scales_mins_k4(G uchar* o, G const ushort* sc, G const ushort* mn) {
++    for (int i = 0; i < 4; i++) {
++        o[i] = (uchar)((sc[i] & 63) | ((sc[4 + i] >> 4) << 6));
++        o[4 + i] = (uchar)((mn[i] & 63) | ((mn[4 + i] >> 4) << 6));
++        o[8 + i] = (uchar)((sc[4 + i] & 15) | ((mn[4 + i] & 15) << 4));
++    }
++}
++
++KERNEL void repack_q4_k(G const ushort* q, G const ushort* scales, G const ushort* mins, G const ushort* d,
++                        G const ushort* dmin, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k >= nblk) return;
++    G const ushort* x = q + k * 256;
++    G uchar* o = out + k * 144;
++    put16(o, d[k]);
++    put16(o + 2, dmin[k]);
++    scales_mins_k4(o + 4, scales + k * 8, mins + k * 8);
++    for (int c = 0; c < 4; c++)
++        for (int i = 0; i < 32; i++) o[16 + 32 * c + i] = (uchar)(x[64 * c + i] | (x[64 * c + 32 + i] << 4));
++}
++
++KERNEL void repack_q5_k(G const ushort* q, G const ushort* scales, G const ushort* mins, G const ushort* d,
++                        G const ushort* dmin, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k >= nblk) return;
++    G const ushort* x = q + k * 256;
++    G uchar* o = out + k * 176;
++    put16(o, d[k]);
++    put16(o + 2, dmin[k]);
++    scales_mins_k4(o + 4, scales + k * 8, mins + k * 8);
++    for (int i = 0; i < 32; i++) {
++        uint h = 0;
++        for (int c = 0; c < 4; c++) {
++            uint lo = x[64 * c + i], hi = x[64 * c + 32 + i];
++            o[48 + 32 * c + i] = (uchar)((lo & 15) | ((hi & 15) << 4));
++            h |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c + 1));
++        }
++        o[16 + i] = (uchar)h;
++    }
++}
++
++KERNEL void repack_iq4_xs(G const ushort* q, G const ushort* scales, G const ushort* d, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k >= nblk) return;
++    G const ushort* x = q + k * 256;
++    G const ushort* sc = scales + k * 8;
++    G uchar* o = out + k * 136;
++    put16(o, d[k]);
++    uint sh = 0;
++    for (int ib = 0; ib < 8; ib++) sh |= (uint)(sc[ib] >> 4) << (2 * ib);
++    put16(o + 2, (ushort)sh);
++    for (int j = 0; j < 4; j++) o[4 + j] = (uchar)((sc[2 * j] & 15) | ((sc[2 * j + 1] & 15) << 4));
++    for (int ib = 0; ib < 8; ib++)
++        for (int i = 0; i < 16; i++) o[8 + 16 * ib + i] = (uchar)(x[32 * ib + i] | (x[32 * ib + 16 + i] << 4));
++}
++
++/* q: 5-trit groups of the whole tensor (first trit lowest); weight g is digit g % 5 of group g / 5. */
++DEV uint trit(G const ushort* groups, ulong g) {
++    uint v = groups[g / 5];
++    for (uint r = (uint)(g % 5); r; r--) v /= 3;
++    return v % 3;
++}
++
++KERNEL void repack_tq2_0(G const ushort* groups, G const ushort* d, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k >= nblk) return;
++    G uchar* o = out + k * 66;
++    ulong base = k * 256;
++    for (int j = 0; j < 2; j++)
++        for (int m = 0; m < 32; m++) {
++            uint v = 0;
++            for (int l = 0; l < 4; l++) v |= trit(groups, base + 128 * j + 32 * l + m) << (2 * l);
++            o[32 * j + m] = (uchar)v;
++        }
++    put16(o + 64, d[k]);
++}
++
++/* ---------------- v2 ---------------- */
++#define WG 64
++#define MAX_B2 256
++
++DEV uint bswap32(uint x) { return (x >> 24) | ((x >> 8) & 0xFF00u) | ((x << 8) & 0xFF0000u) | (x << 24); }
++
++/* words: the stream as little-endian uint32 of its bytes (padded); a block starts at bit pos. */
++KERNEL void decode2(G const uint* RESTRICT words, G const ulong* RESTRICT starts, ulong nb, uint B, ulong n,
++                    uint lut_bits, G const uint* RESTRICT lut, uint maxl, G const uint* RESTRICT first,
++                    G const uint* RESTRICT rank, G const uint* RESTRICT count, G const ushort* RESTRICT sorted,
++                    G ushort* out) {
++    LOCAL ushort tile[WG * MAX_B2];
++    ulong b0 = GRP * WG;
++    ulong b = b0 + LID;
++    if (b < nb) {
++        ulong pos = starts[b];
++        ulong w = pos >> 5;
++        ulong buf = ((ulong)bswap32(words[w]) << 32) | (ulong)bswap32(words[w + 1]);
++        uint skip = (uint)(pos & 31);
++        buf <<= skip;
++        uint avail = 64 - skip;
++        w += 2;
++        ulong o = b * B;
++        ulong e = o + B < n ? o + B : n;
++        uint t0 = LID * B;
++        for (uint k = 0; o + k < e; k++) {
++            if (avail < 32) {
++                buf |= (ulong)bswap32(words[w]) << (32 - avail);
++                avail += 32;
++                w++;
++            }
++            uint t = lut[(uint)(buf >> (64 - lut_bits))];
++            uint l = t & 31u, sym;
++            if (l) {
++                sym = t >> 5;
++            } else {
++                sym = 0xFFFFu;
++                for (l = lut_bits + 1; l <= maxl; l++) {
++                    uint c = (uint)(buf >> (64 - l));
++                    if (c >= first[l] && c - first[l] < count[l]) { sym = sorted[rank[l] + c - first[l]]; break; }
++                }
++            }
++            tile[t0 + k] = (ushort)sym;
++            buf <<= l;
++            avail -= l;
++        }
++    }
++    BARRIER();
++    ulong base = b0 * B;
++    ulong total = (nb - b0 < WG ? nb - b0 : WG) * (ulong)B;
++    if (base + total > n) total = n - base;
++    for (ulong i = LID; i < total; i += WG) out[base + i] = tile[i];
++}
++
++/* repack v2: one work-item per (block, position); the block's header bytes by position 0. */
++KERNEL void repack2_q8_0(G const ushort* RESTRICT q, G const ushort* RESTRICT d, ulong nblk, G uchar* out) {
++    ulong g = GID;
++    if (g >= nblk * 32) return;
++    ulong k = g >> 5;
++    uint i = (uint)(g & 31);
++    G uchar* o = out + k * 34;
++    if (i == 0) put16(o, d[k]);
++    o[2 + i] = (uchar)(q[g] ^ 0x80);
++}
++
++KERNEL void repack2_q6_k(G const ushort* RESTRICT q, G const ushort* RESTRICT scales, G const ushort* RESTRICT d,
++                         ulong nblk, G uchar* out) {
++    ulong g = GID;
++    if (g >= nblk * 64) return;
++    ulong k = g >> 6;
++    uint h = (uint)((g >> 5) & 1), i = (uint)(g & 31);
++    G const ushort* x = q + k * 256 + 128 * h;
++    G uchar* o = out + k * 210;
++    uint q0 = x[i], q1 = x[32 + i], q2 = x[64 + i], q3 = x[96 + i];
++    o[64 * h + i] = (uchar)((q0 & 15) | ((q2 & 15) << 4));
++    o[64 * h + 32 + i] = (uchar)((q1 & 15) | ((q3 & 15) << 4));
++    o[128 + 32 * h + i] = (uchar)((q0 >> 4) | ((q1 >> 4) << 2) | ((q2 >> 4) << 4) | ((q3 >> 4) << 6));
++    if (h == 0 && i < 16) o[192 + i] = (uchar)scales[k * 16 + i];
++    if (h == 0 && i == 0) put16(o + 208, d[k]);
++}
++
++KERNEL void repack2_q4_k(G const ushort* RESTRICT q, G const ushort* RESTRICT scales, G const ushort* RESTRICT mins,
++                         G const ushort* RESTRICT d, G const ushort* RESTRICT dmin, ulong nblk, G uchar* out) {
++    ulong g = GID;
++    if (g >= nblk * 128) return;
++    ulong k = g >> 7;
++    uint c = (uint)((g >> 5) & 3), i = (uint)(g & 31);
++    G const ushort* x = q + k * 256;
++    G uchar* o = out + k * 144;
++    o[16 + 32 * c + i] = (uchar)(x[64 * c + i] | (x[64 * c + 32 + i] << 4));
++    if (c == 0 && i == 0) {
++        put16(o, d[k]);
++        put16(o + 2, dmin[k]);
++        scales_mins_k4(o + 4, scales + k * 8, mins + k * 8);
++    }
++}
++
++KERNEL void repack2_q5_k(G const ushort* RESTRICT q, G const ushort* RESTRICT scales, G const ushort* RESTRICT mins,
++                         G const ushort* RESTRICT d, G const ushort* RESTRICT dmin, ulong nblk, G uchar* out) {
++    ulong g = GID;
++    if (g >= nblk * 32) return;
++    ulong k = g >> 5;
++    uint i = (uint)(g & 31);
++    G const ushort* x = q + k * 256;
++    G uchar* o = out + k * 176;
++    uint h = 0;
++    for (int c = 0; c < 4; c++) {
++        uint lo = x[64 * c + i], hi = x[64 * c + 32 + i];
++        o[48 + 32 * c + i] = (uchar)((lo & 15) | ((hi & 15) << 4));
++        h |= ((lo >> 4) << (2 * c)) | ((hi >> 4) << (2 * c + 1));
++    }
++    o[16 + i] = (uchar)h;
++    if (i == 0) {
++        put16(o, d[k]);
++        put16(o + 2, dmin[k]);
++        scales_mins_k4(o + 4, scales + k * 8, mins + k * 8);
++    }
++}
++
++KERNEL void repack2_iq4_xs(G const ushort* RESTRICT q, G const ushort* RESTRICT scales, G const ushort* RESTRICT d,
++                           ulong nblk, G uchar* out) {
++    ulong g = GID;
++    if (g >= nblk * 128) return;
++    ulong k = g >> 7;
++    uint ib = (uint)((g >> 4) & 7), i = (uint)(g & 15);
++    G const ushort* x = q + k * 256;
++    G uchar* o = out + k * 136;
++    o[8 + 16 * ib + i] = (uchar)(x[32 * ib + i] | (x[32 * ib + 16 + i] << 4));
++    if (ib == 0 && i == 0) {
++        G const ushort* sc = scales + k * 8;
++        put16(o, d[k]);
++        uint sh = 0;
++        for (int j = 0; j < 8; j++) sh |= (uint)(sc[j] >> 4) << (2 * j);
++        put16(o + 2, (ushort)sh);
++        for (int j = 0; j < 4; j++) o[4 + j] = (uchar)((sc[2 * j] & 15) | ((sc[2 * j + 1] & 15) << 4));
++    }
++}
++
++/* digits: 243 x 5 table, digits[5 * v + r] = (v / 3^r) % 3. */
++KERNEL void repack2_tq2_0(G const ushort* RESTRICT groups, G const ushort* RESTRICT d, G const uchar* RESTRICT digits,
++                          ulong nblk, G uchar* out) {
++    ulong g = GID;
++    if (g >= nblk * 64) return;
++    ulong k = g >> 6;
++    uint j = (uint)((g >> 5) & 1), m = (uint)(g & 31);
++    ulong base = k * 256 + 128 * j + m;
++    uint v = 0;
++    for (int l = 0; l < 4; l++) {
++        ulong w = base + 32 * l;
++        v |= (uint)digits[5 * (uint)groups[w / 5] + (uint)(w % 5)] << (2 * l);
++    }
++    out[k * 66 + 32 * j + m] = (uchar)v;
++    if (j == 0 && m == 0) put16(out + k * 66 + 64, d[k]);
++}
++
++/* F16 and BF16: q and m (kquants.py) back into a little-endian 16-bit value */
++DEV uint f16_value(uint q, uint m) { return ((m >> 7) << 15) | ((q >> 3) << 10) | ((m & 0x7F) << 3) | (q & 7); }
++DEV uint bf16_value(uint q, uint m) { return ((m >> 7) << 15) | (q << 7) | (m & 0x7F); }
++
++KERNEL void repack_f16(G const ushort* q, G const ushort* m, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k < nblk) put16(out + 2 * k, f16_value(q[k], m[k]));
++}
++
++KERNEL void repack_bf16(G const ushort* q, G const ushort* m, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k < nblk) put16(out + 2 * k, bf16_value(q[k], m[k]));
++}
++
++KERNEL void repack2_f16(G const ushort* RESTRICT q, G const ushort* RESTRICT m, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k < nblk) put16(out + 2 * k, f16_value(q[k], m[k]));
++}
++
++KERNEL void repack2_bf16(G const ushort* RESTRICT q, G const ushort* RESTRICT m, ulong nblk, G uchar* out) {
++    ulong k = GID;
++    if (k < nblk) put16(out + 2 * k, bf16_value(q[k], m[k]));
++}
++
++/* ---------------- v3 ---------------- */
++#define CH 64
++
++/* decode3: as decode2, staged in chunks of CH symbols per block (WG * CH ushort of local memory for any B):
++   every work-item decodes its block's chunk c into the tile, then the work-group writes the chunk out
++   coalesced (each block's chunk is contiguous in out) before chunk c + 1. */
++KERNEL void decode3(G const uint* RESTRICT words, G const ulong* RESTRICT starts, ulong nb, uint B, ulong n,
++                    uint lut_bits, G const uint* RESTRICT lut, uint maxl, G const uint* RESTRICT first,
++                    G const uint* RESTRICT rank, G const uint* RESTRICT count, G const ushort* RESTRICT sorted,
++                    G ushort* out) {
++    LOCAL ushort tile[WG * CH];
++    ulong b0 = GRP * WG;
++    ulong b = b0 + LID;
++    int active = b < nb;
++    ulong buf = 0, w = 0, o = 0, e = 0;
++    uint avail = 0;
++    if (active) {
++        ulong pos = starts[b];
++        w = pos >> 5;
++        buf = ((ulong)bswap32(words[w]) << 32) | (ulong)bswap32(words[w + 1]);
++        uint skip = (uint)(pos & 31);
++        buf <<= skip;
++        avail = 64 - skip;
++        w += 2;
++        o = b * B;
++        e = o + B < n ? o + B : n;
++    }
++    uint nch = (B + CH - 1) / CH;
++    for (uint c = 0; c < nch; c++) {
++        if (active) {
++            for (uint k = 0; k < CH && o < e; k++, o++) {
++                if (avail < 32) {
++                    buf |= (ulong)bswap32(words[w]) << (32 - avail);
++                    avail += 32;
++                    w++;
++                }
++                uint t = lut[(uint)(buf >> (64 - lut_bits))];
++                uint l = t & 31u, sym;
++                if (l) {
++                    sym = t >> 5;
++                } else {
++                    sym = 0xFFFFu;
++                    for (l = lut_bits + 1; l <= maxl; l++) {
++                        uint cc = (uint)(buf >> (64 - l));
++                        if (cc >= first[l] && cc - first[l] < count[l]) { sym = sorted[rank[l] + cc - first[l]]; break; }
++                    }
++                }
++                tile[LID * CH + k] = (ushort)sym;
++                buf <<= l;
++                avail -= l;
++            }
++        }
++        BARRIER();
++        for (uint i = LID; i < WG * CH; i += WG) {
++            ulong bj = b0 + i / CH;
++            uint kk = c * CH + i % CH;
++            if (bj < nb && kk < B) {
++                ulong gidx = bj * B + kk;
++                if (gidx < n) out[gidx] = tile[i];
++            }
++        }
++        BARRIER();
++    }
++}
++
++/* ---------------- v4 candidates (2026-11-04, PREDICTIONS.md "kernels v4") ---------------- */
++/* Same inputs and output as decode3. TS: the tile's row stride, CH + 2 ushort = 33 words, so the 32 lanes of a
++   warp writing symbol k of their blocks hit 32 different banks (decode3's stride of CH ushort = 32 words puts
++   them all in one bank). */
++#define TS (CH + 2)
++
++#define REFILL(buf, avail, w)                                    \
++    if (avail < 32) {                                            \
++        buf |= (ulong)bswap32(words[w]) << (32 - avail);         \
++        avail += 32;                                             \
++        w++;                                                     \
++    }
++
++/* one symbol from buf with the window table T (global or local), canonical decode above it */
++#define DECODE_ONE(T, buf, avail, sym)                                                                      \
++    {                                                                                                       \
++        uint t_ = T[(uint)(buf >> (64 - lut_bits))];                                                        \
++        uint l_ = t_ & 31u;                                                                                 \
++        if (l_) {                                                                                           \
++            sym = t_ >> 5;                                                                                  \
++        } else {                                                                                            \
++            sym = 0xFFFFu;                                                                                  \
++            for (l_ = lut_bits + 1; l_ <= maxl; l_++) {                                                     \
++                uint cc = (uint)(buf >> (64 - l_));                                                         \
++                if (cc >= first[l_] && cc - first[l_] < count[l_]) { sym = sorted[rank[l_] + cc - first[l_]]; break; } \
++            }                                                                                               \
++        }                                                                                                   \
++        buf <<= l_;                                                                                         \
++        avail -= l_;                                                                                        \
++    }
++
++DEV void start_block(G const uint* words, G const ulong* starts, ulong b, uint B, ulong n, ulong* buf, uint* avail,
++                     ulong* w, ulong* o, ulong* e) {
++    ulong pos = starts[b];
++    ulong ww = pos >> 5;
++    ulong bb = ((ulong)bswap32(words[ww]) << 32) | (ulong)bswap32(words[ww + 1]);
++    uint skip = (uint)(pos & 31);
++    *buf = bb << skip;
++    *avail = 64 - skip;
++    *w = ww + 2;
++    *o = b * B;
++    *e = *o + B < n ? *o + B : n;
++}
++
++/* write chunk c of the NBW blocks starting at b0 from the tile (row stride TS) to out, coalesced */
++#define WRITE_CHUNK(NBW)                                             \
++    BARRIER();                                                       \
++    for (uint i = LID; i < (NBW) * CH; i += WG) {                    \
++        ulong bj = b0 + i / CH;                                      \
++        uint kk = c * CH + (i % CH);                                 \
++        if (bj < nb && kk < B) {                                     \
++            ulong gidx = bj * B + kk;                                \
++            if (gidx < n) out[gidx] = tile[(i / CH) * TS + i % CH];  \
++        }                                                            \
++    }                                                                \
++    BARRIER();
++
++#define DECODE_ARGS                                                                                          \
++    G const uint* RESTRICT words, G const ulong* RESTRICT starts, ulong nb, uint B, ulong n, uint lut_bits,   \
++        G const uint* RESTRICT lut, uint maxl, G const uint* RESTRICT first, G const uint* RESTRICT rank,     \
++        G const uint* RESTRICT count, G const ushort* RESTRICT sorted, G ushort* out
++
++/* decode4p: decode3 with the padded tile. */
++KERNEL void decode4p(DECODE_ARGS) {
++    LOCAL ushort tile[WG * TS];
++    ulong b0 = GRP * WG, b = b0 + LID;
++    int active = b < nb;
++    ulong buf = 0, w = 0, o = 0, e = 0;
++    uint avail = 0;
++    if (active) start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);
++    uint nchunks = (B + CH - 1) / CH;
++    for (uint c = 0; c < nchunks; c++) {
++        if (active) {
++            for (uint k = 0; k < CH && o < e; k++, o++) {
++                uint sym;
++                REFILL(buf, avail, w)
++                DECODE_ONE(lut, buf, avail, sym)
++                tile[LID * TS + k] = (ushort)sym;
++            }
++        }
++        WRITE_CHUNK(WG)
++    }
++}
++
++/* decode4n (diagnostic): no tile; each work-item writes its symbols straight to out (strided, uncoalesced). */
++KERNEL void decode4n(DECODE_ARGS) {
++    ulong b = GID;
++    if (b >= nb) return;
++    ulong buf, w, o, e;
++    uint avail;
++    start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);
++    for (; o < e; o++) {
++        uint sym;
++        REFILL(buf, avail, w)
++        DECODE_ONE(lut, buf, avail, sym)
++        out[o] = (ushort)sym;
++    }
++}
++
++/* decode4s: decode4p with the window table copied to local memory first (LUT_MAX entries at most). */
++#define LUT_MAX 4096
++KERNEL void decode4s(DECODE_ARGS) {
++    LOCAL ushort tile[WG * TS];
++    LOCAL uint slut[LUT_MAX];
++    for (uint i = LID; i < (1u << lut_bits); i += WG) slut[i] = lut[i];
++    BARRIER();
++    ulong b0 = GRP * WG, b = b0 + LID;
++    int active = b < nb;
++    ulong buf = 0, w = 0, o = 0, e = 0;
++    uint avail = 0;
++    if (active) start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);
++    uint nchunks = (B + CH - 1) / CH;
++    for (uint c = 0; c < nchunks; c++) {
++        if (active) {
++            for (uint k = 0; k < CH && o < e; k++, o++) {
++                uint sym;
++                REFILL(buf, avail, w)
++                DECODE_ONE(slut, buf, avail, sym)
++                tile[LID * TS + k] = (ushort)sym;
++            }
++        }
++        WRITE_CHUNK(WG)
++    }
++}
++
++/* decode4i: two blocks per work-item (blocks b0 + LID and b0 + WG + LID of a group of 2 WG), their symbols decoded
++   in alternation: two independent dependency chains per work-item. */
++#define DECODE_PAIR(T)                                                                                       \
++    ulong b0 = GRP * 2 * WG, ba = b0 + LID, bb2 = ba + WG;                                                  \
++    int act0 = ba < nb, act1 = bb2 < nb;                                                                    \
++    ulong buf0 = 0, w0 = 0, o0 = 0, e0 = 0, buf1 = 0, w1 = 0, o1 = 0, e1 = 0;                               \
++    uint av0 = 0, av1 = 0;                                                                                  \
++    if (act0) start_block(words, starts, ba, B, n, &buf0, &av0, &w0, &o0, &e0);                             \
++    if (act1) start_block(words, starts, bb2, B, n, &buf1, &av1, &w1, &o1, &e1);                            \
++    uint nchunks = (B + CH - 1) / CH;                                                                           \
++    for (uint c = 0; c < nchunks; c++) {                                                                        \
++        for (uint k = 0; k < CH; k++) {                                                                     \
++            uint s0, s1;                                                                                    \
++            int g0 = act0 && o0 < e0, g1 = act1 && o1 < e1;                                                 \
++            if (g0) { REFILL(buf0, av0, w0) }                                                               \
++            if (g1) { REFILL(buf1, av1, w1) }                                                               \
++            if (g0) { DECODE_ONE(T, buf0, av0, s0) tile[LID * TS + k] = (ushort)s0; o0++; }                 \
++            if (g1) { DECODE_ONE(T, buf1, av1, s1) tile[(WG + LID) * TS + k] = (ushort)s1; o1++; }          \
++        }                                                                                                   \
++        WRITE_CHUNK(2 * WG)                                                                                 \
++    }
++
++KERNEL void decode4i(DECODE_ARGS) {
++    LOCAL ushort tile[2 * WG * TS];
++    DECODE_PAIR(lut)
++}
++
++/* decode4si: decode4i with the window table in local memory. */
++KERNEL void decode4si(DECODE_ARGS) {
++    LOCAL ushort tile[2 * WG * TS];
++    LOCAL uint slut[LUT_MAX];
++    for (uint i = LID; i < (1u << lut_bits); i += WG) slut[i] = lut[i];
++    BARRIER();
++    DECODE_PAIR(slut)
++}
++
++/* ---------------- v4 round 2 (2026-11-04, PREDICTIONS.md "kernels v4, round 2") ---------------- */
++/* Round 1 found decode3 limited by latency: time falls with the work-groups resident per SM, and every candidate that
++   used more local memory or registers per chain was slower. decode5_<CH>: decode3 with chunks of CHV symbols (a tile
++   of WG * CHV ushort, so more work-groups fit); the _r forms also cap registers (CUDA __launch_bounds__: at least MINB
++   work-groups of WG per SM), so registers do not become the limit instead. */
++#if defined(__CUDACC_RTC__) || defined(__CUDACC__)
++#define BOUNDS(minb) __launch_bounds__(WG, minb)
++#else
++#define BOUNDS(minb)
++#endif
++
++#define DECODE_CH(NAME, CHV, B_ATTR)                                                                         \
++    KERNEL void B_ATTR NAME(DECODE_ARGS) {                                                                   \
++        LOCAL ushort tile[WG * CHV];                                                                         \
++        ulong b0 = GRP * WG, b = b0 + LID;                                                                   \
++        int active = b < nb;                                                                                 \
++        ulong buf = 0, w = 0, o = 0, e = 0;                                                                  \
++        uint avail = 0;                                                                                      \
++        if (active) start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);                           \
++        uint nck = (B + CHV - 1) / CHV;                                                                      \
++        for (uint c = 0; c < nck; c++) {                                                                     \
++            if (active) {                                                                                    \
++                for (uint k = 0; k < CHV && o < e; k++, o++) {                                               \
++                    uint sym;                                                                                \
++                    REFILL(buf, avail, w)                                                                    \
++                    DECODE_ONE(lut, buf, avail, sym)                                                         \
++                    tile[LID * CHV + k] = (ushort)sym;                                                       \
++                }                                                                                            \
++            }                                                                                                \
++            BARRIER();                                                                                       \
++            for (uint i = LID; i < WG * CHV; i += WG) {                                                      \
++                ulong bj = b0 + i / CHV;                                                                     \
++                uint kk = c * CHV + i % CHV;                                                                 \
++                if (bj < nb && kk < B) {                                                                     \
++                    ulong gidx = bj * B + kk;                                                                \
++                    if (gidx < n) out[gidx] = tile[i];                                                       \
++                }                                                                                            \
++            }                                                                                                \
++            BARRIER();                                                                                       \
++        }                                                                                                    \
++    }
++
++DECODE_CH(decode5_32, 32, )
++DECODE_CH(decode5_16, 16, )
++DECODE_CH(decode5_32r, 32, BOUNDS(24))
++DECODE_CH(decode5_16r, 16, BOUNDS(32))
++
++/* ---------------- round 3 diagnostics (2026-11-04, PREDICTIONS.md "kernels v4, round 3") ---------------- */
++/* Each is decode3 with one part taken out, to measure what that part costs; their outputs are NOT the decode (each
++   writes one checksum per block to out[b], or the symbols without the table), so they are never used to restore.
++   diag_notable: every code read as lut_bits bits, symbol = those bits, no window-table read (the bench passes the
++   stream's mean code length rounded down as lut_bits, so it reads no more bits than the stream has);
++   diag_norefill: the window table and shifts as decode3, but the bit buffer is never refilled from memory (it
++   wraps around its 64 bits); diag_notile: decode3's decode, no tile and no write-out (a checksum per block). */
++#define DIAG_LOOP(REFILL_STMT, LOOKUP)                                                                       \
++    ulong b = GID;                                                                                           \
++    if (b >= nb) return;                                                                                     \
++    ulong buf, w, o, e;                                                                                      \
++    uint avail, acc = 0;                                                                                     \
++    start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);                                           \
++    for (; o < e; o++) {                                                                                     \
++        uint sym;                                                                                            \
++        REFILL_STMT                                                                                          \
++        LOOKUP                                                                                               \
++        acc = acc * 31u + sym;                                                                               \
++    }                                                                                                        \
++    out[b] = (ushort)acc;
++
++#define LOOKUP_TABLE DECODE_ONE(lut, buf, avail, sym)
++#define LOOKUP_FIXED { sym = (uint)(buf >> (64 - lut_bits)); buf <<= lut_bits; avail -= lut_bits; }
++#define REFILL_NONE { if (avail < 32) { buf = (buf << 1) | (buf >> 63); avail += 32; } }
++
++KERNEL void diag_notile(DECODE_ARGS) { DIAG_LOOP(REFILL(buf, avail, w), LOOKUP_TABLE) }
++KERNEL void diag_notable(DECODE_ARGS) { DIAG_LOOP(REFILL(buf, avail, w), LOOKUP_FIXED) }
++KERNEL void diag_norefill(DECODE_ARGS) { DIAG_LOOP(REFILL_NONE, LOOKUP_TABLE) }
++KERNEL void diag_nothing(DECODE_ARGS) { DIAG_LOOP(REFILL_NONE, LOOKUP_FIXED) }
++
++/* ---------------- round 4 (2026-11-04, PREDICTIONS.md "kernels v4, round 4") ---------------- */
++/* decode6_<CH>: round 3 found the per-work-item stream reads the largest cost (a warp's 32 loads hit 32 sectors).
++   At every chunk of CHV symbols the work-group copies each block's next KV words into local memory, consecutive
++   work-items reading consecutive words of one block (coalesced), then decodes from there; a chunk that needs more
++   than KV words reads the rest from global memory. The stream buffer is padded so the copy never reads past it
++   (gpu_decode.py: STREAM_PAD). Row stride KV + 1 words: work-items reading their own rows hit different banks. */
++#define DECODE6(NAME, CHV, KV)                                                                               \
++    KERNEL void NAME(DECODE_ARGS) {                                                                          \
++        LOCAL ushort tile[WG * CHV];                                                                         \
++        LOCAL uint inw[WG * (KV + 1)];                                                                       \
++        LOCAL ulong wpos[WG];                                                                                \
++        ulong b0 = GRP * WG, b = b0 + LID;                                                                   \
++        int active = b < nb;                                                                                 \
++        ulong buf = 0, w = 0, o = 0, e = 0;                                                                  \
++        uint avail = 0;                                                                                      \
++        if (active) start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);                           \
++        uint ncs = (B + CHV - 1) / CHV;                                                                      \
++        for (uint c = 0; c < ncs; c++) {                                                                     \
++            wpos[LID] = w;                                                                                   \
++            BARRIER();                                                                                       \
++            for (uint i = LID; i < WG * KV; i += WG) {                                                       \
++                uint blk = i / KV, j = i % KV;                                                               \
++                if (b0 + blk < nb) inw[blk * (KV + 1) + j] = words[wpos[blk] + j];                           \
++            }                                                                                                \
++            BARRIER();                                                                                       \
++            ulong w0 = w;                                                                                    \
++            if (active) {                                                                                    \
++                for (uint k = 0; k < CHV && o < e; k++, o++) {                                               \
++                    uint sym;                                                                                \
++                    if (avail < 32) {                                                                        \
++                        ulong jj = w - w0;                                                                   \
++                        uint x = jj < KV ? inw[LID * (KV + 1) + (uint)jj] : words[w];                        \
++                        buf |= (ulong)bswap32(x) << (32 - avail);                                            \
++                        avail += 32;                                                                         \
++                        w++;                                                                                 \
++                    }                                                                                        \
++                    DECODE_ONE(lut, buf, avail, sym)                                                         \
++                    tile[LID * CHV + k] = (ushort)sym;                                                       \
++                }                                                                                            \
++            }                                                                                                \
++            BARRIER();                                                                                       \
++            for (uint i = LID; i < WG * CHV; i += WG) {                                                      \
++                ulong bj = b0 + i / CHV;                                                                     \
++                uint kc = c * CHV + i % CHV;                                                                 \
++                if (bj < nb && kc < B) {                                                                     \
++                    ulong gidx = bj * B + kc;                                                                \
++                    if (gidx < n) out[gidx] = tile[i];                                                       \
++                }                                                                                            \
++            }                                                                                                \
++            BARRIER();                                                                                       \
++        }                                                                                                    \
++    }
++
++DECODE6(decode6_32, 32, 16)
++DECODE6(decode6_16, 16, 8)
++
++/* ---------------- round 5 (2026-11-04, PREDICTIONS.md "kernels v4, round 5") ---------------- */
++/* decode7_<CH>: decode5's chunks with the next stream word loaded one refill ahead (a register double buffer): at
++   each refill the word already in nxt is used and the following one is requested, so a load's latency overlaps the
++   decoding of the symbols until the next refill instead of stalling the chain (round 3: the stream reads in the chain
++   are the largest cost). Reads one word past what decode3 reads; the stream buffer is padded (STREAM_PAD). */
++#define DECODE7(NAME, CHV, B_ATTR)                                                                           \
++    KERNEL void B_ATTR NAME(DECODE_ARGS) {                                                                   \
++        LOCAL ushort tile[WG * CHV];                                                                         \
++        ulong b0 = GRP * WG, b = b0 + LID;                                                                   \
++        int active = b < nb;                                                                                 \
++        ulong buf = 0, w = 0, o = 0, e = 0;                                                                  \
++        uint avail = 0, nxt = 0;                                                                             \
++        if (active) {                                                                                        \
++            start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);                                   \
++            nxt = words[w];                                                                                  \
++        }                                                                                                    \
++        uint ncp = (B + CHV - 1) / CHV;                                                                      \
++        for (uint c = 0; c < ncp; c++) {                                                                     \
++            if (active) {                                                                                    \
++                for (uint k = 0; k < CHV && o < e; k++, o++) {                                               \
++                    uint sym;                                                                                \
++                    if (avail < 32) {                                                                        \
++                        buf |= (ulong)bswap32(nxt) << (32 - avail);                                          \
++                        avail += 32;                                                                         \
++                        w++;                                                                                 \
++                        nxt = words[w];                                                                      \
++                    }                                                                                        \
++                    DECODE_ONE(lut, buf, avail, sym)                                                         \
++                    tile[LID * CHV + k] = (ushort)sym;                                                       \
++                }                                                                                            \
++            }                                                                                                \
++            BARRIER();                                                                                       \
++            for (uint i = LID; i < WG * CHV; i += WG) {                                                      \
++                ulong bj = b0 + i / CHV;                                                                     \
++                uint kp = c * CHV + i % CHV;                                                                 \
++                if (bj < nb && kp < B) {                                                                     \
++                    ulong gidx = bj * B + kp;                                                                \
++                    if (gidx < n) out[gidx] = tile[i];                                                       \
++                }                                                                                            \
++            }                                                                                                \
++            BARRIER();                                                                                       \
++        }                                                                                                    \
++    }
++
++DECODE7(decode7_64, 64, )
++DECODE7(decode7_32, 32, )
++DECODE7(decode7_16r, 16, BOUNDS(32))
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 97250c2e8..17628694b 100644
+index 97250c2e8..68c4bb2ad 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -35,6 +35,7 @@ set(LLAMA_CORE_SOURCES
@@ -10,21 +1007,71 @@ index 97250c2e8..17628694b 100644
      llama-model-saver.cpp
      llama-model.cpp
      llama-quant.cpp
-@@ -70,6 +71,7 @@ target_include_directories(llama PUBLIC ../include)
+@@ -70,6 +71,10 @@ target_include_directories(llama PUBLIC ../include)
  target_compile_features   (llama PRIVATE cxx_std_17) # don't bump
  
  target_link_libraries(llama PUBLIC ggml)
 +target_link_libraries(llama PRIVATE -l:libzstd.so.1) # GQZ2 header (llama-gqz.cpp)
++if (GGML_CUDA)
++    target_compile_definitions(llama PRIVATE LLAMA_GQZ_CUDA) # GQZ2 tensors decoded by GPU kernels (ggml-cuda/gqz-decode.cu)
++endif()
  
  if (BUILD_SHARED_LIBS)
      set_target_properties(llama PROPERTIES POSITION_INDEPENDENT_CODE ON)
+diff --git a/src/llama-gqz-cuda.h b/src/llama-gqz-cuda.h
+new file mode 100644
+index 000000000..d2b054d0e
+--- /dev/null
++++ b/src/llama-gqz-cuda.h
+@@ -0,0 +1,38 @@
++#pragma once
++
++// One coded tensor of a GQZ2 container, parsed on the host, decoded by CUDA kernels into a device pointer. The kernels
++// are those of gpu_kernels.py in the gguf-compression repo; the parsing is in llama-gqz.cpp, the decoding in
++// ggml/src/ggml-cuda/gqz-decode.cu.
++
++#include <cstddef>
++#include <cstdint>
++
++struct gqz_cuda_stream {
++    uint32_t form, mn, w, nesc;
++    int      wide, has_tail;
++    uint64_t nb_idx, tail_start, nbits, n, B;
++    const uint8_t * fields; size_t fields_bytes;
++    const uint8_t * esc;    // nesc (block, length) pairs of u32
++    const uint8_t * so;     // superblock offsets, u32 or u64 by wide
++    const uint8_t * bits; size_t bits_bytes;
++    uint8_t lengths[256];   // code length per symbol; alphabet A values used
++    uint32_t A;
++};
++
++struct gqz_cuda_field {
++    int mode; // 0 raw, 1 coded, 2 constant
++    uint64_t n;
++    int stored_bits;
++    uint16_t value;
++    const uint8_t * raw;
++    const uint8_t * vals; uint32_t n_vals; // fp16 fields: the value of each symbol, as stored
++    gqz_cuda_stream st;
++    const uint8_t * fp16_lengths; // fp16 fields: 5-bit code lengths packed MSB first, n_vals of them
++};
++
++struct gqz_cuda_stats { double upload_ms = 0.0, kernel_ms = 0.0, total_ms = 0.0; };
++
++// type: the position in gguf_pack.TYPES. Returns nullptr on success, "oom" when device memory ran out (nothing written
++// that matters: the caller decodes on the CPU instead), else the reason.
++__attribute__((visibility("default"))) const char * gqz_cuda_decode_tensor(int device, int type, uint64_t nblk, const gqz_cuda_field * fields,
++                                    int n_fields, void * dst, gqz_cuda_stats & st);
 diff --git a/src/llama-gqz.cpp b/src/llama-gqz.cpp
 new file mode 100644
-index 000000000..99d1e28c7
+index 000000000..acc6347ea
 --- /dev/null
 +++ b/src/llama-gqz.cpp
-@@ -0,0 +1,589 @@
+@@ -0,0 +1,682 @@
 +#include "llama-gqz.h"
++#ifdef LLAMA_GQZ_CUDA
++#include "llama-gqz-cuda.h"
++#endif
 +
 +#include <algorithm>
 +#include <atomic>
@@ -563,6 +1610,96 @@ index 000000000..99d1e28c7
 +    return "";
 +}
 +
++#ifdef LLAMA_GQZ_CUDA
++// the pointers into the container of one field, for the device; r moves past the field
++static void parse_field_cuda(reader & r, const field_spec & f, uint64_t n, uint64_t B, gqz_cuda_field & v) {
++    v = gqz_cuda_field{};
++    v.n = n;
++    v.stored_bits = f.stored_bits;
++    v.mode = r.get<uint8_t>();
++    if (v.mode == 2) { v.value = f.bytes == 2 ? r.get<uint16_t>() : r.get<uint8_t>(); return; }
++    if (v.mode == 0) { v.raw = r.take((n * f.stored_bits + 7) / 8); return; }
++    if (v.mode != 1) throw std::runtime_error("unknown field mode");
++    uint64_t A = f.alphabet;
++    if (f.bytes == 2) {
++        A = r.get<uint32_t>();
++        v.n_vals = (uint32_t) A;
++        v.vals = r.take(2 * A);
++        v.fp16_lengths = r.take((A * 5 + 7) / 8);
++    } else {
++        const std::vector<uint64_t> l = read_fixed(r, A, 5);
++        for (uint64_t i = 0; i < A; i++) v.st.lengths[i] = (uint8_t) l[i];
++        v.st.A = (uint32_t) A;
++    }
++    gqz_cuda_stream & s = v.st;
++    s.n = n;
++    s.B = strcmp(f.name, "q") == 0 ? B : DG;
++    const uint64_t nb = (n + s.B - 1) / s.B;
++    s.has_tail = n > s.B && n % s.B != 0;
++    s.nb_idx = s.has_tail ? nb - 1 : nb;
++    uint8_t form = r.get<uint8_t>();
++    s.mn = r.get<uint32_t>();
++    s.wide = (form & WIDE) != 0;
++    form &= ~WIDE;
++    s.form = form;
++    if (form == 0) {
++        s.fields = r.take(s.nb_idx);
++        s.fields_bytes = s.nb_idx;
++        s.nesc = r.get<uint32_t>();
++        s.esc = r.take(8ull * s.nesc);
++    } else if (form == 1) {
++        s.w = r.get<uint8_t>();
++        s.fields_bytes = (s.nb_idx * s.w + 7) / 8;
++        s.fields = r.take(s.fields_bytes);
++    } else {
++        throw std::runtime_error("unknown index form");
++    }
++    s.so = r.take((s.wide ? 8 : 4) * ((s.nb_idx + SUPER - 1) / SUPER));
++    if (s.has_tail) s.tail_start = s.wide ? r.get<uint64_t>() : r.get<uint32_t>();
++    s.nbits = r.get<uint64_t>();
++    s.bits_bytes = (s.nbits + 7) / 8;
++    s.bits = r.take(s.bits_bytes);
++}
++
++int llama_gqz_decode_cuda(llama_gqz_index & ix, uint64_t off, size_t len, int device, void * dst, std::string & err) {
++    auto it = std::lower_bound(ix.chunks.begin(), ix.chunks.end(), off,
++                               [](const llama_gqz_chunk & c, uint64_t o) { return c.out_off < o; });
++    if (it == ix.chunks.end() || it->out_off != off || it->out_len != len || !it->coded) return 0;
++    const llama_gqz_chunk & c = *it;
++    const auto t0 = std::chrono::steady_clock::now();
++    try {
++        reader r { ix.base, ix.in_size, (size_t) c.in_off };
++        const uint64_t nblk = c.n / PER_BLOCK[c.type];
++        const auto & spec = SPEC[c.type];
++        std::vector<gqz_cuda_field> f(spec.size());
++        for (size_t i = 0; i < spec.size(); i++) {
++            const bool trits = c.type == TQ2_0 && spec[i].name[0] == 'q';
++            parse_field_cuda(r, spec[i], trits ? (c.n + GROUP - 1) / GROUP : nblk * spec[i].per, ix.B, f[i]);
++        }
++        gqz_cuda_stats st;
++        const char * why = gqz_cuda_decode_tensor(device, c.type, nblk, f.data(), (int) f.size(), dst, st);
++        if (why) {
++            if (strcmp(why, "oom") == 0) return 0;
++            err = why;
++            return -1;
++        }
++        ix.n_gpu++;
++        ix.gpu_upload_ms += st.upload_ms;
++        ix.gpu_kernel_ms += st.kernel_ms;
++        ix.gpu_total_ms += st.total_ms;
++    } catch (const std::exception & e) {
++        err = e.what();
++        return -1;
++    }
++    ix.n_decoded++;
++    if (ix.release) release_pages(ix, c);
++    ix.ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
++    return 1;
++}
++#else
++int llama_gqz_decode_cuda(llama_gqz_index &, uint64_t, size_t, int, void *, std::string &) { return 0; }
++#endif
++
 +std::string llama_gqz_read(llama_gqz_index & ix, uint64_t off, void * dst_v, size_t len, int n_threads) {
 +    uint8_t * dst = (uint8_t *) dst_v;
 +    return llama_gqz_read_to(ix, off, len, n_threads,
@@ -615,10 +1752,10 @@ index 000000000..99d1e28c7
 +}
 diff --git a/src/llama-gqz.h b/src/llama-gqz.h
 new file mode 100644
-index 000000000..d07626dbb
+index 000000000..5efa494fb
 --- /dev/null
 +++ b/src/llama-gqz.h
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,82 @@
 +#pragma once
 +
 +// GQZ2 containers: a GGUF file whose quantized tensors (Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0) are split into their
@@ -661,6 +1798,8 @@ index 000000000..d07626dbb
 +    bool   release = true; // drop each chunk's container pages from memory once it is read (MADV_DONTNEED)
 +    int    n_decoded = 0;  // coded chunks decoded so far
 +    double ms = 0.0;       // time spent in llama_gqz_read
++    int    n_gpu = 0;      // of them, decoded by GPU kernels
++    double gpu_upload_ms = 0.0, gpu_kernel_ms = 0.0, gpu_total_ms = 0.0;
 +
 +    llama_gqz_index() = default;
 +    llama_gqz_index(const llama_gqz_index &) = delete;
@@ -681,6 +1820,11 @@ index 000000000..d07626dbb
 +// bytes off..off+len of the original file, in order, to sink; empty string on success, else the reason
 +std::string llama_gqz_read_to(llama_gqz_index & ix, uint64_t off, size_t len, int n_threads, const llama_gqz_sink & sink);
 +
++// CUDA builds (LLAMA_GQZ_CUDA): one coded tensor, exactly the chunk at off..off+len, decoded by GPU kernels into the device
++// pointer dst. 1 decoded; 0 not done (the range is not one coded chunk, or device memory ran out: decode on the CPU); -1
++// with err set on failure.
++int llama_gqz_decode_cuda(llama_gqz_index & ix, uint64_t off, size_t len, int device, void * dst, std::string & err);
++
 +// bytes off..off+len of the original file into dst (llama_gqz_read_to with a copy); empty string on success, else the reason
 +std::string llama_gqz_read(llama_gqz_index & ix, uint64_t off, void * dst, size_t len, int n_threads);
 +
@@ -695,7 +1839,7 @@ index 000000000..d07626dbb
 +// restore into an anonymous memory file (memfd); returns its descriptor, or -1 with err set
 +int llama_gqz_restore_memfd(const char * path, int n_threads, llama_gqz_stats & st, std::string & err);
 diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
-index bc93c6f9e..cde4ccd6e 100644
+index bc93c6f9e..71f980fe7 100644
 --- a/src/llama-model-loader.cpp
 +++ b/src/llama-model-loader.cpp
 @@ -1,4 +1,5 @@
@@ -801,7 +1945,7 @@ index bc93c6f9e..cde4ccd6e 100644
      } else {
          GGML_ASSERT(buf != nullptr);
          GGML_ASSERT(w.idx < files.size());
-@@ -1698,7 +1746,29 @@ bool llama_model_loader::load_all_data(
+@@ -1698,7 +1746,49 @@ bool llama_model_loader::load_all_data(
  
          const bool from_mapping = use_mmap || lazy.has(cur);
  
@@ -812,7 +1956,27 @@ index bc93c6f9e..cde4ccd6e 100644
 +            const bool host = ggml_backend_buffer_is_host(cur->buffer);
 +            const int nt = (int) std::thread::hardware_concurrency();
 +            std::string err;
-+            if (host) {
++            int on_gpu = 0;
++            int device = -1;
++            if (!host && !check_tensors && !getenv("LLAMA_GQZ_NOGPU") &&
++                    sscanf(ggml_backend_buffer_name(cur->buffer), "CUDA%d", &device) == 1) {
++                on_gpu = llama_gqz_decode_cuda(*gqz, weight->offs, n_size, device, cur->data, err);
++                if (on_gpu == 1 && getenv("LLAMA_GQZ_GPU_CHECK")) { // every tensor against the CPU decoder
++                    std::vector<uint8_t> a(n_size), b(n_size);
++                    ggml_backend_tensor_get(cur, a.data(), 0, n_size);
++                    err = llama_gqz_read(*gqz, weight->offs, b.data(), n_size, nt);
++                    gqz_checked++;
++                    if (err.empty() && a != b) {
++                        err = "GPU decode differs from the CPU decode";
++                    }
++                }
++                if (on_gpu < 0 && err.empty()) {
++                    err = "GPU decode failed";
++                }
++            }
++            if (on_gpu != 0) {
++                // done, or err is set
++            } else if (host) {
 +                err = llama_gqz_read(*gqz, weight->offs, cur->data, n_size, nt);
 +            } else {
 +                err = llama_gqz_read_to(*gqz, weight->offs, n_size, nt, [&](const uint8_t * p, uint64_t rel, uint64_t k) {
@@ -832,18 +1996,22 @@ index bc93c6f9e..cde4ccd6e 100644
              const auto & mapping = mappings.at(weight->idx);
              uint8_t * data = (uint8_t *) mapping->addr() + weight->offs;
  
-@@ -1840,6 +1910,9 @@ bool llama_model_loader::load_all_data(
+@@ -1840,6 +1930,13 @@ bool llama_model_loader::load_all_data(
  
      // check if this is the last call and do final cleanup
      if (size_done >= size_data) {
 +        if (gqz) {
 +            LLAMA_LOG_INFO("%s: GQZ2: %d coded tensors decoded in %.1f ms\n", __func__, gqz->n_decoded, gqz->ms);
++            if (gqz->n_gpu) {
++                LLAMA_LOG_INFO("%s: GQZ2: %d of them on the GPU: %.1f ms total, %.1f ms uploads, %.1f ms kernels; %d checked against the CPU decoder\n",
++                        __func__, gqz->n_gpu, gqz->gpu_total_ms, gqz->gpu_upload_ms, gqz->gpu_kernel_ms, gqz_checked);
++            }
 +        }
          // unmap offloaded tensors and metadata
          if (use_mmap) {
              for (uint32_t idx = 0; idx < mappings.size(); idx++) {
 diff --git a/src/llama-model-loader.h b/src/llama-model-loader.h
-index ed59079a4..c290c8e3d 100644
+index ed59079a4..f40fc0f82 100644
 --- a/src/llama-model-loader.h
 +++ b/src/llama-model-loader.h
 @@ -6,6 +6,7 @@
@@ -854,12 +2022,13 @@ index ed59079a4..c290c8e3d 100644
  
  #include "ggml-cpp.h"
  
-@@ -115,6 +116,9 @@ struct llama_model_loader {
+@@ -115,6 +116,10 @@ struct llama_model_loader {
          std::set<std::string>                  tensors;
      } lazy;
  
 +    // a GQZ2 container read in one pass: tensors decoded from it at load (llama-gqz.h); null for a GGUF file
 +    std::unique_ptr<llama_gqz_index> gqz;
++    int gqz_checked = 0; // tensors compared with the CPU decoder (LLAMA_GQZ_GPU_CHECK)
 +
      llama_files files;
      llama_ftype ftype;
