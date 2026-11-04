@@ -1,9 +1,9 @@
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..e83598075
+index 000000000..77bd52855
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,234 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
@@ -45,16 +45,42 @@ index 000000000..e83598075
 +    throw failure { e == cudaErrorMemoryAllocation ? "oom" : cudaGetErrorString(e) };
 +}
 +
-+// device allocations of one tensor, freed together
++// scratch blocks kept between tensors (most tensors of a model repeat a few sizes)
++struct scratch_block { void * p; size_t bytes; };
++std::vector<scratch_block> g_free;
++
++void free_scratch() {
++    for (const auto & b : g_free) cudaFree(b.p);
++    g_free.clear();
++}
++
++// device scratch of one tensor, handed back together at the end
 +struct arena {
-+    std::vector<void *> p;
++    std::vector<scratch_block> used;
 +    gqz_cuda_stats & st;
 +    explicit arena(gqz_cuda_stats & s) : st(s) {}
-+    ~arena() { for (void * x : p) cudaFree(x); }
++    ~arena() { g_free.insert(g_free.end(), used.begin(), used.end()); }
 +    void * alloc(size_t bytes) {
++        bytes = std::max<size_t>(bytes, 4);
++        // the smallest free block that fits, unless it is more than twice the request
++        size_t best = g_free.size();
++        for (size_t i = 0; i < g_free.size(); i++) {
++            if (g_free[i].bytes >= bytes && g_free[i].bytes <= 2 * bytes + 4096 && (best == g_free.size() || g_free[i].bytes < g_free[best].bytes)) best = i;
++        }
++        if (best < g_free.size()) {
++            used.push_back(g_free[best]);
++            g_free.erase(g_free.begin() + best);
++            return used.back().p;
++        }
 +        void * x = nullptr;
-+        check(cudaMalloc(&x, std::max<size_t>(bytes, 4)));
-+        p.push_back(x);
++        cudaError_t e = cudaMalloc(&x, bytes);
++        if (e == cudaErrorMemoryAllocation) { // free blocks of other sizes first
++            cudaGetLastError();
++            free_scratch();
++            e = cudaMalloc(&x, bytes);
++        }
++        check(e);
++        used.push_back({ x, bytes });
 +        return x;
 +    }
 +    // bytes from the host, then pad zero bytes
@@ -166,15 +192,22 @@ index 000000000..e83598075
 +
 +} // namespace
 +
++void gqz_cuda_release() { free_scratch(); }
++
++int gqz_cuda_devices() {
++    int n = 0;
++    return cudaGetDeviceCount(&n) == cudaSuccess ? n : 0;
++}
++
 +const char * gqz_cuda_decode_tensor(int device, int type, uint64_t nblk, const gqz_cuda_field * fields, int n_fields,
-+                                    void * dst, gqz_cuda_stats & st) {
++                                    void * dst, bool host_dst, uint64_t dst_bytes, gqz_cuda_stats & st) {
 +    const auto t0 = clk::now();
 +    try {
 +        check(cudaSetDevice(device));
 +        arena a(st);
 +        std::vector<gqz_ushort *> F;
 +        for (int i = 0; i < n_fields; i++) F.push_back(device_field(a, fields[i]));
-+        auto * out = (gqz_uchar *) dst;
++        auto * out = host_dst ? (gqz_uchar *) a.alloc(dst_bytes) : (gqz_uchar *) dst;
 +        // gpu_decode.ITEMS2 work-items per block; types in gguf_pack.TYPES order
 +        switch (type) {
 +            case 0: timed(st, [&] { repack2_q8_0<<<groups(nblk * 32), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
@@ -192,6 +225,11 @@ index 000000000..e83598075
 +            case 6: timed(st, [&] { repack2_f16<<<groups(nblk), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
 +            case 7: timed(st, [&] { repack2_bf16<<<groups(nblk), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
 +            default: return "unknown tensor type";
++        }
++        if (host_dst) {
++            const auto t = clk::now();
++            check(cudaMemcpy(dst, out, dst_bytes, cudaMemcpyDeviceToHost));
++            st.download_ms += ms_since(t);
 +        }
 +    } catch (const failure & f) {
 +        cudaGetLastError(); // cleared: the caller may fall back to the CPU decoder
@@ -1020,10 +1058,10 @@ index 97250c2e8..68c4bb2ad 100644
      set_target_properties(llama PROPERTIES POSITION_INDEPENDENT_CODE ON)
 diff --git a/src/llama-gqz-cuda.h b/src/llama-gqz-cuda.h
 new file mode 100644
-index 000000000..d2b054d0e
+index 000000000..16ed8a226
 --- /dev/null
 +++ b/src/llama-gqz-cuda.h
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,45 @@
 +#pragma once
 +
 +// One coded tensor of a GQZ2 container, parsed on the host, decoded by CUDA kernels into a device pointer. The kernels
@@ -1056,18 +1094,25 @@ index 000000000..d2b054d0e
 +    const uint8_t * fp16_lengths; // fp16 fields: 5-bit code lengths packed MSB first, n_vals of them
 +};
 +
-+struct gqz_cuda_stats { double upload_ms = 0.0, kernel_ms = 0.0, total_ms = 0.0; };
++struct gqz_cuda_stats { double upload_ms = 0.0, kernel_ms = 0.0, download_ms = 0.0, total_ms = 0.0; };
 +
-+// type: the position in gguf_pack.TYPES. Returns nullptr on success, "oom" when device memory ran out (nothing written
-+// that matters: the caller decodes on the CPU instead), else the reason.
++// type: the position in gguf_pack.TYPES. dst: the tensor's device memory, or with host_dst its host memory (decoded on
++// the device, then copied back). Returns nullptr on success, "oom" when device memory ran out (nothing written that
++// matters: the caller decodes on the CPU instead), else the reason. Scratch memory is kept for the next tensor.
 +__attribute__((visibility("default"))) const char * gqz_cuda_decode_tensor(int device, int type, uint64_t nblk, const gqz_cuda_field * fields,
-+                                    int n_fields, void * dst, gqz_cuda_stats & st);
++                                    int n_fields, void * dst, bool host_dst, uint64_t dst_bytes, gqz_cuda_stats & st);
++
++// frees the scratch memory; to be called when the last tensor is decoded
++__attribute__((visibility("default"))) void gqz_cuda_release();
++
++// CUDA devices usable from this process (0 when none)
++__attribute__((visibility("default"))) int gqz_cuda_devices();
 diff --git a/src/llama-gqz.cpp b/src/llama-gqz.cpp
 new file mode 100644
-index 000000000..acc6347ea
+index 000000000..21c2925b8
 --- /dev/null
 +++ b/src/llama-gqz.cpp
-@@ -0,0 +1,682 @@
+@@ -0,0 +1,688 @@
 +#include "llama-gqz.h"
 +#ifdef LLAMA_GQZ_CUDA
 +#include "llama-gqz-cuda.h"
@@ -1661,7 +1706,10 @@ index 000000000..acc6347ea
 +    s.bits = r.take(s.bits_bytes);
 +}
 +
-+int llama_gqz_decode_cuda(llama_gqz_index & ix, uint64_t off, size_t len, int device, void * dst, std::string & err) {
++int llama_gqz_cuda_devices() { return gqz_cuda_devices(); }
++void llama_gqz_cuda_release() { gqz_cuda_release(); }
++
++int llama_gqz_decode_cuda(llama_gqz_index & ix, uint64_t off, size_t len, int device, void * dst, bool host_dst, std::string & err) {
 +    auto it = std::lower_bound(ix.chunks.begin(), ix.chunks.end(), off,
 +                               [](const llama_gqz_chunk & c, uint64_t o) { return c.out_off < o; });
 +    if (it == ix.chunks.end() || it->out_off != off || it->out_len != len || !it->coded) return 0;
@@ -1677,7 +1725,7 @@ index 000000000..acc6347ea
 +            parse_field_cuda(r, spec[i], trits ? (c.n + GROUP - 1) / GROUP : nblk * spec[i].per, ix.B, f[i]);
 +        }
 +        gqz_cuda_stats st;
-+        const char * why = gqz_cuda_decode_tensor(device, c.type, nblk, f.data(), (int) f.size(), dst, st);
++        const char * why = gqz_cuda_decode_tensor(device, c.type, nblk, f.data(), (int) f.size(), dst, host_dst, c.out_len, st);
 +        if (why) {
 +            if (strcmp(why, "oom") == 0) return 0;
 +            err = why;
@@ -1686,6 +1734,7 @@ index 000000000..acc6347ea
 +        ix.n_gpu++;
 +        ix.gpu_upload_ms += st.upload_ms;
 +        ix.gpu_kernel_ms += st.kernel_ms;
++        ix.gpu_download_ms += st.download_ms;
 +        ix.gpu_total_ms += st.total_ms;
 +    } catch (const std::exception & e) {
 +        err = e.what();
@@ -1697,7 +1746,9 @@ index 000000000..acc6347ea
 +    return 1;
 +}
 +#else
-+int llama_gqz_decode_cuda(llama_gqz_index &, uint64_t, size_t, int, void *, std::string &) { return 0; }
++int llama_gqz_decode_cuda(llama_gqz_index &, uint64_t, size_t, int, void *, bool, std::string &) { return 0; }
++int llama_gqz_cuda_devices() { return 0; }
++void llama_gqz_cuda_release() {}
 +#endif
 +
 +std::string llama_gqz_read(llama_gqz_index & ix, uint64_t off, void * dst_v, size_t len, int n_threads) {
@@ -1752,10 +1803,10 @@ index 000000000..acc6347ea
 +}
 diff --git a/src/llama-gqz.h b/src/llama-gqz.h
 new file mode 100644
-index 000000000..5efa494fb
+index 000000000..f9caf893e
 --- /dev/null
 +++ b/src/llama-gqz.h
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,88 @@
 +#pragma once
 +
 +// GQZ2 containers: a GGUF file whose quantized tensors (Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0) are split into their
@@ -1799,7 +1850,7 @@ index 000000000..5efa494fb
 +    int    n_decoded = 0;  // coded chunks decoded so far
 +    double ms = 0.0;       // time spent in llama_gqz_read
 +    int    n_gpu = 0;      // of them, decoded by GPU kernels
-+    double gpu_upload_ms = 0.0, gpu_kernel_ms = 0.0, gpu_total_ms = 0.0;
++    double gpu_upload_ms = 0.0, gpu_kernel_ms = 0.0, gpu_download_ms = 0.0, gpu_total_ms = 0.0;
 +
 +    llama_gqz_index() = default;
 +    llama_gqz_index(const llama_gqz_index &) = delete;
@@ -1821,9 +1872,15 @@ index 000000000..5efa494fb
 +std::string llama_gqz_read_to(llama_gqz_index & ix, uint64_t off, size_t len, int n_threads, const llama_gqz_sink & sink);
 +
 +// CUDA builds (LLAMA_GQZ_CUDA): one coded tensor, exactly the chunk at off..off+len, decoded by GPU kernels into the device
-+// pointer dst. 1 decoded; 0 not done (the range is not one coded chunk, or device memory ran out: decode on the CPU); -1
-+// with err set on failure.
-+int llama_gqz_decode_cuda(llama_gqz_index & ix, uint64_t off, size_t len, int device, void * dst, std::string & err);
++// pointer dst, or with host_dst into host memory (decoded on the device, copied back). 1 decoded; 0 not done (no CUDA
++// build, the range is not one coded chunk, or device memory ran out: decode on the CPU); -1 with err set on failure.
++int llama_gqz_decode_cuda(llama_gqz_index & ix, uint64_t off, size_t len, int device, void * dst, bool host_dst, std::string & err);
++
++// CUDA devices usable for decoding (0 in other builds)
++int llama_gqz_cuda_devices();
++
++// frees the decoder's device scratch memory, once the last tensor is read
++void llama_gqz_cuda_release();
 +
 +// bytes off..off+len of the original file into dst (llama_gqz_read_to with a copy); empty string on success, else the reason
 +std::string llama_gqz_read(llama_gqz_index & ix, uint64_t off, void * dst, size_t len, int n_threads);
@@ -1839,7 +1896,7 @@ index 000000000..5efa494fb
 +// restore into an anonymous memory file (memfd); returns its descriptor, or -1 with err set
 +int llama_gqz_restore_memfd(const char * path, int n_threads, llama_gqz_stats & st, std::string & err);
 diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
-index bc93c6f9e..71f980fe7 100644
+index bc93c6f9e..466766d63 100644
 --- a/src/llama-model-loader.cpp
 +++ b/src/llama-model-loader.cpp
 @@ -1,4 +1,5 @@
@@ -1945,7 +2002,7 @@ index bc93c6f9e..71f980fe7 100644
      } else {
          GGML_ASSERT(buf != nullptr);
          GGML_ASSERT(w.idx < files.size());
-@@ -1698,7 +1746,49 @@ bool llama_model_loader::load_all_data(
+@@ -1698,7 +1746,56 @@ bool llama_model_loader::load_all_data(
  
          const bool from_mapping = use_mmap || lazy.has(cur);
  
@@ -1958,9 +2015,16 @@ index bc93c6f9e..71f980fe7 100644
 +            std::string err;
 +            int on_gpu = 0;
 +            int device = -1;
-+            if (!host && !check_tensors && !getenv("LLAMA_GQZ_NOGPU") &&
-+                    sscanf(ggml_backend_buffer_name(cur->buffer), "CUDA%d", &device) == 1) {
-+                on_gpu = llama_gqz_decode_cuda(*gqz, weight->offs, n_size, device, cur->data, err);
++            if (!check_tensors && !getenv("LLAMA_GQZ_NOGPU")) {
++                // a device buffer names its device; a host buffer (embeddings, ternary tensors) is decoded on the first device, then copied back
++                if (host) {
++                    device = llama_gqz_cuda_devices() > 0 ? 0 : -1;
++                } else if (sscanf(ggml_backend_buffer_name(cur->buffer), "CUDA%d", &device) != 1) {
++                    device = -1;
++                }
++            }
++            if (device >= 0) {
++                on_gpu = llama_gqz_decode_cuda(*gqz, weight->offs, n_size, device, cur->data, host, err);
 +                if (on_gpu == 1 && getenv("LLAMA_GQZ_GPU_CHECK")) { // every tensor against the CPU decoder
 +                    std::vector<uint8_t> a(n_size), b(n_size);
 +                    ggml_backend_tensor_get(cur, a.data(), 0, n_size);
@@ -1996,15 +2060,16 @@ index bc93c6f9e..71f980fe7 100644
              const auto & mapping = mappings.at(weight->idx);
              uint8_t * data = (uint8_t *) mapping->addr() + weight->offs;
  
-@@ -1840,6 +1930,13 @@ bool llama_model_loader::load_all_data(
+@@ -1840,6 +1937,14 @@ bool llama_model_loader::load_all_data(
  
      // check if this is the last call and do final cleanup
      if (size_done >= size_data) {
 +        if (gqz) {
 +            LLAMA_LOG_INFO("%s: GQZ2: %d coded tensors decoded in %.1f ms\n", __func__, gqz->n_decoded, gqz->ms);
 +            if (gqz->n_gpu) {
-+                LLAMA_LOG_INFO("%s: GQZ2: %d of them on the GPU: %.1f ms total, %.1f ms uploads, %.1f ms kernels; %d checked against the CPU decoder\n",
-+                        __func__, gqz->n_gpu, gqz->gpu_total_ms, gqz->gpu_upload_ms, gqz->gpu_kernel_ms, gqz_checked);
++                LLAMA_LOG_INFO("%s: GQZ2: %d of them on the GPU: %.1f ms total, %.1f ms uploads, %.1f ms kernels, %.1f ms copies to the host; %d checked against the CPU decoder\n",
++                        __func__, gqz->n_gpu, gqz->gpu_total_ms, gqz->gpu_upload_ms, gqz->gpu_kernel_ms, gqz->gpu_download_ms, gqz_checked);
++                llama_gqz_cuda_release();
 +            }
 +        }
          // unmap offloaded tensors and metadata

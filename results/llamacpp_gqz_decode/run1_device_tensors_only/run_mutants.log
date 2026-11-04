@@ -1,0 +1,12 @@
+2026-11-04T20:58:31Z llama.cpp 8f97d82da + working tree
+build exit 0
+no mutant: exit 0, 113 of them on the GPU
+first code off by one: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+tail flag lost: exit 0, check: , 113 of them on the GPU, logits identical
+map of FP16 values skipped: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+Q4_K dispatched as Q5_K: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+stream padding removed: exit 0, check: , 113 of them on the GPU, logits identical
+rule always decode7_64 (speed only; output must stay equal): exit 0, check: , 113 of them on the GPU, logits identical
+every tensor oom (falls back to the CPU; logits must stay identical): exit 0, check: , , logits identical
+restored, build exit 0
+MUTDONE
