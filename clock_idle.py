@@ -37,6 +37,8 @@ def main():
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--json", required=True)
+    ap.add_argument("--idle-only", action="store_true", help="the idle trials only (no duty cycles)")
+    ap.add_argument("--probes", type=int, default=PROBES, help="probes in the ramp after an idle period")
     a = ap.parse_args()
     mod = cp.RawModule(code=SRC)
     probe, spin = mod.get_function("probe"), mod.get_function("spin")
@@ -58,18 +60,18 @@ def main():
     trials = []
     busy(2.0)
     for r in range(a.rounds):
-        conds = [("idle", s) for s in IDLE_S] + [("duty", k) for k in DUTY_MS]
+        conds = [("idle", s) for s in IDLE_S] + ([] if a.idle_only else [("duty", k) for k in DUTY_MS])
         rng.shuffle(conds)
         for kind, v in conds:
             busy(WARM_S)
             before = mhz()
             t_start = time.perf_counter()
-            rec = {"round": r, "kind": kind, "value": v, "before_mhz": before}
+            rec = {"round": r, "kind": kind, "value": v, "before_mhz": before, "t_start_unix": time.time()}
             if kind == "idle":
                 time.sleep(v)
                 t_end = time.perf_counter()
                 ramp = []
-                for _ in range(PROBES):
+                for _ in range(a.probes):
                     m = mhz()
                     ramp.append([round((time.perf_counter() - t_end) * 1e3, 3), m])
                     spin((6,), (32,), (np.uint64(int(SPIN_MS * 1e6)),))
@@ -101,7 +103,7 @@ def main():
         "probe_cycles": PROBE_CYCLES,
         "warm_s": WARM_S,
         "spin_ms": SPIN_MS,
-        "probes": PROBES,
+        "probes": a.probes,
         "idle_s": IDLE_S,
         "duty_ms": DUTY_MS,
         "period_ms": PERIOD_MS,

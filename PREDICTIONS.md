@@ -907,3 +907,16 @@ weight gives 2 Phi(0.399) - 1 = 0.31 zeros (*estimate*).
   within-group spread at most as large).
 - TT5. The two new GGUF files: containers at B = 64 and 256 restore byte for byte.
 - TT6. In every model, the tensor type with the highest median share of zeros is attn_q or attn_k.
+
+## Idle periods without load, repeated (written 2026-11-04 after section 22's first run, before this one; committed on their own)
+
+Section 22's first run: bursts of 1 or 10 ms every 800 ms lowered the clock to 131 MHz in every trial, from 3.20 s
+on; one idle period of 80 s lowered it in 2 of 2 rounds, of 5-40 s in 3 of 8, and after a drop the clock was not
+back to 0.95 of before within the 0.3 s ramp. `clock_idle.py --idle-only --rounds 6 --probes 1500` (about 3.2 s of
+ramp), the start time of every trial recorded, nvidia-smi at 4 Hz.
+
+- I1. Idle 80 s: first probe at most 0.6 of before in at least 5 of 6 rounds; idle 5 s and 10 s: in at most 2 of 6
+  each.
+- I2. In every trial whose first probe is at most 0.6 of before, nvidia-smi shows P5 or P8 during the sleep; in
+  every trial without a drop, P0 throughout the sleep (the drop happens during the wait, not at the first kernel).
+- I3. After a drop, back to 0.95 of before within 0.5-3 s of load (median).
