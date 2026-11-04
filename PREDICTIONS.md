@@ -1097,3 +1097,17 @@ and Q8_0 (B = 256), `-ngl 99`, one chunk of 512 of C1p (as section 25), one run 
 Result, added 2026-11-04 (`RESULTS.md` section 26). G1 held. G2 first part missed in the first run (1.30x on Q8_0; Q4_K_M
 did not run, wrong container path) and held after the slice upload (1.024-1.025x); G2 second part missed in both runs
 (0.34 and 0.55 of the restored file, against at least 0.9). G3 held.
+
+## Kernels v4, round 5: the next stream word requested one refill ahead (written 2026-11-04 after the code and its pocl tests, before any GPU run; committed on their own)
+
+Round 4 (`RESULTS.md` section 23): the best at B = 256 is about 1.1x decode3, with the stream reads the largest cost
+(round 3). decode7_<CH> (`gpu_kernels.py`): decode5's chunks, with a register double buffer: at each refill the word
+already loaded is used and the following one requested, so a load's latency overlaps the symbols decoded until the next
+refill. It reads one word past what decode3 reads (the stream buffer is padded). CH = 64, 32 and 16 (32 registers). Same
+bench and files as round 4 (`gpu_v5_bench.py`), GTX 1050 Ti. The kernels were written before these predictions; no
+timing of them exists yet.
+
+- V19. decode7_32 / decode3 in 0.70-0.95 on q streams of at least 16 M symbols at B = 256, Q8_0 and IQ4_XS.
+- V20. decode7_16r / decode5_16r at most 0.95 at B = 64 (the best of round 2 there).
+- V21. Every output equal to decode3's; the tests pass on the GTX 1050 Ti; the mutant "the prefetched word not advanced"
+  caught there.
