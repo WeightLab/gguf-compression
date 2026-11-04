@@ -4,6 +4,7 @@ set -uo pipefail
 W=~/compression/gguf-v7; cd $W; O=results/gpu_v4; mkdir -p $O
 PY=~/venv_gpu/bin/python
 P=~/compression/gguf-models/models/packed
+for f in Llama-3.2-1B-Instruct-IQ4_XS Llama-3.2-1B-Instruct-Q8_0; do [ -f /tmp/${f}_B256.gqz ] || cp /mnt/f/gqz_ctl/${f}_B256.gqz /tmp/; done
 log=$O/run_v7.log
 { echo "$(date -u +%FT%TZ) kernels v4 round 4: commit $(cat COMMIT), cupy $($PY -c 'import cupy;print(cupy.__version__)'), $(nvidia-smi --query-gpu=name,driver_version,display_mode,display_active --format=csv,noheader)"
   nvidia-smi --query-gpu=timestamp,clocks.sm,clocks.mem,utilization.gpu,memory.used,temperature.gpu,power.draw,pstate,clocks_throttle_reasons.active --format=csv -lms 250 > $O/gpu_monitor_v7.csv 2>&1 &

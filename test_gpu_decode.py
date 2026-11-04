@@ -79,6 +79,27 @@ def test_stream_with_escapes_and_fixed_form(version):
         assert ((bb - bb.min()) >= 255).any() == spread  # escapes only in the spread case
 
 
+def test_stream_of_long_codes(version):
+    # whole work-groups of blocks made only of rare symbols with 20-bit codes: a chunk then needs more stream words
+    # than decode6 copies to local memory, so its fallback reads from global memory run (2026-11-04: a mutant of that
+    # path survived every other test)
+    need()
+    # a prefix code given by its lengths: 0-6 three bits, 7-11 four to eight, 12-255 twenty (32 symbols: 640 bits, more
+    # than the 16 words decode6_32 copies; 16 symbols: 320 bits, more than decode6_16's 8)
+    lengths = np.array([3] * 7 + [4, 5, 6, 7, 8] + [20] * 244, np.int64)
+    assert (2.0**-lengths).sum() <= 1
+    rng = np.random.default_rng(5)
+    common = rng.integers(0, 12, 64 * 64 * 6)
+    rare = np.tile(np.arange(12, 256), 64 * 64 * 2 // 244 + 1)[: 64 * 64 * 2]  # two work-groups of 20-bit codes
+    sym = np.concatenate([common[: 64 * 64 * 3], rare, common[64 * 64 * 3 :]]).astype(np.uint8)
+    for B in (64, 256):
+        f, acct = io.BytesIO(), {}
+        gp.encode_stream(f, sym, lengths, B, acct, "x")
+        f.seek(0)
+        out = BE.down(gd.device_stream(BE, f, len(sym), lengths, B), len(sym), np.uint16)
+        assert np.array_equal(out, sym), B
+
+
 @pytest.mark.parametrize("n", [64 * 40, 64 * 33 + 17])
 def test_wide_stream(monkeypatch, n, version):
     # a stream written wide (u64 offsets) by lowering the limit; the device path must read the flag
