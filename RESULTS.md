@@ -1452,3 +1452,31 @@ Sizes, % of the file (`results/sixteen/run_devbox.log`, `pack_*.json`; zstd -3 o
 Predictions: F1-F5, F7 held. F6 missed upward (136-139 MB/s against 55-110; 330-418 against 80-200). R1 missed narrowly (Q4_K_M 0.747 in the first run, under 0.75), R2, R3 held, R4 missed (4 of 10 within 0.05: repack takes more of the kernel time than I recalled), R5 half (1.087 above 1.00; decode3 on BF16 6.76 G symbols/s over 6, held), R6, R7, R8 held, R9 missed for BF16 (0.727, under 0.75), 2B4T (0.824, over 0.80) and bitnet-large (0.636, a change over 0.05), R10 held.
 
 Scope: two files with 16-bit tensors; one GPU; three rounds per container; one model family per BF16 file. Not done: a whole-value code, and any test on an F16 file that did not come from BF16 (its three low mantissa bits would not be zero, so q would be larger).
+
+## 30. GQZ2 decoded by GPU kernels inside llama.cpp (2026-11-04)
+
+Predictions L1-L7 (commit dc11ee3), L8-L13 (9dc1e1f), note on L13 (02b429b). `llamacpp_gqz/gqz_stream.patch`: `ggml/src/ggml-cuda/gqz-decode.cu` holds the kernels of `gpu_kernels.py` (`gen_cuda_kernels.py`; a test checks the patch against that source) and `src/llama-gqz.cpp` parses each tensor's fields. Streams, index fields and tables go to the device, decode7 runs under section 29's rule, repack writes straight into the tensor's device memory. A tensor in a host buffer is decoded on the device and copied back. If device memory runs out, that tensor goes to the CPU decoder. `LLAMA_GQZ_NOGPU=1` keeps the CPU path; `LLAMA_GQZ_GPU_CHECK=1` reads each tensor back and compares it with the CPU decoder. Scripts and logs `results/llamacpp_gqz_decode/`, first design in `run1_device_tensors_only/` with its README. Desktop, Ryzen 3 1300X, GTX 1050 Ti, driver 560.94, CUDA 12.6, B = 256, one 512-token chunk, -ngl 99, 4 threads, containers already in the page cache after round 1. Medians of five rounds (`table.txt`). Measured.
+
+| file | decoding at load, CPU path, s | GPU path, s | CPU / GPU | elapsed `.gguf` no mmap, s | `.gqz` GPU, s | `.gqz` CPU, s | peak host RSS `.gqz` GPU / `.gguf` |
+|---|---|---|---|---|---|---|---|
+| Q8_0 | 4.830 | 0.793 | 6.09 | 2.55 | 3.22 | 7.44 | 1.143 |
+| Q6_K | 5.702 | 0.751 | 7.59 | 2.33 | 3.03 | 7.99 | 1.089 |
+| Q4_K_M | 5.831 | 0.837 | 6.97 | 2.26 | 3.05 | 8.12 | 1.095 |
+| IQ4_XS | 5.205 | 0.706 | 7.37 | 2.33 | 2.84 | 7.45 | 1.076 |
+| bitnet-large TQ2_0 | 2.310 | 0.400 | 5.78 | 4.37 | 4.64 | 6.49 | 1.002 |
+| BitNet 2B4T TQ2_0 + F16 | 8.184 | 1.295 | 6.32 | 13.39 | 14.01 | 22.97 | 1.142 |
+| BF16 | 3.188 | 0.610 | 5.23 | 2.60 | 2.77 | 5.34 | 1.066 |
+
+- **A `.gqz` now loads and runs a chunk at 1.05-1.35x the elapsed time of the `.gguf`, against 2.05-3.60x on the CPU path** (medians), from files of 66.7-97.2% of the size. Against the lowest `.gguf` round on the Llama-3.2-1B and BF16 files, 1.19-1.36x. Elapsed includes the evaluation, which is the same in every way.
+- **Where the time goes**, Q8_0: 393 ms uploads, 343 ms kernels, about 20 ms copying the embedding back (with the check run's split; `run_load.log` per round). 2B4T: 307 ms uploads, 351 ms kernels, about 550 ms copying 1.2 GB back to host memory. The uploads are about half: the kernels are no longer the only limit.
+- **Exact:** logits identical to the `.gguf` on all seven files, in both GPU and CPU paths; every coded tensor equal to the CPU decoder (114, 114, 114, 114, 169, 211, 198), none falling back.
+- **Tests can fail:** with the check on, first code, tail flag (only bitnet-large has short last blocks), FP16 map, type dispatch (only Q4_K_M), copy back and scratch reuse are caught. The rule mutant survives with equal output, as it only changes speed. Forced "oom" on every tensor falls back to the CPU with identical logits. The padding mutant survives: the padding is a margin against reads past the allocation, which neither fault nor change the output here, so nothing here shows it is needed.
+- **Failure kept:** the first design sent only tensors in device buffers to the GPU, with scratch memory allocated per tensor. `token_embd` stayed on the CPU (0.83 s of Q8_0's 1.86 s), and ggml's CUDA backend does not take TQ2_0, so the ternary files never used the path, against what I had assumed: elapsed 1.31-1.93x the `.gguf`.
+- GPU memory peaks at 2,648 MiB of 4 GiB on the monitor sampled every 250 ms, in the run with all seven files.
+- The `.gguf`'s own elapsed is bimodal on this machine (2.3 or 5.3 s on the 1B files, in any round, cause not located); medians hide it in the table and the rounds are in `table.txt`. Peak RSS with the check on is higher (up to 3.2 GB on 2B4T), because the check holds two copies.
+- **Not tested:** a cold page cache (the first read of the file from disk is not in these medians), `-ngl 0` on a machine with a GPU (the path would still run, on device 0), more than one GPU, a real out-of-memory (forced only), other than CUDA. On a 16-bit or ternary tensor in host memory the path uses GPU memory only during load.
+- Also 2026-11-04: `gguf_pack.py` at large B used about 131 M symbols per encoding step, and the pack of Q4_K_M at B = 1000 was stopped by the dev box's memory-pressure guard. The step is capped (`MAX_STEP`), same bytes (test and two mutants). That pack was not rerun, so no container at B = 1000 was written or tested on the GPU.
+
+Predictions: L1 held. L2 held (1,028 ms, 0.21). L3 missed in the first design. L4 held in the first design and is mixed in the second: uploads exceed kernels on Q8_0, Q6_K, Q4_K_M, IQ4_XS, bitnet-large and BF16, not on 2B4T (307, 351). L5, L6 missed in the first design. L8-L13 held.
+
+Scope: one GPU and CPU, seven files, one text chunk.

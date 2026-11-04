@@ -1,0 +1,24 @@
+2026-11-04T21:33:26Z llama.cpp 8f97d82da + working tree
+build exit 0
+no mutant, Llama-3.2-1B-Instruct-Q4_K_M: exit 0, 114 of them on the GPU
+no mutant, bitnet_b1_58-large-TQ2_0: exit 0, 169 of them on the GPU
+first code off by one, Llama-3.2-1B-Instruct-Q4_K_M: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+first code off by one, bitnet_b1_58-large-TQ2_0: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+tail flag lost, Llama-3.2-1B-Instruct-Q4_K_M: exit 0, check: , 114 of them on the GPU, logits identical
+tail flag lost, bitnet_b1_58-large-TQ2_0: exit 1, check: , , logits DIFFERENT
+map of FP16 values skipped, Llama-3.2-1B-Instruct-Q4_K_M: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+map of FP16 values skipped, bitnet_b1_58-large-TQ2_0: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+Q4_K dispatched as Q5_K, Llama-3.2-1B-Instruct-Q4_K_M: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+Q4_K dispatched as Q5_K, bitnet_b1_58-large-TQ2_0: exit 0, check: , 169 of them on the GPU, logits identical
+stream padding removed, Llama-3.2-1B-Instruct-Q4_K_M: exit 0, check: , 114 of them on the GPU, logits identical
+stream padding removed, bitnet_b1_58-large-TQ2_0: exit 0, check: , 169 of them on the GPU, logits identical
+rule always decode7_64 (speed only; output must stay equal), Llama-3.2-1B-Instruct-Q4_K_M: exit 0, check: , 114 of them on the GPU, logits identical
+rule always decode7_64 (speed only; output must stay equal), bitnet_b1_58-large-TQ2_0: exit 0, check: , 169 of them on the GPU, logits identical
+copy to the host skipped, Llama-3.2-1B-Instruct-Q4_K_M: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+copy to the host skipped, bitnet_b1_58-large-TQ2_0: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+scratch reused while in use, Llama-3.2-1B-Instruct-Q4_K_M: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+scratch reused while in use, bitnet_b1_58-large-TQ2_0: exit 1, check: GPU decode differs from the CPU decode, , logits DIFFERENT
+every tensor oom (falls back to the CPU; logits must stay identical), Llama-3.2-1B-Instruct-Q4_K_M: exit 0, check: , , logits identical
+every tensor oom (falls back to the CPU; logits must stay identical), bitnet_b1_58-large-TQ2_0: exit 0, check: , , logits identical
+restored, build exit 0
+MUTDONE

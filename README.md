@@ -33,6 +33,7 @@ measured only in the size model: a further 0.34-0.60 points smaller than at 256 
 
 Files with 16-bit tensors, since 2026-11-04 (`RESULTS.md` section 29), B = 256: BitNet b1.58 2B4T (TQ2_0 + one F16 tensor) 70.65% (zstd -3 76.32%), Llama-3.2-1B in BF16
 66.72% (zstd -3 77.93%), restored byte for byte, logits identical in llama.cpp. `gpu_decode.py` now takes decode7 by default, chosen per stream.
+In llama.cpp with the model on a GTX 1050 Ti (section 30), GPU kernels decode at load in 0.40-1.30 s against 2.31-8.18 s on the CPU, on seven files, and a `.gqz` run takes 1.05-1.35x the elapsed time of its `.gguf`.
 
 *Corrected 2026-10-28:* the first version of this table (an estimate) left the 7.83 MB header raw in
 the idx8-style columns while zstd compressed it, which made the idx8-style files 0.23 (ternary) to 0.76

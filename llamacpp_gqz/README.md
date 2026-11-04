@@ -17,3 +17,5 @@ buffer and, for a non-host buffer, sent to the device slice by slice. Results: `
 
 Since 2026-11-04 `gqz_stream.patch` also decodes F16 and BF16 tensors (types 6 and 7 of `gguf_pack.py`). Results: `RESULTS.md`
 section 29.
+
+It also decodes with CUDA kernels at load when built with `GGML_CUDA` (`RESULTS.md` section 30; `LLAMA_GQZ_NOGPU=1` keeps the CPU path).
