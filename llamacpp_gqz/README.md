@@ -14,3 +14,6 @@ Results: `RESULTS.md` section 21. Build as `mixed-precision-quantization/llamacp
 
 `gqz_stream.patch` replaces it on the same commit: the container is read in one pass, each tensor decoded into its
 buffer and, for a non-host buffer, sent to the device slice by slice. Results: `RESULTS.md` sections 25 and 26.
+
+Since 2026-11-04 `gqz_stream.patch` also decodes F16 and BF16 tensors (types 6 and 7 of `gguf_pack.py`). Results: `RESULTS.md`
+section 29.

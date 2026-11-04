@@ -67,6 +67,20 @@ MUTANTS = [
         'starts = np.append(starts, struct.unpack("<I", f.read(4))[0])',
     ),
     ("wide from one bit later", "return int(bb[:-1].sum()) >= WIDE", "return int(bb[:-1].sum()) > WIDE"),
+    # F16 and BF16 (2026-11-04)
+    ("small 16-bit tensors not kept raw", 'if t["type_name"] in SIXTEEN and f.tell() - p0 >= 9 + n:', "if False:"),
+    (
+        "raw fallback leaves the coded bytes behind",
+        "                f.seek(p0)\n                f.truncate()\n",
+        "",
+    ),
+    (
+        "m read with the 6-bit alphabet",
+        'return 256 if dtype == "i1" or name == "m" else 64',
+        'return 256 if dtype == "i1" else 64',
+    ),
+    ("8-bit raw read skips one byte", "return np.frombuffer(f.read(n), np.uint8).view(dtype)", "return np.frombuffer(f.read(n) + b'x', np.uint8)[1:].view(dtype)"),
+    ("8-bit raw write truncated to 7 bits", "return np.asarray(values).astype(np.uint8).tobytes()", "return (np.asarray(values).astype(np.uint8) & 127).tobytes()"),
 ]
 src = (HERE / "gguf_pack.py").read_text()
 missed = 0

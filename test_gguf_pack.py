@@ -13,7 +13,7 @@ import gguf_pack as gp
 import kquants
 from q8_measure import huffman_lengths
 
-RANGES = {"Q8_0": 256, "Q6_K": 64, "Q5_K": 32, "Q4_K": 16, "IQ4_XS": 16, "TQ2_0": 3}
+RANGES = {"Q8_0": 256, "Q6_K": 64, "Q5_K": 32, "Q4_K": 16, "IQ4_XS": 16, "TQ2_0": 3, "F16": 256, "BF16": 256}
 
 
 def skewed(n, seed, k=256):
@@ -95,7 +95,7 @@ def fields_of(kind, nblk, seed, meta="few"):
                 else rng.integers(0, 1 << 16, m).astype(np.uint16).view(np.float16)
             )
         else:
-            hi = 256 if dtype == "i1" else 64
+            hi = 256 if dtype == "i1" or name == "m" else 64
             if meta == "one":
                 v = np.full(m, 7, np.uint8)
             elif meta == "few":
@@ -114,7 +114,7 @@ def tensor_bytes(kind, fields):
 @pytest.mark.parametrize("kind", gp.TYPES)
 @pytest.mark.parametrize("meta", ["few", "many", "one"])
 def test_tensor_roundtrip(kind, meta):
-    nblk = 8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] == 32 else 64 * 8 + 3  # enough values for coding to pay
+    nblk = 8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] <= 32 else 64 * 8 + 3  # enough values for coding to pay
     fields = fields_of(kind, nblk, 7, meta)
     want = tensor_bytes(kind, fields)
     unpacked = kquants.UNPACK[kind](np.frombuffer(want, np.uint8))  # as pack() gets them from the file
@@ -193,7 +193,7 @@ def tiny_gguf(path, rng):
     parts = [rng.standard_normal(7).astype("<f4").tobytes()]
     infos = [("a.norm", 7, 0)]
     for i, kind in enumerate(gp.TYPES):
-        nblk = 9 if gp.PER_BLOCK[kind] == 32 else 3
+        nblk = {32: 9, 256: 3, 1: 5000}[gp.PER_BLOCK[kind]]  # 16-bit types: enough values for coding to pay
         parts.append(tensor_bytes(kind, fields_of(kind, nblk, 11 + i)))
         infos.append((f"t{i}.weight", nblk * gp.PER_BLOCK[kind], kquants_type_id(kind)))
     data, offs = b"", []
@@ -234,3 +234,53 @@ def test_short_last_block_left_out_of_the_index():
     expected_bits = gp.index_choice(bb[:-1])[1] + 32  # computed here, not through stream_index_bits
     assert acct["x_index_bytes"] * 8 <= expected_bits + 8 * 16  # plus form, shortest length, padding
     assert acct["x_index_bytes"] * 8 < gp.index_choice(bb)[1]  # smaller than with the short block in
+
+
+@pytest.mark.parametrize("kind", gp.SIXTEEN)
+def test_sixteen_bit_fields_against_the_bit_layout(kind):
+    # every 16-bit pattern; fields against the formats' definitions, written here with no shared code
+    v = np.arange(65536, dtype="<u2")
+    f = kquants.UNPACK[kind](v.view(np.uint8))
+    sign = v >> 15
+    if kind == "F16":
+        assert np.array_equal(f["q"], ((v >> 10) & 31) * 8 + (v & 7))
+        assert np.array_equal(f["m"], sign * 128 + ((v & 0x3FF) >> 3))
+    else:
+        assert np.array_equal(f["q"], (v >> 7) & 255)
+        assert np.array_equal(f["m"], sign * 128 + (v & 127))
+    assert np.array_equal(np.asarray(kquants.PACK[kind](f)), v)
+
+
+@pytest.mark.parametrize("kind", gp.SIXTEEN)
+def test_sixteen_bit_tensor_with_one_value(kind):
+    # q with one symbol (one code of length 1) and m constant
+    want = np.full(5000, 0x3F80, "<u2").tobytes()
+    f = io.BytesIO()
+    gp.encode_tensor(f, kind, kquants.UNPACK[kind](np.frombuffer(want, np.uint8)), 256, {})
+    assert f.tell() < 2000
+    f.seek(0)
+    assert gp.decode_tensor(f, 256) == want
+
+
+@pytest.mark.parametrize("kind", gp.SIXTEEN)
+def test_small_sixteen_bit_tensor_stays_raw(tmp_path, kind):
+    # 8 values cannot pay for a code table: the chunk is raw and the file still restores
+    import gguf_read
+
+    src, out, back = tmp_path / "t.gguf", tmp_path / "t.gqz", tmp_path / "b.gguf"
+    data = np.arange(8, dtype="<u2").tobytes()
+    t = next(k for k, v in gguf_read.GGML.items() if v[0] == kind)
+    name = b"a.norm"
+    hdr = b"GGUF" + struct.pack("<IQQ", 3, 1, 0) + struct.pack("<Q", len(name)) + name
+    hdr += struct.pack("<IQIQ", 1, 8, t, 0)
+    hdr += b"\x00" * (-len(hdr) % 32)
+    src.write_bytes(hdr + data)
+    gp.pack(str(src), str(out), 64, None)
+    gp.unpack(str(out), str(back))
+    assert back.read_bytes() == src.read_bytes()
+    assert out.read_bytes().endswith(struct.pack("<BQ", 0, len(data)) + data)
+
+
+def test_older_type_numbers_unchanged():
+    # containers written before 2026-11-04 name their types by these positions
+    assert gp.TYPES[:6] == ["Q8_0", "Q4_K", "Q5_K", "Q6_K", "IQ4_XS", "TQ2_0"]

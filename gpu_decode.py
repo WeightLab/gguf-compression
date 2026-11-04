@@ -31,10 +31,12 @@ KIND_FIELDS = {  # repack kernel and its field arguments, in order
     "Q5_K": ("repack_q5_k", ["q", "scales", "mins", "d", "dmin"]),
     "IQ4_XS": ("repack_iq4_xs", ["q", "scales", "d"]),
     "TQ2_0": ("repack_tq2_0", ["q", "d"]),
+    "F16": ("repack_f16", ["q", "m"]),
+    "BF16": ("repack_bf16", ["q", "m"]),
 }
-ITEMS2 = {"Q8_0": 32, "Q6_K": 64, "Q4_K": 128, "Q5_K": 32, "IQ4_XS": 128, "TQ2_0": 64}  # v2 work-items per block
+ITEMS2 = {"Q8_0": 32, "Q6_K": 64, "Q4_K": 128, "Q5_K": 32, "IQ4_XS": 128, "TQ2_0": 64, "F16": 1, "BF16": 1}  # v2 work-items per block
 DIGITS = np.array([(v // 3**r) % 3 for v in range(243) for r in range(5)], np.uint8)  # repack2_tq2_0's table
-BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136, "TQ2_0": 66}
+BYTES = {"Q8_0": 34, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ4_XS": 136, "TQ2_0": 66, "F16": 2, "BF16": 2}
 PAD = b"\0" * 8
 POISON = 0xA5  # fill byte of every device buffer before a kernel writes it
 
@@ -179,8 +181,11 @@ STREAM_PAD = 16 + 4 * 34  # zero bytes after a v2+ stream: decode6 copies up to 
 PER_ITEM = {"decode4i": 2, "decode4si": 2}  # blocks per work-item
 
 
-def decode_kernel(be):
-    """The decode kernel of the backend's version; v4's candidate from ``be.v4`` (default decode4p)."""
+def decode_kernel(be, B):
+    """The decode kernel of the backend's version; v4's candidate from ``be.v4`` (default decode4p); v5, the default
+    since 2026-11-04, the fastest decode7 of RESULTS section 27 for the stream's index block B."""
+    if be.version == 5:
+        return "decode7_16r" if B <= 64 else "decode7_64"
     return {2: "decode2", 3: "decode3"}.get(be.version) or getattr(be, "v4", "decode4p")
 
 
@@ -227,7 +232,7 @@ def device_stream(be, f, n, lengths, B):
         stream_buf = be.up(np.frombuffer(sb, "<u4"))
     else:
         stream_buf = be.up(np.frombuffer(stream + PAD, np.uint8))
-    name = decode_kernel(be) if v2 else "decode"
+    name = decode_kernel(be, B) if v2 else "decode"
     be.run(
         name,
         math.ceil(sizes_n / PER_ITEM.get(name, 1)),
@@ -338,7 +343,7 @@ def restore(src, dst, be, check_cpu=False):
     }
 
 
-def main():
+def parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
     ap.add_argument("dst")
@@ -348,13 +353,21 @@ def main():
     ap.add_argument(
         "--kernels",
         type=int,
-        choices=(1, 2, 3, 4),
-        default=1,
-        help="kernel version (v2: RESULTS section 15; v3: section 16; v4: candidates, --v4)",
+        choices=(1, 2, 3, 4, 5),
+        default=5,
+        help="kernel version (v2: RESULTS section 15; v3: section 16; v4: candidates, --v4; v5: decode7 chosen by B, section 27)",
     )
     ap.add_argument("--v4", choices=V4, default="decode4p", help="the v4 decode kernel")
     ap.add_argument("--json")
-    a = ap.parse_args()
+    return ap
+
+
+def default_kernels():
+    return parser().get_default("kernels")
+
+
+def main():
+    a = parser().parse_args()
     be = OpenCL(a.device, a.kernels) if a.backend == "opencl" else Cupy(a.device, a.kernels)
     be.v4 = a.v4
     r = restore(a.src, a.dst, be, a.check_cpu)

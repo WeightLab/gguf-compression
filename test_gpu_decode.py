@@ -24,7 +24,7 @@ except Exception as e:  # noqa: BLE001
     BE = None
 
 
-VERSIONS = [(1, None), (2, None), (3, None)] + [(4, k) for k in gd.V4]
+VERSIONS = [(1, None), (2, None), (3, None), (5, None)] + [(4, k) for k in gd.V4]
 
 
 @pytest.fixture(params=VERSIONS, ids=[f"v{v}" + (f"-{k}" if k else "") for v, k in VERSIONS])
@@ -46,7 +46,7 @@ def need():
 @pytest.mark.parametrize("meta", ["few", "many", "one"])
 def test_tensor(kind, meta, version):
     need()
-    nblk = 8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] == 32 else 64 * 8 + 3
+    nblk = 8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] <= 32 else 64 * 8 + 3
     want = tensor_bytes(kind, fields_of(kind, nblk, 7, meta))
     unpacked = kquants.UNPACK[kind](np.frombuffer(want, np.uint8))
     for B in (64, 256, 1000):
@@ -151,3 +151,28 @@ def test_file(tmp_path, B, version):
     r = gd.restore(str(gqz), str(back), BE, check_cpu=True)
     assert back.read_bytes() == src.read_bytes()
     assert all(x["equal_to_cpu"] for x in r["rows"])
+
+
+@pytest.mark.parametrize("B,kernel", [(64, "decode7_16r"), (32, "decode7_16r"), (256, "decode7_64"), (1000, "decode7_64")])
+def test_v5_runs_the_kernel_of_its_block_size(B, kernel):
+    # through a real decode, read from what the backend ran, not from the choice function alone
+    need()
+    BE.version, BE.v4 = 5, None
+    BE.per_kernel.clear()
+    sym = skewed(B * 40 + 7, 5)
+    lengths = gp.huffman_lengths(np.bincount(sym, minlength=256), maxlen=gp.CAP)
+    f = io.BytesIO()
+    gp.encode_stream(f, sym.astype(np.uint8), lengths, B, {}, "x")
+    f.seek(0)
+    assert np.array_equal(BE.down(gd.device_stream(BE, f, len(sym), lengths, B), len(sym), np.uint16), sym)
+    assert kernel in BE.per_kernel
+    assert not ({k for k in BE.per_kernel if k.startswith("decode")} - {kernel})
+
+
+def test_default_kernel_version_is_v5():
+    import subprocess
+    import sys
+
+    r = subprocess.run([sys.executable, gd.__file__, "--help"], capture_output=True, text=True, check=True)
+    assert "v5: decode7" in r.stdout
+    assert gd.default_kernels() == 5

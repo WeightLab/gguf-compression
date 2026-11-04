@@ -20,10 +20,10 @@ index 97250c2e8..17628694b 100644
      set_target_properties(llama PROPERTIES POSITION_INDEPENDENT_CODE ON)
 diff --git a/src/llama-gqz.cpp b/src/llama-gqz.cpp
 new file mode 100644
-index 000000000..0fd78058e
+index 000000000..99d1e28c7
 --- /dev/null
 +++ b/src/llama-gqz.cpp
-@@ -0,0 +1,574 @@
+@@ -0,0 +1,589 @@
 +#include "llama-gqz.h"
 +
 +#include <algorithm>
@@ -56,10 +56,10 @@ index 000000000..0fd78058e
 +constexpr int      GROUP    = 5;    // TQ2_0 trits per symbol
 +constexpr int      FAST     = 11;   // bits of the one-lookup decode table
 +
-+enum kind_t { Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0, N_KINDS };
-+const int PER_BLOCK[N_KINDS] = { 32, 256, 256, 256, 256, 256 };
-+const int BYTES[N_KINDS]     = { 34, 144, 176, 210, 136, 66 };
-+const int ALPHABET_Q[N_KINDS] = { 256, 16, 32, 64, 16, 243 };
++enum kind_t { Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0, F16, BF16, N_KINDS };
++const int PER_BLOCK[N_KINDS] = { 32, 256, 256, 256, 256, 256, 1, 1 };
++const int BYTES[N_KINDS]     = { 34, 144, 176, 210, 136, 66, 2, 2 };
++const int ALPHABET_Q[N_KINDS] = { 256, 16, 32, 64, 16, 243, 256, 256 };
 +
 +struct field_spec { const char * name; int per; int bytes; int stored_bits; int alphabet; };
 +// in the container's order (gguf_pack.SPEC); bytes: 1 for u1/i1, 2 for fp16
@@ -70,6 +70,8 @@ index 000000000..0fd78058e
 +    { { "q", 256, 1, 6, 64 }, { "scales", 16, 1, 8, 256 }, { "d", 1, 2, 16, 0 } },
 +    { { "q", 256, 1, 4, 16 }, { "scales", 8, 1, 6, 64 }, { "d", 1, 2, 16, 0 } },
 +    { { "q", 256, 1, 2, 243 }, { "d", 1, 2, 16, 0 } },
++    { { "q", 1, 1, 8, 256 }, { "m", 1, 1, 8, 256 } },
++    { { "q", 1, 1, 8, 256 }, { "m", 1, 1, 8, 256 } },
 +};
 +
 +struct reader {
@@ -180,6 +182,15 @@ index 000000000..0fd78058e
 +// the ggml blocks of one tensor from its fields (kquants.py PACK)
 +void pack(int kind, uint64_t nblk, const std::vector<std::vector<uint16_t>> & F, uint8_t * out) {
 +    const auto & q = F[0];
++    if (kind == F16 || kind == BF16) { // q and m (kquants.py) back into a little-endian 16-bit value
++        const auto & m = F[1];
++        for (uint64_t k = 0; k < nblk; k++) {
++            const uint32_t a = q[k], b = m[k];
++            put16(out + 2 * k, kind == F16 ? (uint16_t) ((b >> 7) << 15 | (a >> 3) << 10 | (b & 0x7F) << 3 | (a & 7))
++                                           : (uint16_t) ((b >> 7) << 15 | a << 7 | (b & 0x7F)));
++        }
++        return;
++    }
 +    for (uint64_t k = 0; k < nblk; k++) {
 +        uint8_t * o = out + k * BYTES[kind];
 +        const size_t q0 = k * PER_BLOCK[kind];
@@ -325,6 +336,10 @@ index 000000000..0fd78058e
 +    if (v.mode == 2) { std::fill(out, out + (i1 - i0), v.value); return; }
 +    if (v.mode == 0) {
 +        const int w = v.f->stored_bits;
++        if (w == 8) { // on byte boundaries (the m field of F16 and BF16 is half of a tensor)
++            for (uint64_t i = i0; i < i1; i++) out[i - i0] = v.raw[i];
++            return;
++        }
 +        uint64_t bit = i0 * w;
 +        for (uint64_t i = i0; i < i1; i++) {
 +            uint64_t x = 0;

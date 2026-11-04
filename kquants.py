@@ -12,6 +12,9 @@ Fields, per block, in weight order:
 - TQ2_0 (66 bytes): q [256] codes 0, 1, 2 for -1, 0, +1 (a weight is d * (q - 1)), d FP16.
 - IQ4_XS (136 bytes): q [256] in 0..15, an index into IQ4_LEVELS (a weight is
   d * (scales[i // 32] - 32) * IQ4_LEVELS[q]), scales [8] in 0..63, d FP16.
+- F16 (2 bytes per weight): q = exponent and the three lowest mantissa bits, m = sign and the seven high mantissa bits.
+- BF16 (2 bytes per weight): q = exponent, m = sign and mantissa.
+  Only gguf_pack.py uses these two; they are not in BYTES, so kq_measure.py and kquants_check.py keep skipping them.
 
 unpack(raw) -> dict of arrays; pack(fields) -> raw bytes; pack(unpack(raw)) == raw is the
 check that no bit is lost. dequant(fields) gives float32 weights, for comparison with an
@@ -55,6 +58,29 @@ def pack_tq2_0(f):
             out[:, 32 * j : 32 * j + 32] |= q[:, 128 * j + 32 * k : 128 * j + 32 * k + 32] << (2 * k)
     out[:, 64:66] = f["d"].reshape(-1, 1).view(np.uint8)
     return out
+
+
+def unpack_f16(raw):
+    v = raw.view("<u2")
+    return {
+        "q": (((v >> 10) & 0x1F) << 3 | (v & 7)).astype(np.uint8),
+        "m": ((v >> 15) << 7 | ((v >> 3) & 0x7F)).astype(np.uint8),
+    }
+
+
+def pack_f16(f):
+    q, m = f["q"].astype(np.uint16), f["m"].astype(np.uint16)
+    return ((m >> 7) << 15 | (q >> 3) << 10 | (m & 0x7F) << 3 | (q & 7)).astype("<u2")
+
+
+def unpack_bf16(raw):
+    v = raw.view("<u2")
+    return {"q": ((v >> 7) & 0xFF).astype(np.uint8), "m": ((v >> 15) << 7 | (v & 0x7F)).astype(np.uint8)}
+
+
+def pack_bf16(f):
+    q, m = f["q"].astype(np.uint16), f["m"].astype(np.uint16)
+    return ((m >> 7) << 15 | q << 7 | (m & 0x7F)).astype("<u2")
 
 
 def unpack_q6k(raw):
@@ -227,6 +253,8 @@ UNPACK = {
     "Q6_K": unpack_q6k,
     "IQ4_XS": unpack_iq4xs,
     "TQ2_0": unpack_tq2_0,
+    "F16": unpack_f16,
+    "BF16": unpack_bf16,
 }
 PACK = {
     "Q8_0": pack_q8_0,
@@ -235,6 +263,8 @@ PACK = {
     "Q6_K": pack_q6k,
     "IQ4_XS": pack_iq4xs,
     "TQ2_0": pack_tq2_0,
+    "F16": pack_f16,
+    "BF16": pack_bf16,
 }
 
 

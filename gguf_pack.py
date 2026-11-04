@@ -1,4 +1,4 @@
-"""A real container for a GGUF file of Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS and TQ2_0 tensors: written, then
+"""A real container for a GGUF file of Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0, F16 and BF16 tensors: written, then
 decoded back from the written bytes alone (PREDICTIONS.md, "a real Q8_0 container" 2026-10-28 and "the
 container for every format" 2026-10-29). Format GQZ2; GQZ1 (Q8_0 only, RESULTS.md section 9) is this
 file at commit d4256c5.
@@ -7,7 +7,7 @@ Layout (little-endian):
 - magic b"GQZ2", u64 original size, u64 data offset, u16 B (q symbols per index block), u32 length +
   the header bytes (everything before the data offset) compressed with zstd level 3;
 - u32 number of chunks, then the chunks covering the data region in file order:
-  - kind 0 (raw): u64 length, the bytes (F32 tensors, alignment padding);
+  - kind 0 (raw): u64 length, the bytes (F32 tensors, alignment padding, an F16 or BF16 tensor that would not shrink);
   - kind 1 (quantized tensor): u8 type (TYPES), u64 weights, then its fields in SPEC order.
 - a field (kquants.py's fields; TQ2_0's q as 5-trit groups, kq_measure.trit_groups): u8 mode.
   - mode 0, raw: the values at their stored width (STORED_BITS), packed MSB first.
@@ -17,6 +17,8 @@ Layout (little-endian):
     symbol of the alphabet (ALPHABET for q, 256 for int8, 64 for 6-bit fields).
   - mode 2, constant: the one value (its bytes).
   q is always coded; a metadata field is coded when that (with its table and index) is smaller than raw.
+  F16 and BF16 (types 6 and 7, added 2026-11-04; older files are unchanged) have two 8-bit fields, kquants.py: q is
+  coded as usual and m is a metadata field with the alphabet of 256.
 - index (over the full blocks; a short last block, when there are others, is left out and its start
   follows as one u32): u8 form, u32 shortest block length; form 0 (idx8): one u8 per block (length - shortest, 255 =
   escape), u32 escapes + (u32 block, u32 length) each; form 1 (fixed): u8 width w, w bits per block packed
@@ -65,8 +67,11 @@ WIDE_FLAG = 0x80  # set in the index's form byte of a wide stream
 DG = 64  # metadata values per index block
 CAP = 24  # longest code; the window decoder needs CAP + 7 <= 32
 CHUNK = 1 << 17  # blocks encoded or decoded at once
-TYPES = ["Q8_0", "Q4_K", "Q5_K", "Q6_K", "IQ4_XS", "TQ2_0"]
-PER_BLOCK = {"Q8_0": 32, "Q4_K": 256, "Q5_K": 256, "Q6_K": 256, "IQ4_XS": 256, "TQ2_0": 256}
+TYPES = ["Q8_0", "Q4_K", "Q5_K", "Q6_K", "IQ4_XS", "TQ2_0", "F16", "BF16"]
+PER_BLOCK = {"Q8_0": 32, "Q4_K": 256, "Q5_K": 256, "Q6_K": 256, "IQ4_XS": 256, "TQ2_0": 256, "F16": 1, "BF16": 1}
+SIXTEEN = ("F16", "BF16")  # fall back to a raw chunk when coding does not shrink them
+ALPHABET = {**ALPHABET, "F16": 256, "BF16": 256}
+STORED_BITS = {**STORED_BITS, "F16": {"q": 8, "m": 8}, "BF16": {"q": 8, "m": 8}}
 # field -> (values per quantization block, dtype); the order is the container's
 SPEC = {
     "Q8_0": {"q": (32, "u1"), "d": (1, "<f2")},
@@ -75,6 +80,8 @@ SPEC = {
     "Q5_K": {"q": (256, "u1"), "scales": (8, "u1"), "mins": (8, "u1"), "d": (1, "<f2"), "dmin": (1, "<f2")},
     "IQ4_XS": {"q": (256, "u1"), "scales": (8, "u1"), "d": (1, "<f2")},
     "TQ2_0": {"q": (256, "u1"), "d": (1, "<f2")},
+    "F16": {"q": (1, "u1"), "m": (1, "u1")},
+    "BF16": {"q": (1, "u1"), "m": (1, "u1")},
 }
 
 
@@ -113,6 +120,8 @@ class BitWriter:
 
 def pack_fixed(values, w):
     """values (non-negative ints) at w bits each, MSB first, in chunks."""
+    if w == 8:
+        return np.asarray(values).astype(np.uint8).tobytes()
     bw = BitWriter()
     step = 1 << 22
     for c0 in range(0, len(values), step):
@@ -326,7 +335,12 @@ def pack_lengths(lengths):
 def alphabet(kind, name, dtype):
     if name == "q":
         return ALPHABET[kind]
-    return 256 if dtype == "i1" else 64  # int8 scales (Q6_K); 6-bit scales and mins
+    return 256 if dtype == "i1" or name == "m" else 64  # int8 scales (Q6_K), m of F16 and BF16; 6-bit scales and mins
+
+
+def counts(sym, A):
+    """Histogram of 8-bit symbols in chunks (np.bincount widens its input to int64)."""
+    return sum(np.bincount(sym[i : i + (1 << 24)], minlength=A) for i in range(0, sym.size, 1 << 24))
 
 
 def encode_field(f, kind, name, values, B, acct):
@@ -342,7 +356,7 @@ def encode_field(f, kind, name, values, B, acct):
     else:
         sym = values.reshape(-1).view(np.uint8)
         A = alphabet(kind, name, dtype)
-        cnt = np.bincount(sym, minlength=A)
+        cnt = counts(sym, A)
         if len(cnt) > A:
             raise ValueError(f"{kind} {name}: value {len(cnt) - 1} outside the alphabet of {A}")
         vals = None
@@ -361,8 +375,8 @@ def encode_field(f, kind, name, values, B, acct):
         if coded >= raw_bits:
             f.write(struct.pack("<B", 0))
             w = STORED_BITS[kind][name]
-            raw = values.reshape(-1).view(np.uint16 if dtype == "<f2" else np.uint8).astype(np.int64)
-            f.write(pack_fixed(raw, w))
+            raw = values.reshape(-1).view(np.uint16 if dtype == "<f2" else np.uint8)
+            f.write(pack_fixed(raw if w == 8 else raw.astype(np.int64), w))
             acct[f"{key}_mode"], acct[f"{key}_bytes"] = 0, 1 + math.ceil(raw_bits / 8)
             return
     p0 = f.tell()
@@ -386,6 +400,8 @@ def decode_field(f, kind, name, n, B):
         return np.full(n, np.frombuffer(f.read(np.dtype(dtype).itemsize), dtype)[0])
     if mode == 0:
         w = STORED_BITS[kind][name]
+        if w == 8:
+            return np.frombuffer(f.read(n), np.uint8).view(dtype)
         raw = read_fixed(f.read(math.ceil(n * w / 8)), n, w)
         return raw.astype(np.uint16).view(dtype) if dtype == "<f2" else raw.astype(np.uint8).view(dtype)
     if dtype == "<f2":
@@ -464,12 +480,19 @@ def pack(src, dst, B, json_out):
                 raw_total += n
                 continue
             _raw, fields = kquants.read_tensor(src, t)
-            del _raw
             r = {"name": t["name"]}
             p0 = f.tell()
             f.write(struct.pack("<B", 1))
             encode_tensor(f, t["type_name"], fields, B, r)
             del fields
+            if t["type_name"] in SIXTEEN and f.tell() - p0 >= 9 + n:  # as a raw chunk: kind, length, the bytes
+                f.seek(p0)
+                f.truncate()
+                f.write(struct.pack("<BQ", 0, n) + _raw.tobytes())
+                raw_total += n
+                print(f"{t['name']:28s} {t['type_name']:6s} {r['weights']:>11,d} w  raw, coding does not shrink it")
+                continue
+            del _raw
             r["bytes"] = f.tell() - p0
             rows.append(r)
             modes = " ".join(f"{k}:{r[f'{k}_mode']}" for k in SPEC[t["type_name"]])
@@ -505,6 +528,8 @@ def unpack(src, dst):
                 o.write(decode_tensor(f, B))
         if o.tell() != size:
             sys.exit(f"restored {o.tell()} bytes, expected {size}")
+        if f.read(1):
+            sys.exit("bytes left after the last chunk")
     print(f"restored {size} bytes in {time.time() - t0:.1f} s")
 
 

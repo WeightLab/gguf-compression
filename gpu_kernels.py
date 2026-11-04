@@ -391,6 +391,30 @@ KERNEL void repack2_tq2_0(G const ushort* RESTRICT groups, G const ushort* RESTR
     if (j == 0 && m == 0) put16(out + k * 66 + 64, d[k]);
 }
 
+/* F16 and BF16: q and m (kquants.py) back into a little-endian 16-bit value */
+DEV uint f16_value(uint q, uint m) { return ((m >> 7) << 15) | ((q >> 3) << 10) | ((m & 0x7F) << 3) | (q & 7); }
+DEV uint bf16_value(uint q, uint m) { return ((m >> 7) << 15) | (q << 7) | (m & 0x7F); }
+
+KERNEL void repack_f16(G const ushort* q, G const ushort* m, ulong nblk, G uchar* out) {
+    ulong k = GID;
+    if (k < nblk) put16(out + 2 * k, f16_value(q[k], m[k]));
+}
+
+KERNEL void repack_bf16(G const ushort* q, G const ushort* m, ulong nblk, G uchar* out) {
+    ulong k = GID;
+    if (k < nblk) put16(out + 2 * k, bf16_value(q[k], m[k]));
+}
+
+KERNEL void repack2_f16(G const ushort* RESTRICT q, G const ushort* RESTRICT m, ulong nblk, G uchar* out) {
+    ulong k = GID;
+    if (k < nblk) put16(out + 2 * k, f16_value(q[k], m[k]));
+}
+
+KERNEL void repack2_bf16(G const ushort* RESTRICT q, G const ushort* RESTRICT m, ulong nblk, G uchar* out) {
+    ulong k = GID;
+    if (k < nblk) put16(out + 2 * k, bf16_value(q[k], m[k]));
+}
+
 /* ---------------- v3 ---------------- */
 #define CH 64
 
