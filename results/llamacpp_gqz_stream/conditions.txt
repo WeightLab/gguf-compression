@@ -1,0 +1,6 @@
+S1-S5 (PREDICTIONS.md § GQZ2 read by llama.cpp in one pass): run_stream.sh (run_stream.log, s1.txt, s2_*.log, s3_*.log)
+and run_mutants.sh (mutants.txt, mutant_SM*.txt), dev box (Intel i5-3470T, 4 threads), CPU build of the gqz worktree
+(llama.cpp 8f97d82 + llamacpp_gqz/gqz_stream.patch). Text = mixed-precision-quantization C1p.txt (sha256 ec721025...).
+Note: the first line of run_stream.log names "llamacpp_gqz/gqz.patch"; the build was gqz_stream.patch (the script's
+text was wrong, fixed after the run; the commit on that line, 73509d5, holds gqz_stream.patch).
+Logs: local paths replaced by $LC (the build), $T (the text), $W (scratch) after the run.

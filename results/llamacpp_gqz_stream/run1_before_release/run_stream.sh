@@ -13,7 +13,7 @@ one_f1() {  # tag: the 10 containers through llama-gqz-unpack, sha256 against re
   done > $O/$1.txt
 }
 C=(-f $T -c 512 -b 512 -t 4 --chunks 4 -lv 4)
-{ echo "$(date -u +%FT%TZ) commit $(git rev-parse --short HEAD), llama.cpp $(git -C $LCSRC rev-parse --short HEAD) + llamacpp_gqz/gqz.patch, $(nproc) threads, $(lscpu | grep 'Model name' | sed 's/  */ /g')"
+{ echo "$(date -u +%FT%TZ) commit $(git rev-parse --short HEAD), llama.cpp $(git -C $LCSRC rev-parse --short HEAD) + llamacpp_gqz/gqz_stream.patch, $(nproc) threads, $(lscpu | grep 'Model name' | sed 's/  */ /g')"
   one_f1 s1; echo "S1: $(grep -c IDENTICAL $O/s1.txt) of 10 identical"
   for m in Q8_0 Q6_K Q4_K_M IQ4_XS TQ2_0; do
     stem=Llama-3.2-1B-Instruct-$m; [ $m = TQ2_0 ] && stem=bitnet_b1_58-large-TQ2_0

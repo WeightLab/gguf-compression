@@ -1,0 +1,18 @@
+2026-11-04T08:30:26Z commit 73509d5, llama.cpp 8f97d82da + llamacpp_gqz/gqz.patch, 4 threads, Model name: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz
+S1: 10 of 10 identical
+S2 Q8_0: exits 0 0, logits identical
+S2 Q6_K: exits 0 0, logits identical
+S2 Q4_K_M: exits 0 0, logits identical
+S2 IQ4_XS: exits 0 0, logits identical
+S2 TQ2_0: exits 0 0, logits identical
+S3 Q4_K_M gguf_nommap: peak RSS 1147044 kB
+S3 Q4_K_M gqz_stream: peak RSS 1646108 kB
+S3 Q4_K_M gqz_full: peak RSS 1617316 kB
+llama_model_loader: GQZ2: 147 chunks, 807694464 bytes from 775716606; tensors decoded at load, mmap off
+load_all_data: GQZ2: 113 coded tensors decoded in 5120.9 ms
+S3 Q8_0 gguf_nommap: peak RSS 1648496 kB
+S3 Q8_0 gqz_stream: peak RSS 2589808 kB
+S3 Q8_0 gqz_full: peak RSS 2564388 kB
+llama_model_loader: GQZ2: 147 chunks, 1321083008 bytes from 1232429442; tensors decoded at load, mmap off
+load_all_data: GQZ2: 113 coded tensors decoded in 9708.0 ms
+STREAMDONE
