@@ -174,6 +174,7 @@ def code_tables(lengths):
 V4 = ("decode4p", "decode4s", "decode4i", "decode4si", "decode4n")  # kernels v4 candidates (gpu_kernels.py)
 V4 += ("decode5_32", "decode5_16", "decode5_32r", "decode5_16r")  # round 2
 V4 += ("decode6_32", "decode6_16")  # round 4
+V4 += ("decode7_64", "decode7_32", "decode7_16r")  # round 5
 STREAM_PAD = 16 + 4 * 34  # zero bytes after a v2+ stream: decode6 copies up to 16 words past a block's position
 PER_ITEM = {"decode4i": 2, "decode4si": 2}  # blocks per work-item
 

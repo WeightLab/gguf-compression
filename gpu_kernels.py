@@ -23,6 +23,7 @@ Round 2 (2026-11-04): decode5_32, decode5_16 (chunks of 32 or 16 symbols: a smal
 and decode5_32r, decode5_16r (the same with registers capped on CUDA so 24 or 32 work-groups fit).
 Round 4 (2026-11-04): decode6_32, decode6_16 (each chunk's stream words copied to local memory with coalesced
 reads before the decode). Round 3's diag_* kernels measure parts of decode3 and do not decode.
+Round 5 (2026-11-04): decode7_64, decode7_32, decode7_16r (the next stream word requested one refill ahead).
 v1-v3 use no subgroup operations; v2 uses local memory and a work-group barrier (work-groups of WG).
 Fields arrive as one value per element: q and 6/8-bit fields as uchar, FP16 fields as their 16-bit
 patterns (ushort); TQ2_0's q as 5-trit groups (uchar).
@@ -748,4 +749,52 @@ KERNEL void diag_nothing(DECODE_ARGS) { DIAG_LOOP(REFILL_NONE, LOOKUP_FIXED) }
 
 DECODE6(decode6_32, 32, 16)
 DECODE6(decode6_16, 16, 8)
+
+/* ---------------- round 5 (2026-11-04, PREDICTIONS.md "kernels v4, round 5") ---------------- */
+/* decode7_<CH>: decode5's chunks with the next stream word loaded one refill ahead (a register double buffer): at
+   each refill the word already in nxt is used and the following one is requested, so a load's latency overlaps the
+   decoding of the symbols until the next refill instead of stalling the chain (round 3: the stream reads in the chain
+   are the largest cost). Reads one word past what decode3 reads; the stream buffer is padded (STREAM_PAD). */
+#define DECODE7(NAME, CHV, B_ATTR)                                                                           \
+    KERNEL void B_ATTR NAME(DECODE_ARGS) {                                                                   \
+        LOCAL ushort tile[WG * CHV];                                                                         \
+        ulong b0 = GRP * WG, b = b0 + LID;                                                                   \
+        int active = b < nb;                                                                                 \
+        ulong buf = 0, w = 0, o = 0, e = 0;                                                                  \
+        uint avail = 0, nxt = 0;                                                                             \
+        if (active) {                                                                                        \
+            start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);                                   \
+            nxt = words[w];                                                                                  \
+        }                                                                                                    \
+        uint ncp = (B + CHV - 1) / CHV;                                                                      \
+        for (uint c = 0; c < ncp; c++) {                                                                     \
+            if (active) {                                                                                    \
+                for (uint k = 0; k < CHV && o < e; k++, o++) {                                               \
+                    uint sym;                                                                                \
+                    if (avail < 32) {                                                                        \
+                        buf |= (ulong)bswap32(nxt) << (32 - avail);                                          \
+                        avail += 32;                                                                         \
+                        w++;                                                                                 \
+                        nxt = words[w];                                                                      \
+                    }                                                                                        \
+                    DECODE_ONE(lut, buf, avail, sym)                                                         \
+                    tile[LID * CHV + k] = (ushort)sym;                                                       \
+                }                                                                                            \
+            }                                                                                                \
+            BARRIER();                                                                                       \
+            for (uint i = LID; i < WG * CHV; i += WG) {                                                      \
+                ulong bj = b0 + i / CHV;                                                                     \
+                uint kp = c * CHV + i % CHV;                                                                 \
+                if (bj < nb && kp < B) {                                                                     \
+                    ulong gidx = bj * B + kp;                                                                \
+                    if (gidx < n) out[gidx] = tile[i];                                                       \
+                }                                                                                            \
+            }                                                                                                \
+            BARRIER();                                                                                       \
+        }                                                                                                    \
+    }
+
+DECODE7(decode7_64, 64, )
+DECODE7(decode7_32, 32, )
+DECODE7(decode7_16r, 16, BOUNDS(32))
 """
