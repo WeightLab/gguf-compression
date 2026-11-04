@@ -1,0 +1,116 @@
+clock_idle.py: {'gpu': 'NVIDIA GeForce GTX 1050 Ti', 'cupy': '14.2.0', 'probe_cycles': 100000, 'warm_s': 1.0, 'spin_ms': 2.0, 'probes': 150, 'idle_s': [5, 10, 20, 40, 80], 'duty_ms': [1, 10, 100, 400], 'period_ms': 800, 'duty_s': 30, 'seed': 0}
+
+idle: first probe / before, ramp back to 0.95 (ms), last ramp probe
+  idle   5 s round 0: 0.995  back 0.361  end [335.642, 1714.415433114035]
+  idle   5 s round 1: 0.399  back None  end [321.604, 1269.1888189935064]
+  idle  10 s round 0: 1.013  back 0.342  end [332.446, 1713.5930646929824]
+  idle  10 s round 1: 1.000  back 0.394  end [335.983, 1714.3469024122808]
+  idle  20 s round 0: 0.078  back None  end [392.424, 1268.9858969155844]
+  idle  20 s round 1: 0.989  back 0.371  end [337.333, 1714.552494517544]
+  idle  40 s round 0: 0.078  back None  end [370.547, 1268.8717532467533]
+  idle  40 s round 1: 0.983  back 0.39  end [317.719, 1714.7066885964912]
+  idle  80 s round 0: 0.078  back None  end [400.489, 1437.0260799632354]
+  idle  80 s round 1: 0.078  back None  end [366.406, 1436.7532169117646]
+duty: median burst-start clock after 10 s / before; first burst under 0.6 of before (s)
+    1 ms every 800 ms round 0: 0.078  first low 3.2004479999999997
+    1 ms every 800 ms round 1: 0.078  first low 3.2003760000000003
+   10 ms every 800 ms round 0: 0.078  first low 3.200368
+   10 ms every 800 ms round 1: 0.078  first low 3.200593
+  100 ms every 800 ms round 0: 0.987  first low None
+  100 ms every 800 ms round 1: 1.004  first low None
+  400 ms every 800 ms round 0: 0.988  first low None
+  400 ms every 800 ms round 1: 0.987  first low None
+
+runs: GB/s of GGUF bytes and G quantized weights per kernel second, decode3 probe median
+  1B_IQ4_XS  plain bytes/weight 0.5948: 2.872/4.776@1689, 2.342/3.894@1376, 2.505/4.165@1436, 2.503/4.163@1436, 2.505/4.166@1436
+  1B_IQ4_XS  keep  bytes/weight 0.5948: 2.038/3.389@1695, 1.954/3.249@1686, 2.008/3.339@1685, 2.033/3.381@1685, 2.020/3.358@1685
+  8B_IQ4_XS  plain bytes/weight 0.5528: 2.268/4.094@1684, 2.753/4.970@1685, 2.270/4.098@1395, 2.754/4.972@1685, 2.752/4.969@1685
+  8B_IQ4_XS  keep  bytes/weight 0.5528: 2.391/4.317@1685, 2.358/4.257@1685, 2.376/4.290@1685, 2.345/4.234@1685, 2.392/4.318@1685
+  1B_Q8_0    plain bytes/weight 1.0625: 3.987/3.730@1436, 3.873/3.623@1436, 3.662/3.426@1576, 3.990/3.732@1437, 3.662/3.425@1436
+  1B_Q8_0    keep  bytes/weight 1.0625: 3.333/3.118@1685, 3.397/3.177@1685, 3.318/3.103@1685, 3.440/3.218@1685, 3.411/3.190@1685
+  8B_Q8_0    plain bytes/weight 1.0625: 2.623/2.466@922, 3.377/3.175@922, 3.371/3.169@922, 4.298/4.041@1684, 3.772/3.546@1285
+  8B_Q8_0    keep  bytes/weight 1.0625: 4.193/3.942@1697, 4.152/3.903@1685, 4.082/3.837@1684, 4.172/3.923@1685, 4.064/3.821@1684
+ratios 8B / 1B, medians over runs at full clock (decode3 probe >= 1650 MHz)
+  IQ4_XS plain: GB/s 0.958, weights/s 1.041 (runs 4 / 1)
+  IQ4_XS keep : GB/s 1.177, weights/s 1.277 (runs 5 / 5)
+  Q8_0   keep : GB/s 1.222, weights/s 1.229 (runs 5 / 5)
+decode3 on q streams of 16.8-58.7 M symbols, plain runs at full clock: G symbols/s (median of launches)
+  1B_IQ4_XS: 6.890 (48 launches)
+  8B_IQ4_XS: 7.003 (617 launches)
+  8B / 1B: 1.016
+keep-alive: median extra time of launches under 0.05 ms in the plain run (ms), per round
+  1B_IQ4_XS : 0.044, 0.053, 0.050, 0.047, 0.049
+  8B_IQ4_XS : 0.049, 0.054, 0.044, 0.057, 0.045
+  1B_Q8_0   : 0.055, 0.045, 0.048, 0.045, 0.041
+  8B_Q8_0   : 0.041, 0.049, 0.048, 0.049, 0.052
+one line per kernel (time = fixed + per element), fitted on 1B and 8B runs together (plain: runs with 99% of probes at full clock)
+  IQ4_XS plain: fixed per launch (ms) {'idx_starts': 0.004, 'decode3': 0.013, 'map_values': 0.0033, 'repack2_q6_k': 0.0417, 'repack2_iq4_xs': 0.0015, 'unpack_fixed': 0.0, 'repack2_q5_k': 0.006}
+    1B_IQ4_XS: measured 0.259 s, model 0.252 s, fixed part 0.006 s
+    8B_IQ4_XS: measured 1.616 s, model 1.618 s, fixed part 0.014 s
+    8B_IQ4_XS: measured 1.615 s, model 1.618 s, fixed part 0.014 s
+    8B_IQ4_XS: measured 1.616 s, model 1.618 s, fixed part 0.014 s
+  IQ4_XS keep: fixed per launch (ms) {'idx_starts': 0.1117, 'decode3': 0.1238, 'map_values': 0.1169, 'repack2_q6_k': 0.1212, 'repack2_iq4_xs': 0.2271, 'unpack_fixed': 0.0, 'repack2_q5_k': 0.1767}
+    1B_IQ4_XS: measured 0.365 s, model 0.367 s, fixed part 0.117 s
+    1B_IQ4_XS: measured 0.380 s, model 0.367 s, fixed part 0.117 s
+    1B_IQ4_XS: measured 0.370 s, model 0.367 s, fixed part 0.117 s
+    1B_IQ4_XS: measured 0.366 s, model 0.367 s, fixed part 0.117 s
+    1B_IQ4_XS: measured 0.368 s, model 0.367 s, fixed part 0.117 s
+    8B_IQ4_XS: measured 1.860 s, model 1.877 s, fixed part 0.254 s
+    8B_IQ4_XS: measured 1.886 s, model 1.877 s, fixed part 0.254 s
+    8B_IQ4_XS: measured 1.872 s, model 1.877 s, fixed part 0.254 s
+    8B_IQ4_XS: measured 1.896 s, model 1.877 s, fixed part 0.254 s
+    8B_IQ4_XS: measured 1.860 s, model 1.877 s, fixed part 0.254 s
+  Q8_0 keep: fixed per launch (ms) {'idx_starts': 0.1064, 'decode3': 0.1905, 'map_values': 0.1003, 'repack2_q8_0': 0.2618}
+    1B_Q8_0: measured 0.396 s, model 0.393 s, fixed part 0.108 s
+    1B_Q8_0: measured 0.389 s, model 0.393 s, fixed part 0.108 s
+    1B_Q8_0: measured 0.398 s, model 0.393 s, fixed part 0.108 s
+    1B_Q8_0: measured 0.384 s, model 0.393 s, fixed part 0.108 s
+    1B_Q8_0: measured 0.387 s, model 0.393 s, fixed part 0.108 s
+    8B_Q8_0: measured 2.037 s, model 2.065 s, fixed part 0.216 s
+    8B_Q8_0: measured 2.057 s, model 2.065 s, fixed part 0.216 s
+    8B_Q8_0: measured 2.093 s, model 2.065 s, fixed part 0.216 s
+    8B_Q8_0: measured 2.047 s, model 2.065 s, fixed part 0.216 s
+    8B_Q8_0: measured 2.101 s, model 2.065 s, fixed part 0.216 s
+
+nvidia-smi, 4 Hz (throttle reasons, last byte: 00 none, 01 GPU idle):
+idle             busy samples  462  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r1_1B_IQ4_XS_plain busy samples   12  SM median while busy   1708 MHz  P-states P0         reasons 00
+r1_1B_IQ4_XS_keep busy samples   13  SM median while busy   1708 MHz  P-states P0         reasons 00
+r1_8B_IQ4_XS_plain busy samples  118  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r1_8B_IQ4_XS_keep busy samples  111  SM median while busy   1708 MHz  P-states P0         reasons 00
+r1_1B_Q8_0_plain busy samples   14  SM median while busy   1442 MHz  P-states P0,P5      reasons 00,01
+r1_1B_Q8_0_keep  busy samples   36  SM median while busy   1708 MHz  P-states P0         reasons 00
+r1_8B_Q8_0_plain busy samples  160  SM median while busy    936 MHz  P-states P0,P5,P8   reasons 00,01
+r1_8B_Q8_0_keep  busy samples  216  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r2_1B_IQ4_XS_plain busy samples   24  SM median while busy   1303 MHz  P-states P0         reasons 00,01
+r2_1B_IQ4_XS_keep busy samples   28  SM median while busy   1708 MHz  P-states P0,P5      reasons 00
+r2_8B_IQ4_XS_plain busy samples   49  SM median while busy   1708 MHz  P-states P0         reasons 00
+r2_8B_IQ4_XS_keep busy samples   96  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00
+r2_1B_Q8_0_plain busy samples   22  SM median while busy   1442 MHz  P-states P0,P5,P8   reasons 01
+r2_1B_Q8_0_keep  busy samples   48  SM median while busy   1708 MHz  P-states P0         reasons 00
+r2_8B_Q8_0_plain busy samples  110  SM median while busy    961 MHz  P-states P0,P5,P8   reasons 00,01
+r2_8B_Q8_0_keep  busy samples  173  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r3_1B_IQ4_XS_plain busy samples    9  SM median while busy   1442 MHz  P-states P0,P8      reasons 00
+r3_1B_IQ4_XS_keep busy samples   23  SM median while busy   1708 MHz  P-states P0         reasons 00
+r3_8B_IQ4_XS_plain busy samples   55  SM median while busy   1404 MHz  P-states P0         reasons 00,01
+r3_8B_IQ4_XS_keep busy samples   93  SM median while busy   1708 MHz  P-states P0,P5      reasons 00
+r3_1B_Q8_0_plain busy samples   16  SM median while busy   1607 MHz  P-states P0,P5      reasons 00,01
+r3_1B_Q8_0_keep  busy samples   38  SM median while busy   1708 MHz  P-states P0         reasons 00
+r3_8B_Q8_0_plain busy samples  114  SM median while busy    961 MHz  P-states P0,P5,P8   reasons 00,01
+r3_8B_Q8_0_keep  busy samples  179  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r4_1B_IQ4_XS_plain busy samples   11  SM median while busy   1442 MHz  P-states P0         reasons 00
+r4_1B_IQ4_XS_keep busy samples   35  SM median while busy   1708 MHz  P-states P0         reasons 00
+r4_8B_IQ4_XS_plain busy samples   52  SM median while busy   1708 MHz  P-states P0         reasons 00
+r4_8B_IQ4_XS_keep busy samples  136  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r4_1B_Q8_0_plain busy samples   17  SM median while busy   1442 MHz  P-states P0,P8      reasons 00,01
+r4_1B_Q8_0_keep  busy samples   47  SM median while busy   1708 MHz  P-states P0         reasons 00
+r4_8B_Q8_0_plain busy samples  111  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r4_8B_Q8_0_keep  busy samples  198  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01
+r5_1B_IQ4_XS_plain busy samples   12  SM median while busy   1442 MHz  P-states P0,P8      reasons 00
+r5_1B_IQ4_XS_keep busy samples   23  SM median while busy   1708 MHz  P-states P0         reasons 00
+r5_8B_IQ4_XS_plain busy samples   55  SM median while busy   1708 MHz  P-states P0         reasons 00
+r5_8B_IQ4_XS_keep busy samples  201  SM median while busy   1708 MHz  P-states P0         reasons 00
+r5_1B_Q8_0_plain busy samples   16  SM median while busy   1442 MHz  P-states P0,P5      reasons 00,01
+r5_1B_Q8_0_keep  busy samples   39  SM median while busy   1708 MHz  P-states P0         reasons 00
+r5_8B_Q8_0_plain busy samples  117  SM median while busy   1303 MHz  P-states P0,P5,P8   reasons 00,01
+r5_8B_Q8_0_keep  busy samples  139  SM median while busy   1708 MHz  P-states P0,P5,P8   reasons 00,01

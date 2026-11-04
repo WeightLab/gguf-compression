@@ -1,0 +1,7461 @@
+{
+ "backend": "cupy CUDA / NVIDIA GeForce GTX 1050 Ti",
+ "kernels": 3,
+ "file": "/tmp/Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz",
+ "bytes": 743141504,
+ "tensors": 113,
+ "kernel_s": 0.31736950186011226,
+ "per_kernel_s": {
+  "idx_starts": 0.007825471970718343,
+  "decode3": 0.24360889418236908,
+  "map_values": 0.0010438080024905499,
+  "repack2_q6_k": 0.00902143955230713,
+  "repack2_iq4_xs": 0.05461865615099668,
+  "unpack_fixed": 0.0001307200000155717,
+  "repack2_q5_k": 0.0011205120012164115
+ },
+ "kernel_attributes": {
+  "idx_starts": {
+   "num_regs": 32,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "decode3": {
+   "num_regs": 48,
+   "shared_size_bytes": 8192,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "map_values": {
+   "num_regs": 8,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "repack2_q6_k": {
+   "num_regs": 27,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "repack2_iq4_xs": {
+   "num_regs": 19,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "unpack_fixed": {
+   "num_regs": 17,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "repack2_q5_k": {
+   "num_regs": 30,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  }
+ },
+ "wall_s": 8.2449951171875,
+ "rows": [
+  {
+   "type": "Q6_K",
+   "weights": 262668288,
+   "kernel_s": 0.062041054199449726
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004069759909063574
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004004736103583109
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.0040390079272910745
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0003102080007083563
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011477120146155262
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011403199951164344
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0004287359979935068
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.00404326405003666
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003999519945122307
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003994239925872528
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0003294719955883735
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.001135520010720939
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011506879865191694
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0004171839980408598
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003994592082686724
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003986720087472362
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003997376114130022
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.000319296001922334
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011367039810866036
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011609279988333415
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0004000959987752045
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.00405443193484098
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003950208017602569
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003969535934738824
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0003233279953710616
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011475840061903053
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011432959847152008
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.00042998400097711553
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004040255946107213
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.0040145919686183085
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003994463941082327
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0003070080066099601
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011140479864552855
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011506239958107567
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.00041740799322720346
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.00400496000610287
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004006655948702226
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003978048040531534
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.00035168000590055093
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.001121503985021255
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011220159949734965
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0004104960057884077
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.0040333440797403475
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004026207905262702
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003980672015808512
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0003170880028046663
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.001137887982651603
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011313599869609003
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0003772480017505131
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004005119949579222
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004038272093050133
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004060992036014788
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.00031200000224632096
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.001149344013538195
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011228479798882918
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0003742719895672153
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.003983263990841757
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004285855960100865
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004249184065498346
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0003532799985259405
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.001224448003806139
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.001234655977692456
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.00045363199571143986
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.00428009594324974
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004261919952928989
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004291296045295878
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.00039375999476759516
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012097279811277561
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012241920134983542
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.00044438400538640566
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004294272009283284
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.00427007991075512
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004250208135694267
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0003908799937926144
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012153279930352812
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.001223584014922341
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0004590400015003493
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004331967927515473
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004266688037198013
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.0042889280682429365
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.00034988800669086273
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012080960199236934
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012139520058408182
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.000492991999257314
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004344672011211442
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004267583916895079
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004263647998683173
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0003470400045625932
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011908159647135985
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012457279693335321
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.00046102399611852585
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.0042831359654664225
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004236127915792087
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.0042706880262121105
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.00034880000539122546
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0011980799632146377
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012538880370556171
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0004511680011638486
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004283935957588247
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004291999918408729
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.004282336030155431
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.00033792000263932476
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012058559986762307
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0012242880128324196
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0006420160019769972
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.005977632094174623
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.005943104172125457
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 16777216,
+   "kernel_s": 0.005869567781686735
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 1048576,
+   "kernel_s": 0.0005629759966396253
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0017008640253916574
+  },
+  {
+   "type": "IQ4_XS",
+   "weights": 4194304,
+   "kernel_s": 0.0017334719849750324
+  },
+  {
+   "type": "Q5_K",
+   "weights": 1048576,
+   "kernel_s": 0.0006396159920842304
+  }
+ ],
+ "gap_s": 0.0,
+ "keepalive": false,
+ "keepalive_spins": 0,
+ "probe": true,
+ "probe_cycles": 100000,
+ "spin_us": 500,
+ "launches": [
+  {
+   "tensor": 0,
+   "kernel": "idx_starts",
+   "items": 1026048,
+   "s": 0.0010638079643249512,
+   "mhz": null
+  },
+  {
+   "tensor": 0,
+   "kernel": "decode3",
+   "items": 1026048,
+   "s": 0.048231582641601566,
+   "mhz": 1268.9224837662337,
+   "symbols": 262668288
+  },
+  {
+   "tensor": 0,
+   "kernel": "idx_starts",
+   "items": 256512,
+   "s": 0.00024883200228214414,
+   "mhz": null
+  },
+  {
+   "tensor": 0,
+   "kernel": "decode3",
+   "items": 256512,
+   "s": 0.0030126080513000475,
+   "mhz": 1376.2929137323943,
+   "symbols": 16416768
+  },
+  {
+   "tensor": 0,
+   "kernel": "idx_starts",
+   "items": 16032,
+   "s": 1.4336000196638055e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 0,
+   "kernel": "decode3",
+   "items": 16032,
+   "s": 0.0003041279911994918,
+   "mhz": 1376.678036971831,
+   "symbols": 1026048
+  },
+  {
+   "tensor": 0,
+   "kernel": "map_values",
+   "items": 1026048,
+   "s": 0.00014431999623775588,
+   "mhz": null
+  },
+  {
+   "tensor": 0,
+   "kernel": "repack2_q6_k",
+   "items": 65667072,
+   "s": 0.00902143955230713,
+   "mhz": 1396.4146205357142
+  },
+  {
+   "tensor": 1,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.703999966382797e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 1,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002836191892623907,
+   "mhz": 1396.2611607142858,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 1,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 9.216000325981688e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 1,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011059200018644078,
+   "mhz": 1396.079799107143,
+   "symbols": 524288
+  },
+  {
+   "tensor": 1,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.3279999606305437e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 1,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.814400225877096e-05,
+   "mhz": 1395.228794642857,
+   "symbols": 65536
+  },
+  {
+   "tensor": 1,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.3151999562976968e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 1,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009021440148353627,
+   "mhz": 1396.303013392857
+  },
+  {
+   "tensor": 2,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303912874e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 2,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028323841094970714,
+   "mhz": 1395.6333705357142,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 2,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196638055e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 2,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011980800330638197,
+   "mhz": 1395.3822544642858,
+   "symbols": 524288
+  },
+  {
+   "tensor": 2,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 2,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.387199789285094e-05,
+   "mhz": 1375.7977552816901,
+   "symbols": 65536
+  },
+  {
+   "tensor": 2,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 2,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009000639915466291,
+   "mhz": 1415.6617980072465
+  },
+  {
+   "tensor": 3,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.684799820184164e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 3,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028385279178619327,
+   "mhz": 1396.010044642857,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 3,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4143999665969242e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 3,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010649599879980487,
+   "mhz": 1396.205357142857,
+   "symbols": 524288
+  },
+  {
+   "tensor": 3,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 3,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 6.524799764155709e-05,
+   "mhz": 1396.303013392857,
+   "symbols": 65536
+  },
+  {
+   "tensor": 3,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 3,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009021440148353627,
+   "mhz": 1395.717075892857
+  },
+  {
+   "tensor": 4,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 9.151999838655223e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 4,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00018943999707699,
+   "mhz": 1396.2472098214287,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 4,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 4,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.788800165056838e-05,
+   "mhz": 1395.4799107142858,
+   "symbols": 32768
+  },
+  {
+   "tensor": 4,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 4,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 6.041600182651874e-05,
+   "mhz": 1395.7449776785713
+  },
+  {
+   "tensor": 5,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.867200039327611e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 5,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007628160119056704,
+   "mhz": 1395.5078125,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 5,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 5,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.30079996585897e-05,
+   "mhz": 1395.521763392857,
+   "symbols": 131072
+  },
+  {
+   "tensor": 5,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.1136000044639771e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 5,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.3247999399902435e-05,
+   "mhz": 1395.131138392857,
+   "symbols": 16384
+  },
+  {
+   "tensor": 5,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 5,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022937600314616724,
+   "mhz": 1396.2193080357142
+  },
+  {
+   "tensor": 6,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 1.4175999909632475e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 6,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007587839961051973,
+   "mhz": 1395.5775669642858,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 6,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 6,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.0800001472232617e-05,
+   "mhz": 1396.1356026785713,
+   "symbols": 131072
+  },
+  {
+   "tensor": 6,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 6,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.372800260782575e-05,
+   "mhz": 1375.5364216549297,
+   "symbols": 16384
+  },
+  {
+   "tensor": 6,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 7.07199983299156e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 6,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022630399465560502,
+   "mhz": 1395.5496651785713
+  },
+  {
+   "tensor": 7,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 7,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00019968000054360058,
+   "mhz": 1376.402948943662,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 7,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2128000147645923e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 7,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.859199956059156e-05,
+   "mhz": 1376.2103873239437,
+   "symbols": 32768
+  },
+  {
+   "tensor": 7,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.1008000001311302e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 7,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.558399900793763e-05,
+   "mhz": 1395.0892857142858,
+   "symbols": 32768
+  },
+  {
+   "tensor": 7,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 7,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.3792000263932476e-05,
+   "mhz": 1376.7896475770924,
+   "symbols": 4096
+  },
+  {
+   "tensor": 7,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 7,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.960000049319957e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 7,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.534399837256066e-05,
+   "mhz": 1396.1216517857142
+  },
+  {
+   "tensor": 8,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.684799820184164e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 8,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028262400627136197,
+   "mhz": 1396.079799107143,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 8,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 9.216000325981688e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 8,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010320000350474978,
+   "mhz": 1396.079799107143,
+   "symbols": 524288
+  },
+  {
+   "tensor": 8,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 8,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.411200135946152e-05,
+   "mhz": 1376.9823788546255,
+   "symbols": 65536
+  },
+  {
+   "tensor": 8,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 8,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0008980479836463995,
+   "mhz": 1396.3169642857142
+  },
+  {
+   "tensor": 9,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.772800043225222e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 9,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028405759334564212,
+   "mhz": 1375.5639304577464,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 9,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196638055e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 9,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010547199845313548,
+   "mhz": 1375.8665272887324,
+   "symbols": 524288
+  },
+  {
+   "tensor": 9,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.1280004233103e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 9,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.987199723720473e-05,
+   "mhz": 1376.348524878908,
+   "symbols": 65536
+  },
+  {
+   "tensor": 9,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.1264000087982118e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 9,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009021440148353627,
+   "mhz": 1395.591517857143
+  },
+  {
+   "tensor": 10,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.7567999213936054e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 10,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002839551925659184,
+   "mhz": 1376.5955105633802,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 10,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 10,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010751999914646038,
+   "mhz": 1375.7977552816901,
+   "symbols": 524288
+  },
+  {
+   "tensor": 10,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 10,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.270400226115636e-05,
+   "mhz": 1395.1869419642858,
+   "symbols": 65536
+  },
+  {
+   "tensor": 10,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 10,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009020799994468726,
+   "mhz": 1396.0658482142858
+  },
+  {
+   "tensor": 11,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 11,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00020367999374866497,
+   "mhz": 1396.0658482142858,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 11,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 11,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.8752000778907725e-05,
+   "mhz": 1375.6464568661972,
+   "symbols": 32768
+  },
+  {
+   "tensor": 11,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 11,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 5.734400078653834e-05,
+   "mhz": 1396.0239955357142
+  },
+  {
+   "tensor": 12,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.7648000046606724e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 12,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007536640167236375,
+   "mhz": 1395.591517857143,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 12,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 12,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.30079996585897e-05,
+   "mhz": 1396.1216517857142,
+   "symbols": 131072
+  },
+  {
+   "tensor": 12,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 12,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.5296000093227327e-05,
+   "mhz": 1395.8565848214287,
+   "symbols": 16384
+  },
+  {
+   "tensor": 12,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.047999951991345e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 12,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022630399465560502,
+   "mhz": 1396.177455357143
+  },
+  {
+   "tensor": 13,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 1.4336000196638055e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 13,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007659519910812318,
+   "mhz": 1376.7330545774648,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 13,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 13,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.403200000524521e-05,
+   "mhz": 1395.8984375,
+   "symbols": 131072
+  },
+  {
+   "tensor": 13,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 13,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.139199972153176e-05,
+   "mhz": 1396.4146205357142,
+   "symbols": 16384
+  },
+  {
+   "tensor": 13,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 13,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022835199534892991,
+   "mhz": 1395.5078125
+  },
+  {
+   "tensor": 14,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 14,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00019968000054360058,
+   "mhz": 1396.079799107143,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 14,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 14,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.6736000329259944e-05,
+   "mhz": 1395.2427455357142,
+   "symbols": 32768
+  },
+  {
+   "tensor": 14,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.209599990398269e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 14,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.254399821162046e-05,
+   "mhz": 1376.0453345070423,
+   "symbols": 32768
+  },
+  {
+   "tensor": 14,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.1264000087982118e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 14,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.1743999570607584e-05,
+   "mhz": 1395.8565848214287,
+   "symbols": 4096
+  },
+  {
+   "tensor": 14,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 14,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.031999967998856e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 14,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.451199948787067e-05,
+   "mhz": 1396.010044642857
+  },
+  {
+   "tensor": 15,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.703999966383491e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 15,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0027996160984039287,
+   "mhz": 1395.1590401785713,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 15,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 9.216000325981688e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 15,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010134399682283635,
+   "mhz": 1375.7702464788733,
+   "symbols": 524288
+  },
+  {
+   "tensor": 15,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 15,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.216000139712632e-05,
+   "mhz": 1395.2706473214287,
+   "symbols": 65536
+  },
+  {
+   "tensor": 15,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 15,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0008826879858970654,
+   "mhz": 1396.38671875
+  },
+  {
+   "tensor": 16,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.7567999213936054e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 16,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028282880783081082,
+   "mhz": 1396.0239955357142,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 16,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5135999768975394e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 16,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010342399775982447,
+   "mhz": 1396.1356026785713,
+   "symbols": 524288
+  },
+  {
+   "tensor": 16,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 16,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.806400001049042e-05,
+   "mhz": 1395.4520089285713,
+   "symbols": 65536
+  },
+  {
+   "tensor": 16,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.3120000250638197e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 16,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.000893952012062077,
+   "mhz": 1415.8740942028985
+  },
+  {
+   "tensor": 17,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303912874e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 17,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002830336093902583,
+   "mhz": 1396.1495535714287,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 17,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196638055e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 17,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.0001216960027813907,
+   "mhz": 1375.8390184859154,
+   "symbols": 524288
+  },
+  {
+   "tensor": 17,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 17,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 6.860800087452046e-05,
+   "mhz": 1395.2427455357142,
+   "symbols": 65536
+  },
+  {
+   "tensor": 17,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.1103999800976538e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 17,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009021440148353627,
+   "mhz": 1395.619419642857
+  },
+  {
+   "tensor": 18,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.3279999606305437e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 18,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00019968000054360058,
+   "mhz": 1375.550176056338,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 18,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.031999692320602e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 18,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.6864001303912874e-05,
+   "mhz": 1395.884486607143,
+   "symbols": 32768
+  },
+  {
+   "tensor": 18,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 18,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 5.734400078653834e-05,
+   "mhz": 1395.703125
+  },
+  {
+   "tensor": 19,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.7648000046606724e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 19,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007495679855346743,
+   "mhz": 1395.6473214285713,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 19,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 19,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.582399874925036e-05,
+   "mhz": 1395.982142857143,
+   "symbols": 131072
+  },
+  {
+   "tensor": 19,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.0944000445309299e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 19,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.299200117588054e-05,
+   "mhz": 1377.4504405286343,
+   "symbols": 16384
+  },
+  {
+   "tensor": 19,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 19,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00023027199506760188,
+   "mhz": 1396.2472098214287
+  },
+  {
+   "tensor": 20,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.7648000046606724e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 20,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007595199942588837,
+   "mhz": 1377.1191105239982,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 20,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 20,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.710400104522561e-05,
+   "mhz": 1395.1869419642858,
+   "symbols": 131072
+  },
+  {
+   "tensor": 20,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 20,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 6.963200122117597e-05,
+   "mhz": 1395.7310267857142,
+   "symbols": 16384
+  },
+  {
+   "tensor": 20,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 20,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022528000175953133,
+   "mhz": 1396.400669642857
+  },
+  {
+   "tensor": 21,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 21,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00019763199985027569,
+   "mhz": 1376.2103873239437,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 21,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 21,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.6864001303912874e-05,
+   "mhz": 1395.103236607143,
+   "symbols": 32768
+  },
+  {
+   "tensor": 21,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 21,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.071999922395208e-05,
+   "mhz": 1396.2890625,
+   "symbols": 32768
+  },
+  {
+   "tensor": 21,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 6.9120000116551505e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 21,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.171199932694435e-05,
+   "mhz": 1395.8426339285713,
+   "symbols": 4096
+  },
+  {
+   "tensor": 21,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 21,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 21,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.348799914121517e-05,
+   "mhz": 1396.0518973214287
+  },
+  {
+   "tensor": 22,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.703999966383491e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 22,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002843647956848147,
+   "mhz": 1395.6473214285713,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 22,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5104000456636624e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 22,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 9.804800152778126e-05,
+   "mhz": 1395.424107142857,
+   "symbols": 524288
+  },
+  {
+   "tensor": 22,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.3216000050303434e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 22,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.806400001049042e-05,
+   "mhz": 1395.9542410714287,
+   "symbols": 65536
+  },
+  {
+   "tensor": 22,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 22,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0008970239758491483,
+   "mhz": 1395.493861607143
+  },
+  {
+   "tensor": 23,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303912874e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 23,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002791296005249022,
+   "mhz": 1395.5496651785713,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 23,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196638055e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 23,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010854399949311588,
+   "mhz": 1395.493861607143,
+   "symbols": 524288
+  },
+  {
+   "tensor": 23,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 7.935999892655365e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 23,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.884799689054922e-05,
+   "mhz": 1395.424107142857,
+   "symbols": 65536
+  },
+  {
+   "tensor": 23,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 23,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009021440148353627,
+   "mhz": 1396.3588169642858
+  },
+  {
+   "tensor": 24,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303912874e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 24,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002831007957458498,
+   "mhz": 1396.09375,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 24,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196638055e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 24,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010956799983978527,
+   "mhz": 1396.0518973214287,
+   "symbols": 524288
+  },
+  {
+   "tensor": 24,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.2288000434637625e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 24,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 6.041600182651874e-05,
+   "mhz": 1395.2566964285713,
+   "symbols": 65536
+  },
+  {
+   "tensor": 24,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.1264000087982118e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 24,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0008937919735908517,
+   "mhz": 1396.1635044642858
+  },
+  {
+   "tensor": 25,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 25,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00020479999482631017,
+   "mhz": 1376.526738556338,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 25,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.063999935983834e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 25,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.980800136924034e-05,
+   "mhz": 1375.7152288732395,
+   "symbols": 32768
+  },
+  {
+   "tensor": 25,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 25,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 5.3247999399902435e-05,
+   "mhz": 1376.1691241197184
+  },
+  {
+   "tensor": 26,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.867200039327611e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 26,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007638080120086627,
+   "mhz": 1395.1171875,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 26,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 26,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.59839999675804e-05,
+   "mhz": 1395.2706473214287,
+   "symbols": 131072
+  },
+  {
+   "tensor": 26,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.1264000087982118e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 26,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.0175998359922036e-05,
+   "mhz": 1381.0069597878921,
+   "symbols": 16384
+  },
+  {
+   "tensor": 26,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.016000173983405e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 26,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022835199534892991,
+   "mhz": 1395.493861607143
+  },
+  {
+   "tensor": 27,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 1.4271999709311589e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 27,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007649279832839945,
+   "mhz": 1396.2472098214287,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 27,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 27,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 5.094400048255565e-05,
+   "mhz": 1396.0658482142858,
+   "symbols": 131072
+  },
+  {
+   "tensor": 27,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 27,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 6.348799914121517e-05,
+   "mhz": 1395.884486607143,
+   "symbols": 16384
+  },
+  {
+   "tensor": 27,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 27,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022918400168418784,
+   "mhz": 1395.493861607143
+  },
+  {
+   "tensor": 28,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.3151999562976968e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 28,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00019763199985027569,
+   "mhz": 1396.1356026785713,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 28,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.3120000250638197e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 28,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.788800165056838e-05,
+   "mhz": 1395.6612723214287,
+   "symbols": 32768
+  },
+  {
+   "tensor": 28,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2000000104303576e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 28,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.868800029158126e-05,
+   "mhz": 1395.786830357143,
+   "symbols": 32768
+  },
+  {
+   "tensor": 28,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 28,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.3792000263932476e-05,
+   "mhz": 1396.107700892857,
+   "symbols": 4096
+  },
+  {
+   "tensor": 28,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 4.863999783999429e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 28,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 28,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.451199948787067e-05,
+   "mhz": 1395.8705357142858
+  },
+  {
+   "tensor": 29,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.703999966383491e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 29,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002839551925659184,
+   "mhz": 1395.4380580357142,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 29,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 29,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.0001054079979658229,
+   "mhz": 1396.1356026785713,
+   "symbols": 524288
+  },
+  {
+   "tensor": 29,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.3120000250638197e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 29,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.366400212049928e-05,
+   "mhz": 1395.982142857143,
+   "symbols": 65536
+  },
+  {
+   "tensor": 29,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 29,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0008989440202712973,
+   "mhz": 1395.60546875
+  },
+  {
+   "tensor": 30,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303899e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 30,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002829247951507574,
+   "mhz": 1375.673965669014,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 30,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 30,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010956799983977139,
+   "mhz": 1395.396205357143,
+   "symbols": 524288
+  },
+  {
+   "tensor": 30,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 30,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 0.00010121600329876523,
+   "mhz": 1375.6051936619717,
+   "symbols": 65536
+  },
+  {
+   "tensor": 30,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2256000190974392e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 30,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009018880128860429,
+   "mhz": 1395.6659973226238
+  },
+  {
+   "tensor": 31,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.788800165058226e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 31,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028405759334564074,
+   "mhz": 1376.251650528169,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 31,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 31,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010956799983977139,
+   "mhz": 1376.5680017605634,
+   "symbols": 524288
+  },
+  {
+   "tensor": 31,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 31,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 6.742399930953491e-05,
+   "mhz": 1395.200892857143,
+   "symbols": 65536
+  },
+  {
+   "tensor": 31,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 31,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009011200070381253,
+   "mhz": 1396.205357142857
+  },
+  {
+   "tensor": 32,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 32,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0001925120055675522,
+   "mhz": 1396.2193080357142,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 32,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 32,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.974400088191388e-05,
+   "mhz": 1395.5078125,
+   "symbols": 32768
+  },
+  {
+   "tensor": 32,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 32,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 5.529600009321345e-05,
+   "mhz": 1395.6473214285713
+  },
+  {
+   "tensor": 33,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.7648000046620602e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 33,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007413759827613886,
+   "mhz": 1377.03654777631,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 33,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 33,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.704000055791302e-05,
+   "mhz": 1376.7345814977973,
+   "symbols": 131072
+  },
+  {
+   "tensor": 33,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 33,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 4.812800139189499e-05,
+   "mhz": 1379.1924095322154,
+   "symbols": 16384
+  },
+  {
+   "tensor": 33,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 33,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022323200106622032,
+   "mhz": 1396.372767857143
+  },
+  {
+   "tensor": 34,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.7648000046620602e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 34,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007523519992828354,
+   "mhz": 1395.982142857143,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 34,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 8.128000423324178e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 34,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 5.119999870659142e-05,
+   "mhz": 1376.4442121478874,
+   "symbols": 131072
+  },
+  {
+   "tensor": 34,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 34,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.065600156783147e-05,
+   "mhz": 1396.09375,
+   "symbols": 16384
+  },
+  {
+   "tensor": 34,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 34,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022835199534892991,
+   "mhz": 1396.0239955357142
+  },
+  {
+   "tensor": 35,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 35,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00019865599274634937,
+   "mhz": 1395.786830357143,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 35,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 35,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.788800165058226e-05,
+   "mhz": 1375.5639304577464,
+   "symbols": 32768
+  },
+  {
+   "tensor": 35,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 35,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.6864001303899e-05,
+   "mhz": 1395.0892857142858,
+   "symbols": 32768
+  },
+  {
+   "tensor": 35,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 35,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.455999866128212e-05,
+   "mhz": 1395.228794642857,
+   "symbols": 4096
+  },
+  {
+   "tensor": 35,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 4.99199982731402e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 35,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 35,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.348799914121517e-05,
+   "mhz": 1395.703125
+  },
+  {
+   "tensor": 36,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.783999830483391e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 36,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0027893760204315277,
+   "mhz": 1395.8705357142858,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 36,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 9.952000342317024e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 36,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010214400291441716,
+   "mhz": 1396.2193080357142,
+   "symbols": 524288
+  },
+  {
+   "tensor": 36,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 36,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.803199976681331e-05,
+   "mhz": 1375.7977552816901,
+   "symbols": 65536
+  },
+  {
+   "tensor": 36,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 36,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009020159840583686,
+   "mhz": 1395.5775669642858
+  },
+  {
+   "tensor": 37,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303899e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 37,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002839551925659184,
+   "mhz": 1395.0892857142858,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 37,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 37,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010751999914646038,
+   "mhz": 1395.591517857143,
+   "symbols": 524288
+  },
+  {
+   "tensor": 37,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 37,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.60159993171794e-05,
+   "mhz": 1395.2566964285713,
+   "symbols": 65536
+  },
+  {
+   "tensor": 37,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.203200034796681e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 37,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009031680226326,
+   "mhz": 1396.19140625
+  },
+  {
+   "tensor": 38,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303899e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 38,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028262400627136197,
+   "mhz": 1396.2890625,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 38,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4303999952974822e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 38,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011158400028943305,
+   "mhz": 1395.424107142857,
+   "symbols": 524288
+  },
+  {
+   "tensor": 38,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 38,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 6.348799914121517e-05,
+   "mhz": 1395.2706473214287,
+   "symbols": 65536
+  },
+  {
+   "tensor": 38,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 38,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009009919762611451,
+   "mhz": 1396.303013392857
+  },
+  {
+   "tensor": 39,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 7.935999892655365e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 39,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00019456000626086323,
+   "mhz": 1395.5078125,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 39,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 39,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.859199956060544e-05,
+   "mhz": 1395.1590401785713,
+   "symbols": 32768
+  },
+  {
+   "tensor": 39,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 39,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.3792000263932476e-05,
+   "mhz": 1376.7055457746478,
+   "symbols": 4096
+  },
+  {
+   "tensor": 39,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 39,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 5.427199974655794e-05,
+   "mhz": 1376.1966329225352
+  },
+  {
+   "tensor": 40,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.867200039327611e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 40,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007431039810180673,
+   "mhz": 1376.2929137323943,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 40,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 7.903999648978255e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 40,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.5056000351900716e-05,
+   "mhz": 1376.4304577464789,
+   "symbols": 131072
+  },
+  {
+   "tensor": 40,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 40,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 4.806400090456853e-05,
+   "mhz": 1395.8426339285713,
+   "symbols": 16384
+  },
+  {
+   "tensor": 40,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 40,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002292480021715282,
+   "mhz": 1395.1729910714287
+  },
+  {
+   "tensor": 41,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 1.4271999709297711e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 41,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007505919933319116,
+   "mhz": 1395.3125,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 41,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 41,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.5056000351900716e-05,
+   "mhz": 1395.591517857143,
+   "symbols": 131072
+  },
+  {
+   "tensor": 41,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 6.976000033326324e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 41,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 6.143999844790415e-05,
+   "mhz": 1395.8984375,
+   "symbols": 16384
+  },
+  {
+   "tensor": 41,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1119999736625186e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 41,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022937600314618112,
+   "mhz": 1396.0239955357142
+  },
+  {
+   "tensor": 42,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 42,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0001964160054922226,
+   "mhz": 1395.41015625,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 42,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 42,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.3792000263932476e-05,
+   "mhz": 1395.3543526785713,
+   "symbols": 32768
+  },
+  {
+   "tensor": 42,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.1967999860640344e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 42,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.6607999354593135e-05,
+   "mhz": 1395.619419642857,
+   "symbols": 32768
+  },
+  {
+   "tensor": 42,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 42,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.148800134658569e-05,
+   "mhz": 1379.6750882612532,
+   "symbols": 4096
+  },
+  {
+   "tensor": 42,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 42,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.99199982731402e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 42,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.451199948787067e-05,
+   "mhz": 1396.0518973214287
+  },
+  {
+   "tensor": 43,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.703999966383491e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 43,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028252160549163685,
+   "mhz": 1376.2241417253522,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 43,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 9.023999795326754e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 43,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011059200018645465,
+   "mhz": 1396.303013392857,
+   "symbols": 524288
+  },
+  {
+   "tensor": 43,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 43,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.270400226117024e-05,
+   "mhz": 1395.3822544642858,
+   "symbols": 65536
+  },
+  {
+   "tensor": 43,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 43,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009031680226326,
+   "mhz": 1395.786830357143
+  },
+  {
+   "tensor": 44,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303899e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 44,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028394238948822037,
+   "mhz": 1376.279159330986,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 44,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5072000212973391e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 44,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011651200056075894,
+   "mhz": 1396.079799107143,
+   "symbols": 524288
+  },
+  {
+   "tensor": 44,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 7.872000336639484e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 44,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.603200107813348e-05,
+   "mhz": 1396.1635044642858,
+   "symbols": 65536
+  },
+  {
+   "tensor": 44,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 44,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009011200070381253,
+   "mhz": 1396.177455357143
+  },
+  {
+   "tensor": 45,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.776000067592933e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 45,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028322880268096817,
+   "mhz": 1396.303013392857,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 45,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 45,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010534399747849643,
+   "mhz": 1376.7605633802816,
+   "symbols": 524288
+  },
+  {
+   "tensor": 45,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 45,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 6.860800087452046e-05,
+   "mhz": 1395.1590401785713,
+   "symbols": 65536
+  },
+  {
+   "tensor": 45,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 9.21600032596781e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 45,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0008998079895973232,
+   "mhz": 1396.2193080357142
+  },
+  {
+   "tensor": 46,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.063999935997712e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 46,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0002017280012369116,
+   "mhz": 1395.4380580357142,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 46,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 46,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.0495999380958372e-05,
+   "mhz": 1395.1729910714287,
+   "symbols": 32768
+  },
+  {
+   "tensor": 46,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 46,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 6.041600182651874e-05,
+   "mhz": 1376.678036971831
+  },
+  {
+   "tensor": 47,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.7648000046620602e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 47,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007574719786644091,
+   "mhz": 1396.205357142857,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 47,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.299200020729585e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 47,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.5056000351900716e-05,
+   "mhz": 1396.0658482142858,
+   "symbols": 131072
+  },
+  {
+   "tensor": 47,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 47,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 4.812800139189499e-05,
+   "mhz": 1395.5775669642858,
+   "symbols": 16384
+  },
+  {
+   "tensor": 47,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 47,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022918400168420172,
+   "mhz": 1396.2890625
+  },
+  {
+   "tensor": 48,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.7648000046620602e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 48,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007535359859466573,
+   "mhz": 1375.673965669014,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 48,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 48,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.30079996585897e-05,
+   "mhz": 1395.982142857143,
+   "symbols": 131072
+  },
+  {
+   "tensor": 48,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 48,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.8368001133207725e-05,
+   "mhz": 1395.1869419642858,
+   "symbols": 16384
+  },
+  {
+   "tensor": 48,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 7.1359998546627335e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 48,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022118400037288155,
+   "mhz": 1396.0658482142858
+  },
+  {
+   "tensor": 49,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 49,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0001976319998502618,
+   "mhz": 1396.1495535714287,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 49,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 49,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.6864001303899e-05,
+   "mhz": 1395.3404017857142,
+   "symbols": 32768
+  },
+  {
+   "tensor": 49,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 49,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.788800165058226e-05,
+   "mhz": 1395.6612723214287,
+   "symbols": 32768
+  },
+  {
+   "tensor": 49,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.800000227983547e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 49,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 3.967999946313805e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 49,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.435199826956839e-05,
+   "mhz": 1395.9542410714287
+  },
+  {
+   "tensor": 50,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.788800165058226e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 50,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028261759281158483,
+   "mhz": 1395.3683035714287,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 50,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 50,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011753600090741445,
+   "mhz": 1376.554247359155,
+   "symbols": 524288
+  },
+  {
+   "tensor": 50,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.3120000250638197e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 50,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.265600353479785e-05,
+   "mhz": 1396.3448660714287,
+   "symbols": 65536
+  },
+  {
+   "tensor": 50,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 50,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009021440148353488,
+   "mhz": 1416.3694519927535
+  },
+  {
+   "tensor": 51,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.703999966383491e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 51,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028313601016998202,
+   "mhz": 1395.9542410714287,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 51,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 51,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 9.904000163077353e-05,
+   "mhz": 1395.912388392857,
+   "symbols": 524288
+  },
+  {
+   "tensor": 51,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 51,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.591999858617583e-05,
+   "mhz": 1396.19140625,
+   "symbols": 65536
+  },
+  {
+   "tensor": 51,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 51,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0008990719914436229,
+   "mhz": 1415.8882472826087
+  },
+  {
+   "tensor": 52,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 8.703999966383491e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 52,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0028384640216827517,
+   "mhz": 1396.205357142857,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 52,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 52,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011673600226641545,
+   "mhz": 1376.6230193661972,
+   "symbols": 524288
+  },
+  {
+   "tensor": 52,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 52,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.884799689053534e-05,
+   "mhz": 1375.7702464788733,
+   "symbols": 65536
+  },
+  {
+   "tensor": 52,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.1136000044653649e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 52,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009021440148353488,
+   "mhz": 1415.732563405797
+  },
+  {
+   "tensor": 53,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 53,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0002017280012369116,
+   "mhz": 1376.072843309859,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 53,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 53,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.040000051260372e-05,
+   "mhz": 1376.2378961267605,
+   "symbols": 32768
+  },
+  {
+   "tensor": 53,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 53,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 5.529600009321345e-05,
+   "mhz": 1376.1553697183099
+  },
+  {
+   "tensor": 54,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.8607999905949644e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 54,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007628480195999154,
+   "mhz": 1396.1356026785713,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 54,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 54,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.30079996585897e-05,
+   "mhz": 1395.424107142857,
+   "symbols": 131072
+  },
+  {
+   "tensor": 54,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.0975999757634192e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 54,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.516799911856052e-05,
+   "mhz": 1395.1450892857142,
+   "symbols": 16384
+  },
+  {
+   "tensor": 54,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 54,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002292799949646096,
+   "mhz": 1396.3448660714287
+  },
+  {
+   "tensor": 55,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 55,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007495359778404154,
+   "mhz": 1376.1553697183099,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 55,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 7.935999892655365e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 55,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.383999854326581e-05,
+   "mhz": 1395.21484375,
+   "symbols": 131072
+  },
+  {
+   "tensor": 55,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 55,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 6.758400052786495e-05,
+   "mhz": 1395.7728794642858,
+   "symbols": 16384
+  },
+  {
+   "tensor": 55,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 55,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00022732800245284235,
+   "mhz": 1395.7310267857142
+  },
+  {
+   "tensor": 56,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 56,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00019865599274634937,
+   "mhz": 1395.60546875,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 56,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.3183999806654079e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 56,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.891199827193992e-05,
+   "mhz": 1395.396205357143,
+   "symbols": 32768
+  },
+  {
+   "tensor": 56,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.1199999600641775e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 56,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.276799991727697e-05,
+   "mhz": 1377.5203834288234,
+   "symbols": 32768
+  },
+  {
+   "tensor": 56,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 56,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 3.7760001141695643e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 56,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.348799914121517e-05,
+   "mhz": 1395.8286830357142
+  },
+  {
+   "tensor": 57,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.6864001303899e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 57,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.002819967985153188,
+   "mhz": 1376.5817561619717,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 57,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 9.21600032596781e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 57,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 9.728000313044549e-05,
+   "mhz": 1376.6092649647887,
+   "symbols": 524288
+  },
+  {
+   "tensor": 57,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 57,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.321600198744506e-05,
+   "mhz": 1376.4854753521126,
+   "symbols": 65536
+  },
+  {
+   "tensor": 57,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 57,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009000959992408741,
+   "mhz": 1396.0379464285713
+  },
+  {
+   "tensor": 58,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.9935998618595425e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 58,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030452799797058006,
+   "mhz": 1269.036627435065,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 58,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 58,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011542399972677697,
+   "mhz": 1268.6941964285713,
+   "symbols": 524288
+  },
+  {
+   "tensor": 58,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 58,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.98719972372186e-05,
+   "mhz": 1269.4551542207791,
+   "symbols": 65536
+  },
+  {
+   "tensor": 58,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.3088000006961087e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 58,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.000968703985214231,
+   "mhz": 1285.64453125
+  },
+  {
+   "tensor": 59,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 59,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003017600059509268,
+   "mhz": 1285.9400699013158,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 59,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 59,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011468800157307668,
+   "mhz": 1268.8083400974026,
+   "symbols": 524288
+  },
+  {
+   "tensor": 59,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 59,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.039999961852561e-05,
+   "mhz": 1268.4278612012988,
+   "symbols": 65536
+  },
+  {
+   "tensor": 59,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 59,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009645760059356634,
+   "mhz": 1302.9036458333333
+  },
+  {
+   "tensor": 60,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 60,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021708799898623177,
+   "mhz": 1268.846387987013,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 60,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 60,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.5056000351900716e-05,
+   "mhz": 1268.9985795454545,
+   "symbols": 32768
+  },
+  {
+   "tensor": 60,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 60,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 6.451199948787067e-05,
+   "mhz": 1285.7601768092106
+  },
+  {
+   "tensor": 61,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.9696000739931616e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 61,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0008058879971504229,
+   "mhz": 1268.9732142857142,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 61,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 61,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.91520017385505e-05,
+   "mhz": 1268.4151785714287,
+   "symbols": 131072
+  },
+  {
+   "tensor": 61,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.203200034796681e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 61,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 6.041600182651874e-05,
+   "mhz": 1270.896849593496,
+   "symbols": 16384
+  },
+  {
+   "tensor": 61,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 61,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002467840015888123,
+   "mhz": 1285.7087787828948
+  },
+  {
+   "tensor": 62,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 3.07199992239382e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 62,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0008028159737586971,
+   "mhz": 1268.8590706168832,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 62,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 62,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.812800139189499e-05,
+   "mhz": 1285.5674342105262,
+   "symbols": 131072
+  },
+  {
+   "tensor": 62,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.3279999606319315e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 62,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.782399654387984e-05,
+   "mhz": 1268.7956574675325,
+   "symbols": 16384
+  },
+  {
+   "tensor": 62,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 7.1359998546627335e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 62,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002465600073337515,
+   "mhz": 1285.15625
+  },
+  {
+   "tensor": 63,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 63,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021299199759960974,
+   "mhz": 1269.036627435065,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 63,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 63,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.9935998618595425e-05,
+   "mhz": 1269.4678368506493,
+   "symbols": 32768
+  },
+  {
+   "tensor": 63,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 63,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.9935998618595425e-05,
+   "mhz": 1285.5288856907894,
+   "symbols": 32768
+  },
+  {
+   "tensor": 63,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 63,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.3792000263932476e-05,
+   "mhz": 1269.34886317499,
+   "symbols": 4096
+  },
+  {
+   "tensor": 63,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 63,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 63,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.758400052786495e-05,
+   "mhz": 1269.1127232142858
+  },
+  {
+   "tensor": 64,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.9935998618595425e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 64,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030279679298400863,
+   "mhz": 1268.351765422078,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 64,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 64,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010751999914646038,
+   "mhz": 1285.7473273026317,
+   "symbols": 524288
+  },
+  {
+   "tensor": 64,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 64,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.616000205278641e-05,
+   "mhz": 1268.9224837662337,
+   "symbols": 65536
+  },
+  {
+   "tensor": 64,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.4208000153309586e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 64,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009646080136299084,
+   "mhz": 1302.7734375
+  },
+  {
+   "tensor": 65,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.064000025391645e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 65,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003022655963897697,
+   "mhz": 1285.4646381578948,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 65,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 65,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010630399733782547,
+   "mhz": 1268.8083400974026,
+   "symbols": 524288
+  },
+  {
+   "tensor": 65,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.096000179647067e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 65,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.908800035714592e-05,
+   "mhz": 1285.3361430921052,
+   "symbols": 65536
+  },
+  {
+   "tensor": 65,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 65,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.000967487990856164,
+   "mhz": 1285.2204975328948
+  },
+  {
+   "tensor": 66,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 3.9935998618595425e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 66,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030464000701904415,
+   "mhz": 1285.9400699013158,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 66,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 66,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011353600025176824,
+   "mhz": 1268.7829748376623,
+   "symbols": 524288
+  },
+  {
+   "tensor": 66,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 66,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.892799913884364e-05,
+   "mhz": 1285.2718955592106,
+   "symbols": 65536
+  },
+  {
+   "tensor": 66,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 66,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009676799774169798,
+   "mhz": 1285.657380756579
+  },
+  {
+   "tensor": 67,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.4208000153309586e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 67,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021094399690627097,
+   "mhz": 1268.8083400974026,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 67,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.159999735662948e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 67,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.403200000524521e-05,
+   "mhz": 1268.2883522727273,
+   "symbols": 32768
+  },
+  {
+   "tensor": 67,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 67,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.584000095724349e-05,
+   "mhz": 1272.5411920260374,
+   "symbols": 4096
+  },
+  {
+   "tensor": 67,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 67,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 6.316799670458284e-05,
+   "mhz": 1268.833705357143
+  },
+  {
+   "tensor": 68,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 3.059200011193419e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 68,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007986559867858845,
+   "mhz": 1268.5293222402597,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 68,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.4080000109967239e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 68,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.7935999929915596e-05,
+   "mhz": 1269.1000405844156,
+   "symbols": 131072
+  },
+  {
+   "tensor": 68,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 68,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.6320000439868956e-05,
+   "mhz": 1268.5293222402597,
+   "symbols": 16384
+  },
+  {
+   "tensor": 68,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 68,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002437119930982501,
+   "mhz": 1285.7987253289473
+  },
+  {
+   "tensor": 69,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 3.07199992239382e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 69,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007997440099716258,
+   "mhz": 1269.1000405844156,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 69,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 69,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.800000041724206e-05,
+   "mhz": 1285.862972861842,
+   "symbols": 131072
+  },
+  {
+   "tensor": 69,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 7.872000336639484e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 69,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.065600156783147e-05,
+   "mhz": 1271.337433916226,
+   "symbols": 16384
+  },
+  {
+   "tensor": 69,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.0800001956407e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 69,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002467840015888123,
+   "mhz": 1285.0406044407894
+  },
+  {
+   "tensor": 70,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 70,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021196800470352217,
+   "mhz": 1269.3917410714287,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 70,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.000000379981831e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 70,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.2815998196610305e-05,
+   "mhz": 1285.9529194078948,
+   "symbols": 32768
+  },
+  {
+   "tensor": 70,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 70,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.073600098492003e-05,
+   "mhz": 1284.9506578947369,
+   "symbols": 32768
+  },
+  {
+   "tensor": 70,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 7.007999811320387e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 70,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.3792000263932476e-05,
+   "mhz": 1285.8372738486842,
+   "symbols": 4096
+  },
+  {
+   "tensor": 70,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 4.863999783999429e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 70,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 5.088000092662304e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 70,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.860800087452046e-05,
+   "mhz": 1285.618832236842
+  },
+  {
+   "tensor": 71,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 71,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030402560234069897,
+   "mhz": 1268.7322443181818,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 71,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 71,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010649599879980487,
+   "mhz": 1285.2076480263158,
+   "symbols": 524288
+  },
+  {
+   "tensor": 71,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.4208000153309586e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 71,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.923200309275293e-05,
+   "mhz": 1286.2099095394738,
+   "symbols": 65536
+  },
+  {
+   "tensor": 71,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.4175999909632475e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 71,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.000968703985214231,
+   "mhz": 1302.8645833333333
+  },
+  {
+   "tensor": 72,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 72,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003022847890853886,
+   "mhz": 1268.3898133116884,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 72,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.6383999958624607e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 72,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011264000087976567,
+   "mhz": 1268.8210227272727,
+   "symbols": 524288
+  },
+  {
+   "tensor": 72,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 72,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.499199897049614e-05,
+   "mhz": 1269.0112621753246,
+   "symbols": 65536
+  },
+  {
+   "tensor": 72,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 72,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009656320214271596,
+   "mhz": 1285.3232935855262
+  },
+  {
+   "tensor": 73,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.086399823427511e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 73,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003020800113677974,
+   "mhz": 1285.5031866776317,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 73,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5168000012638627e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 73,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010547199845314936,
+   "mhz": 1268.275669642857,
+   "symbols": 524288
+  },
+  {
+   "tensor": 73,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 73,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.680000364779227e-05,
+   "mhz": 1268.262987012987,
+   "symbols": 65536
+  },
+  {
+   "tensor": 73,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2160000391309156e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 73,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009656320214271596,
+   "mhz": 1285.2204975328948
+  },
+  {
+   "tensor": 74,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 9.21600032596781e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 74,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0002201599925756581,
+   "mhz": 1268.6054180194806,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 74,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 74,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.5056000351900716e-05,
+   "mhz": 1285.1048519736842,
+   "symbols": 32768
+  },
+  {
+   "tensor": 74,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 74,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.759999945759929e-05,
+   "mhz": 1273.0303338762214,
+   "symbols": 4096
+  },
+  {
+   "tensor": 74,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 74,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 5.8368001133207725e-05,
+   "mhz": 1285.618832236842
+  },
+  {
+   "tensor": 75,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.9696000739931616e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 75,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0008058879971504229,
+   "mhz": 1269.2268668831168,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 75,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.4175999909632475e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 75,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.7104001045239485e-05,
+   "mhz": 1268.3390827922078,
+   "symbols": 131072
+  },
+  {
+   "tensor": 75,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 75,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.6320000439868956e-05,
+   "mhz": 1285.4517886513158,
+   "symbols": 16384
+  },
+  {
+   "tensor": 75,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 75,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002437119930982501,
+   "mhz": 1285.2076480263158
+  },
+  {
+   "tensor": 76,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 76,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007997440099716258,
+   "mhz": 1269.138088474026,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 76,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 76,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 5.6320000439868956e-05,
+   "mhz": 1269.3917410714287,
+   "symbols": 131072
+  },
+  {
+   "tensor": 76,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 76,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.772800326347196e-05,
+   "mhz": 1285.4517886513158,
+   "symbols": 16384
+  },
+  {
+   "tensor": 76,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 76,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002467840015888123,
+   "mhz": 1286.0942639802631
+  },
+  {
+   "tensor": 77,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 77,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021276800334454893,
+   "mhz": 1269.442471590909,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 77,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.3088000006961087e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 77,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.095999896525093e-05,
+   "mhz": 1268.815976451482,
+   "symbols": 32768
+  },
+  {
+   "tensor": 77,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 77,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.1983999311934195e-05,
+   "mhz": 1268.9351663961038,
+   "symbols": 32768
+  },
+  {
+   "tensor": 77,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 77,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.452799841760501e-05,
+   "mhz": 1268.9098011363637,
+   "symbols": 4096
+  },
+  {
+   "tensor": 77,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 77,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 77,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.860800087452046e-05,
+   "mhz": 1285.0791529605262
+  },
+  {
+   "tensor": 78,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 9.420800209045121e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 78,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003026943922042835,
+   "mhz": 1268.8083400974026,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 78,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 9.952000342317024e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 78,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010649599879980487,
+   "mhz": 1286.1713610197369,
+   "symbols": 524288
+  },
+  {
+   "tensor": 78,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.4080000109967239e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 78,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 0.00010342399775981059,
+   "mhz": 1285.0663034539473,
+   "symbols": 65536
+  },
+  {
+   "tensor": 78,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 78,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009645760059356634,
+   "mhz": 1285.862972861842
+  },
+  {
+   "tensor": 79,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.086399823427511e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 79,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003027744054794307,
+   "mhz": 1268.9858969155844,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 79,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 79,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010854399949311588,
+   "mhz": 1268.8590706168832,
+   "symbols": 524288
+  },
+  {
+   "tensor": 79,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 79,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.420800209045121e-05,
+   "mhz": 1268.3898133116884,
+   "symbols": 65536
+  },
+  {
+   "tensor": 79,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 79,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009605119824409591,
+   "mhz": 1302.65625
+  },
+  {
+   "tensor": 80,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.083200171589585e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 80,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003044352054595939,
+   "mhz": 1268.960531655844,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 80,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.6063999384641203e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 80,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011571200191975994,
+   "mhz": 1268.6941964285713,
+   "symbols": 524288
+  },
+  {
+   "tensor": 80,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 80,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 8.278399705885509e-05,
+   "mhz": 1269.3029626623377,
+   "symbols": 65536
+  },
+  {
+   "tensor": 80,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 80,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009646080136299084,
+   "mhz": 1285.15625
+  },
+  {
+   "tensor": 81,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 81,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021811200678348297,
+   "mhz": 1286.1842105263158,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 81,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 81,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.403200000524521e-05,
+   "mhz": 1268.9985795454545,
+   "symbols": 32768
+  },
+  {
+   "tensor": 81,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989656152e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 81,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 6.111999973654192e-05,
+   "mhz": 1285.0534539473683
+  },
+  {
+   "tensor": 82,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.9696000739931616e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 82,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0008017920255661004,
+   "mhz": 1269.0873579545455,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 82,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.4271999709297711e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 82,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 5.0048001110553075e-05,
+   "mhz": 1269.4805194805194,
+   "symbols": 131072
+  },
+  {
+   "tensor": 82,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 82,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.222399905324693e-05,
+   "mhz": 1285.4903371710527,
+   "symbols": 16384
+  },
+  {
+   "tensor": 82,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 7.1359998546627335e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 82,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00024575999379158886,
+   "mhz": 1302.7734375
+  },
+  {
+   "tensor": 83,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 1.53599996119691e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 83,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0008037120103835949,
+   "mhz": 1268.7702922077922,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 83,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 83,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.591999948025394e-05,
+   "mhz": 1284.9763569078948,
+   "symbols": 131072
+  },
+  {
+   "tensor": 83,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 83,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.98719972372186e-05,
+   "mhz": 1270.342340511987,
+   "symbols": 16384
+  },
+  {
+   "tensor": 83,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.943999789649213e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 83,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002406399995088515,
+   "mhz": 1285.670230263158
+  },
+  {
+   "tensor": 84,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.4303999952974822e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 84,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021094399690627097,
+   "mhz": 1285.181949013158,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 84,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.872000336639484e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 84,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.30079996585897e-05,
+   "mhz": 1269.1000405844156,
+   "symbols": 32768
+  },
+  {
+   "tensor": 84,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 84,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.9712000638236766e-05,
+   "mhz": 1285.5288856907894,
+   "symbols": 32768
+  },
+  {
+   "tensor": 84,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 84,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.3792000263932476e-05,
+   "mhz": 1285.4774876644738,
+   "symbols": 4096
+  },
+  {
+   "tensor": 84,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 84,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.126400008796824e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 84,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.3792000263932476e-05,
+   "mhz": 1269.4678368506493,
+   "symbols": 4096
+  },
+  {
+   "tensor": 84,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.1199998706563665e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 84,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.860800087452046e-05,
+   "mhz": 1285.1177014802631
+  },
+  {
+   "tensor": 85,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 9.523200243710672e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 85,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030361599922180127,
+   "mhz": 1269.2015016233765,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 85,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 85,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010956799983977139,
+   "mhz": 1269.1888189935064,
+   "symbols": 524288
+  },
+  {
+   "tensor": 85,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 85,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.625600278376223e-05,
+   "mhz": 1285.5674342105262,
+   "symbols": 65536
+  },
+  {
+   "tensor": 85,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.331199984996867e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 85,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009695680141448837,
+   "mhz": 1285.7473273026317
+  },
+  {
+   "tensor": 86,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 86,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003022847890853886,
+   "mhz": 1269.0873579545455,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 86,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5359999611996855e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 86,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010854399949311588,
+   "mhz": 1269.125405844156,
+   "symbols": 524288
+  },
+  {
+   "tensor": 86,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 9.023999795298998e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 86,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.11360010504847e-05,
+   "mhz": 1268.2883522727273,
+   "symbols": 65536
+  },
+  {
+   "tensor": 86,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.4303999952947066e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 86,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009654080271720988,
+   "mhz": 1285.5417351973683
+  },
+  {
+   "tensor": 87,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 87,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030341119766235103,
+   "mhz": 1285.7344777960527,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 87,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5359999611996855e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 87,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010927999764681617,
+   "mhz": 1268.7956574675325,
+   "symbols": 524288
+  },
+  {
+   "tensor": 87,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 87,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.782399654387984e-05,
+   "mhz": 1285.5674342105262,
+   "symbols": 65536
+  },
+  {
+   "tensor": 87,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.1264000087995996e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 87,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009666560292244109,
+   "mhz": 1302.8385416666667
+  },
+  {
+   "tensor": 88,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.424000039695894e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 88,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0002140160053968332,
+   "mhz": 1269.049310064935,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 88,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 88,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.095999896525093e-05,
+   "mhz": 1285.8115748355262,
+   "symbols": 32768
+  },
+  {
+   "tensor": 88,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989683907e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 88,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 6.553599983455394e-05,
+   "mhz": 1286.0557154605262
+  },
+  {
+   "tensor": 89,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 2.9696000739931616e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 89,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007946239709853975,
+   "mhz": 1285.15625,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 89,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 89,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.7008000314208154e-05,
+   "mhz": 1268.3137175324675,
+   "symbols": 131072
+  },
+  {
+   "tensor": 89,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 89,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.1199998706563665e-05,
+   "mhz": 1285.0149054276317,
+   "symbols": 16384
+  },
+  {
+   "tensor": 89,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 89,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002457599937915611,
+   "mhz": 1285.5674342105262
+  },
+  {
+   "tensor": 90,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 3.07199992239382e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 90,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0008263679742813168,
+   "mhz": 1268.8210227272727,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 90,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 90,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.505600035192847e-05,
+   "mhz": 1268.4912743506493,
+   "symbols": 131072
+  },
+  {
+   "tensor": 90,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 8.000000379981831e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 90,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.168000191448698e-05,
+   "mhz": 1270.4649390243903,
+   "symbols": 16384
+  },
+  {
+   "tensor": 90,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 5.855999887005581e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 90,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002437119930982501,
+   "mhz": 1302.734375
+  },
+  {
+   "tensor": 91,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.4080000109994995e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 91,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021299199759960974,
+   "mhz": 1268.3898133116884,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 91,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 91,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.588799923660458e-05,
+   "mhz": 1285.1048519736842,
+   "symbols": 32768
+  },
+  {
+   "tensor": 91,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.3311999849996425e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 91,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.095999896525093e-05,
+   "mhz": 1285.5674342105262,
+   "symbols": 32768
+  },
+  {
+   "tensor": 91,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.1264000087995996e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 91,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.584000095724349e-05,
+   "mhz": 1269.826360682372,
+   "symbols": 4096
+  },
+  {
+   "tensor": 91,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 4.095999989683907e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 91,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 5.024000070963375e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 91,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.93759992718701e-05,
+   "mhz": 1285.4774876644738
+  },
+  {
+   "tensor": 92,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.080000147221874e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 92,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030310399532317844,
+   "mhz": 1269.3536931818182,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 92,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 9.216000325995566e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 92,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011264000087973791,
+   "mhz": 1269.0619926948052,
+   "symbols": 524288
+  },
+  {
+   "tensor": 92,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 92,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.728000313041774e-05,
+   "mhz": 1269.4551542207791,
+   "symbols": 65536
+  },
+  {
+   "tensor": 92,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.1264000087995996e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 92,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009665600061416479,
+   "mhz": 1285.4646381578948
+  },
+  {
+   "tensor": 93,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 93,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0029797759056091055,
+   "mhz": 1285.5031866776317,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 93,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.6287999227648786e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 93,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010854399949311588,
+   "mhz": 1268.4278612012988,
+   "symbols": 524288
+  },
+  {
+   "tensor": 93,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 93,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 0.00010547199845312161,
+   "mhz": 1268.3390827922078,
+   "symbols": 65536
+  },
+  {
+   "tensor": 93,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 93,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009646080136299084,
+   "mhz": 1302.734375
+  },
+  {
+   "tensor": 94,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 94,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003043328046798688,
+   "mhz": 1285.0277549342106,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 94,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5039999969324036e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 94,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011264000087973791,
+   "mhz": 1268.9098011363637,
+   "symbols": 524288
+  },
+  {
+   "tensor": 94,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.096000179647067e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 94,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.168000191448698e-05,
+   "mhz": 1268.3771306818182,
+   "symbols": 65536
+  },
+  {
+   "tensor": 94,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.1264000087995996e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 94,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009676799774169798,
+   "mhz": 1302.4869791666667
+  },
+  {
+   "tensor": 95,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 95,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0002160640060901442,
+   "mhz": 1268.8083400974026,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 95,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 95,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.974400088191388e-05,
+   "mhz": 1285.143400493421,
+   "symbols": 32768
+  },
+  {
+   "tensor": 95,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 5.119999870684122e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 95,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 6.534399837254679e-05,
+   "mhz": 1284.9506578947369
+  },
+  {
+   "tensor": 96,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 3.07199992239382e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 96,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007946239709853975,
+   "mhz": 1268.4912743506493,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 96,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.3311999849996425e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 96,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.608000069855622e-05,
+   "mhz": 1269.1888189935064,
+   "symbols": 131072
+  },
+  {
+   "tensor": 96,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 96,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 5.1199998706563665e-05,
+   "mhz": 1268.3898133116884,
+   "symbols": 16384
+  },
+  {
+   "tensor": 96,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 96,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002437119930982501,
+   "mhz": 1302.9947916666667
+  },
+  {
+   "tensor": 97,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 3.07199992239382e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 97,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0008109760284423784,
+   "mhz": 1285.5802837171052,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 97,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 97,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 5.324799939987468e-05,
+   "mhz": 1268.5420048701299,
+   "symbols": 131072
+  },
+  {
+   "tensor": 97,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 97,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.872000336645035e-05,
+   "mhz": 1268.9098011363637,
+   "symbols": 16384
+  },
+  {
+   "tensor": 97,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.111999973634763e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 97,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0002454400062560924,
+   "mhz": 1285.9272203947369
+  },
+  {
+   "tensor": 98,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 98,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021196800470352217,
+   "mhz": 1268.262987012987,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 98,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 98,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.993599861862318e-05,
+   "mhz": 1269.4551542207791,
+   "symbols": 32768
+  },
+  {
+   "tensor": 98,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.2288000434623747e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 98,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 3.993599861862318e-05,
+   "mhz": 1269.3821080422422,
+   "symbols": 32768
+  },
+  {
+   "tensor": 98,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.1264000087995996e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 98,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 3.4527998417632766e-05,
+   "mhz": 1268.8083400974026,
+   "symbols": 4096
+  },
+  {
+   "tensor": 98,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 5.119999870684122e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 98,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 4.095999989683907e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 98,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 6.950400024652303e-05,
+   "mhz": 1285.8244243421052
+  },
+  {
+   "tensor": 99,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 99,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030320639610290634,
+   "mhz": 1269.4551542207791,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 99,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5359999611996855e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 99,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00010732799768448098,
+   "mhz": 1268.3390827922078,
+   "symbols": 524288
+  },
+  {
+   "tensor": 99,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.4336000196624177e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 99,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 9.913600236177711e-05,
+   "mhz": 1269.4551542207791,
+   "symbols": 65536
+  },
+  {
+   "tensor": 99,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.2191999703647927e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 99,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.000962559998035406,
+   "mhz": 1285.7216282894738
+  },
+  {
+   "tensor": 100,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.092799872157382e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 100,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0030259199142456117,
+   "mhz": 1269.036627435065,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 100,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.5359999611996855e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 100,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011264000087973791,
+   "mhz": 1268.9351663961038,
+   "symbols": 524288
+  },
+  {
+   "tensor": 100,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.031999692348357e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 100,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 0.00010649599879980487,
+   "mhz": 1268.351765422078,
+   "symbols": 65536
+  },
+  {
+   "tensor": 100,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.3088000006988842e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 100,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009695360064506664,
+   "mhz": 1285.2718955592106
+  },
+  {
+   "tensor": 101,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 4.095999896525093e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 101,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.003044352054595967,
+   "mhz": 1285.0020559210527,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 101,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 1.532800029963033e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 101,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00011571200191973219,
+   "mhz": 1268.5166396103896,
+   "symbols": 524288
+  },
+  {
+   "tensor": 101,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 101,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 7.88479968905631e-05,
+   "mhz": 1268.4151785714287,
+   "symbols": 65536
+  },
+  {
+   "tensor": 101,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.1264000087995996e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 101,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0009676799774169798,
+   "mhz": 1285.5931332236842
+  },
+  {
+   "tensor": 102,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 102,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00021196800470352217,
+   "mhz": 1285.5931332236842,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 102,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 102,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 4.095999896525093e-05,
+   "mhz": 1285.169099506579,
+   "symbols": 32768
+  },
+  {
+   "tensor": 102,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 5.119999870684122e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 102,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 6.348799914124292e-05,
+   "mhz": 1285.5031866776317
+  },
+  {
+   "tensor": 103,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 3.07199992239382e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 103,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0008056319952011171,
+   "mhz": 1268.8083400974026,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 103,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.417599990966023e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 103,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 4.812800139186724e-05,
+   "mhz": 1269.4805194805194,
+   "symbols": 131072
+  },
+  {
+   "tensor": 103,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 7.168000098312088e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 103,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 4.91520017385505e-05,
+   "mhz": 1268.8971185064936,
+   "symbols": 16384
+  },
+  {
+   "tensor": 103,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 103,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00024473600089547354,
+   "mhz": 1285.6059827302631
+  },
+  {
+   "tensor": 104,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 1.5359999611996855e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 104,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0007987200021744023,
+   "mhz": 1268.947849025974,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 104,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 8.191999979312303e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 104,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 6.019200012086223e-05,
+   "mhz": 1286.107113486842,
+   "symbols": 131072
+  },
+  {
+   "tensor": 104,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.3311999849996425e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 104,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.680000364779227e-05,
+   "mhz": 1285.670230263158,
+   "symbols": 16384
+  },
+  {
+   "tensor": 104,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 6.1440002173118735e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 104,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.00024556800723074534,
+   "mhz": 1285.7987253289473
+  },
+  {
+   "tensor": 105,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.846400089561273e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 105,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0002969599962234226,
+   "mhz": 888.5564630681819,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 105,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.846400089561273e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 105,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 5.734400078655222e-05,
+   "mhz": 879.9707911036036,
+   "symbols": 32768
+  },
+  {
+   "tensor": 105,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.740800030530787e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 105,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 5.5296000093241204e-05,
+   "mhz": 879.8124296171171,
+   "symbols": 32768
+  },
+  {
+   "tensor": 105,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.6416000202301717e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 105,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 5.225599929692404e-05,
+   "mhz": 880.199535472973,
+   "symbols": 4096
+  },
+  {
+   "tensor": 105,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 6.111999973634763e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 105,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 6.016000173969527e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 105,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 9.728000313041774e-05,
+   "mhz": 888.2191051136364
+  },
+  {
+   "tensor": 106,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 0.00013823999464512848,
+   "mhz": null
+  },
+  {
+   "tensor": 106,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.004141056060791015,
+   "mhz": 888.2546164772727,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 106,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 2.1536000072930328e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 106,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00015548799932002533,
+   "mhz": 887.9438920454545,
+   "symbols": 524288
+  },
+  {
+   "tensor": 106,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.9360000267643063e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 106,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 0.00013094399869439943,
+   "mhz": 888.3700284090909,
+   "symbols": 65536
+  },
+  {
+   "tensor": 106,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.5359999611996855e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 106,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0013556480407714844,
+   "mhz": 888.4499289772727
+  },
+  {
+   "tensor": 107,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 5.833600088955837e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 107,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.004172768115997316,
+   "mhz": 880.5162584459459,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 107,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 2.1471999585631618e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 107,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.000166848003864295,
+   "mhz": 888.4943181818181,
+   "symbols": 524288
+  },
+  {
+   "tensor": 107,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 107,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 0.00014847999811173906,
+   "mhz": 888.2634943181819,
+   "symbols": 65536
+  },
+  {
+   "tensor": 107,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.843200065193562e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 107,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.0013465280532836688,
+   "mhz": 888.4854403409091
+  },
+  {
+   "tensor": 108,
+   "kernel": "idx_starts",
+   "items": 65536,
+   "s": 5.840000137685708e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 108,
+   "kernel": "decode3",
+   "items": 65536,
+   "s": 0.0041400318145751736,
+   "mhz": 880.1291525900901,
+   "symbols": 16777216
+  },
+  {
+   "tensor": 108,
+   "kernel": "idx_starts",
+   "items": 8192,
+   "s": 2.1536000072930328e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 108,
+   "kernel": "decode3",
+   "items": 8192,
+   "s": 0.00015766400098798927,
+   "mhz": 888.5830965909091,
+   "symbols": 524288
+  },
+  {
+   "tensor": 108,
+   "kernel": "idx_starts",
+   "items": 1024,
+   "s": 1.840000040831402e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 108,
+   "kernel": "decode3",
+   "items": 1024,
+   "s": 0.00010035199671981632,
+   "mhz": 888.0504261363636,
+   "symbols": 65536
+  },
+  {
+   "tensor": 108,
+   "kernel": "map_values",
+   "items": 65536,
+   "s": 1.5359999611996855e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 108,
+   "kernel": "repack2_iq4_xs",
+   "items": 8388608,
+   "s": 0.001357823967933658,
+   "mhz": 888.0060369318181
+  },
+  {
+   "tensor": 109,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.9455999135997715e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 109,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.0003020479977131063,
+   "mhz": 880.4106841216217,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 109,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.846400089561273e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 109,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 5.711999908092347e-05,
+   "mhz": 887.9350142045455,
+   "symbols": 32768
+  },
+  {
+   "tensor": 109,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.6416000202301717e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 109,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 5.222399905324693e-05,
+   "mhz": 888.1924715909091,
+   "symbols": 4096
+  },
+  {
+   "tensor": 109,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 7.135999854634978e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 109,
+   "kernel": "repack2_iq4_xs",
+   "items": 524288,
+   "s": 9.011200070380143e-05,
+   "mhz": 888.2191051136364
+  },
+  {
+   "tensor": 110,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 4.406400024892232e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 110,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.0011232960224151767,
+   "mhz": 880.5162584459459,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 110,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.843200065193562e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 110,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 6.963200122117597e-05,
+   "mhz": 880.0323761261261,
+   "symbols": 131072
+  },
+  {
+   "tensor": 110,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.6383999958624607e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 110,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 7.577600330116452e-05,
+   "mhz": 887.9083806818181,
+   "symbols": 16384
+  },
+  {
+   "tensor": 110,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 9.216000325995566e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 110,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0003440639972686621,
+   "mhz": 888.5564630681819
+  },
+  {
+   "tensor": 111,
+   "kernel": "idx_starts",
+   "items": 16384,
+   "s": 4.396799951789099e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 111,
+   "kernel": "decode3",
+   "items": 16384,
+   "s": 0.001127295970916764,
+   "mhz": 880.3578969594595,
+   "symbols": 4194304
+  },
+  {
+   "tensor": 111,
+   "kernel": "idx_starts",
+   "items": 2048,
+   "s": 1.9392000511264662e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 111,
+   "kernel": "decode3",
+   "items": 2048,
+   "s": 6.454399973154779e-05,
+   "mhz": 888.3611505681819,
+   "symbols": 131072
+  },
+  {
+   "tensor": 111,
+   "kernel": "idx_starts",
+   "items": 256,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 111,
+   "kernel": "decode3",
+   "items": 256,
+   "s": 0.00011779200285672031,
+   "mhz": 880.2875140765766,
+   "symbols": 16384
+  },
+  {
+   "tensor": 111,
+   "kernel": "map_values",
+   "items": 16384,
+   "s": 8.224000222989414e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 111,
+   "kernel": "repack2_iq4_xs",
+   "items": 2097152,
+   "s": 0.0003420160114765425,
+   "mhz": 888.4055397727273
+  },
+  {
+   "tensor": 112,
+   "kernel": "idx_starts",
+   "items": 4096,
+   "s": 1.9455999135997715e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 112,
+   "kernel": "decode3",
+   "items": 4096,
+   "s": 0.00030499199032785196,
+   "mhz": 888.3966619318181,
+   "symbols": 1048576
+  },
+  {
+   "tensor": 112,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 112,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 5.936000123618612e-05,
+   "mhz": 888.3522727272727,
+   "symbols": 32768
+  },
+  {
+   "tensor": 112,
+   "kernel": "idx_starts",
+   "items": 512,
+   "s": 1.0239999741312733e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 112,
+   "kernel": "decode3",
+   "items": 512,
+   "s": 5.929600074888741e-05,
+   "mhz": 888.1658380681819,
+   "symbols": 32768
+  },
+  {
+   "tensor": 112,
+   "kernel": "idx_starts",
+   "items": 64,
+   "s": 1.6416000202301717e-05,
+   "mhz": null
+  },
+  {
+   "tensor": 112,
+   "kernel": "decode3",
+   "items": 64,
+   "s": 5.1135998219264955e-05,
+   "mhz": 888.2901278409091,
+   "symbols": 4096
+  },
+  {
+   "tensor": 112,
+   "kernel": "map_values",
+   "items": 4096,
+   "s": 6.111999973634763e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 112,
+   "kernel": "unpack_fixed",
+   "items": 4096,
+   "s": 5.119999870684122e-06,
+   "mhz": null
+  },
+  {
+   "tensor": 112,
+   "kernel": "repack2_q5_k",
+   "items": 131072,
+   "s": 9.724800288679614e-05,
+   "mhz": 888.2546164772727
+  }
+ ]
+}

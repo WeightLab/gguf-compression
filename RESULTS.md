@@ -1010,7 +1010,10 @@ restored into a memory file and loaded as the GGUF it was made from.
   into memory (`f2_*_gqz.log`). Python's `unpack` does 8-13 MB/s on the same machine.
 - **Memory**: peak RSS of the one-chunk runs 1,625,992 kB from the .gqz against 1,275,172 from the .gguf (Q4_K_M),
   2,573,156 against 1,777,176 (Q8_0): the restored file is held in RAM (the memory file) while the container is
-  mapped too. Load from the .gguf was 8.3 s and 13.2 s here, from a cold page cache on this machine's disk; the
+  mapped too.
+  *Note 2026-11-04 (section 25)*: the excess was the container's own mapped pages, not a second copy of the restored
+  file; with each chunk's pages released after it is read, this path's peak RSS equals the .gguf's (1.000x) and so
+  does the one-pass reader's (1.005-1.010x). Load from the .gguf was 8.3 s and 13.2 s here, from a cold page cache on this machine's disk; the
   runs were not repeated warm, so no load-time comparison is drawn.
 - **Mutants** (`mutants.txt`): wrong canonical code order and block starts without the preceding lengths change all
   10 files; the swapped nibbles in the 12-byte scale/min packing change the Q4_K_M and the IQ4_XS files (the
@@ -1019,3 +1022,174 @@ restored into a memory file and loaded as the GGUF it was made from.
   not tested); the other three models of section 18; a streaming restore that would not hold both copies.
 - Predictions: F1, F2 right; F3 half (in-memory restore in range, the tool's restore to disk below 80 MB/s for 3 of
   10 files); F4 half (every mutant caught; the Q4_K mutant also hit Q5_K tensors).
+
+## 22. When the driver lowers the clock, and the 8B / 1B rate at full clock (2026-11-04)
+
+Predictions L1-L5 and W1-W4 (commit 4b775c0), I1-I3 (commit 0268b0f), each before its run. Scripts
+`results/clock_idle/run_idle_rate.sh`, `results/clock_idle2/run_idle2.sh`; data `results/clock_idle/`,
+`results/clock_idle2/` (trials, `r*_*.json` from `clock_probe.py`, nvidia-smi at 4 Hz); tables `table.{txt,json}` from
+`clock_idle_table.py` and `clock_idle2_table.py`. GTX 1050 Ti, driver 560.94, WSL2 (WDDM), cupy 14.2.0; display mode
+enabled, display not active, at the start and end of each run. Measured.
+
+**Load patterns** (`clock_idle.py`: 1 s of load, a probe "before", then the pattern; probe as section 19's).
+
+| pattern | rounds | clock after it / before |
+|---|---|---|
+| bursts of 1 ms every 800 ms, 30 s | 2 | 0.078 (131 MHz) from 3.20 s on, in both |
+| bursts of 10 ms every 800 ms | 2 | 0.078 from 3.20 s on, in both |
+| bursts of 100 ms every 800 ms | 2 | 0.987, 1.004 |
+| bursts of 400 ms every 800 ms | 2 | 0.988, 0.987 |
+| one idle period of 5 s / 10 s / 20 s / 40 s / 80 s | 8 each | dropped in 2 / 4 / 4 / 7 / 8 of 8 |
+
+- **A load of 1.25% or less lowers the clock every time, 3.20 s after it starts; 12.5% or more keeps it.** Section
+  20's pattern (1 s busy, then at most 2 s idle) is above that threshold, which is why it never dropped.
+- **An idle GPU drops after about 2.6-2.8 s at the earliest, but not always.** In the six idle-only rounds, every
+  drop went P0 -> P5 (exactly 10 samples, 2.5 s) -> P8, and the first sample out of P0 came 2.64-2.83 s after the
+  sleep began in 7 of the 20 drops, later in the rest (5.0-7.3 s, 12-18 s, 30-42 s); every trial without a drop stayed
+  in P0 for the whole sleep. *Hypothesis*, not tested: other clients of the GPU restart the driver's idle timer;
+  Windows lists 27 processes with a graphics context on this card (shell, browsers, a remote-desktop host that
+  captures the screen, messaging apps; `results/clock_idle2/gpu_clients.txt`). Testing it needs those programs closed,
+  which was not done on the author's working machine.
+- **From P8 the clock takes 577-729 ms of load to return to 0.95 of before** (the 20 drops of the idle-only rounds; first run: still 0.75-0.85
+  after its 0.32-0.40 s ramp).
+- What it means for the decoder: a restore keeps the GPU busy 1.4-10.8% of its wall time (`r*_*_plain.json`,
+  kernel / wall), below the 12.5% that held the clock, so a restore that waits on the host loses clock. Section 19's
+  keep-alive held it, at the cost below.
+
+**8B / 1B at full clock** (Llama-3.2-1B and Llama-3.1-8B Instruct, B = 256, kernels v3, five rounds alternating).
+
+- Per symbol the decoder runs at the same speed: decode3 on q streams of 16.8-58.7 M symbols, plain runs at full
+  clock, 6.890 G symbols/s (1B, 48 launches) and 7.003 (8B, 617): 8B / 1B 1.016.
+- The GB/s difference is the bytes per weight: 0.5948 B per quantized weight in the 1B IQ4_XS file (its embedding is
+  Q6_K, 29% of its bytes), 0.5528 in the 8B file, ratio 0.929. Runs entirely at full clock (99% of decode3 probes at
+  1650 MHz or more; one 1B run, three 8B runs): 8B / 1B 0.958 in GB/s, 1.041 in weights per kernel second.
+- One line per kernel (time = fixed + per element, least squares over every launch), fitted on both models' runs at
+  full clock together, gives 0.252 s for the 1B run (measured 0.259) and 1.618 s for the 8B runs (1.615-1.616); fixed
+  costs per launch are 6 ms and 14 ms of those totals. Nothing else is needed to explain the two files.
+- **The keep-alive adds a fixed cost to every launch**: fitted the same way on the keep-alive runs (all at full
+  clock), 0.11-0.26 ms per launch (plain: 0.002-0.04), 27-32% of the 1B runs' time and 10-14% of the 8B runs'; the
+  model is within 1-3.5% of every run, both formats. That is why the 8B file was 1.19x (section 19, Q8_0) and 1.244x
+  (section 20, IQ4_XS) the 1B file's rate under keep-alive: it has fewer launches per weight. Short launches (under
+  0.05 ms plain) take 0.041-0.057 ms longer (median per round).
+- Q8_0 at full clock without keep-alive could not be compared: no 1B Q8_0 plain run had a decode3 probe at 1650 MHz
+  or more, and one 8B run of five had most of them (the runs start after the GPU has idled while the next file loads).
+
+- Predictions: L3, L4, W1, W4, I2, I3 held; L1 missed (5 s: 1 of 2 dropped), L2 half (80 s yes; 20 and 40 s 1 of 2
+  each), L5 not testable in that run (ramp too short; I3 measured it), W2 not testable, W3 missed (0.041-0.057 ms,
+  under 0.05 in 14 of 20 rounds), I1 missed for 10 s (4 of 6, predicted at most 2). Details in `PREDICTIONS.md`.
+- **Error found in the run logs**: the scripts of sections 20 and 22 (`run_clock2.sh`, `run_idle_rate.sh`, and
+  `results/gpu_v4/run_v4.sh` of section 23) logged `echo "$(date ...) ... exit $?"`; the command substitution runs
+  first, so `$?` is date's status, always 0. Those "exit 0" lines prove nothing; the results were checked from their
+  own files (trials and JSON written, restores IDENTICAL by sha256, test and mutant outputs). Scripts written after
+  this keep `rc=$?` first. A rule was added to NORMS.md (5.7).
+
+Scope: one GPU, one driver, Windows with its usual programs running; patterns of one period (800 ms).
+
+## 23. Kernels v4: what limits decode3, in four rounds (2026-11-04)
+
+Predictions V1-V6 (commit 14a1177), V7-V11 (76924ae), V12-V15 (3bfbf31),
+V16-V18 (dad2c8e), each before its round. Kernels in `gpu_kernels.py` (v4 candidates, selectable with `gpu_decode.py
+--kernels 4 --v4 NAME`); benches `gpu_v4_bench.py` (round 1), `gpu_v5_bench.py` (rounds 2-4); run scripts
+`results/gpu_v4/run_v4.sh` ... `run_v7.sh`; data `results/gpu_v4/` (`bench.json`, `bench2-4.json`, tests and
+mutants of each round); tables `table.txt` (`gpu_v4_table.py`) and `table_rounds2-4.txt` (`gpu_v5_table.py`). GTX
+1050 Ti (6 SMs, 96 KiB of local memory per SM), driver 560.94, cupy 14.2.0; every timed launch after a clock probe,
+all at 1650 MHz or more except 2 of 1,920 rows. Time ratios are kernel / decode3 on the same stream, medians of five
+rounds; under 1 is faster. Measured.
+
+**Correctness.** Every candidate's output equals decode3's on every stream and round (rounds 1-4). Tests: 200 to
+364 (one more test per round's kernels, each kernel through every test) pass on pocl and on the GTX 1050 Ti.
+Mutants: 40 of 42 (round 1), 42 of 44 (round 2), 44 of 46 (round 4, both staging mutants included) caught on the GPU, the same on pocl where run;
+the survivors remove a barrier (decode3's, as in section 16, and decode4si's; races the tests do not provoke). In
+round 4's first run a third survived ("decode6: staged words used one past those copied"): no test made a chunk need
+more stream words than decode6 copies; `test_stream_of_long_codes` (blocks of 20-bit codes) now catches it on pocl.
+
+**Round 1: decode3 is limited by latency.** Occupancy sweep (decode3 launched with extra dynamic local memory;
+resident work-groups per SM computed from 96 KiB, the driver's query returned nothing), Llama-3.2-1B Q8_0, B = 256:
+
+| resident work-groups per SM | 12 | 9 | 8 | 6 | 4 | 3 | 2 |
+|---|---|---|---|---|---|---|---|
+| decode3 time / time at 12 | 1.00 | 1.23 | 1.34 | 1.68 | 2.27 | 2.74 | 3.64 |
+| pure latency limit (12 / resident) | 1.00 | 1.33 | 1.50 | 2.00 | 3.00 | 4.00 | 6.00 |
+
+(IQ4_XS: 1.00 to 3.55.) The candidates that took more local memory or registers per chain were slower on the 1B
+streams: decode4s (window table in local memory) 1.99-2.53, decode4i (two blocks per work-item) 1.40-1.78,
+decode4si 2.50-3.06, decode4n (no tile) 2.52-4.65; decode4p (padded tile) 0.99-1.06. The 8B streams of round 1 ran
+with the card's memory full (nvidia-smi 3,840-4,096 MiB for about 4.7 minutes, WDDM paging; the bench kept four
+streams' buffers) and are not used; rounds 2-4 measure each stream inside the restore (free memory at least 0.20 GiB
+on every row, rates equal to a plain restore's).
+
+**Rounds 2-4** (`table_rounds2-4.txt`; q streams of 16.8-525 M symbols, Llama-3.2-1B and Llama-3.1-8B):
+
+| kernel | B = 256, Q8_0 (5 streams) | B = 256, IQ4_XS (5) | B = 64, IQ4_XS (3) |
+|---|---|---|---|
+| decode3, G symbols/s | 6.03-6.32 | 6.57-7.06 | 7.78-7.92 |
+| decode4p (tile rows padded, conflict-free) | 1.03-1.05 | 0.98-1.05 | 0.69-0.71 |
+| decode5_32 (chunks of 32: half the tile) | 1.03-1.06 | 0.90-1.00 | 0.70-0.71 |
+| decode5_16 / decode5_16r (chunks of 16; _r: 32 registers) | 1.33-1.41 / 1.43-1.51 | 1.08-1.23 / 1.07-1.28 | 0.80 / **0.63-0.64** |
+| decode6_32 / decode6_16 (stream words staged in local memory) | 0.96 / **0.90** | 0.94-0.98 / 0.92-1.00 | 0.89-0.90 / 0.76-0.81 |
+
+- **At B = 64 the gain is real: decode5_16r decodes at 12.3-12.5 G symbols/s, 1.58x decode3** (removing the tile's
+  bank conflict alone gives 1.41-1.46x); at B = 64 each block is one chunk, so the conflicted tile writes weigh more.
+- **At B = 256 the best is about 1.1x** (decode6_16 on Q8_0, 0.895-0.90; decode5_32 on IQ4_XS, 0.90-1.00, no gain on the 1B file's embedding). More
+  resident work-groups than decode3's 12 do not help there, while fewer hurt (round 1).
+- **Round 3 located the cost at B = 256** with diagnostic kernels (each is decode3 without its tile, diag_notile, with
+  one more part taken out; their outputs are not the decode): against diag_notile, without the stream reads 0.14-0.27
+  of the time, without the window-table reads 0.28-0.71, without both 0.07-0.14. The stream reads inside each
+  work-item's dependent chain are the largest part. Round 4 staged those reads through local memory with coalesced
+  copies and gained 0-11%: the copy happens between barriers, so its latency is not hidden by the decode (and
+  decode6 needs 60 registers). *Hypothesis*, not tested: overlapping the next chunk's copy with the current chunk's
+  decode (double buffering), or several work-items per block, is what B = 256 needs.
+- For a restore, a per-stream choice would use decode5_16r at B = 64 and decode6_16 (Q8_0) or decode5_32 (4-bit
+  types) at B = 256; not built into `gpu_decode.py` yet (v3 stays the default).
+
+- Predictions: V1-V5 missed (H-chain held, not H-lsu: the bank conflict and the table gathers were not the limit at
+  B = 256); V6, V10 held; V7 half (B = 64 yes, B = 256 no), V8 missed, V9 half (no spills; faster only at B = 64), V11
+  missed (0.20 GiB, without paging); V12 half, V13 half, V14 missed (the stream reads, not the table, are the largest
+  part), V15 held; V16, V17 missed, V18 held (details in `PREDICTIONS.md`).
+- The round 1 run log's "exit 0" lines come from the `$?` error of section 22 (fixed from round 2 on).
+
+Scope: one GPU (Pascal, 6 SMs), work-groups of 64, five model files of two families.
+
+## 25. The container read by llama.cpp in one pass (2026-11-04)
+
+Predictions S1-S5 (commit 0a5841d) and S6-S7 (commit 8648f6c, written after one check each), before their runs.
+Patch `llamacpp_gqz/gqz_stream.patch` on llama.cpp b11727 (8f97d82); scripts `results/llamacpp_gqz_stream/run_stream.sh`,
+`run_mutants.sh`; data `results/llamacpp_gqz_stream/` (first run, before the fix below, in `run1_before_release/`
+with its README). Dev box, Intel i5-3470T, 4 threads, CPU build; text C1p, 512-token chunks. Measured.
+
+The reader (`src/llama-gqz.{h,cpp}`): the container is mapped and its chunks located without decoding; the GGUF
+reader gets a memory file of the original size holding only the header (sparse: the tensor data is never stored
+there); `load_all_data` decodes each tensor straight into its buffer (or into one staging buffer the size of the
+tensor for a non-host buffer), in slices of quantization blocks of about 2 M weights, each slice starting on an index
+block of every field; each chunk's container pages are released after it is read. `LLAMA_GQZ_FULL=1` keeps section
+21's path (restore into a memory file, then load it), now through the same decoder.
+
+- **Exact**: `llama-gqz-unpack` (now through the slice decoder) restores the ten containers of section 10 with the
+  original sha256, 10 of 10 in each of two runs; logits of the .gqz (B = 256) and of the .gguf byte-identical for
+  Llama-3.2-1B Q8_0, Q6_K, Q4_K_M, IQ4_XS and bitnet TQ2_0 (4 chunks), in both runs.
+- **Memory** (peak RSS, one chunk; `s3_*.log`):
+
+| | .gguf, `--load-mode none` | .gqz one pass | .gqz, section 21's path |
+|---|---|---|---|
+| Q4_K_M | 1,147,320 kB | 1,158,988 (1.010x) | 1,147,340 (1.000x) |
+| Q8_0 | 1,648,496 | 1,656,716 (1.005x) | 1,648,664 (1.000x) |
+
+  The first run (before the release) had 1.43x and 1.57x for the one-pass reader: the container, read through a
+  private mapping, stayed resident. Releasing its pages fixed both paths, so section 21's excess was those pages,
+  not the restored copy (note added there). On a CPU with mmap the two paths now peak alike, because section 21's
+  path uses the memory file itself as the weights. What only the one-pass reader gives: no memory file of the whole
+  restored model, so loading with `--load-mode none` or into GPU buffers keeps one copy (the GPU case is by
+  construction, not measured here).
+- **Speed** (`s7_repeats.txt`, idle CPU, load average under 0.5 before each run): one pass 3.94-4.13 s for Q4_K_M
+  (196-205 MB/s of GGUF bytes) and 3.91-3.93 s for Q8_0 (336-338 MB/s), section 21's path 4.09-4.20 s for both
+  (Python's `unpack`: 8-13 MB/s). Not used, with the reason: the first round of `s7_repeats.txt` (5.1 and 11.6 s) and
+  the decode times in the second run's S3 logs (5.25 and 4.67 s), taken while pocl tests of section 23, started by us,
+  ran on the same four cores; and the first run's S4 times (another of our jobs, section 24's row analysis, running).
+- **Mutants** (`mutants.txt`): a slice starting one index block late (fails with an error on all 10 files), a slice one
+  block short, slices not on block starts decoded from the wrong block, the header copied one byte late: each makes
+  all 10 restored files differ.
+- Predictions: S1, S2, S5, S7 held; S3 missed in the first run (cause and fix above); S4's measurement was not usable
+  (replaced by S7); S6 held for the one-pass reader (1.005-1.010x) and missed its second part (section 21's path fell
+  to 1.000x with the same fix). Details in `PREDICTIONS.md`.
+
+Scope: one CPU, CPU build, one model per format; not measured: GPU back ends with a .gqz, the 8B models.

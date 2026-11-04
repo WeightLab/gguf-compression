@@ -1,0 +1,25 @@
+2026-11-04T09:27:34Z commit b617fd8, llama.cpp 8f97d82da + llamacpp_gqz/gqz_stream.patch, 4 threads, Model name: Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz
+S1: 10 of 10 identical
+S2 Q8_0: exits 0 0, logits identical
+S2 Q6_K: exits 0 0, logits identical
+S2 Q4_K_M: exits 0 0, logits identical
+S2 IQ4_XS: exits 0 0, logits identical
+S2 TQ2_0: exits 0 0, logits identical
+  load 0.49 2.35 2.67 before: Q4_K_M gguf no mmap
+  load 0.47 1.63 2.35 before: Q4_K_M gqz one pass
+  load 0.46 1.40 2.18 before: Q4_K_M gqz full
+S3 Q4_K_M gguf_nommap: peak RSS 1147320 kB
+S3 Q4_K_M gqz_stream: peak RSS 1158988 kB
+S3 Q4_K_M gqz_full: peak RSS 1147340 kB
+llama_model_loader: GQZ2: 147 chunks, 807694464 bytes from 775716606; tensors decoded at load, mmap off
+load_all_data: GQZ2: 113 coded tensors decoded in 5254.1 ms
+  load 0.49 1.26 2.06 before: Q8_0 gguf no mmap
+  load 0.45 1.12 1.92 before: Q8_0 gqz one pass
+  load 0.48 1.05 1.81 before: Q8_0 gqz full
+S3 Q8_0 gguf_nommap: peak RSS 1648496 kB
+S3 Q8_0 gqz_stream: peak RSS 1656716 kB
+S3 Q8_0 gqz_full: peak RSS 1648664 kB
+llama_model_loader: GQZ2: 147 chunks, 1321083008 bytes from 1232429442; tensors decoded at load, mmap off
+load_all_data: GQZ2: 113 coded tensors decoded in 4672.0 ms
+STREAMDONE
+ALLSTREAMDONE

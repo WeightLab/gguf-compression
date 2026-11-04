@@ -1019,3 +1019,46 @@ round 2 (`gpu_v5_bench.py`), same files.
 - V17. decode6_32 / decode5_16r in at most 0.95 at B = 64 (the best of round 2 there).
 - V18. Every output equal to decode3's; the tests pass on pocl and on the GTX 1050 Ti; mutants of the staging (wrong
   word of the block; staged words used past K) caught.
+
+### Check of S1-S7, 2026-11-04 (`results/llamacpp_gqz_stream/`; `RESULTS.md` section 25)
+
+| | prediction | measured | verdict |
+|---|---|---|---|
+| S1 | 10 of 10 restore with the original sha256 | 10 of 10, two runs | right |
+| S2 | logits byte-identical, five formats | identical, five formats, two runs | right |
+| S3 | peak RSS at most 1.05x the .gguf without mmap | first run 1.43x and 1.57x (the container's pages resident) | miss |
+| S4 | decode 120-260 MB/s | first run's times taken with another of our jobs running | not usable |
+| S5 | each of four slice mutants caught | all four; every file differs (one by an error) | right |
+| S6 | one pass at most 1.05x; section 21's path above it by the restored size | 1.010x, 1.005x; section 21's path 1.000x | half |
+| S7 | 180-400 MB/s, at most 1.05x section 21's path's time | 196-205 and 336-338 MB/s; 0.93-1.01x | right |
+
+Tally: 4 right, 1 half, 1 miss, 1 not usable. Wrong assumptions: that the container's mapped pages would not count
+(S3), and that section 21's excess was the restored copy (S6).
+
+### Check of V1-V18, 2026-11-04 (`results/gpu_v4/table.txt`, `table_rounds2-4.txt`; `RESULTS.md` section 23)
+
+| | prediction | measured | verdict |
+|---|---|---|---|
+| V1 | 6 resident within 1.3x of 12; 2 to 12 falls less than 3x | 1.68x; 3.64x (1B Q8_0) | miss: largely latency-bound |
+| V2 | decode4p / decode3 0.55-0.85 (B = 256) | 0.99-1.05 (1B, round 1) | miss |
+| V3 | decode4s / decode4p 0.60-0.95 | about 1.9-2.4 | miss (occupancy lost) |
+| V4 | decode4i / decode4p 0.85-1.10 | about 1.35-1.7 | miss |
+| V5 | fastest candidate 1.4-2.5x decode3 (B = 256) | none faster | miss |
+| V6 | outputs equal; tests pass; v4 mutants caught except a barrier one | equal; 200 pass; 40 of 42, two barrier mutants | right |
+| V7 | decode5_32 / decode3 0.65-0.90, B = 256 and 64 | B = 64 0.70-0.71; B = 256 0.90-1.06 | half |
+| V8 | decode5_16 within 0.05 of decode5_32 | 1.08-1.41 against 0.90-1.06 at B = 256 | miss |
+| V9 | decode5_16r no spills, faster than decode5_16, 0.50-0.85 of decode3 | no spills; faster and 0.63 at B = 64, slower and 1.07-1.51 at B = 256 | half |
+| V10 | outputs equal; tests pass on pocl and GPU | equal; 300 pass on both | right |
+| V11 | free memory at least 0.5 GiB | 0.20 GiB (rates normal, no paging) | miss |
+| V12 | diag_notile / decode3 0.75-1.00 | 0.66-1.10 | half |
+| V13 | diag_notable / diag_notile 0.30-0.70 | 0.28-0.71 | half |
+| V14 | diag_norefill / diag_notile 0.70-1.00 | 0.14-0.27 | miss: the stream reads are the largest part |
+| V15 | diag_nothing / diag_notile at most 0.30 | 0.07-0.14 | right |
+| V16 | decode6_32 / decode3 0.45-0.80 (B = 256) | 0.94-0.98 | miss |
+| V17 | decode6_32 / decode5_16r at most 0.95 (B = 64) | about 1.41 | miss |
+| V18 | outputs equal; tests pass; staging mutants caught | equal; 364 pass on the GPU; 44 of 46 mutants caught, both staging mutants | right |
+
+Wrong assumptions, in order: that throughput (bank conflicts, table gathers) limited decode3 (round 1 showed
+latency); that more resident groups would keep helping (round 2: not beyond 12 at B = 256); that the table reads
+dominate (round 3: the stream reads do); that staging those reads through local memory would hide them (round 4:
+the copy's latency is exposed between barriers).

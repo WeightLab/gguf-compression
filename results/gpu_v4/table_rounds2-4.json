@@ -1,0 +1,692 @@
+{
+ "bench2": {
+  "meta": {
+   "rows": 390,
+   "full_clock_rows": 389,
+   "decode_kernels_equal": true,
+   "min_free_gib": 0.20277252234518528,
+   "attrs": {
+    "decode3": {
+     "num_regs": 48,
+     "shared_size_bytes": 8192,
+     "local_size_bytes": 0
+    },
+    "decode4p": {
+     "num_regs": 48,
+     "shared_size_bytes": 8448,
+     "local_size_bytes": 0
+    },
+    "decode5_32": {
+     "num_regs": 48,
+     "shared_size_bytes": 4096,
+     "local_size_bytes": 0
+    },
+    "decode5_16": {
+     "num_regs": 48,
+     "shared_size_bytes": 2048,
+     "local_size_bytes": 0
+    },
+    "decode5_32r": {
+     "num_regs": 37,
+     "shared_size_bytes": 4096,
+     "local_size_bytes": 0
+    },
+    "decode5_16r": {
+     "num_regs": 32,
+     "shared_size_bytes": 2048,
+     "local_size_bytes": 0
+    }
+   }
+  },
+  "streams": [
+   {
+    "file": "Llama-3.2-1B-Instruct-Q8_0_B256.gqz",
+    "symbols": 262668288,
+    "B": 256,
+    "decode3_gsym_s": 6.316473698540082,
+    "over_decode3": {
+     "decode5_32r": 1.2099483137764004,
+     "decode5_32": 1.049495173176002,
+     "decode4p": 1.0463432161923258,
+     "decode3": 1.0,
+     "decode5_16r": 1.459147940531855,
+     "decode5_16": 1.3753262495638081
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-Q8_0_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.055182757373437,
+    "over_decode3": {
+     "decode4p": 1.0355603987938637,
+     "decode3": 1.0,
+     "decode5_32r": 1.2170121747744347,
+     "decode5_16r": 1.501969238744017,
+     "decode5_16": 1.3670728137319574,
+     "decode5_32": 1.0528267116371899
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 262668288,
+    "B": 256,
+    "decode3_gsym_s": 6.5758820384688175,
+    "over_decode3": {
+     "decode5_32r": 1.0599845479905226,
+     "decode5_32": 0.9956676118050295,
+     "decode3": 1.0,
+     "decode5_16": 1.23092703461804,
+     "decode5_16r": 1.2728158279001405,
+     "decode4p": 1.0472467632433176
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.830223943294833,
+    "over_decode3": {
+     "decode5_16": 1.084731619434523,
+     "decode5_16r": 1.0889004890341258,
+     "decode3": 1.0,
+     "decode5_32r": 0.9404897989847759,
+     "decode4p": 0.9821782037908467,
+     "decode5_32": 0.8967170564422237
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 525336576,
+    "B": 256,
+    "decode3_gsym_s": 6.300958234147544,
+    "over_decode3": {
+     "decode3": 1.0,
+     "decode5_16r": 1.4654262209019449,
+     "decode4p": 1.0466839012822742,
+     "decode5_16": 1.3815648178117017,
+     "decode5_32": 1.0632031988998545,
+     "decode5_32r": 1.221099327626712
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 58720256,
+    "B": 256,
+    "decode3_gsym_s": 6.255673744792302,
+    "over_decode3": {
+     "decode4p": 1.0483577201311551,
+     "decode5_32": 1.0569758934778901,
+     "decode5_16": 1.4073636787670525,
+     "decode5_16r": 1.5065369839481872,
+     "decode5_32r": 1.217993070795999,
+     "decode3": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.047988397974192,
+    "over_decode3": {
+     "decode4p": 1.0361642125622665,
+     "decode5_16": 1.3259506220248343,
+     "decode5_16r": 1.4336240980498092,
+     "decode5_32": 1.0376176637072794,
+     "decode3": 1.0,
+     "decode5_32r": 1.2155777199716788
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 525336576,
+    "B": 256,
+    "decode3_gsym_s": 7.047807347905937,
+    "over_decode3": {
+     "decode5_16r": 1.0814786974421742,
+     "decode5_32": 0.9070913882397061,
+     "decode5_16": 1.094447202895155,
+     "decode5_32r": 0.9537586424205502,
+     "decode4p": 0.9935432806034241,
+     "decode3": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 58720256,
+    "B": 256,
+    "decode3_gsym_s": 6.992317770687517,
+    "over_decode3": {
+     "decode4p": 0.993781227440185,
+     "decode5_16": 1.0927934986168708,
+     "decode5_32r": 0.9302409207976101,
+     "decode5_16r": 1.0671868415174302,
+     "decode3": 1.0,
+     "decode5_32": 0.9012315465893506
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.849498175770391,
+    "over_decode3": {
+     "decode3": 1.0,
+     "decode4p": 0.9857859425971245,
+     "decode5_32": 0.8979148614667435,
+     "decode5_32r": 0.9481605308850037,
+     "decode5_16": 1.083141660117494,
+     "decode5_16r": 1.0677256826794834
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64.gqz",
+    "symbols": 525336576,
+    "B": 64,
+    "decode3_gsym_s": 7.901185964160791,
+    "over_decode3": {
+     "decode5_32r": 0.6780528131765464,
+     "decode5_16r": 0.6338826200202714,
+     "decode5_32": 0.7065917041634093,
+     "decode4p": 0.7069305546901652,
+     "decode5_16": 0.7987525068111481,
+     "decode3": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64.gqz",
+    "symbols": 58720256,
+    "B": 64,
+    "decode3_gsym_s": 7.871517004398118,
+    "over_decode3": {
+     "decode4p": 0.6926561282113531,
+     "decode5_16r": 0.6345916479603141,
+     "decode5_32": 0.7061084662912996,
+     "decode5_32r": 0.677809746581816,
+     "decode5_16": 0.8002745771686745,
+     "decode3": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64.gqz",
+    "symbols": 16777216,
+    "B": 64,
+    "decode3_gsym_s": 7.779677220844953,
+    "over_decode3": {
+     "decode3": 1.0,
+     "decode4p": 0.6889838600601579,
+     "decode5_32": 0.7027540349849605,
+     "decode5_16": 0.7972459650150394,
+     "decode5_32r": 0.6733143354138841,
+     "decode5_16r": 0.6362772922348546
+    }
+   }
+  ]
+ },
+ "bench3": {
+  "meta": {
+   "rows": 300,
+   "full_clock_rows": 299,
+   "decode_kernels_equal": true,
+   "min_free_gib": 0.20277252234518528,
+   "attrs": {
+    "decode3": {
+     "num_regs": 48,
+     "shared_size_bytes": 8192,
+     "local_size_bytes": 0
+    },
+    "diag_notile": {
+     "num_regs": 27,
+     "shared_size_bytes": 0,
+     "local_size_bytes": 0
+    },
+    "diag_notable": {
+     "num_regs": 25,
+     "shared_size_bytes": 0,
+     "local_size_bytes": 0
+    },
+    "diag_norefill": {
+     "num_regs": 22,
+     "shared_size_bytes": 0,
+     "local_size_bytes": 0
+    },
+    "diag_nothing": {
+     "num_regs": 21,
+     "shared_size_bytes": 0,
+     "local_size_bytes": 0
+    },
+    "decode5_32": {
+     "num_regs": 48,
+     "shared_size_bytes": 4096,
+     "local_size_bytes": 0
+    }
+   }
+  },
+  "streams": [
+   {
+    "file": "Llama-3.2-1B-Instruct-Q8_0_B256.gqz",
+    "symbols": 262668288,
+    "B": 256,
+    "decode3_gsym_s": 6.307309982124396,
+    "over_decode3": {
+     "diag_nothing": 0.08003485068519728,
+     "diag_notable": 0.5159949590556089,
+     "diag_notile": 1.094445343144574,
+     "decode3": 1.0,
+     "decode5_32": 1.055201693651792,
+     "diag_norefill": 0.1558435067612885
+    },
+    "over_notile": {
+     "diag_nothing": 0.07312822991711962,
+     "diag_notable": 0.47146708813529764,
+     "diag_notile": 1.0,
+     "diag_norefill": 0.1423949653927139
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-Q8_0_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.050221793350071,
+    "over_decode3": {
+     "diag_notile": 1.049852327072728,
+     "decode3": 1.0,
+     "diag_nothing": 0.08087149274110891,
+     "decode5_32": 1.0465288156735266,
+     "diag_norefill": 0.15869646560834186,
+     "diag_notable": 0.744426229353153
+    },
+    "over_notile": {
+     "diag_notile": 1.0,
+     "diag_nothing": 0.07703130302773199,
+     "diag_norefill": 0.15116075043699764,
+     "diag_notable": 0.7090770865163621
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 262668288,
+    "B": 256,
+    "decode3_gsym_s": 6.567463797162912,
+    "over_decode3": {
+     "diag_nothing": 0.08328639721563688,
+     "diag_notable": 0.3904377840846228,
+     "decode3": 1.0,
+     "diag_norefill": 0.16229470272072666,
+     "decode5_32": 0.9873777153282277,
+     "diag_notile": 0.8665318270155941
+    },
+    "over_notile": {
+     "diag_nothing": 0.09611464301603553,
+     "diag_notable": 0.4505752378759384,
+     "diag_norefill": 0.1872922582424731,
+     "diag_notile": 1.0
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.863845788439369,
+    "over_decode3": {
+     "diag_norefill": 0.17930456501198244,
+     "decode5_32": 0.8976879536820163,
+     "decode3": 1.0,
+     "diag_nothing": 0.09132802667398356,
+     "diag_notile": 0.664432324852491,
+     "diag_notable": 0.26297391935905345
+    },
+    "over_notile": {
+     "diag_norefill": 0.2698612910679645,
+     "diag_nothing": 0.13745271453230254,
+     "diag_notile": 1.0,
+     "diag_notable": 0.3957873654287299
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 525336576,
+    "B": 256,
+    "decode3_gsym_s": 6.302203910550093,
+    "over_decode3": {
+     "decode3": 1.0,
+     "decode5_32": 1.0601702549925878,
+     "diag_notile": 1.1021338666009144,
+     "diag_norefill": 0.1554470902805064,
+     "diag_notable": 0.4606535767890581,
+     "diag_nothing": 0.07978732678574028
+    },
+    "over_notile": {
+     "diag_notile": 1.0,
+     "diag_norefill": 0.1410419323742587,
+     "diag_notable": 0.4179651771429159,
+     "diag_nothing": 0.07239349883314264
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 58720256,
+    "B": 256,
+    "decode3_gsym_s": 6.2698445635757984,
+    "over_decode3": {
+     "diag_notile": 1.0862671877429564,
+     "diag_notable": 0.712985860210176,
+     "diag_norefill": 0.15711786117998955,
+     "decode5_32": 1.06286895611532,
+     "diag_nothing": 0.08055434082759812,
+     "decode3": 1.0
+    },
+    "over_notile": {
+     "diag_notile": 1.0,
+     "diag_notable": 0.6563632486143823,
+     "diag_norefill": 0.14464016123551401,
+     "diag_nothing": 0.07415702300183968
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.034969846281249,
+    "over_decode3": {
+     "diag_notile": 1.0478734220313348,
+     "diag_norefill": 0.15829640918460416,
+     "decode5_32": 1.027315136621137,
+     "diag_notable": 0.7444259150706701,
+     "decode3": 1.0,
+     "diag_nothing": 0.08029928178546358
+    },
+    "over_notile": {
+     "diag_notile": 1.0,
+     "diag_norefill": 0.15106443760902122,
+     "diag_notable": 0.7104158760201948,
+     "diag_nothing": 0.0766307075808841
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 525336576,
+    "B": 256,
+    "decode3_gsym_s": 7.0565323337059205,
+    "over_decode3": {
+     "decode5_32": 0.9058072656434064,
+     "diag_notable": 0.1861021770367119,
+     "diag_norefill": 0.1742868237900031,
+     "diag_nothing": 0.08959863482879558,
+     "diag_notile": 0.665125743795,
+     "decode3": 1.0
+    },
+    "over_notile": {
+     "diag_notable": 0.27979999086318763,
+     "diag_norefill": 0.2620359013553991,
+     "diag_nothing": 0.13470931724514784,
+     "diag_notile": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 58720256,
+    "B": 256,
+    "decode3_gsym_s": 7.0128408112057565,
+    "over_decode3": {
+     "diag_notile": 0.6635379414570887,
+     "diag_norefill": 0.17598141090641706,
+     "diag_nothing": 0.09037543990668778,
+     "decode5_32": 0.9019200142323672,
+     "decode3": 1.0,
+     "diag_notable": 0.24984712391943176
+    },
+    "over_notile": {
+     "diag_notile": 1.0,
+     "diag_norefill": 0.2652168021017346,
+     "diag_nothing": 0.13620236954081155,
+     "diag_notable": 0.376537810891089
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.846635848082339,
+    "over_decode3": {
+     "decode3": 1.0,
+     "diag_notile": 0.6627272105459339,
+     "diag_notable": 0.261596313317066,
+     "diag_nothing": 0.09109903698796354,
+     "diag_norefill": 0.17961240606869702,
+     "decode5_32": 0.8955286106821685
+    },
+    "over_notile": {
+     "diag_notile": 1.0,
+     "diag_notable": 0.39472698442783294,
+     "diag_nothing": 0.13746083688478555,
+     "diag_norefill": 0.27102011689053473
+    }
+   }
+  ]
+ },
+ "bench4": {
+  "meta": {
+   "rows": 390,
+   "full_clock_rows": 390,
+   "decode_kernels_equal": true,
+   "min_free_gib": 0.20276489295065403,
+   "attrs": {
+    "decode3": {
+     "num_regs": 48,
+     "shared_size_bytes": 8192,
+     "local_size_bytes": 0
+    },
+    "decode6_32": {
+     "num_regs": 60,
+     "shared_size_bytes": 8960,
+     "local_size_bytes": 0
+    },
+    "decode6_16": {
+     "num_regs": 60,
+     "shared_size_bytes": 4864,
+     "local_size_bytes": 0
+    },
+    "decode5_32": {
+     "num_regs": 48,
+     "shared_size_bytes": 4096,
+     "local_size_bytes": 0
+    },
+    "decode5_16r": {
+     "num_regs": 32,
+     "shared_size_bytes": 2048,
+     "local_size_bytes": 0
+    },
+    "decode4p": {
+     "num_regs": 48,
+     "shared_size_bytes": 8448,
+     "local_size_bytes": 0
+    }
+   }
+  },
+  "streams": [
+   {
+    "file": "Llama-3.2-1B-Instruct-Q8_0_B256.gqz",
+    "symbols": 262668288,
+    "B": 256,
+    "decode3_gsym_s": 6.304054879912445,
+    "over_decode3": {
+     "decode5_16r": 1.4545096656586378,
+     "decode6_16": 0.8957483626438628,
+     "decode6_32": 0.9624477198230208,
+     "decode3": 1.0,
+     "decode4p": 1.0466453207874031,
+     "decode5_32": 1.0418284445727812
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-Q8_0_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.0412980942024905,
+    "over_decode3": {
+     "decode6_32": 0.9605457646585223,
+     "decode3": 1.0,
+     "decode5_16r": 1.4867256910678968,
+     "decode4p": 1.0361357117659578,
+     "decode5_32": 1.0449852510540265,
+     "decode6_16": 0.8945312355795452
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 262668288,
+    "B": 256,
+    "decode3_gsym_s": 6.565987717588853,
+    "over_decode3": {
+     "decode5_16r": 1.2759945757133966,
+     "decode6_16": 0.9254153917040759,
+     "decode3": 1.0,
+     "decode5_32": 0.9834137971446114,
+     "decode4p": 1.0459493831785895,
+     "decode6_32": 0.9749460017246264
+    }
+   },
+   {
+    "file": "Llama-3.2-1B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.858099536479319,
+    "over_decode3": {
+     "decode5_32": 0.9141900675754632,
+     "decode4p": 0.9878610349005236,
+     "decode3": 1.0,
+     "decode5_16r": 1.1213896509947638,
+     "decode6_32": 0.9577228676041553,
+     "decode6_16": 1.0016743534564045
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 525336576,
+    "B": 256,
+    "decode3_gsym_s": 6.298566878250914,
+    "over_decode3": {
+     "decode3": 1.0,
+     "decode4p": 1.0460637407662312,
+     "decode6_32": 0.9626288721090331,
+     "decode5_32": 1.0628488104267813,
+     "decode6_16": 0.8950175976266712,
+     "decode5_16r": 1.4650051645805273
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 58720256,
+    "B": 256,
+    "decode3_gsym_s": 6.262377238785441,
+    "over_decode3": {
+     "decode6_32": 0.9613508862199357,
+     "decode6_16": 0.8996488358144956,
+     "decode5_32": 1.0608386586335667,
+     "decode4p": 1.0492626589517067,
+     "decode5_16r": 1.4996297352166916,
+     "decode3": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-Q8_0_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.045826254412256,
+    "over_decode3": {
+     "decode6_32": 0.9630415318817994,
+     "decode5_32": 1.0328532126746903,
+     "decode4p": 1.0350672772341325,
+     "decode6_16": 0.8952133161420427,
+     "decode3": 1.0,
+     "decode5_16r": 1.434702923140858
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 525336576,
+    "B": 256,
+    "decode3_gsym_s": 7.047634943738399,
+    "over_decode3": {
+     "decode4p": 1.0002502503527047,
+     "decode6_16": 0.9803721841973606,
+     "decode5_32": 0.905626856151389,
+     "decode5_16r": 1.0811638145973435,
+     "decode6_32": 0.9486112691879074,
+     "decode3": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 58720256,
+    "B": 256,
+    "decode3_gsym_s": 7.0085550495001,
+    "over_decode3": {
+     "decode6_32": 0.9399901950473036,
+     "decode5_32": 0.9019455216157434,
+     "decode5_16r": 1.0696536372572722,
+     "decode4p": 0.9953555666953052,
+     "decode3": 1.0,
+     "decode6_16": 0.9791004485191039
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B256.gqz",
+    "symbols": 16777216,
+    "B": 256,
+    "decode3_gsym_s": 6.84958751622769,
+    "over_decode3": {
+     "decode3": 1.0,
+     "decode6_32": 0.9506813110482694,
+     "decode6_16": 0.9824150225221806,
+     "decode5_16r": 1.065231293780421,
+     "decode5_32": 0.8992592346001744,
+     "decode4p": 0.9845445940731761
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64.gqz",
+    "symbols": 525336576,
+    "B": 64,
+    "decode3_gsym_s": 7.9218050478484185,
+    "over_decode3": {
+     "decode5_16r": 0.6346243715826625,
+     "decode4p": 0.69322586301037,
+     "decode6_16": 0.8086966355785742,
+     "decode6_32": 0.8917061681711407,
+     "decode5_32": 0.7065320083561184,
+     "decode3": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64.gqz",
+    "symbols": 58720256,
+    "B": 64,
+    "decode3_gsym_s": 7.891014006806203,
+    "over_decode3": {
+     "decode6_32": 0.900096336199881,
+     "decode4p": 0.6920195640533844,
+     "decode6_16": 0.7659281532131332,
+     "decode5_16r": 0.634649799907265,
+     "decode5_32": 0.7023531177326531,
+     "decode3": 1.0
+    }
+   },
+   {
+    "file": "Meta-Llama-3.1-8B-Instruct-IQ4_XS_B64.gqz",
+    "symbols": 16777216,
+    "B": 64,
+    "decode3_gsym_s": 7.779677220844953,
+    "over_decode3": {
+     "decode3": 1.0,
+     "decode6_32": 0.8944830523943027,
+     "decode6_16": 0.7587844095449067,
+     "decode5_32": 0.6975308785288463,
+     "decode5_16r": 0.6324786480698438,
+     "decode4p": 0.686594858422715
+    }
+   }
+  ]
+ }
+}
