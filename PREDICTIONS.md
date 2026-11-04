@@ -990,3 +990,16 @@ Q8_0 and IQ4_XS, five rounds.
 - V13. diag_notable / diag_notile in 0.30-0.70 (the table reads are the largest part).
 - V14. diag_norefill / diag_notile in 0.70-1.00 (the refill reads are a smaller part).
 - V15. diag_nothing / diag_notile at most 0.30.
+
+### Uneven rows, as a code (written 2026-11-04 after the row statistics, before the coded sizes; committed on their own)
+
+`ternary_rows.py` found rows (and columns) of very uneven zero shares, 2.6-9.1x the binomial spread (median per
+tensor), and in BitNet b1.58 2B4T 19,847 rows and 11,242 columns of zeros only; one distribution per row would lower
+the trit entropy by 0.039 bits per weight there and 0.008-0.016 in the others (plug-in, side information not counted).
+`ternary_rowclass.py` counts every bit of a real scheme (K row classes by share of zeros, a 5-trit Huffman code per
+class, class ids, tables, optional one-bit flag per row for rows of zeros only).
+
+- RC1. BitNet 2B4T: the best K (with or without the flags) is 0.02-0.04 bits per weight under K = 1.
+- RC2. The other four models: the best saving is at most 0.012 bits per weight.
+- RC3. The flags alone (K = 1 with flags, against K = 1) save at least 0.01 bits per weight in BitNet 2B4T and cost
+  (not save) in both Falcon models.
