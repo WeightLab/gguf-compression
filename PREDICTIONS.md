@@ -1193,3 +1193,14 @@ With the model on the GPU the loader's coded tensors now go to `ggml/src/ggml-cu
 - L5. Peak host RSS, `.gqz` GPU / `.gguf` without mmap: at most 1.05 on each file.
 - L6. All coded tensors decoded on the GPU, none falling back, within the 4 GiB, on each file, including 2B4T's 656 MB embedding.
 - L7. Mutants caught with the check on: the code tables' first code, the tail flag, the map of FP16 values, the type dispatch, the stream padding. The short-code rule changes speed only, so its mutant must leave the output equal. A forced "oom" falls back to the CPU and logits stay identical.
+
+Result of the first run, added 2026-11-04 (`results/llamacpp_gqz_decode/run1_device_tensors_only/`). L1 held. L2 held (1,028 ms, 0.21 of 4,806). L3 missed: `.gqz` GPU / `.gguf` 1.53-1.84 on the Llama-3.2-1B quantized files apart from Q6_K's 0.81, which the `.gguf`'s own bimodal time produced, 1.55 on BF16, 1.31 and 1.93 on the ternary files; `.gqz` GPU / `.gqz` CPU 0.40-0.67, but 1.01-1.06 on the ternary files. L4 held on the five files with tensors on the GPU. L5 missed (1.065-1.154). L6 missed: all device tensors decoded with no fallback, but `token_embd` and every TQ2_0 tensor live in host buffers (ggml's CUDA backend does not take TQ2_0), so bitnet-large and 2B4T did not use the path at all, against what I assumed. L7: first code, FP16 map, dispatch caught; tail flag and stream padding survived. No coded stream of Q4_K_M at B = 256 has a short last block. The padding is a margin against reads past the allocation, and those do not fault or change the output here.
+
+Second design, before its first run: a tensor in a host buffer is decoded on the device and copied back, and scratch memory is reused between tensors and freed after the last. Same runs, five rounds; the `.gguf`'s elapsed was bimodal (2.3 or 5.3 s), so its lowest and median are both reported.
+
+- L8. All coded tensors on the GPU, no fallback, on all seven files; logits identical; every tensor equal to the CPU decoder.
+- L9. Time in all of decoding at load: Q8_0 at most 1.3 s (was 1.86); bitnet-large at most 0.6 s (was 2.37); 2B4T at most 2.0 s (was 7.83); BF16 at most 1.3 s (was 1.54).
+- L10. Elapsed, `.gqz` GPU / `.gqz` CPU at most 0.75 on every file, including the ternary ones.
+- L11. Elapsed, `.gqz` GPU / lowest `.gguf` at most 1.5 on the Llama-3.2-1B files and BF16.
+- L12. Peak host RSS, `.gqz` GPU / `.gguf` without mmap at most 1.2 on every file (first run up to 1.154, and copying back keeps no second host copy).
+- L13. On Q4_K_M at B = 1000, a container with short last blocks, the check passes; the tail-flag, first-code, FP16-map, dispatch, copy-back and scratch mutants are caught; the padding and rule mutants survive with equal output; a forced "oom" falls back with identical logits.
