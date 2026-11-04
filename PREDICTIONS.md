@@ -1079,3 +1079,17 @@ the copy's latency is exposed between barriers).
 
 Tally: 6 right, 3 misses. BitNet 2B4T, with its rows and columns of zeros, is the exception in TT2 and TT3; TT6
 assumed the converted models would keep the trained models' pattern, and they do not.
+
+## GQZ2 in one pass with the model on the GPU (written 2026-11-04 before the run; committed on their own)
+
+Section 25 measured the one-pass reader on a CPU build only. With the weights offloaded to the GPU, section 21's path
+keeps the whole restored file in a memory file (host RAM) while the tensors are copied to the device; the one-pass
+reader decodes each tensor into one staging buffer the size of the tensor. Desktop (Ryzen 3 1300X, GTX 1050 Ti 4 GiB,
+WSL2), our llama.cpp clone b11727 + `llamacpp_gqz/gqz_stream.patch`, CUDA 12.6 build for sm_61; Llama-3.2-1B Q4_K_M
+and Q8_0 (B = 256), `-ngl 99`, one chunk of 512 of C1p (as section 25), one run each of: .gguf with mmap, .gguf with
+`--load-mode none`, .gqz one pass, .gqz with LLAMA_GQZ_FULL=1.
+
+- G1. Logit files of the .gqz (one pass) and the .gguf byte-identical on the GPU, both files.
+- G2. Peak host RSS of the one-pass run at most 1.10x the .gguf run with `--load-mode none`; the LLAMA_GQZ_FULL=1
+  run's at least that plus 0.9 of the restored file's size.
+- G3. Every run's perplexity value identical across the four ways of loading the same model.
