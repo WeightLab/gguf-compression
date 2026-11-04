@@ -860,3 +860,22 @@ Llama-3.1-8B Q8_0 and IQ4_XS, B = 256 and 64, five rounds, variants shuffled, a 
 - V5. The fastest candidate decodes the q streams at 1.4-2.5 times decode3's symbols per second (B = 256).
 - V6. Every candidate's output equals decode3's on every stream and round; the 200 pocl tests pass; every v4
   mutant is caught on pocl, except possibly the barrier one (as decode3's, section 16).
+
+## GQZ2 read by llama.cpp in one pass (written 2026-11-04 after a first logits check, before the measurement run; committed on their own)
+
+Section 21 restored the whole container into a memory file, then loaded it: two copies at load (peak RSS 1.28x
+the .gguf's for Q4_K_M, 1.45x for Q8_0). The one-pass reader (`llama-gqz.cpp`, LLAMACPP_GQZ_STREAM in
+`llamacpp_gqz/`): the GGUF reader gets a sparse memory file holding only the header; each tensor is decoded from the
+container in slices of quantization blocks (about 2 M weights, each slice starting on an index block of every field)
+straight into its buffer (or into one staging buffer the size of the tensor for a non-host buffer). Done before
+these were written: one check, Q4_K_M, 1 chunk, logits identical. Dev box (i5-3470T, 4 threads), CPU build.
+
+- S1. `llama-gqz-unpack` (now through the slice decoder): 10 of 10 containers restore with the original sha256.
+- S2. Logit files of the .gqz (B = 256) and the .gguf byte-identical for Llama-3.2-1B Q8_0, Q6_K, Q4_K_M, IQ4_XS and
+  bitnet TQ2_0 (4 chunks of 512 of C1p, 4 threads).
+- S3. Peak RSS of the one-pass .gqz run at most 1.05x the .gguf run with `--load-mode none` (both copies of the
+  data now one), for Q4_K_M and Q8_0; and below the section 21 path's (LLAMA_GQZ_FULL=1) for both.
+- S4. Decode rate during load 120-260 MB/s of GGUF bytes (section 21: 150-233 MB/s into memory), Q4_K_M and Q8_0.
+- S5. Each of four mutants of the slice code (slice start off one index block; slice length one block short;
+  a range that does not start on a block accepted from the wrong block; the header copied one byte late) makes
+  at least one of S1's ten files or S2's five logit files differ, or fails with an error.
