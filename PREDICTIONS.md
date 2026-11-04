@@ -879,3 +879,31 @@ these were written: one check, Q4_K_M, 1 chunk, logits identical. Dev box (i5-34
 - S5. Each of four mutants of the slice code (slice start off one index block; slice length one block short;
   a range that does not start on a block accepted from the wrong block; the header copied one byte late) makes
   at least one of S1's ten files or S2's five logit files differ, or fails with an error.
+
+## Ternary models trained from scratch against ternary models converted from full precision (written 2026-11-04 before any statistic of the new files was computed; committed on their own)
+
+Section 6 measured one ternary model, bitnet_b1_58-large (trained ternary from scratch, 1bitLLM's reproduction):
+zeros 0.366, trit entropy 1.5778 bits, 5-trit Huffman with the index every 64 groups 1.5990 bits per weight. New
+files (revisions and SHA-256 in `results/ternary2/sha256.txt`, all equal to the Hugging Face LFS records):
+
+- trained ternary from scratch: microsoft BitNet b1.58 2B4T (TQ2_0 GGUF converted by Synapticode from Microsoft's
+  bf16 master weights), tiiuae Falcon-E-1B-Base (packed 2-bit safetensors);
+- converted from a full-precision model by continued training: tiiuae Falcon3-1B-Instruct-1.58bit (from
+  Falcon3-1B-Instruct; packed safetensors), HF1BitLLM Llama3-8B-1.58-100B-tokens (from Llama-3-8B-Instruct, 100 B
+  tokens; TQ2_0 GGUF by brunopio).
+
+No ternary model quantized after training without retraining was found to compare (the user's "post-training"
+group is represented by the two converted models). Measured on the ternary linear tensors only (embeddings and
+output layers are not ternary in these files), with section 6's code (`kq_measure.py`'s TQ2_0 path; the safetensors
+unpacked to TQ2_0 codes, rows in their stored order). Basis for the guesses: absmean ternarization of a Gaussian
+weight gives 2 Phi(0.399) - 1 = 0.31 zeros (*estimate*).
+
+- TT1. Share of zeros: the two converted models in 0.28-0.36; the three trained-from-scratch models in 0.33-0.45.
+- TT2. Every model's ternary tensors code to 1.56-1.60 bits per weight with the index every 256 groups (76-78% of
+  TQ2_0's 2.0625, 92-95% of TQ1_0's 1.6875).
+- TT3. Every model: 5-trit groups gain at most 0.01 bits per weight over single trits (neighbouring trits nearly
+  independent).
+- TT4. Trained-from-scratch and converted models differ by less than 0.03 bits per weight in coded size (the
+  within-group spread at most as large).
+- TT5. The two new GGUF files: containers at B = 64 and 256 restore byte for byte.
+- TT6. In every model, the tensor type with the highest median share of zeros is attn_q or attn_k.
