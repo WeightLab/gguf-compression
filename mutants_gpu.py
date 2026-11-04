@@ -114,6 +114,40 @@ MUTANTS = [
         "v |= (uint)digits[5 * (uint)groups[w / 5] + (uint)(w % 5)] << (2 * l);",
         "v |= (uint)digits[5 * (uint)groups[w / 5] + (uint)((w + 1) % 5)] << (2 * l);",
     ),
+    # v4 candidates (2026-11-04)
+    ("v4: tile read back without the padding", "tile[(i / CH) * TS + i % CH]", "tile[(i / CH) * CH + i % CH]"),
+    (
+        "v4: refill too late for long codes",
+        "    if (avail < 32) {                                            \\",
+        "    if (avail < 8) {                                             \\",
+    ),
+    (
+        "decode4p: symbol written one place late",
+        "DECODE_ONE(lut, buf, avail, sym)\n                tile[LID * TS + k] = (ushort)sym;",
+        "DECODE_ONE(lut, buf, avail, sym)\n                tile[LID * TS + k + 1] = (ushort)sym;",
+    ),
+    (
+        "decode4s: half of the window table copied",
+        "for (uint i = LID; i < (1u << lut_bits); i += WG) slut[i] = lut[i];\n    BARRIER();\n    ulong b0",
+        "for (uint i = LID; i < (1u << (lut_bits - 1)); i += WG) slut[i] = lut[i];\n    BARRIER();\n    ulong b0",
+    ),
+    (
+        "decode4si: no barrier after the table copy",
+        "slut[i] = lut[i];\n    BARRIER();\n    DECODE_PAIR(slut)",
+        "slut[i] = lut[i];\n    DECODE_PAIR(slut)",
+    ),
+    ("decode4i: second block one late", "bb2 = ba + WG;", "bb2 = ba + WG + 1;"),
+    (
+        "decode4i: second block written over the first",
+        "tile[(WG + LID) * TS + k] = (ushort)s1;",
+        "tile[LID * TS + k] = (ushort)s1;",
+    ),
+    ("decode4i: only the first half written out", "WRITE_CHUNK(2 * WG)", "WRITE_CHUNK(WG)"),
+    (
+        "decode4n: last symbol of a block not written",
+        "for (; o < e; o++) {\n        uint sym;",
+        "for (; o + 1 < e; o++) {\n        uint sym;",
+    ),
     # wide streams (u64 offsets, 2026-10-31)
     ("idx_starts: superblock offset cut to 32 bits", "ulong s = so[sb];", "ulong s = (uint)so[sb];"),
     ("idx_starts: short block start cut to 32 bits", "starts[b] = tail; return;", "starts[b] = (uint)tail; return;"),

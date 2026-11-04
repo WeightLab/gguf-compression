@@ -16,6 +16,9 @@ Kernels v2 (2026-10-30, PREDICTIONS.md "kernels v2"), same inputs and outputs:
   neighbouring values; TQ2_0's trits from a 243 x 5 digit table.
 Kernels v3 (2026-10-31, PREDICTIONS.md "decode3"): decode3 stages chunks of CH symbols per block, so a
 work-group needs WG * CH ushort of local memory for any B; the other v3 kernels are v2's.
+Kernels v4 candidates (2026-11-04, PREDICTIONS.md "kernels v4"), same inputs and output as decode3: decode4p (the
+tile's rows padded to CH + 2 so a warp's writes hit 32 banks), decode4s (+ the window table in local memory),
+decode4i (+ two blocks per work-item, decoded in alternation), decode4si (both), decode4n (no tile; diagnostic).
 v1-v3 use no subgroup operations; v2 uses local memory and a work-group barrier (work-groups of WG).
 Fields arrive as one value per element: q and 6/8-bit fields as uchar, FP16 fields as their 16-bit
 patterns (ushort); TQ2_0's q as 5-trit groups (uchar).
@@ -446,5 +449,166 @@ KERNEL void decode3(G const uint* RESTRICT words, G const ulong* RESTRICT starts
         }
         BARRIER();
     }
+}
+
+/* ---------------- v4 candidates (2026-11-04, PREDICTIONS.md "kernels v4") ---------------- */
+/* Same inputs and output as decode3. TS: the tile's row stride, CH + 2 ushort = 33 words, so the 32 lanes of a
+   warp writing symbol k of their blocks hit 32 different banks (decode3's stride of CH ushort = 32 words puts
+   them all in one bank). */
+#define TS (CH + 2)
+
+#define REFILL(buf, avail, w)                                    \
+    if (avail < 32) {                                            \
+        buf |= (ulong)bswap32(words[w]) << (32 - avail);         \
+        avail += 32;                                             \
+        w++;                                                     \
+    }
+
+/* one symbol from buf with the window table T (global or local), canonical decode above it */
+#define DECODE_ONE(T, buf, avail, sym)                                                                      \
+    {                                                                                                       \
+        uint t_ = T[(uint)(buf >> (64 - lut_bits))];                                                        \
+        uint l_ = t_ & 31u;                                                                                 \
+        if (l_) {                                                                                           \
+            sym = t_ >> 5;                                                                                  \
+        } else {                                                                                            \
+            sym = 0xFFFFu;                                                                                  \
+            for (l_ = lut_bits + 1; l_ <= maxl; l_++) {                                                     \
+                uint cc = (uint)(buf >> (64 - l_));                                                         \
+                if (cc >= first[l_] && cc - first[l_] < count[l_]) { sym = sorted[rank[l_] + cc - first[l_]]; break; } \
+            }                                                                                               \
+        }                                                                                                   \
+        buf <<= l_;                                                                                         \
+        avail -= l_;                                                                                        \
+    }
+
+DEV void start_block(G const uint* words, G const ulong* starts, ulong b, uint B, ulong n, ulong* buf, uint* avail,
+                     ulong* w, ulong* o, ulong* e) {
+    ulong pos = starts[b];
+    ulong ww = pos >> 5;
+    ulong bb = ((ulong)bswap32(words[ww]) << 32) | (ulong)bswap32(words[ww + 1]);
+    uint skip = (uint)(pos & 31);
+    *buf = bb << skip;
+    *avail = 64 - skip;
+    *w = ww + 2;
+    *o = b * B;
+    *e = *o + B < n ? *o + B : n;
+}
+
+/* write chunk c of the NBW blocks starting at b0 from the tile (row stride TS) to out, coalesced */
+#define WRITE_CHUNK(NBW)                                             \
+    BARRIER();                                                       \
+    for (uint i = LID; i < (NBW) * CH; i += WG) {                    \
+        ulong bj = b0 + i / CH;                                      \
+        uint kk = c * CH + (i % CH);                                 \
+        if (bj < nb && kk < B) {                                     \
+            ulong gidx = bj * B + kk;                                \
+            if (gidx < n) out[gidx] = tile[(i / CH) * TS + i % CH];  \
+        }                                                            \
+    }                                                                \
+    BARRIER();
+
+#define DECODE_ARGS                                                                                          \
+    G const uint* RESTRICT words, G const ulong* RESTRICT starts, ulong nb, uint B, ulong n, uint lut_bits,   \
+        G const uint* RESTRICT lut, uint maxl, G const uint* RESTRICT first, G const uint* RESTRICT rank,     \
+        G const uint* RESTRICT count, G const ushort* RESTRICT sorted, G ushort* out
+
+/* decode4p: decode3 with the padded tile. */
+KERNEL void decode4p(DECODE_ARGS) {
+    LOCAL ushort tile[WG * TS];
+    ulong b0 = GRP * WG, b = b0 + LID;
+    int active = b < nb;
+    ulong buf = 0, w = 0, o = 0, e = 0;
+    uint avail = 0;
+    if (active) start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);
+    uint nchunks = (B + CH - 1) / CH;
+    for (uint c = 0; c < nchunks; c++) {
+        if (active) {
+            for (uint k = 0; k < CH && o < e; k++, o++) {
+                uint sym;
+                REFILL(buf, avail, w)
+                DECODE_ONE(lut, buf, avail, sym)
+                tile[LID * TS + k] = (ushort)sym;
+            }
+        }
+        WRITE_CHUNK(WG)
+    }
+}
+
+/* decode4n (diagnostic): no tile; each work-item writes its symbols straight to out (strided, uncoalesced). */
+KERNEL void decode4n(DECODE_ARGS) {
+    ulong b = GID;
+    if (b >= nb) return;
+    ulong buf, w, o, e;
+    uint avail;
+    start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);
+    for (; o < e; o++) {
+        uint sym;
+        REFILL(buf, avail, w)
+        DECODE_ONE(lut, buf, avail, sym)
+        out[o] = (ushort)sym;
+    }
+}
+
+/* decode4s: decode4p with the window table copied to local memory first (LUT_MAX entries at most). */
+#define LUT_MAX 4096
+KERNEL void decode4s(DECODE_ARGS) {
+    LOCAL ushort tile[WG * TS];
+    LOCAL uint slut[LUT_MAX];
+    for (uint i = LID; i < (1u << lut_bits); i += WG) slut[i] = lut[i];
+    BARRIER();
+    ulong b0 = GRP * WG, b = b0 + LID;
+    int active = b < nb;
+    ulong buf = 0, w = 0, o = 0, e = 0;
+    uint avail = 0;
+    if (active) start_block(words, starts, b, B, n, &buf, &avail, &w, &o, &e);
+    uint nchunks = (B + CH - 1) / CH;
+    for (uint c = 0; c < nchunks; c++) {
+        if (active) {
+            for (uint k = 0; k < CH && o < e; k++, o++) {
+                uint sym;
+                REFILL(buf, avail, w)
+                DECODE_ONE(slut, buf, avail, sym)
+                tile[LID * TS + k] = (ushort)sym;
+            }
+        }
+        WRITE_CHUNK(WG)
+    }
+}
+
+/* decode4i: two blocks per work-item (blocks b0 + LID and b0 + WG + LID of a group of 2 WG), their symbols decoded
+   in alternation: two independent dependency chains per work-item. */
+#define DECODE_PAIR(T)                                                                                       \
+    ulong b0 = GRP * 2 * WG, ba = b0 + LID, bb2 = ba + WG;                                                  \
+    int act0 = ba < nb, act1 = bb2 < nb;                                                                    \
+    ulong buf0 = 0, w0 = 0, o0 = 0, e0 = 0, buf1 = 0, w1 = 0, o1 = 0, e1 = 0;                               \
+    uint av0 = 0, av1 = 0;                                                                                  \
+    if (act0) start_block(words, starts, ba, B, n, &buf0, &av0, &w0, &o0, &e0);                             \
+    if (act1) start_block(words, starts, bb2, B, n, &buf1, &av1, &w1, &o1, &e1);                            \
+    uint nchunks = (B + CH - 1) / CH;                                                                           \
+    for (uint c = 0; c < nchunks; c++) {                                                                        \
+        for (uint k = 0; k < CH; k++) {                                                                     \
+            uint s0, s1;                                                                                    \
+            int g0 = act0 && o0 < e0, g1 = act1 && o1 < e1;                                                 \
+            if (g0) { REFILL(buf0, av0, w0) }                                                               \
+            if (g1) { REFILL(buf1, av1, w1) }                                                               \
+            if (g0) { DECODE_ONE(T, buf0, av0, s0) tile[LID * TS + k] = (ushort)s0; o0++; }                 \
+            if (g1) { DECODE_ONE(T, buf1, av1, s1) tile[(WG + LID) * TS + k] = (ushort)s1; o1++; }          \
+        }                                                                                                   \
+        WRITE_CHUNK(2 * WG)                                                                                 \
+    }
+
+KERNEL void decode4i(DECODE_ARGS) {
+    LOCAL ushort tile[2 * WG * TS];
+    DECODE_PAIR(lut)
+}
+
+/* decode4si: decode4i with the window table in local memory. */
+KERNEL void decode4si(DECODE_ARGS) {
+    LOCAL ushort tile[2 * WG * TS];
+    LOCAL uint slut[LUT_MAX];
+    for (uint i = LID; i < (1u << lut_bits); i += WG) slut[i] = lut[i];
+    BARRIER();
+    DECODE_PAIR(slut)
 }
 """

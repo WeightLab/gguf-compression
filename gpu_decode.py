@@ -171,6 +171,15 @@ def code_tables(lengths):
     return lut, first, rank, count, sorted_syms, maxl, lb
 
 
+V4 = ("decode4p", "decode4s", "decode4i", "decode4si", "decode4n")  # kernels v4 candidates (gpu_kernels.py)
+PER_ITEM = {"decode4i": 2, "decode4si": 2}  # blocks per work-item
+
+
+def decode_kernel(be):
+    """The decode kernel of the backend's version; v4's candidate from ``be.v4`` (default decode4p)."""
+    return {2: "decode2", 3: "decode3"}.get(be.version) or getattr(be, "v4", "decode4p")
+
+
 def device_stream(be, f, n, lengths, B):
     """Decode one coded stream on the device: returns a device array of n ushort symbols."""
     sizes_n = math.ceil(n / B)
@@ -208,15 +217,16 @@ def device_stream(be, f, n, lengths, B):
     )
     lut, first, rank, count, sorted_syms, maxl, lb = code_tables(lengths)
     out = be.empty(n, np.uint16)
-    v2 = (be.version == 2 and B <= MAX_B2) or be.version == 3
+    v2 = (be.version == 2 and B <= MAX_B2) or be.version >= 3
     if v2:  # the stream as little-endian uint32 words of its bytes, padded
         sb = stream + b"\0" * (-len(stream) % 4 + 16)
         stream_buf = be.up(np.frombuffer(sb, "<u4"))
     else:
         stream_buf = be.up(np.frombuffer(stream + PAD, np.uint8))
+    name = decode_kernel(be) if v2 else "decode"
     be.run(
-        ("decode3" if be.version == 3 else "decode2") if v2 else "decode",
-        sizes_n,
+        name,
+        math.ceil(sizes_n / PER_ITEM.get(name, 1)),
         stream_buf,
         starts,
         be.u64(sizes_n),
@@ -334,13 +344,15 @@ def main():
     ap.add_argument(
         "--kernels",
         type=int,
-        choices=(1, 2, 3),
+        choices=(1, 2, 3, 4),
         default=1,
-        help="kernel version (v2: RESULTS section 15; v3: section 16)",
+        help="kernel version (v2: RESULTS section 15; v3: section 16; v4: candidates, --v4)",
     )
+    ap.add_argument("--v4", choices=V4, default="decode4p", help="the v4 decode kernel")
     ap.add_argument("--json")
     a = ap.parse_args()
     be = OpenCL(a.device, a.kernels) if a.backend == "opencl" else Cupy(a.device, a.kernels)
+    be.v4 = a.v4
     r = restore(a.src, a.dst, be, a.check_cpu)
     summary = {k: v for k, v in r.items() if k != "rows"}
     if a.check_cpu:

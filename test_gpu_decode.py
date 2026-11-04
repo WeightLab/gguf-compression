@@ -24,12 +24,17 @@ except Exception as e:  # noqa: BLE001
     BE = None
 
 
-@pytest.fixture(params=[1, 2, 3], ids=["v1", "v2", "v3"])
+VERSIONS = [(1, None), (2, None), (3, None)] + [(4, k) for k in gd.V4]
+
+
+@pytest.fixture(params=VERSIONS, ids=[f"v{v}" + (f"-{k}" if k else "") for v, k in VERSIONS])
 def version(request):
-    """Kernel version (gpu_decode --kernels); v2 decodes B > 256 with v1's decode kernel."""
+    """Kernel version (gpu_decode --kernels) and v4 candidate; v2 decodes B > 256 with v1's decode kernel."""
+    v, k = request.param
     if BE is not None:
-        BE.version = request.param
-    return request.param
+        BE.version = v
+        BE.v4 = k
+    return v
 
 
 def need():
