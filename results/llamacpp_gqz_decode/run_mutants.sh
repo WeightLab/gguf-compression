@@ -31,8 +31,7 @@ Q4_K dispatched as Q5_K@a@case 1: timed(st, [&] { repack2_q4_k<<<@case 1: timed(
 stream padding removed@a@a.up(s.bits, s.bits_bytes, rem + STREAM_PAD)@a.up(s.bits, s.bits_bytes, rem)
 rule always decode7_64 (speed only; output must stay equal)@a@else if (bps < SHORT_CODES) decode7_32<<<g@else if (false) decode7_32<<<g
 copy to the host skipped@a@check(cudaMemcpy(dst, out, dst_bytes, cudaMemcpyDeviceToHost));@(void) out;
-scratch reused while in use@a@used.push_back(g_free[best]);
-            g_free.erase(g_free.begin() + best);@used.push_back(g_free[best]);
+scratch reused while in use@a@g_free.erase(g_free.begin() + best);@(void) best;
 every tensor oom (falls back to the CPU; logits must stay identical)@a@const auto t0 = clk::now();@if (type >= 0) return "oom"; const auto t0 = clk::now();
 M
   cp $W/a.orig $A; cp $W/b.orig $Bf; build; rc=$?; echo "restored, build exit $rc"
