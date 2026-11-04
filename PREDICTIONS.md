@@ -1172,3 +1172,10 @@ section 10, B = 64 and 256, v3 and v5 alternating, three rounds, medians of kern
 Added 2026-11-04 after R1-R7 ran, before this bench: on `model-bf16` at B = 256 decode7_64 / decode3 was 1.087 on decode kernels (R5 expected at most 1.00). These q streams average 2.66 bits per symbol, against about 7.4 for Q8_0.
 
 - R8. On the F16 and BF16 q streams at B = 256 (at least 16 M symbols; `gpu_v5_bench.py`, clock probed on every row, medians of five rounds), decode7_32 or decode7_16r is at least 5% faster than decode7_64, and the fastest of the three is at most 0.95 of decode3's time.
+
+Result of R8, added 2026-11-04: held. decode7_32 / decode3 0.669 on BF16's largest stream, 0.660 on the F16 stream; decode7_64 0.870, 0.868; decode7_16r 0.902, 0.909. Note decode7_64 / decode3 was 1.087 over the whole BF16 restore and 0.87 here, a gap not located.
+
+Rule changed on this result, before the second restore: at B > 64, decode7_32 when the stream's mean code is under 5 bits, decode7_64 otherwise (5 is a choice between IQ4_XS, about 3.9, where decode7_32 won some streams, and Q8_0, about 7.4; no stream near 5 was timed). Second run of the restores, as R1-R7 but only B = 256:
+
+- R9. Decode kernels, v5 / v3: `model-bf16` 0.75-0.95, 2B4T 0.60-0.80, Q4_K_M and IQ4_XS 0.70-0.90; Q8_0, Q6_K and bitnet-large within 0.05 of the first run (rule unchanged for their q streams).
+- R10. Every restore identical to the recorded sha256; the tests pass; the two mutants of the rule are caught.
