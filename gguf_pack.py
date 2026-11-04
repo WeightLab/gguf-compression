@@ -67,6 +67,7 @@ WIDE_FLAG = 0x80  # set in the index's form byte of a wide stream
 DG = 64  # metadata values per index block
 CAP = 24  # longest code; the window decoder needs CAP + 7 <= 32
 CHUNK = 1 << 17  # blocks encoded or decoded at once
+MAX_STEP = 1 << 25  # symbols encoded at once, at most: at B = 1000, CHUNK * B filled the dev box's memory (2026-11-04)
 TYPES = ["Q8_0", "Q4_K", "Q5_K", "Q6_K", "IQ4_XS", "TQ2_0", "F16", "BF16"]
 PER_BLOCK = {"Q8_0": 32, "Q4_K": 256, "Q5_K": 256, "Q6_K": 256, "IQ4_XS": 256, "TQ2_0": 256, "F16": 1, "BF16": 1}
 SIXTEEN = ("F16", "BF16")  # fall back to a raw chunk when coding does not shrink them
@@ -245,6 +246,11 @@ def read_index(f, nb):
 # ---------- one coded stream ----------
 
 
+def symbol_step(B):
+    """Symbols per encoding step: a whole number of blocks, CHUNK of them or fewer so that it stays under MAX_STEP."""
+    return max(1, min(CHUNK, MAX_STEP // B)) * B
+
+
 def block_sizes(n, B):
     nb = math.ceil(n / B)
     s = np.full(nb, B, np.int64)
@@ -255,7 +261,7 @@ def block_sizes(n, B):
 def block_bits(sym, lengths, B):
     """Bits of each block of B symbols, in chunks (sym in 8 or 16 bits)."""
     l8 = lengths.astype(np.uint8)
-    step = CHUNK * B
+    step = symbol_step(B)
     out = []
     for c0 in range(0, len(sym), step):
         L = l8[sym[c0 : c0 + step]]
@@ -299,7 +305,7 @@ def encode_stream(f, sym, lengths, B, acct, key):
     acct[f"{key}_index_bytes"] = f.tell() - p0
     acct[f"{key}_index_model_bits"] = stream_index_bits(bb, len(sym), B)
     bw = BitWriter()
-    step = CHUNK * B
+    step = symbol_step(B)
     for c0 in range(0, len(sym), step):
         s = sym[c0 : c0 + step]
         bw.write(codes[s], l8[s])

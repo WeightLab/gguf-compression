@@ -284,3 +284,23 @@ def test_small_sixteen_bit_tensor_stays_raw(tmp_path, kind):
 def test_older_type_numbers_unchanged():
     # containers written before 2026-11-04 name their types by these positions
     assert gp.TYPES[:6] == ["Q8_0", "Q4_K", "Q5_K", "Q6_K", "IQ4_XS", "TQ2_0"]
+
+
+@pytest.mark.parametrize("B", [64, 256, 1000, 65535])
+def test_encoding_step_is_bounded_and_whole_blocks(B):
+    step = gp.symbol_step(B)
+    assert step % B == 0
+    assert step <= max(gp.MAX_STEP, B)
+
+
+def test_stream_identical_with_a_small_step(monkeypatch):
+    # the step must change memory only: same bytes with steps of a few blocks, and block lengths that cross them
+    sym = skewed(1000 * 50 + 17, 9).astype(np.uint8)
+    lengths = huffman_lengths(np.bincount(sym, minlength=256), maxlen=gp.CAP)
+    whole = io.BytesIO()
+    gp.encode_stream(whole, sym, lengths, 1000, {}, "x")
+    monkeypatch.setattr(gp, "MAX_STEP", 3000)
+    assert gp.symbol_step(1000) == 3000
+    small = io.BytesIO()
+    gp.encode_stream(small, sym, lengths, 1000, {}, "x")
+    assert small.getvalue() == whole.getvalue()

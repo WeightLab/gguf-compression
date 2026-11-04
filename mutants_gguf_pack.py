@@ -68,6 +68,12 @@ MUTANTS = [
     ),
     ("wide from one bit later", "return int(bb[:-1].sum()) >= WIDE", "return int(bb[:-1].sum()) > WIDE"),
     # F16 and BF16 (2026-11-04)
+    ("encoding step not capped", "return max(1, min(CHUNK, MAX_STEP // B)) * B", "return CHUNK * B"),
+    (
+        "encoding step not whole blocks",
+        "return max(1, min(CHUNK, MAX_STEP // B)) * B",
+        "return max(1, min(CHUNK, MAX_STEP // B)) * B + 1",
+    ),
     ("small 16-bit tensors not kept raw", 'if t["type_name"] in SIXTEEN and f.tell() - p0 >= 9 + n:', "if False:"),
     (
         "raw fallback leaves the coded bytes behind",
