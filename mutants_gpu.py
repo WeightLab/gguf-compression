@@ -12,11 +12,17 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 MUTANTS = [
-    # v5: the kernel chosen by B (2026-11-04); a mutant in gpu_decode.py
+    # v5: the kernel chosen by B and code length (2026-11-04); mutants in gpu_decode.py
     (
-        "v5: rule swapped",
-        'return "decode7_16r" if B <= 64 else "decode7_64"',
-        'return "decode7_64" if B <= 64 else "decode7_16r"',
+        "v5: B rule off",
+        'if B <= 64:\n            return "decode7_16r"',
+        'if B <= 32:\n            return "decode7_16r"',
+        "gpu_decode.py",
+    ),
+    (
+        "v5: code length ignored",
+        'return "decode7_32" if bits_per_symbol < SHORT_CODES else "decode7_64"',
+        'return "decode7_64"',
         "gpu_decode.py",
     ),
     # F16 and BF16 (2026-11-04)

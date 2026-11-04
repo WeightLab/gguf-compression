@@ -190,11 +190,16 @@ STREAM_PAD = 16 + 4 * 34  # zero bytes after a v2+ stream: decode6 copies up to 
 PER_ITEM = {"decode4i": 2, "decode4si": 2}  # blocks per work-item
 
 
-def decode_kernel(be, B):
+SHORT_CODES = 5.0  # mean bits per symbol under which v5 takes decode7_32 at B > 64 (RESULTS section 29)
+
+
+def decode_kernel(be, B, bits_per_symbol):
     """The decode kernel of the backend's version; v4's candidate from ``be.v4`` (default decode4p); v5, the default
-    since 2026-11-04, the fastest decode7 of RESULTS section 27 for the stream's index block B."""
+    since 2026-11-04, the fastest decode7 measured for the stream's B and mean code length (RESULTS sections 27, 29)."""
     if be.version == 5:
-        return "decode7_16r" if B <= 64 else "decode7_64"
+        if B <= 64:
+            return "decode7_16r"
+        return "decode7_32" if bits_per_symbol < SHORT_CODES else "decode7_64"
     return {2: "decode2", 3: "decode3"}.get(be.version) or getattr(be, "v4", "decode4p")
 
 
@@ -241,7 +246,7 @@ def device_stream(be, f, n, lengths, B):
         stream_buf = be.up(np.frombuffer(sb, "<u4"))
     else:
         stream_buf = be.up(np.frombuffer(stream + PAD, np.uint8))
-    name = decode_kernel(be, B) if v2 else "decode"
+    name = decode_kernel(be, B, nbits / n) if v2 else "decode"
     be.run(
         name,
         math.ceil(sizes_n / PER_ITEM.get(name, 1)),
@@ -364,7 +369,7 @@ def parser():
         type=int,
         choices=(1, 2, 3, 4, 5),
         default=5,
-        help="kernel version (v2: RESULTS section 15; v3: section 16; v4: candidates, --v4; v5: decode7 chosen by B, section 27)",
+        help="kernel version (v2: RESULTS section 15; v3: section 16; v4: candidates, --v4; v5: decode7 chosen by B and code length, sections 27, 29)",
     )
     ap.add_argument("--v4", choices=V4, default="decode4p", help="the v4 decode kernel")
     ap.add_argument("--json")

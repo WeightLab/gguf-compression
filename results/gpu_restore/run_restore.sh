@@ -1,8 +1,8 @@
 #!/bin/bash
 # PREDICTIONS R1-R7 and the GPU half of F3: whole restores with v3 and v5, alternating, on the GTX 1050 Ti. Run from a copy of the repo at commit COMMIT (file).
-# PK = directory of the Llama-3.2-1B and bitnet-large containers, PK16 = directory of the 16_* containers, SHA = recorded sha256 file, PY = python with cupy.
+# O = result directory, BS = block sizes (second run, PREDICTIONS R9-R10: O=results/gpu_restore/run2 BS=256). PK = directory of the Llama-3.2-1B and bitnet-large containers, PK16 = directory of the 16_* containers, SHA = recorded sha256 file, PY = python with cupy.
 set -uo pipefail
-PY=${PY:?}; PK=${PK:?}; PK16=${PK16:?}; SHA=${SHA:?}; O=results/gpu_restore; mkdir -p $O
+PY=${PY:?}; PK=${PK:?}; PK16=${PK16:?}; SHA=${SHA:?}; O=${O:-results/gpu_restore}; BS=${BS:-256 64}; mkdir -p $O
 TMP=/tmp/restored_r.gguf
 sha() { grep -E "  (models/)?$1.gguf$" $SHA | head -1 | cut -c1-64; }
 { echo "$(date -u +%FT%TZ) commit $(cat COMMIT), cupy $($PY -c 'import cupy;print(cupy.__version__)'), $($PY --version), $(nvidia-smi --query-gpu=name,driver_version,display_mode,display_active --format=csv,noheader)"
@@ -13,7 +13,7 @@ sha() { grep -E "  (models/)?$1.gguf$" $SHA | head -1 | cut -c1-64; }
     for s in Llama-3.2-1B-Instruct-{Q8_0,Q6_K,Q4_K_M,IQ4_XS} bitnet_b1_58-large-TQ2_0 16_bitnet-2b4t-tq2_0 16_model-bf16; do
       want=$(sha ${s#16_})
       d=$PK; [ "${s:0:3}" = 16_ ] && d=$PK16
-      for B in 256 64; do
+      for B in $BS; do
         # the order of v3 and v5 changes with the round
         vs="3 5"; [ $((r % 2)) = 0 ] && vs="5 3"
         for v in $vs; do
