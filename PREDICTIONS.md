@@ -1134,3 +1134,6 @@ run (TQ1_0 1.6875; mask 1.50-1.66 bits per weight with each distinct d stored on
 - D7. Every kernel equals the scalar product of the trits on every row; mutants of the sign offset, a dropped mask bit (AVX2)
   are caught.
 
+Result, added 2026-11-04 (`RESULTS.md` section 28, second run). D1 missed (6.68-7.29). D2 held (2.00-2.11). D3 missed (3.33-3.49). D4 half: mask_scalar / tq2_ggml 12.9-17.5
+missed, tq1_ggml / tq2_ggml 2.07-2.14 held. D5 held (2.97-3.74). D6 missed (for example 6.99 at 1 thread, 3.95 at 4). D7 held.
+

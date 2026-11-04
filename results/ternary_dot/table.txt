@@ -1,0 +1,58 @@
+== devbox
+2b4t.blk.0.attn_q.weight.tsv: 2560 x 2560, 6553600 weights, zeros 0.5083; distinct d 2; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.5667 with d per block, 1.5042 with each distinct d once
+  1 thread(s): mask_scalar 0.641  tq1_ggml 4.005  tq2_ggml 8.300 G weights/s; slowest/fastest round at most 1.17
+    time ratios: tq1_ggml/tq2_ggml 2.072  mask_scalar/tq2_ggml 12.938  mask_scalar/tq1_ggml 6.243
+    checksums over kernels: relative spread 0.00e+00
+  4 thread(s): mask_scalar 1.739  tq1_ggml 7.806  tq2_ggml 16.067 G weights/s; slowest/fastest round at most 1.03
+    time ratios: tq1_ggml/tq2_ggml 2.058  mask_scalar/tq2_ggml 9.238  mask_scalar/tq1_ggml 4.488
+    checksums over kernels: relative spread 0.00e+00
+2b4t.blk.0.ffn_down.weight.tsv: 2560 x 6912, 17694720 weights, zeros 0.3879; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.6792 with d per block, 1.6167 with each distinct d once
+  1 thread(s): mask_scalar 0.516  tq1_ggml 4.001  tq2_ggml 8.318 G weights/s; slowest/fastest round at most 1.18
+    time ratios: tq1_ggml/tq2_ggml 2.079  mask_scalar/tq2_ggml 16.122  mask_scalar/tq1_ggml 7.755
+    checksums over kernels: relative spread 0.00e+00
+  4 thread(s): mask_scalar 1.691  tq1_ggml 7.831  tq2_ggml 15.959 G weights/s; slowest/fastest round at most 1.01
+    time ratios: tq1_ggml/tq2_ggml 2.038  mask_scalar/tq2_ggml 9.437  mask_scalar/tq1_ggml 4.631
+    checksums over kernels: relative spread 0.00e+00
+large.blk.0.attn_q.weight.tsv: 1536 x 1536, 2359296 weights, zeros 0.3601; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.7232 with d per block, 1.6607 with each distinct d once
+  1 thread(s): mask_scalar 0.494  tq1_ggml 3.984  tq2_ggml 8.528 G weights/s; slowest/fastest round at most 1.50
+    time ratios: tq1_ggml/tq2_ggml 2.141  mask_scalar/tq2_ggml 17.271  mask_scalar/tq1_ggml 8.069
+    checksums over kernels: relative spread 0.00e+00
+  4 thread(s): mask_scalar 1.554  tq1_ggml 7.751  tq2_ggml 16.318 G weights/s; slowest/fastest round at most 1.01
+    time ratios: tq1_ggml/tq2_ggml 2.105  mask_scalar/tq2_ggml 10.503  mask_scalar/tq1_ggml 4.989
+    checksums over kernels: relative spread 0.00e+00
+large.blk.0.ffn_down.weight.tsv: 1536 x 4096, 6291456 weights, zeros 0.3444; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.7259 with d per block, 1.6634 with each distinct d once
+  1 thread(s): mask_scalar 0.482  tq1_ggml 4.024  tq2_ggml 8.450 G weights/s; slowest/fastest round at most 1.18
+    time ratios: tq1_ggml/tq2_ggml 2.100  mask_scalar/tq2_ggml 17.531  mask_scalar/tq1_ggml 8.348
+    checksums over kernels: relative spread 0.00e+00
+  4 thread(s): mask_scalar 1.586  tq1_ggml 7.858  tq2_ggml 16.351 G weights/s; slowest/fastest round at most 1.02
+    time ratios: tq1_ggml/tq2_ggml 2.081  mask_scalar/tq2_ggml 10.310  mask_scalar/tq1_ggml 4.955
+    checksums over kernels: relative spread 0.00e+00
+== desktop
+2b4t.blk.0.attn_q.weight.tsv: 2560 x 2560, 6553600 weights, zeros 0.5083; distinct d 2; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.5667 with d per block, 1.5042 with each distinct d once
+  1 thread(s): mask_avx2_lut 4.466  mask_avx2_pdep 1.503  mask_scalar 1.369  tq1_ggml 15.051  tq2_ggml 31.303 G weights/s; slowest/fastest round at most 1.04
+    time ratios: mask_avx2_lut/tq2_ggml 7.009  tq1_ggml/tq2_ggml 2.080  mask_avx2_lut/tq1_ggml 3.370  mask_scalar/tq2_ggml 22.857  mask_scalar/tq1_ggml 10.991  mask_avx2_pdep/mask_avx2_lut 2.972
+    checksums over kernels: relative spread 0.00e+00
+  4 thread(s): mask_avx2_lut 11.650  mask_avx2_pdep 4.657  mask_scalar 4.256  tq1_ggml 35.958  tq2_ggml 82.972 G weights/s; slowest/fastest round at most 2.00
+    time ratios: mask_avx2_lut/tq2_ggml 7.123  tq1_ggml/tq2_ggml 2.308  mask_avx2_lut/tq1_ggml 3.087  mask_scalar/tq2_ggml 19.496  mask_scalar/tq1_ggml 8.449  mask_avx2_pdep/mask_avx2_lut 2.501
+    checksums over kernels: relative spread 0.00e+00
+2b4t.blk.0.ffn_down.weight.tsv: 2560 x 6912, 17694720 weights, zeros 0.3879; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.6792 with d per block, 1.6167 with each distinct d once
+  1 thread(s): mask_avx2_lut 4.366  mask_avx2_pdep 1.249  mask_scalar 1.134  tq1_ggml 15.222  tq2_ggml 30.511 G weights/s; slowest/fastest round at most 1.10
+    time ratios: mask_avx2_lut/tq2_ggml 6.988  tq1_ggml/tq2_ggml 2.004  mask_avx2_lut/tq1_ggml 3.486  mask_scalar/tq2_ggml 26.907  mask_scalar/tq1_ggml 13.424  mask_avx2_pdep/mask_avx2_lut 3.496
+    checksums over kernels: relative spread 0.00e+00
+  4 thread(s): mask_avx2_lut 16.437  mask_avx2_pdep 4.664  mask_scalar 4.312  tq1_ggml 50.561  tq2_ggml 64.990 G weights/s; slowest/fastest round at most 1.98
+    time ratios: mask_avx2_lut/tq2_ggml 3.954  tq1_ggml/tq2_ggml 1.285  mask_avx2_lut/tq1_ggml 3.076  mask_scalar/tq2_ggml 15.071  mask_scalar/tq1_ggml 11.725  mask_avx2_pdep/mask_avx2_lut 3.524
+    checksums over kernels: relative spread 0.00e+00
+large.blk.0.attn_q.weight.tsv: 1536 x 1536, 2359296 weights, zeros 0.3601; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.7232 with d per block, 1.6607 with each distinct d once
+  1 thread(s): mask_avx2_lut 4.223  mask_avx2_pdep 1.153  mask_scalar 1.055  tq1_ggml 14.044  tq2_ggml 28.226 G weights/s; slowest/fastest round at most 1.14
+    time ratios: mask_avx2_lut/tq2_ggml 6.683  tq1_ggml/tq2_ggml 2.010  mask_avx2_lut/tq1_ggml 3.325  mask_scalar/tq2_ggml 26.748  mask_scalar/tq1_ggml 13.309  mask_avx2_pdep/mask_avx2_lut 3.664
+    checksums over kernels: relative spread 0.00e+00
+  4 thread(s): mask_avx2_lut 11.553  mask_avx2_pdep 4.476  mask_scalar 4.117  tq1_ggml 36.574  tq2_ggml 58.617 G weights/s; slowest/fastest round at most 1.95
+    time ratios: mask_avx2_lut/tq2_ggml 5.074  tq1_ggml/tq2_ggml 1.603  mask_avx2_lut/tq1_ggml 3.166  mask_scalar/tq2_ggml 14.239  mask_scalar/tq1_ggml 8.884  mask_avx2_pdep/mask_avx2_lut 2.581
+    checksums over kernels: relative spread 0.00e+00
+large.blk.0.ffn_down.weight.tsv: 1536 x 4096, 6291456 weights, zeros 0.3444; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.7259 with d per block, 1.6634 with each distinct d once
+  1 thread(s): mask_avx2_lut 4.529  mask_avx2_pdep 1.211  mask_scalar 1.107  tq1_ggml 15.665  tq2_ggml 33.024 G weights/s; slowest/fastest round at most 1.52
+    time ratios: mask_avx2_lut/tq2_ggml 7.292  tq1_ggml/tq2_ggml 2.108  mask_avx2_lut/tq1_ggml 3.459  mask_scalar/tq2_ggml 29.825  mask_scalar/tq1_ggml 14.148  mask_avx2_pdep/mask_avx2_lut 3.741
+    checksums over kernels: relative spread 0.00e+00
+  4 thread(s): mask_avx2_lut 13.966  mask_avx2_pdep 3.769  mask_scalar 3.297  tq1_ggml 33.368  tq2_ggml 62.456 G weights/s; slowest/fastest round at most 2.97
+    time ratios: mask_avx2_lut/tq2_ggml 4.472  tq1_ggml/tq2_ggml 1.872  mask_avx2_lut/tq1_ggml 2.389  mask_scalar/tq2_ggml 18.940  mask_scalar/tq1_ggml 10.119  mask_avx2_pdep/mask_avx2_lut 3.705
+    checksums over kernels: relative spread 0.00e+00

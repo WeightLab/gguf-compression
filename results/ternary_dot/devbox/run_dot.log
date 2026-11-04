@@ -1,0 +1,8 @@
+2026-11-04T14:49:50Z commit 843cac2; g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0; flags -O3 -march=native -std=c++17;  Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz; 4 threads; avx2 0 bmi2 0; load 0.02 0.20 0.35
+mutant m1: exit 1; # FAIL 
+mutant m2: exit 0; # all kernels equal the scalar product 
+large.blk.0.ffn_down.weight: exit 0; 1536 x 4096, 6291456 weights, zeros 0.3444; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.7259 with d per block, 1.6634 with each distinct d once (mask 1, signs 0.6556, row offse
+large.blk.0.attn_q.weight: exit 0; 1536 x 1536, 2359296 weights, zeros 0.3601; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.7232 with d per block, 1.6607 with each distinct d once (mask 1, signs 0.6399, row offse
+2b4t.blk.0.ffn_down.weight: exit 0; 2560 x 6912, 17694720 weights, zeros 0.3879; distinct d 1; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.6792 with d per block, 1.6167 with each distinct d once (mask 1, signs 0.6121, row offs
+2b4t.blk.0.attn_q.weight: exit 0; 2560 x 2560, 6553600 weights, zeros 0.5083; distinct d 2; bits per weight: TQ2_0 2.0625, TQ1_0 1.6875, mask 1.5667 with d per block, 1.5042 with each distinct d once (mask 1, signs 0.4917, row offse
+DOTDONE

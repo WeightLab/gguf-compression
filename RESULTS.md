@@ -1348,3 +1348,54 @@ Time / decode3's time on the same stream (lower is faster):
   was timed with it.
 
 Scope: one GPU (Pascal, 6 SMs), two model families, q streams of two types; B = 64 on one file only.
+
+## 28. A product over ternary weights decoded while multiplying (2026-11-04)
+
+Predictions D1-D7 (commit 481c83d, before any timing). So far a .gqz is decoded once, at load, and RAM holds TQ2_0 (section 25).
+This asks what section 7's zero mask + sign stream costs if a CPU reads it during the product, to save RAM. `ternary_dot/ternary_dot.cpp`
+(commit 843cac2): one matrix-vector product over real tensors, one thread count at a time, against a Q8_K vector of Gaussian
+values. tq2_ggml and tq1_ggml are ggml's kernels at b11727; mask_scalar walks the mask's set bits; mask_avx2_lut and
+mask_avx2_pdep take 32 weights at a time, expanding the signs by a 64 KiB table or by pdep. Dev box (i5-3470T, no AVX2) and desktop
+(Ryzen 3 1300X, AVX2, WSL2). Medians of 7 rounds. Data `results/ternary_dot/{devbox,desktop}/`, table `results/ternary_dot/table.txt`
+(`ternary_dot/table.py`). Measured.
+
+**Size**, bits per weight, each distinct d stored once and one 32-bit sign offset per row (a row reads its signs in order). TQ2_0
+stores 2.0625 and TQ1_0 1.6875:
+
+| tensor | zeros | mask + signs | / TQ2_0 | / TQ1_0 |
+|---|---|---|---|---|
+| bitnet-large blk.0.ffn_down | 0.3444 | 1.6634 | 0.806 | 0.986 |
+| bitnet-large blk.0.attn_q | 0.3601 | 1.6607 | 0.805 | 0.984 |
+| BitNet 2B4T blk.0.ffn_down | 0.3879 | 1.6167 | 0.784 | 0.958 |
+| BitNet 2B4T blk.0.attn_q | 0.5083 | 1.5042 | 0.729 | 0.891 |
+
+These tensors hold one or two distinct d; with d stored per block, as TQ1_0 does, add 0.0625 (mask 1.5667-1.7259).
+
+**Speed**, G weights/s, one thread, ranges over the four tensors:
+
+| machine | tq2_ggml | tq1_ggml | best mask kernel | best mask / tq2_ggml, time | best mask / tq1_ggml, time |
+|---|---|---|---|---|---|
+| desktop | 28.2-33.0 | 14.0-15.7 | mask_avx2_lut 4.22-4.53 | **6.68-7.29** | **3.33-3.49** |
+| dev box | 8.30-8.53 | 3.98-4.02 | mask_scalar 0.48-0.64 | 12.9-17.5 | 6.2-8.4 |
+
+- **Decoding while multiplying is not worth it on this evidence.** Against TQ1_0, a format ggml already has, the mask saves 1.4-10.9% of
+  RAM and takes 3.3-3.5 times as long on the desktop. Keeping a smaller format in RAM would have to pay through memory bandwidth, and
+  nothing here shows that: see the limit below.
+- **Which assumptions were wrong.** D1 and D3 assumed that skipping zeros would offset the cost of decoding. In TQ2_0 every weight sits at a fixed
+  position, so a whole vector unpacks at once. In the mask format each group's signs depend on how many non-zeros came before, which is a
+  serial chain, and mask_avx2_lut pays a table lookup for each 8 weights. D4 assumed ggml's generic kernels are scalar on the dev box; they run at 8.3-8.5 G
+  weights/s, about 3 weights per cycle, which suggests the compiler vectorized them (not checked).
+- pdep is 2.97-3.74 times slower than the table on the desktop (Ryzen 3 1300X).
+- **4 threads, weaker evidence.** Desktop rounds differed by up to 2.97x, so we do not quote its ratios as stable (mask_avx2_lut / tq2_ggml 3.95-7.12, / tq1_ggml 2.39-3.17). Dev
+  box rounds within 1.03x: mask_scalar / tq2_ggml 9.2-10.5.
+- **Correct:** every kernel equals the scalar product of the trits on every row of the four tensors, on both machines. Mutants: a wrong
+  sign offset caught on both machines, a dropped mask bit caught on the desktop (`mutant_m2.txt`; it has no effect on the dev box, which does not compile AVX2).
+  The first check run failed for ggml's kernels: ggml's FP16 table was not filled, because the bench did not call `ggml_cpu_init`. Fixed before any timing.
+- **First run kept** (`run1_threads_per_pass/`, with its README): threads created for every pass, and a loaded desktop at the start. Its 1-thread ratios are lower (3.68-5.70 / tq2_ggml).
+- Predictions: D1 missed (6.68-7.29, against 1.1-1.6), D2 held (2.00-2.11), D3 missed (3.33-3.49, against 0.5-0.9), D4 half (mask_scalar 12.9-17.5 against 1.0-2.0 missed;
+  tq1 / tq2 2.07-2.14 held), D5 held, D6 missed, D7 held.
+
+**Limits.** These tensors are 0.6-4.6 MB, and each timing covers at least 4e8 weights, about 13 ms on the desktop's tq2_ggml: the weights stay in the caches, so memory bandwidth is not
+what limits them, and a whole model could behave differently. The bench is the product alone, not inference: other work would dilute these ratios. mask_avx2_lut was not tuned further, and the dev
+box has no SSE version of it. Two CPUs, four tensors, one input vector.
+
