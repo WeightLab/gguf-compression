@@ -952,3 +952,41 @@ mmap's 1,275,620) and, on an idle machine, two timings of each format (3.8-3.9 s
 - S7. Decode during load, on an idle machine (load average under 0.5 before each run): 180-400 MB/s of GGUF bytes
   for Q4_K_M and Q8_0, and at most 1.05x the time of the LLAMA_GQZ_FULL=1 path's restore.
 - S1, S2 and S5 rerun with the fixed code: S1 and S2 hold again; every S5 mutant is caught.
+
+### Check of L1-L5, W1-W4, I1-I3, 2026-11-04 (`results/clock_idle/table.txt`, `results/clock_idle2/table.txt`; `RESULTS.md` section 22)
+
+| | prediction | measured | verdict |
+|---|---|---|---|
+| L1 | idle 5 s: first probe at least 0.95 of before (median of 2) | 0.995 and 0.399 (median 0.697) | miss |
+| L2 | idle 20, 40, 80 s: at most 0.6 | 80 s 0.078 both; 20 s and 40 s 0.078 once, about 1.0 once | half |
+| L3 | bursts of 1 and 10 ms per 800 ms: at most 0.6 after 10 s | 0.078 in all four, from 3.20 s | right |
+| L4 | bursts of 400 ms per 800 ms: at least 0.95 | 0.987, 0.988 | right |
+| L5 | after a drop, back to 0.95 within 500 ms | ramp ended at 0.32-0.40 s at 0.75-0.85 | not testable (I3: 577-729 ms) |
+| W1 | IQ4_XS plain at full clock: GB/s 0.88-0.96, weights/s 0.95-1.05 | 0.958, 1.041 (one 1B run at full clock) | right |
+| W2 | Q8_0 plain at full clock: weights/s 0.93-1.07 | no 1B Q8_0 plain run at full clock | not testable |
+| W3 | keep-alive adds 0.05-0.2 ms to short launches | 0.041-0.057 ms per round, 14 of 20 under 0.05 | miss (smaller) |
+| W4 | decode3 per symbol 8B within 5% of 1B | 1.016 | right |
+| I1 | idle 80 s drops in at least 5 of 6; 5 s and 10 s in at most 2 of 6 | 80 s 6 of 6; 5 s 1 of 6; 10 s 4 of 6 | half (10 s missed) |
+| I2 | drops show P5/P8 during the sleep, others P0 throughout | all 20 drops, all 10 others | right |
+| I3 | back to 0.95 within 0.5-3 s | 577-729 ms | right |
+
+Tally: 6 right, 2 half, 2 misses, 2 not testable. Wrong assumption (L1, L2, I1): that the drop follows from the
+length of the idle period; it follows from the load over about 2.6-3.2 s, and an idle GPU does not always count as
+idle to the driver (hypothesis: other GPU clients).
+
+## Kernels v4, round 3: where decode3's time goes at B = 256 (written 2026-11-04 after round 2's bench, before round 3's run; committed on their own)
+
+Round 2's bench (`results/gpu_v4/bench2.json`): at B = 64 the padded tile gives 0.69-0.71 of decode3's time and
+decode5_16r 0.63-0.64; at B = 256 no candidate gains more than 10% (IQ4_XS) and Q8_0 gains nothing, although round
+1's sweep showed time growing as residency falls below 12 work-groups. Hypothesis: at B = 256, with 12 or more
+work-groups resident, another resource saturates, the window-table reads (32 lanes gathering from different
+addresses). Diagnostic kernels (`gpu_kernels.py` diag_*, outputs not the decode): diag_notile (decode3's decode, no
+tile, no write-out, a checksum per block), diag_notable (as diag_notile, codes read at the stream's mean length,
+no table read), diag_norefill (as diag_notile, the bit buffer never refilled from memory), diag_nothing (neither).
+Bench `gpu_v5_bench.py --variants ...`, q streams of at least 16 M symbols, B = 256, Llama-3.2-1B and Llama-3.1-8B
+Q8_0 and IQ4_XS, five rounds.
+
+- V12. diag_notile / decode3 in 0.75-1.00 (the tile and its write-out are a small part at B = 256).
+- V13. diag_notable / diag_notile in 0.30-0.70 (the table reads are the largest part).
+- V14. diag_norefill / diag_notile in 0.70-1.00 (the refill reads are a smaller part).
+- V15. diag_nothing / diag_notile at most 0.30.
