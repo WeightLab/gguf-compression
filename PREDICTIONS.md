@@ -809,3 +809,30 @@ Plan `LLAMACPP_GQZ_PLAN.md`. Dev box (i5-3470T, 4 cores). Python's `unpack` rest
 > | F2 | logits byte-identical, KLD 0, same top 100% | identical (Q4_K_M, Q8_0), 0.000000, 100% | right |
 > | F3 | 80-600 MB/s on 4 threads | in memory 150.5 and 233.1; tool to disk 61.6-97.6 (3 of 10 below 80) | half |
 > | F4 | every mutant caught; TQ2_0 one only TQ2_0, Q4_K one only Q4_K_M | all caught; TQ2_0 right; Q4_K one also IQ4_XS (its Q5_K tensors) | half |
+
+## Long waits, low duty cycles, and the 8B / 1B rate at full clock (written 2026-11-04 before the run; committed on their own)
+
+Questions left by section 20. GTX 1050 Ti, driver 560.94, WSL2, as sections 19-20. `clock_idle.py`: after 1 s of
+load and a probe ("before"), either one host sleep of 5, 10, 20, 40 or 80 s and a ramp of probes, or 30 s of bursts
+every 800 ms (a probe, then a spin kernel of 1, 10, 100 or 400 ms); two rounds, shuffled.
+
+- L1. Idle 5 s: first probe after the sleep at least 0.95 of before (median of two rounds).
+- L2. Idle 20, 40 and 80 s: first probe at most 0.6 of before.
+- L3. Bursts of 1 and 10 ms every 800 ms: median burst-start clock after the first 10 s at most 0.6 of before.
+- L4. Bursts of 400 ms every 800 ms: median burst-start clock after 10 s at least 0.95 of before.
+- L5. Where an idle period dropped the clock, the ramp is back to 0.95 of before within 500 ms (median).
+
+The 8B / 1B gap. Hypothesis H-W, from section 20's per-launch data (post hoc, so tested here on new runs):
+the decoder's cost is per weight (per symbol), not per GGUF byte; Llama-3.1-8B IQ4_XS stores fewer bytes per
+quantized weight than Llama-3.2-1B IQ4_XS (whose embedding is Q6_K, 29% of its bytes), so at equal speed per
+weight it gives fewer GB/s. Hypothesis H-K: the keep-alive adds a fixed delay to every launch, which weighs more on
+the 1B file's short kernels. `clock_probe.py`, kernels v3, B = 256: IQ4_XS and Q8_0 of both models, plain and
+with keep-alive, five rounds alternating.
+
+- W1. IQ4_XS plain, runs whose median decode3 probe is at least 1650 MHz: 8B / 1B in GB/s 0.88-0.96, in quantized
+  weights per kernel second 0.95-1.05.
+- W2. Q8_0 plain, same clock condition: 8B / 1B within 0.93-1.07 in weights per second.
+- W3. With keep-alive, kernels that take under 0.05 ms in the plain run of the same file take 0.05-0.2 ms longer
+  (median over matched launches), in both models and both formats.
+- W4. decode3 on q streams of 16.8-58.7 M symbols: 8B within 5% of 1B in symbols per second (IQ4_XS, plain, full
+  clock).
