@@ -5,6 +5,7 @@ set -uo pipefail
 LIBS=${LIBS:?}; O=${O:?}; COMMIT=${COMMIT:?}; mkdir -p $O; BIN=$O/.bin; mkdir -p $BIN
 F="-O3 -march=native -std=c++17"
 g++ $F ternary_dot.cpp $LIBS -lpthread -lm -fopenmp -o $BIN/tdot; rc=$?; [ $rc = 0 ] || { echo "build exit $rc"; exit $rc; }
+until [ "$(awk '{print ($1 < 0.5)}' /proc/loadavg)" = 1 ]; do sleep 5; done
 { echo "$(date -u +%FT%TZ) commit $COMMIT; $(g++ --version | head -1); flags $F; $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2); $(nproc) threads; avx2 $(grep -c -m1 -w avx2 /proc/cpuinfo) bmi2 $(grep -c -m1 -w bmi2 /proc/cpuinfo); load $(cut -d' ' -f1-3 /proc/loadavg)"
   g++ $F -DMUT_SIGN_OFFSET ternary_dot.cpp $LIBS -lpthread -lm -fopenmp -o $BIN/m1; g++ $F -DMUT_MASK_BIT ternary_dot.cpp $LIBS -lpthread -lm -fopenmp -o $BIN/m2
   read m name off rows cols < tensors.txt

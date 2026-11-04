@@ -273,14 +273,17 @@ static double now() {
     return t.tv_sec + 1e-9 * t.tv_nsec;
 }
 
-static double run_pass(const tensors & T, dot_fn f, const q8k_block * y, int threads) {
+// each thread does all its passes, so that creating the threads is one cost per measurement, not one per pass
+static double run_passes(const tensors & T, dot_fn f, const q8k_block * y, int threads, int passes) {
     std::vector<std::thread> pool;
     std::vector<double> part(threads, 0.0);
     for (int t = 0; t < threads; t++) {
         pool.emplace_back([&, t] {
             const int64_t a = T.rows * t / threads, b = T.rows * (t + 1) / threads;
             double s = 0;
-            for (int64_t r = a; r < b; r++) s += f(T, r, y);
+            for (int p = 0; p < passes; p++) {
+                for (int64_t r = a; r < b; r++) s += f(T, r, y);
+            }
             part[t] = s;
         });
     }
@@ -348,9 +351,8 @@ int main(int argc, char ** argv) {
         for (int r = 0; r < rounds; r++) {
             for (size_t i = 0; i < K2.size(); i++) {
                 const kernel & k = K2[(i + r) % K2.size()];  // the order rotates each round
-                double c = 0;
                 const double t0 = now();
-                for (int p = 0; p < passes; p++) c += run_pass(T, k.f, y.data(), th);
+                const double c = run_passes(T, k.f, y.data(), th, passes);
                 const double s = now() - t0;
                 printf("%s\t%d\t%d\t%d\t%.6f\t%.4f\t%.6g\n", k.name, th, r, passes, s, passes * n / s / 1e9, c);
             }
