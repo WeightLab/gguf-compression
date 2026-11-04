@@ -1,7 +1,7 @@
-"""Tables of RESULTS section 23, rounds 2-4, from results/gpu_v4/bench{2,3,4}.json (gpu_v5_bench.py): per q stream,
+"""Tables of RESULTS sections 23 (rounds 2-4) and 27 (round 5), from results/gpu_v4/bench{2,3,4,5}.json (gpu_v5_bench.py): per q stream,
 each kernel's median time over the rounds as a fraction of decode3's (and of diag_notile's for round 3), decode3's
 G symbols/s, the fastest kernel's; every row's equality with decode3, clock and free memory. Writes
-results/gpu_v4/table_rounds2-4.{txt,json}."""
+results/gpu_v4/table_rounds2-4.{txt,json} and table_round5.{txt,json}."""
 
 import collections
 import json
@@ -40,9 +40,9 @@ def summarize(path):
     return meta, out
 
 
-def main():
+def table(tags, name):
     L, J = [], {}
-    for tag in ("bench2", "bench3", "bench4"):
+    for tag in tags:
         meta, out = summarize(f"{D}/{tag}.json")
         J[tag] = {"meta": meta, "streams": out}
         L += [f"{tag}: {meta}"]
@@ -56,10 +56,15 @@ def main():
         L.append("")
     text = "\n".join(L)
     print(text)
-    with open(f"{D}/table_rounds2-4.txt", "w") as f:
+    with open(f"{D}/{name}.txt", "w") as f:
         f.write(text + "\n")
-    with open(f"{D}/table_rounds2-4.json", "w") as f:
+    with open(f"{D}/{name}.json", "w") as f:
         json.dump(J, f, indent=1)
+
+
+def main():
+    table(("bench2", "bench3", "bench4"), "table_rounds2-4")
+    table(("bench5",), "table_round5")
 
 
 if __name__ == "__main__":

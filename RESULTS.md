@@ -1138,9 +1138,11 @@ on every row, rates equal to a plain restore's).
   work-item's dependent chain are the largest part. Round 4 staged those reads through local memory with coalesced
   copies and gained 0-11%: the copy happens between barriers, so its latency is not hidden by the decode (and
   decode6 needs 60 registers). *Hypothesis*, not tested: overlapping the next chunk's copy with the current chunk's
-  decode (double buffering), or several work-items per block, is what B = 256 needs.
+  decode (double buffering), or several work-items per block, is what B = 256 needs. (Double buffering tested and
+  confirmed in section 27, added 2026-11-04.)
 - For a restore, a per-stream choice would use decode5_16r at B = 64 and decode6_16 (Q8_0) or decode5_32 (4-bit
-  types) at B = 256; not built into `gpu_decode.py` yet (v3 stays the default).
+  types) at B = 256; not built into `gpu_decode.py` yet (v3 stays the default). (Superseded by decode7, section 27,
+  added 2026-11-04.)
 
 - Predictions: V1-V5 missed (H-chain held, not H-lsu: the bank conflict and the table gathers were not the limit at
   B = 256); V6, V10 held; V7 half (B = 64 yes, B = 256 no), V8 missed, V9 half (no spills; faster only at B = 64), V11
@@ -1314,3 +1316,35 @@ Second run, with the fix:
 
 Scope: one GPU, one desktop, two models, one run of each way of loading after the fix; not measured: the 8B models, a .gqz
 on a GPU with less memory than the model, GPU back ends other than CUDA.
+
+## 27. Kernels v4, round 5: the next stream word requested one refill ahead (2026-11-04)
+
+Predictions V19-V21 (commit cb021a9, after the kernels and their pocl tests, before any GPU run). decode7_<CH>
+(`gpu_kernels.py`, commit 3a3e469): decode5's chunks with a register double buffer. At each refill the word already
+loaded is used and the following one requested, so a load's latency overlaps the symbols decoded until the next refill.
+It reads one word past decode3 (the stream buffer is padded). GTX 1050 Ti, driver 560.94, cupy 14.2.0; same bench and files as round 4
+(`gpu_v5_bench.py`, `results/gpu_v4/run_v8.sh`, `bench5.json`, `table_round5.txt`). Times are decode kernels only (no
+repack, no transfer), medians of five rounds, on q streams of Q8_0 and IQ4_XS. Measured.
+
+Time / decode3's time on the same stream (lower is faster):
+
+| streams (at least 16 M symbols) | decode3, G symbols/s | decode7_64 | decode7_32 | decode7_16r | best earlier in this bench |
+|---|---|---|---|---|---|
+| Q8_0, B = 256, 5 streams | 6.05-6.31 | **0.777-0.783** | 0.891-0.914 | 1.41-1.56 | decode6_16 0.896-0.904 |
+| IQ4_XS, B = 256, 5 streams | 6.58-7.05 | 0.80-0.855 | **0.739-0.890** | 1.08-1.30 | decode5_32 0.899-0.987 |
+| IQ4_XS, B = 64, 3 streams | 7.83-7.91 | 0.96-0.964 | 0.617-0.620 | **0.536-0.540** | decode5_16r 0.635-0.636 |
+
+- **The fastest kernel on each stream is a decode7, at every B tried:** 7.77-8.08 G symbols/s on Q8_0 at B = 256 (1.28-1.29x
+  decode3), 8.21-9.27 on IQ4_XS at B = 256 (1.23-1.35x), 14.52-14.76 on IQ4_XS at B = 64 (1.85-1.87x). The best
+  before this round were about 1.1x and 1.58x. So the stream reads' latency in the chain was what could still be recovered,
+  as round 3 located.
+- decode7_32 uses 4,096 bytes of local memory and 48 registers (decode3 8,192 and 48); decode7_16r 2,048 and 32.
+- **Correct:** every output equal to decode3's (455 rows); 442 tests pass on pocl and on the GPU; on the GPU 45 of 47 mutants
+  caught, among them the new one, and the two that survive remove a barrier (decode3's and decode4si's, as in section 23).
+- Clock: 454 of 455 rows at 1650 MHz or more (the other, a decode6_16 row, 1576 MHz). Lowest free GPU memory 0.195 GiB.
+- Predictions: V19 held (decode7_32 / decode3 0.739-0.914), V20 held (decode7_16r / decode5_16r 0.844-0.849), V21 held.
+  None predicted decode7_64 as the best on Q8_0.
+- Not done: decode7 is not the default of `gpu_decode.py` (v3 is), no per-stream choice is built, and no restore or TQ2_0
+  was timed with it.
+
+Scope: one GPU (Pascal, 6 SMs), two model families, q streams of two types; B = 64 on one file only.

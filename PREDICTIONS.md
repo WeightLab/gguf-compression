@@ -1111,3 +1111,5 @@ timing of them exists yet.
 - V20. decode7_16r / decode5_16r at most 0.95 at B = 64 (the best of round 2 there).
 - V21. Every output equal to decode3's; the tests pass on the GTX 1050 Ti; the mutant "the prefetched word not advanced"
   caught there.
+
+Result, added 2026-11-04 (`RESULTS.md` section 27). V19 held (0.739-0.914). V20 held (0.844-0.849). V21 held.
