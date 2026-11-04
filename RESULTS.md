@@ -1451,6 +1451,8 @@ Sizes, % of the file (`results/sixteen/run_devbox.log`, `pack_*.json`; zstd -3 o
 
 Predictions: F1-F5, F7 held. F6 missed upward (136-139 MB/s against 55-110; 330-418 against 80-200). R1 missed narrowly (Q4_K_M 0.747 in the first run, under 0.75), R2, R3 held, R4 missed (4 of 10 within 0.05: repack takes more of the kernel time than I recalled), R5 half (1.087 above 1.00; decode3 on BF16 6.76 G symbols/s over 6, held), R6, R7, R8 held, R9 missed for BF16 (0.727, under 0.75), 2B4T (0.824, over 0.80) and bitnet-large (0.636, a change over 0.05), R10 held.
 
+**On the Intel HD Graphics 500** (added 2026-11-04; predictions I4-I5, `results/gpu_restore_intel/`, OpenCL, NEO 24.35, bitnet-large only, the box has about 1 GB free): the tests of v3 and v5 pass on all eight types (71), 12 of 12 restores match the recorded sha256. Decode kernels v5 / v3: 0.607 at B = 64, 0.882 at B = 256; all kernels 0.728, 0.913. So the default holds there on this one file, with decode7's gain of the same order as on the GTX 1050 Ti. I4, I5 held. Short-code streams and decode7_32 were not timed on Intel.
+
 Scope: two files with 16-bit tensors; one GPU; three rounds per container; one model family per BF16 file. Not done: a whole-value code, and any test on an F16 file that did not come from BF16 (its three low mantissa bits would not be zero, so q would be larger).
 
 ## 30. GQZ2 decoded by GPU kernels inside llama.cpp (2026-11-04)

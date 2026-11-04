@@ -1215,3 +1215,5 @@ Result of L13, added 2026-11-04 (`results/llamacpp_gqz_decode/run_mutants.log`, 
 
 - I4. The tests of v3 and v5 pass; restores of bitnet-large at B = 64 and 256 equal the recorded sha256.
 - I5. Decode kernels v5 / v3 at most 1.0 at B = 64 and within 0.8-1.2 at B = 256. Section 17 found this GPU behaves differently from the GTX 1050 Ti, so decode7's chain latency gain may not carry over; a ratio over 1 keeps the default in question for Intel.
+
+Result, added 2026-11-04 (`RESULTS.md` section 29). I4 held (71 tests, 12 of 12 restores). I5 held (0.607, 0.882).
