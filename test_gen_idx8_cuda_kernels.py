@@ -18,13 +18,18 @@ def text():
 
 def test_decoder_unchanged(text):
     src = g.source(str(K))
-    i = src.index("extern \"C\" __global__ void decode_idx8_v3(")
+    i = src.index('extern "C" __global__ void decode_idx8_v3(')
     assert src[i : src.index("DECODE_V4(4)")] in text
 
 
 def test_fused_is_f32(text):
-    k = text[text.index("void fused_mmvf_idx8(") : text.index("void fused_mmvf_idx8_v4(")]
-    assert "const float* __restrict__ xin, float* __restrict__ out, int passes, int n_tiles" in k
+    k = text[
+        text.index("void fused_mmvf_idx8(") : text.index("void fused_mmvf_idx8_v4(")
+    ]
+    assert (
+        "const float* __restrict__ xin, float* __restrict__ out, int passes, int n_tiles"
+        in k
+    )
     assert "out[rr] = y;" in k
     assert "tile += gridDim.x" in k
     assert "blockIdx.x * " not in k
@@ -40,7 +45,9 @@ def test_fused_needs_the_rounding_it_removes():
 
 
 def test_v4_reads_sign_and_mantissa_before_the_decode(text):
-    k = text[text.index("void fused_mmvf_idx8_v4(") : text.index("void fused_mmvf_idx8_v3(")]
+    k = text[
+        text.index("void fused_mmvf_idx8_v4(") : text.index("void fused_mmvf_idx8_v3(")
+    ]
     assert k.index("svp[q] = ") < k.index("s_mlut[(u32)(buf >> 52)]")
     assert "sv = svp[k >> 3]" in k and "smb" not in k
 
@@ -52,4 +59,9 @@ def test_floor_kernel_decodes_nothing(text):
 
 def test_v3_stages_little_and_keeps_the_tile_loop(text):
     k = text[text.index("void fused_mmvf_idx8_v3(") : text.index("void mmv_bf16(")]
-    assert "stride = 20" in k and "have -= 8" in k and "tile += gridDim.x" in k and "out[rr] = y;" in k
+    assert (
+        "stride = 20" in k
+        and "have -= 8" in k
+        and "tile += gridDim.x" in k
+        and "out[rr] = y;" in k
+    )

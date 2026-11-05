@@ -1337,3 +1337,12 @@ Results of H1-H3, added 2026-11-05 (`results/generation/round5/table.txt`). H1 h
 
 Results of I1-I5, added 2026-11-05 (`results/generation/round6/table.txt`). I1: the best is T of 256, 24 blocks, 26.80 ms per token, 1.26x: at most 1.20 missed, not below 25.7 held. I2 held: all weights coded 27.92 ms, 1.31x, no slower than with the output matrix decoded (28.12), and 252 MiB less while busy (1,675 against 1,927). I3 held: KLD 0.00000 to five decimals, same top token 100%, 128 of 128 tokens on three other prompts (1.15-1.36x). I4 held: the three mutants change the tokens. I5: lowest median 18.98 at T of 96, 48 blocks; the lowest single round 18.41, under the 18.5 predicted.
 
+## Why blocks per launch matter (written 2026-11-05 before these runs; committed on their own)
+
+The sweeps of `results/generation/round5` and `round6`, read by threads per launch (T x blocks) instead of by T and blocks apart: variant 3 falls from 52.67 ms at 1,536 threads to about 27 at 6,144 and stays there; the floor kernel falls from 25.49 at 1,536 to 18.98 at 4,608, then rises to about 23 from 9,216 on. T alone explains little. llama.cpp's mul_mat_vec launches one block per row, thousands of blocks, the far right of that curve. Hypothesis: the GPU needs a certain number of threads in flight, and past that more blocks only cost their own start. `GQZ_BENCH=2` runs the floor kernel over 64 M weights in VRAM with each block stamping `%globaltimer` at its start and its end.
+
+- J1. The most blocks seen running at once x T is about constant over T and blocks once it is reached, at 3,000-6,000 threads, and mean concurrency in threads stops growing there.
+- J2. Past that point total time grows with the number of blocks, at a measurable cost per block start, at least 0.2 us per block and at most 5 us.
+- J3. At the same threads per launch, T changes the time by at most 10% (6 pairs), both in this bench and in the sweep above.
+- J4. The bench's best T x blocks is within a factor of 2 of the sweep's 3,072-4,608, so one bench at load could set it on any GPU.
+
