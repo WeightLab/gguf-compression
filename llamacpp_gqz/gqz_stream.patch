@@ -249,10 +249,10 @@ index 2eb5e203e..761b8b6e2 100644
      const void * graph_key = nullptr;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..257026ffe
+index 000000000..7d3a599bc
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,700 @@
+@@ -0,0 +1,737 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
@@ -905,10 +905,47 @@ index 000000000..257026ffe
 +// ---- GQZ_BENCH: the cost of a launch and of the logits transfer, on the backend's stream ----
 +__global__ void gqz_empty(int * p) { if (blockIdx.x == 0 && threadIdx.x == 0) *p = 1; }
 +
++static void gqz_bench_short(cudaStream_t stream) {
++    const int in = 1024;
++    const long long max_rows = 62500;
++    unsigned short * w = nullptr; float * x = nullptr, * out = nullptr; unsigned long long * st = nullptr;
++    if (cudaMalloc(&w, max_rows * in * 2) != cudaSuccess || cudaMalloc(&x, in * 4) != cudaSuccess || cudaMalloc(&out, max_rows * 4) != cudaSuccess || cudaMalloc(&st, 4096 * 16) != cudaSuccess) return;
++    std::vector<uint16_t> h(max_rows * in);
++    for (size_t i = 0; i < h.size(); i++) h[i] = (uint16_t) (0x3F00 + (i * 2654435761u >> 24));
++    if (cudaMemcpy(w, h.data(), h.size() * 2, cudaMemcpyHostToDevice) != cudaSuccess) abort();
++    std::vector<float> xh(in, 0.5f);
++    if (cudaMemcpy(x, xh.data(), in * 4, cudaMemcpyHostToDevice) != cudaSuccess) abort();
++    for (long long rows : {1024ll, 3072ll, 16384ll}) {
++        const long long n_blocks = rows * in / 64;
++        const int reps = rows <= 3072 ? 300 : 60;
++        for (int T : {32, 64, 96, 128, 192, 256, 512}) {
++            for (int b : {1, 2, 3, 6, 12, 24, 48, 96, 192, 384}) {
++                const int r = T / (in / 64);
++                const int n_tiles = (int) ((rows + r - 1) / r);
++                if (b > n_tiles) continue;
++                std::vector<double> times;
++                for (int pass = 0; pass < 5; pass++) {
++                    const auto t = clk::now();
++                    for (int i = 0; i < reps; i++) gqz_mmv_probe<<<(unsigned) b, T, (size_t) T * 4, stream>>>(w, n_blocks, in, x, out, n_tiles, st);
++                    if (cudaStreamSynchronize(stream) != cudaSuccess) abort();
++                    times.push_back(ms_since(t) * 1000 / reps);
++                }
++                std::sort(times.begin(), times.end());
++                fprintf(stderr, "BENCH3 weights=%lld T=%d blocks=%d threads=%d us_per_launch=%.2f gws=%.2f\n", rows * in, T, b, T * b, times[2], (double) (rows * in) / times[2] / 1000.0);
++            }
++        }
++    }
++    cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
++}
++
 +void gqz_bench(void * stream_) {
 +    const cudaStream_t stream = (cudaStream_t) stream_;
 +    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 2) {
 +        gqz_bench_threads(stream);
++        return;
++    }
++    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 3) {
++        gqz_bench_short(stream);
 +        return;
 +    }
 +    int * p = nullptr;
