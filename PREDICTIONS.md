@@ -1422,3 +1422,17 @@ Results of T1-T7, added 2026-11-05 (`results/generation/round11/`: `run_t.log`, 
 - T5 held: one token hash over all 45 runs. Hash equal between the two files is not a claim about their logits.
 - T6 held: 26.320 / 26.041 = 1.011.
 - T7 half: tokens 128 of 128; **72.185 / 55.268 = 1.306 misses** the 1.15.
+
+## llama.cpp's own product on quantized GGUFs, on Pascal (written 2026-11-05 before any of this ran; committed on their own)
+
+Reading `mmvq.cu`: on this GPU the generic table gives 4 warps (128 threads) per block at one output column, and a thread takes one K block per iteration on Q8_0. A width-2048 row of Q8_0 has 64 K blocks, so half of the 128 threads have no block (estimate from the code) yet hold a place among the 1,536 threads per SM. The table is one constant for all these widths and is not measured against Pascal here, as far as the code shows.
+
+Sweep: warps per block 1, 2, 4 (the table), 8 at compile time, each kernel's `small_k` as chosen, and also forced off at 2 and 4. Files: Llama-3.2-1B Q8_0 and Q4_K_M; Qwen2.5-1.5B Q8_0, Q6_K, Q4_K_M, IQ4_XS; gemma-2-2b Q8_0, Q4_K_M. Greedy, 128 tokens, processes in turn.
+
+- Q1. `mul_mat` is at least 70% of the time per token on each of the 8 files (`GGML_CUDA_PROF`, default table).
+- Q2. Some variant is at most 0.95 of the default on at least 4 of the 8 files, and no variant goes below 0.75 of it on any file.
+- Q3. On Llama-3.2-1B Q8_0 the fastest variant is 2 warps.
+- Q4. `small_k` off with 4 warps on the Q8_0 files is at least 1.05x the default: the table's choice there is sound.
+- Q5. Tokens are the same across variants of a file, 128 of 128. KLD below 0.00001 against the default on Llama-3.2-1B Q8_0 and Qwen2.5-1.5B Q4_K_M for each of 1, 2 and 8 warps. A mutant that skips the last K block of a row changes the tokens.
+- Q6. 8 warps is no faster than the default on any of the 8 files.
+
