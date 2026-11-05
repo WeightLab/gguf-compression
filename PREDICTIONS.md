@@ -1366,3 +1366,15 @@ Results of K1-K2, added 2026-11-05 (`results/generation/round7/bench3.txt`). K1 
 - L2. Fused variant 3 under the rule at its best T: at most 26.5 ms (26.80 fixed); a smaller T carries a full table in shared memory per block, so it may lose.
 - L3. Direct test of how shared memory limits blocks: at T of 256, shared of 1, 8, 16, 24, 32, 48 KiB: blocks at once fall as about 64 KiB per SM divided by the shared size. If they do not, table size is not what limits fused here.
 
+Results of L1-L3, added 2026-11-05 (`results/generation/round8/`). L1 missed narrowly: 18.73 ms at 4,608 threads, smallest T; 18.92 at 3,072, and a jump to 22.21 at 6,144 and 23.53 at 9,216, in generation, which the 64 M and short benches did not show. L2 missed narrowly: 26.72 at T of 512, 12 blocks; 27.30 for the default. L3 held in form with another number: blocks at once = min(1,536 / T, 96 KiB / shared) per SM (T of 32: 32, 12 at 8 KiB, 6 at 16 KiB, 3 at 32 KiB, 2 at 48 KiB; T of 256: 6, 4 from 20 KiB; T of 512: 3). Variant 3 asks about 23.5 KiB at T of 256, so 4 per SM, 24 blocks: the point the sweep found. More threads do not help it (T of 512 at 12 and 24 blocks, capped at 18: 26.72, 26.94), so a smaller table in shared memory would not either; that idea is dropped.
+
+## The floor kernel by default (written 2026-11-05 before this run; committed on their own)
+
+The rule: for a BF16 matrix by one vector with rows a multiple of 64 weights, `mmv_bf16` at the smallest T and SMs x 768 threads (4,608 here), unless `LLAMA_BF16_MMV=0`. It replaces llama.cpp's mul_mat_vec and its fusions for those nodes.
+
+- M10. `.gguf` per token, rule / `LLAMA_BF16_MMV=0`: 0.85-0.92; tokens equal 128 of 128 on the four prompts.
+- M11. Logits at batch 1 against `LLAMA_BF16_MMV=0`: mean KLD below 0.00001, same top token 100%. At batch 512 byte-equal: the kernel does not run there.
+- M12. idx8 per layer gains from it too: at most 0.95 of its time with `LLAMA_BF16_MMV=0`.
+- M13. `-ngl` 14: tokens equal to the `-ngl` 14 run with `LLAMA_BF16_MMV=0`.
+- M14. Mutants: sign of the weights, activations offset, rows off by one: tokens change.
+
