@@ -1390,3 +1390,12 @@ Results of M10-M14, added 2026-11-05 (`results/generation/round9/table.txt`, `ru
 - R3. The best of them / `mmv_bf16`, in the same run: at most 1.30 (1.41 now).
 - R4. `LLAMA_IDX8_CHECK`: 0 wrong weights on every fused tensor, for variants 3 and 5. Mutants of variant 5: exponent 0 not marked, base off by one, the 5-symbol count wrong: wrong weights above 0 on each.
 - R5. Tokens equal to the `.gguf`'s, 128 of 128, on all variants that pass R4.
+
+Results of R1-R5, added 2026-11-05 (`results/generation/round10/`; five processes in turn, median of each run's third round). All coded per token: variant 3 26.67 ms, groups of 16 26.18, groups of 32 at 18 blocks 28.61, variant 5 27.77, variant 5 at T of 512 and 18 blocks 32.71; `.gguf` with `mmv_bf16` 18.85. R1: groups of 16 held at 0.98; groups of 32 missed, 1.07. R2 missed: variant 5 is 1.04x slower than variant 3, against 0.95 at most. So the stores to shared memory were not the cost I assumed, and 5 symbols per entry did not repay the expansion back to bytes and the 64-bit shifts. R3 missed: 26.18 / 18.85 = 1.39 against 1.30 at most. R4 held: 595,984,384 weights over 197 tensors, 0 wrong on variants 3, 5, 16 and 32; mutants of variant 5: 221, 595,984,163 and 448,439,508 wrong; the first of them is the rare exponents the token test would not see. R5 held: 128 of 128 on all.
+
+## What a launch pays before decoding (written 2026-11-05 before this run; committed on their own)
+
+The lookup model left out each launch's copy of the tables to shared memory, 18.5 KiB per block, 24 blocks. `LLAMA_IDX8_PHASE=1` chains 300 launches on one tensor: the whole fused kernel, the same kernel with 0 blocks to decode (tables, barriers, partial sums), and `mmv_bf16` on the decoded weights. Groups of 16.
+
+- S1. The empty launch costs 10-30 us; at 1 M weights that is at least 10% of the whole launch.
+- S2. Whole fused / floor at 3 M weights is at least 1.5, higher than the 1.39 of a token, because a token also holds what neither kernel does.
