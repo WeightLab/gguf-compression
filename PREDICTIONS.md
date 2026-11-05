@@ -1304,3 +1304,14 @@ Results of E1-E6, added 2026-11-05 (`results/generation/round2/`). E1 held (chai
 - F4. F32 file, `.gguf`: 512-token prompt at most 0.85 of BF16's (conversion is at most 15% of a prompt), generation at most 1.2x BF16's (mul_mat_vec reads twice the bytes), and logits within a KLD of 1e-5.
 - F5. Mutants of the tile loop: rows off by one, tiles stepped by 1 instead of the grid: logits or tokens change. Blocks limited to one per SM do not change the tokens.
 
+Results of F1-F5, added 2026-11-05 (`results/generation/round3/table.txt`). F1 missed: best 32.2 ms per token at 48 blocks, 1.46x, 0.93 of one tile per block; 3 and 6 blocks are much slower (82.8, 46.8), and T of 128 stays slower at any number of blocks. So the tables per block are a small part; the 1/T of E4 was not what I said, and it is not located. F2 missed: best 0.98 (2 tiles), and 32 tiles 1.59x slower. F3: 1.09x held; memory 252 MiB lower, at least 280 missed (1,675 against 1,927 while busy; about 84 MiB not located); all logits work, logits equal, 197 tensors equal to the CPU decoder. F4 held: F32 prompt 0.937, generation 1.19, KLD zero to five decimals, at 3,063 MiB. So conversion costs about 6% of a prompt. F5: rows off by one and tiles from zero change the tokens; tiles stepped by one changes only the time (7.4x slower, same tokens), since it recomputes the same rows, and I had predicted it would change them. Fewer blocks do not change tokens, held.
+
+## Fourth round: the floor (written 2026-11-05 before these runs; committed on their own)
+
+Is llama.cpp's own product near what this GPU can do? `LLAMA_BF16_MMV=1` replaces it for a BF16 matrix by one vector with `mmv_bf16`, the fused kernel's arithmetic reading BF16 from VRAM and decoding nothing, at `LLAMA_BF16_T` threads. `LLAMA_IDX8_VARIANT=4` is the fused kernel with each thread's 64 sign and mantissa bytes loaded before the decode, as variant 4 in idx8-kernels. Same run, in turn.
+
+- G1. `mmv_bf16` / llama.cpp's mul_mat_vec per token: within 0.90-1.10 at its best T. If below 0.90, llama.cpp's kernel has a margin that applies to every BF16 and F16 file, and goes to `LLAMACPP_MARGINS.md`.
+- G2. Fused / `mmv_bf16`, both at their best: at most 1.6. That ratio is what decoding really costs, without the differences between the kernels.
+- G3. Variant 4 / the current fused kernel: at most 0.97, on 12 blocks. On the A40 it was faster; on Pascal not measured.
+- G4. Tokens equal to the `.gguf`'s on all of these, or differing in at most 2 of 128.
+

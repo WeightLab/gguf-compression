@@ -23,7 +23,7 @@ def test_decoder_unchanged(text):
 
 
 def test_fused_is_f32(text):
-    k = text[text.index("void fused_mmvf_idx8(") :]
+    k = text[text.index("void fused_mmvf_idx8(") : text.index("void fused_mmvf_idx8_v4(")]
     assert "const float* __restrict__ xin, float* __restrict__ out, int passes, int n_tiles" in k
     assert "out[rr] = y;" in k
     assert "tile += gridDim.x" in k
@@ -37,3 +37,14 @@ def test_fused_needs_the_rounding_it_removes():
     src = 'extern "C" __global__ void fused_moe_idx8_v4(\n    extern __shared__ u8 smem[];\n        const unsigned short* x = xin + c0;\n        acc += acc2;\n// m4: idx8 + 4-bit mantissa'
     with pytest.raises(AssertionError):
         g.fused(src)
+
+
+def test_v4_reads_sign_and_mantissa_before_the_decode(text):
+    k = text[text.index("void fused_mmvf_idx8_v4(") : text.index("void mmv_bf16(")]
+    assert k.index("svp[q] = ") < k.index("s_mlut[(u32)(buf >> 52)]")
+    assert "sv = svp[k >> 3]" in k and "smb" not in k
+
+
+def test_floor_kernel_decodes_nothing(text):
+    k = text[text.index("void mmv_bf16(") :]
+    assert "buf" not in k and "lengths" not in k and "out[rr] = y;" in k

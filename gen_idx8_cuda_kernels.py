@@ -92,10 +92,65 @@ def fused(src):
     return k.replace(end, "        out[rr] = y;\n    }\n    }\n}\n")
 
 
+def fused_v4(k):
+    """The same kernel with each thread's sign and mantissa bytes loaded before the decode, as variant 4 in idx8-kernels."""
+    k = k.replace("void fused_mmvf_idx8(", "void fused_mmvf_idx8_v4(")
+    decode = "    float acc = 0.f;\n    if (valid) {\n        i64 p = "
+    assert k.count(decode) == 1
+    k = k.replace(decode, "    float acc = 0.f;\n    uint2 svp[8];\n    if (valid) {\n        const u8* smp = sign_mantissa + b * 64;\n        #pragma unroll\n        for (int q = 0; q < 8; ++q) svp[q] = *(const uint2*)(smp + 8 * q);\n    }\n    if (valid) {\n        i64 p = ")
+    read = "            const uint2 sv = *(const uint2*)(smb + k);\n"
+    assert k.count(read) == 1
+    k = k.replace(read, "            const uint2 sv = svp[k >> 3];\n")
+    smb = "        const u8* smb = sign_mantissa + b * 64;\n"
+    assert k.count(smb) == 1
+    return k.replace(smb, "")
+
+
+# The fused kernel's arithmetic with nothing to decode: the floor of a product in this form.
+MMV_BF16 = """extern "C" __global__ void mmv_bf16(const unsigned short* __restrict__ w, i64 n_blocks, int in_features,
+    const float* __restrict__ xin, float* __restrict__ out, int n_tiles)
+{
+    extern __shared__ float s_part[];
+    const int T = blockDim.x, tid = threadIdx.x;
+    const int bpr = in_features >> 6;
+    const int rows = T / bpr;
+    for (int tile = blockIdx.x; tile < n_tiles; tile += gridDim.x) {
+        __syncthreads();
+        const i64 lb = (i64)tile * T + tid;
+        float acc = 0.f;
+        if (lb < n_blocks) {
+            const unsigned short* wb = w + lb * 64;
+            const float* x = xin + (lb * 64) % in_features;
+            float acc2 = 0.f;
+            #pragma unroll 2
+            for (int k = 0; k < 64; k += 4) {
+                const uint2 wv = *(const uint2*)(wb + k);
+                const float4 xs = *(const float4*)(x + k);
+                acc  = fmaf(__uint_as_float(wv.x << 16), xs.x, acc);
+                acc2 = fmaf(__uint_as_float(wv.x & 0xFFFF0000u), xs.y, acc2);
+                acc  = fmaf(__uint_as_float(wv.y << 16), xs.z, acc);
+                acc2 = fmaf(__uint_as_float(wv.y & 0xFFFF0000u), xs.w, acc2);
+            }
+            acc += acc2;
+        }
+        s_part[tid] = acc;
+        __syncthreads();
+        const i64 rr = (i64)tile * rows + tid;
+        if (tid < rows && rr * bpr < n_blocks) {
+            float y = 0.f;
+            for (int j = 0; j < bpr; ++j) y += s_part[tid * bpr + j];
+            out[rr] = y;
+        }
+    }
+}
+"""
+
+
 def text(path):
     src = source(path)
     head = src[: src.index("DECODE_V4(4)") + len("DECODE_V4(4)")] + "\n"
-    return HEAD + head + fused(src)
+    f = fused(src)
+    return HEAD + head + f + fused_v4(f) + MMV_BF16
 
 
 if __name__ == "__main__":
