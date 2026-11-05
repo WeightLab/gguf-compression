@@ -1436,3 +1436,13 @@ Sweep: warps per block 1, 2, 4 (the table), 8 at compile time, each kernel's `sm
 - Q5. Tokens are the same across variants of a file, 128 of 128. KLD below 0.00001 against the default on Llama-3.2-1B Q8_0 and Qwen2.5-1.5B Q4_K_M for each of 1, 2 and 8 warps. A mutant that skips the last K block of a row changes the tokens.
 - Q6. 8 warps is no faster than the default on any of the 8 files.
 
+### Is the change of logits under other warps an error? (written 2026-11-05, after the sweep of Q1-Q6 gave KLD of 0.0013-0.0038 and different tokens, before any of the tests below ran; committed on their own)
+
+The sweep's results come later, in their own note; what prompted this is in `results/generation/round12/run_q.log`. Warps only change how partial sums are grouped, so the integer sums are the same and only float rounding should differ. Hypothesis: a change of rounding size flips some rounding of the activations to Q8_1 in the next layer, and those flips are large, so the noise reaches the size of the activation error.
+
+- Q7. Control: the default against itself in another process, KLD below 0.000001. If it fails, the KLD above says nothing about warps.
+- Q8. The default with only the order of adding the warps reversed (a rounding change, nothing else): KLD against the default at least 0.0001 on Llama-3.2-1B Q8_0.
+- Q9. First plain product of a generation step, same inputs in every variant: output of 1, 2 and 4 warps within 0.00001 of each other in relative L2 norm, on Llama-3.2-1B Q8_0, Qwen2.5-1.5B Q6_K and Q4_K_M. On Q8_0 each within 0.00001 of the sum computed exactly on the host in double (`results/generation/mmvq_exact.py`), a check that shares no code with the kernel.
+- Q10. KLD against the same file on the CPU (`-ngl 0`, an independent path, itself not free of its own activation error): 1 and 2 warps within 1.2x of the default's, or lower, on Llama-3.2-1B Q8_0, Qwen2.5-1.5B Q6_K and Q4_K_M.
+- Q11. Without `LLAMA_MMVQ_LOG`, which in the sweep wrote a line at most launches, 1 or 2 warps remain at most 0.92 of the default on all 8 files.
+
