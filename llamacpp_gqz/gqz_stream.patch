@@ -103,7 +103,7 @@ index ffbcba366..208fb303b 100644
              // similar to ggml_backend_compare_graph_backend
              for (int j0 = 0; j0 < split->graph.n_nodes; j0++) {
 diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
-index 2eb5e203e..a01d2df27 100644
+index 2eb5e203e..761b8b6e2 100644
 --- a/ggml/src/ggml-cuda/ggml-cuda.cu
 +++ b/ggml/src/ggml-cuda/ggml-cuda.cu
 @@ -4,6 +4,7 @@
@@ -134,24 +134,27 @@ index 2eb5e203e..a01d2df27 100644
  }
  
  static bool ggml_cuda_should_fuse_mul_mat_vec_f(const ggml_tensor * tensor) {
-+    if (gqz_live_active() && gqz_idx8_fusable(tensor)) {
-+        return false; // the weights are only in the fused kernel's hands
++    if ((gqz_live_active() && gqz_idx8_fusable(tensor)) || gqz_bf16_mmv_applies(tensor)) {
++        return false; // the weights are only in the fused kernel's hands, or the floor kernel is being measured
 +    }
      ggml_tensor *       src0 = tensor->src[0];
      ggml_tensor *       src1 = tensor->src[1];
      const ggml_tensor * dst  = tensor;
-@@ -1956,6 +1962,10 @@ static bool ggml_cuda_match_shared_expert(const ggml_cgraph * graph, int routed_
+@@ -1956,6 +1962,13 @@ static bool ggml_cuda_match_shared_expert(const ggml_cgraph * graph, int routed_
  static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
      GGML_TENSOR_BINARY_OP_LOCALS
  
 +    if (gqz_live_active() && gqz_idx8_try_fused(dst, ctx.stream())) {
 +        return;
 +    }
++    if (gqz_bf16_mmv(dst, ctx.stream())) {
++        return;
++    }
 +
      if (ggml_cuda_op_mul_mat_use_fwht(dst) && ggml_cuda_op_fwht(ctx, src1, dst)) {
          return;
      }
-@@ -2588,6 +2598,7 @@ static void ggml_backend_cuda_set_tensor_async(ggml_backend_t backend, ggml_tens
+@@ -2588,6 +2601,7 @@ static void ggml_backend_cuda_set_tensor_async(ggml_backend_t backend, ggml_tens
  }
  
  static void ggml_backend_cuda_get_tensor_async(ggml_backend_t backend, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
@@ -159,7 +162,7 @@ index 2eb5e203e..a01d2df27 100644
      ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
      ggml_backend_buffer_t buf = tensor->view_src ? tensor->view_src->buffer : tensor->buffer;
  
-@@ -2619,6 +2630,7 @@ static void ggml_backend_cuda_get_tensor_2d_async(ggml_backend_t backend, const
+@@ -2619,6 +2633,7 @@ static void ggml_backend_cuda_get_tensor_2d_async(ggml_backend_t backend, const
  }
  
  static bool ggml_backend_cuda_cpy_tensor_async(ggml_backend_t backend_src, ggml_backend_t backend_dst, const ggml_tensor * src, ggml_tensor * dst) {
@@ -167,7 +170,7 @@ index 2eb5e203e..a01d2df27 100644
      ggml_backend_buffer_t buf_src = src->view_src ? src->view_src->buffer : src->buffer;
      ggml_backend_buffer_t buf_dst = dst->view_src ? dst->view_src->buffer : dst->buffer;
  
-@@ -2699,6 +2711,10 @@ static bool ggml_cuda_graph_debug_enabled() {
+@@ -2699,6 +2714,10 @@ static bool ggml_cuda_graph_debug_enabled() {
  static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
  
      bool use_cuda_graph = true;
@@ -178,7 +181,7 @@ index 2eb5e203e..a01d2df27 100644
      // Loop over nodes in GGML graph to obtain info needed for CUDA graph
  
      for (int i = 0; i < cgraph->n_nodes; i++) {
-@@ -4686,8 +4702,41 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+@@ -4686,8 +4705,41 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                      continue;
                  }
  
@@ -220,7 +223,7 @@ index 2eb5e203e..a01d2df27 100644
                  if (nodes_to_skip != 0) {
  #ifdef GGML_CUDA_DEBUG
                      const int last_fused = i + nodes_to_skip;
-@@ -4720,6 +4769,10 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+@@ -4720,6 +4772,10 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                      GGML_LOG_ERROR("%s: op not supported %s (%s)\n", __func__, node->name, ggml_op_name(node->op));
                  }
                  GGML_ASSERT(ok);
@@ -231,7 +234,7 @@ index 2eb5e203e..a01d2df27 100644
  
                  if (!is_concurrent_event_active) {
                      try_launch_concurrent_event(node);
-@@ -4786,6 +4839,12 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+@@ -4786,6 +4842,12 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
  
      ggml_cuda_set_device(cuda_ctx->device);
  
@@ -1648,10 +1651,10 @@ index 000000000..24c3ca35b
 +DECODE7(decode7_16r, 16, BOUNDS(32))
 diff --git a/ggml/src/ggml-cuda/idx8-kernels.inc b/ggml/src/ggml-cuda/idx8-kernels.inc
 new file mode 100644
-index 000000000..ffba586dc
+index 000000000..683164d80
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-kernels.inc
-@@ -0,0 +1,451 @@
+@@ -0,0 +1,614 @@
 +// Generated by gen_idx8_cuda_kernels.py from idx8-kernels/cuda/kernels.py; do not edit.
 +
 +// Shuffles within groups of 32 lanes: a CUDA warp, or half of an AMD wave64 (the
@@ -2103,12 +2106,175 @@ index 000000000..ffba586dc
 +    }
 +    }
 +}
++extern "C" __global__ void fused_mmvf_idx8_v4(
++    const u8*  __restrict__ luts, int n_luts,
++    const u32* __restrict__ words,
++    const u8*  __restrict__ sign_mantissa,
++    const u8*  __restrict__ lengths,
++    const u32* __restrict__ superblocks,
++    const u32* __restrict__ esc_blocks,
++    const u32* __restrict__ esc_lens, int n_esc,
++    int minlen, const u32* __restrict__ mlut,
++    i64 b_first, i64 b_count, int in_features,
++    const float* __restrict__ xin, float* __restrict__ out, int passes, int n_tiles)
++{
++    constexpr int MS = 3, stride = 68;
++
++    extern __shared__ u8 smem[];
++    const int lut_bytes = n_luts * 256;
++    u8* s_lut = smem;
++    u32* s_mlut = (u32*)(smem + ((lut_bytes + 15) & ~15));
++    u8* s_exp = (u8*)s_mlut + 4096 * 4;
++    const int T = blockDim.x, tid = threadIdx.x, lane = tid & 31;
++    float* s_part = (float*)(s_exp + T * stride);          // T * passes partial sums
++    for (int k = tid; k < lut_bytes; k += T) s_lut[k] = luts[k];
++    for (int k = tid; k < 4096; k += T) s_mlut[k] = mlut[k];
++    const u8* s_lens = s_lut + lut_bytes - 256;
++
++    // Rows longer than one CUDA block can hold (T * passes blocks of 64 weights, whole rows):
++    // the block's threads cover them in `passes` rounds of T; each round is whole warps.
++    for (int tile = blockIdx.x; tile < n_tiles; tile += gridDim.x) {
++    for (int pass = 0; pass < passes; ++pass) {
++    const i64 lb = ((i64)tile * passes + pass) * T + tid;
++    const i64 b = b_first + lb;
++    const bool valid = lb < b_count;
++    int len = 0;
++    if (valid) {
++        u32 code = lengths[b];
++        if (code == 255u) {
++            int lo = 0, hi = n_esc - 1;
++            while (lo < hi) {
++                int mid = (lo + hi) >> 1;
++                if (esc_blocks[mid] < (u32)b) lo = mid + 1; else hi = mid;
++            }
++            len = (int)esc_lens[lo];
++        } else {
++            len = (int)code + minlen;
++        }
++    }
++    int sum = len;
++    #pragma unroll
++    for (int off = 1; off < 32; off <<= 1) {
++        int v = SHFL_UP32(sum, off);
++        if (lane >= off) sum += v;
++    }
++    __syncthreads();
++    float acc = 0.f;
++    uint2 svp[8];
++    if (valid) {
++        const u8* smp = sign_mantissa + b * 64;
++        #pragma unroll
++        for (int q = 0; q < 8; ++q) svp[q] = *(const uint2*)(smp + 8 * q);
++    }
++    if (valid) {
++        i64 p = (i64)superblocks[b >> 5] + (i64)(sum - len);
++        i64 wi = p >> 5;
++        const int sh = (int)(p & 31);
++        unsigned long long buf = (((unsigned long long)words[wi] << 32) | words[wi + 1]) << sh;
++        int nb = 64 - sh;
++        wi += 2;
++        u8* row = s_exp + tid * stride;
++        for (int i = 0; i < 64; ) {
++            if (nb < 32) { buf |= (unsigned long long)words[wi++] << (32 - nb); nb += 32; }
++            const u32 m = s_mlut[(u32)(buf >> 52)];
++            const int kk = (int)(m >> (8 * MS + 4));
++            if (kk) {
++                #pragma unroll
++                for (int j = 0; j < MS; ++j) row[i + j] = (u8)(m >> (8 * j));
++                const int l = (int)(m >> (8 * MS)) & 15;
++                buf <<= l; nb -= l; i += kk;
++                continue;
++            }
++            const u32 w = (u32)(buf >> 32);
++            int table_i = 0, shift = 24;
++            u8 v = s_lut[(w >> 24) & 0xFF];
++            while (v >= 240 && shift > 0) {
++                table_i = 256 - v;
++                shift -= 8;
++                v = s_lut[table_i * 256 + ((w >> shift) & 0xFF)];
++            }
++            row[i] = v;
++            const int l = s_lens[v];
++            buf <<= l; nb -= l; ++i;
++        }
++        const i64 c0 = (lb * 64) % in_features;
++        const float* x = xin + c0;
++        float acc2 = 0.f;
++        #pragma unroll 2
++        for (int k = 0; k < 64; k += 8) {
++            const float4 x0 = *(const float4*)(x + k), x1 = *(const float4*)(x + k + 4);
++            const uint2 sv = svp[k >> 3];
++            const uint2 ev = make_uint2(*(const u32*)(row + k), *(const u32*)(row + k + 4));
++            #pragma unroll
++            for (int h = 0; h < 2; ++h) {
++                const u32 sm4 = h ? sv.y : sv.x, e4 = h ? ev.y : ev.x;
++                const u32 hi = (sm4 & 0x80808080u) | ((e4 >> 1) & 0x7F7F7F7Fu);
++                const u32 lo = ((e4 << 7) & 0x80808080u) | (sm4 & 0x7F7F7F7Fu);
++                const u32 w01 = __byte_perm(lo, hi, 0x5140), w23 = __byte_perm(lo, hi, 0x7362);
++                const float4 xs = h ? x1 : x0;
++                acc  = fmaf(__uint_as_float(w01 << 16), xs.x, acc);
++                acc2 = fmaf(__uint_as_float(w01 & 0xFFFF0000u), xs.y, acc2);
++                acc  = fmaf(__uint_as_float(w23 << 16), xs.z, acc);
++                acc2 = fmaf(__uint_as_float(w23 & 0xFFFF0000u), xs.w, acc2);
++            }
++        }
++        acc += acc2;
++    }
++    s_part[pass * T + tid] = acc;
++    }
++    __syncthreads();
++    const int bpr = in_features >> 6;                      // blocks per row
++    const int rows = T * passes / bpr;
++    const i64 rr = (i64)tile * rows + tid;
++    if (tid < rows && rr * bpr < b_count) {
++        float y = 0.f;
++        for (int j = 0; j < bpr; ++j) y += s_part[tid * bpr + j];
++        out[rr] = y;
++    }
++    }
++}
++extern "C" __global__ void mmv_bf16(const unsigned short* __restrict__ w, i64 n_blocks, int in_features,
++    const float* __restrict__ xin, float* __restrict__ out, int n_tiles)
++{
++    extern __shared__ float s_part[];
++    const int T = blockDim.x, tid = threadIdx.x;
++    const int bpr = in_features >> 6;
++    const int rows = T / bpr;
++    for (int tile = blockIdx.x; tile < n_tiles; tile += gridDim.x) {
++        __syncthreads();
++        const i64 lb = (i64)tile * T + tid;
++        float acc = 0.f;
++        if (lb < n_blocks) {
++            const unsigned short* wb = w + lb * 64;
++            const float* x = xin + (lb * 64) % in_features;
++            float acc2 = 0.f;
++            #pragma unroll 2
++            for (int k = 0; k < 64; k += 4) {
++                const uint2 wv = *(const uint2*)(wb + k);
++                const float4 xs = *(const float4*)(x + k);
++                acc  = fmaf(__uint_as_float(wv.x << 16), xs.x, acc);
++                acc2 = fmaf(__uint_as_float(wv.x & 0xFFFF0000u), xs.y, acc2);
++                acc  = fmaf(__uint_as_float(wv.y << 16), xs.z, acc);
++                acc2 = fmaf(__uint_as_float(wv.y & 0xFFFF0000u), xs.w, acc2);
++            }
++            acc += acc2;
++        }
++        s_part[tid] = acc;
++        __syncthreads();
++        const i64 rr = (i64)tile * rows + tid;
++        if (tid < rows && rr * bpr < n_blocks) {
++            float y = 0.f;
++            for (int j = 0; j < bpr; ++j) y += s_part[tid * bpr + j];
++            out[rr] = y;
++        }
++    }
++}
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..4615fa383
+index 000000000..b127896cd
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,242 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -2296,9 +2462,45 @@ index 000000000..4615fa383
 +           x->nb[0] == sizeof(float) && node->nb[0] == sizeof(float);
 +}
 +
++// LLAMA_BF16_MMV: the floor, a product by one vector over a BF16 matrix in VRAM with the fused kernel's arithmetic
++bool gqz_bf16_mmv_applies(const ggml_tensor * node) {
++    static const bool on = getenv("LLAMA_BF16_MMV") != nullptr;
++    if (!on || node->op != GGML_OP_MUL_MAT || !node->src[0] || !node->src[1]) return false;
++    const ggml_tensor * w = node->src[0];
++    const ggml_tensor * x = node->src[1];
++    return w->type == GGML_TYPE_BF16 && w->ne[0] % 64 == 0 && w->ne[2] == 1 && w->ne[3] == 1 && w->nb[0] == 2 && node->type == GGML_TYPE_F32 && x->type == GGML_TYPE_F32 &&
++           x->ne[1] == 1 && x->ne[2] == 1 && x->ne[3] == 1 && x->nb[0] == sizeof(float) && node->nb[0] == sizeof(float);
++}
++
++bool gqz_bf16_mmv(const ggml_tensor * node, void * stream) {
++    if (!gqz_bf16_mmv_applies(node)) return false;
++    const ggml_tensor * w = node->src[0];
++    const int bpr = (int) (w->ne[0] / 64);
++    static const int max_t = env_threads("LLAMA_BF16_T");
++    static const int blocks = getenv("LLAMA_BF16_BLOCKS") ? atoi(getenv("LLAMA_BF16_BLOCKS")) : 0;
++    const int base = std::lcm(bpr, 32);
++    if (base > max_t) return false; // a row longer than a block: not in this kernel
++    const int T = base * std::max(1, max_t / base);
++    const int rows = T / bpr;
++    const int n_tiles = (int) ((w->ne[1] + rows - 1) / rows);
++    const unsigned grid = (unsigned) (blocks > 0 ? std::min(blocks, n_tiles) : n_tiles);
++    mmv_bf16<<<grid, T, (size_t) T * 4, (cudaStream_t) stream>>>((const unsigned short *) w->data, (long long) (w->ne[0] * w->ne[1] / 64), (int) w->ne[0],
++        (const float *) node->src[1]->data, (float *) node->data, n_tiles);
++    return true;
++}
++
 +bool gqz_idx8_try_fused(const ggml_tensor * node, void * stream) {
 +    if (!gqz_idx8_fusable(node)) return false;
 +    const unit & u = g_fused.at(node->src[0]);
++    static const bool v4 = getenv("LLAMA_IDX8_VARIANT") && atoi(getenv("LLAMA_IDX8_VARIANT")) == 4;
++    if (v4) {
++        fused_mmvf_idx8_v4<<<u.grid, u.T, u.shared, (cudaStream_t) stream>>>(
++            u.luts, u.n_luts, u.words, u.sm, u.lengths, u.superblocks,
++            u.esc_blocks, u.esc_lens, u.n_esc, u.minlen, u.mlut, 0, u.n_blocks, u.in_features,
++            (const float *) node->src[1]->data, (float *) node->data, u.passes, u.n_tiles);
++        g_n_fused++;
++        return true;
++    }
 +    fused_mmvf_idx8<<<u.grid, u.T, u.shared, (cudaStream_t) stream>>>(
 +        u.luts, u.n_luts, u.words, u.sm, u.lengths, u.superblocks,
 +        u.esc_blocks, u.esc_lens, u.n_esc, u.minlen, u.mlut, 0, u.n_blocks, u.in_features,
@@ -2424,10 +2626,10 @@ index 9ee64b566..e1f5dff4c 100644
  
 diff --git a/src/llama-gqz-cuda.h b/src/llama-gqz-cuda.h
 new file mode 100644
-index 000000000..4c9711c46
+index 000000000..a77b08e70
 --- /dev/null
 +++ b/src/llama-gqz-cuda.h
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,100 @@
 +#pragma once
 +
 +// One coded tensor of a GQZ2 container, parsed on the host, decoded by CUDA kernels into a device pointer. The kernels
@@ -2502,6 +2704,10 @@ index 000000000..4c9711c46
 +// GGML_CUDA_PROF: time by label; a node's label is its operation, name without the layer number, type of its first source, and rows of the second
 +__attribute__((visibility("default"))) void gqz_prof_add(const char * a, const char * b, int64_t us, bool skip_zero);
 +__attribute__((visibility("default"))) void gqz_prof_add_node(const ggml_tensor * node, int n_fused, int64_t us);
++
++// LLAMA_BF16_MMV: the floor kernel; idx8-live.cu
++__attribute__((visibility("default"))) bool gqz_bf16_mmv_applies(const ggml_tensor * node);
++__attribute__((visibility("default"))) bool gqz_bf16_mmv(const ggml_tensor * node, void * stream);
 +
 +// One idx8 tensor (src/llama-idx8.h), kept coded; idx8-live.cu. The fields are copied into the store.
 +struct gqz_idx8_fields {
