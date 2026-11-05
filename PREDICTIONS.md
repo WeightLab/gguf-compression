@@ -1378,3 +1378,5 @@ The rule: for a BF16 matrix by one vector with rows a multiple of 64 weights, `m
 - M13. `-ngl` 14: tokens equal to the `-ngl` 14 run with `LLAMA_BF16_MMV=0`.
 - M14. Mutants: sign of the weights, activations offset, rows off by one: tokens change.
 
+Results of M10-M14, added 2026-11-05 (`results/generation/round9/table.txt`, `run_m.log`). M10 held: 19.44 against 21.46 ms, 0.906, and 0.87-0.89 on the three other prompts, 128 of 128 tokens. M11 held: KLD below 0.000005, Δp RMS 0.004%, batch 512 logits byte-equal. M12 missed: 0.963. M13 held: 128 of 128, 0.94. M14 held: three mutants change the tokens; the no-mutant control does not.
+

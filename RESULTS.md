@@ -1550,9 +1550,36 @@ Predictions Q1-Q7, E1-E6, F1-F5, G1-G4, H1-H3, I1-I5. Tool `tools/gqz-prof` in `
 
 **What did not work, kept:** tables once per block, as the cause of the 1/T I had inferred: 0.93 at best (F1). Variant 4: 1.03x, slower. Tiles in the per-layer decode: 0.98 (F2). F32: faster prompts for twice the memory, slower generation (1.19x).
 
-**Blocks per launch are the strongest setting and not understood.** Same kernel, variant 3 at T 256: 52.67, 38.16, 27.10 ms at 6, 12, 24 blocks; the floor kernel at T 256: 25.49, 20.21, 21.55. It should not matter once tiles are static and blocks exceed the SMs. No hypothesis tested yet, and the best setting is tuned on this GPU only.
+**Blocks per launch are the strongest setting and not understood** (understood since: section 33). Same kernel, variant 3 at T 256: 52.67, 38.16, 27.10 ms at 6, 12, 24 blocks; the floor kernel at T 256: 25.49, 20.21, 21.55. It should not matter once tiles are static and blocks exceed the SMs. No hypothesis tested yet, and the best setting is tuned on this GPU only.
 
 Mutants: fused kernels' sign, activation offset, rows, tile origin, carried symbols change tokens or logits; tiles stepped by one only costs time, 7.4x, since it recomputes the same rows.
 
 Not tested: other models, GPUs, real sampling other than greedy and temperature 0, `-ngl` below 99 with variant 3, a model that only fits coded. This is not shown to be the maximum: the open items, with sizes, are in `LLAMACPP_MARGINS.md`.
+
+## 33. Why blocks per launch matter, and llama.cpp's product (2026-11-05)
+
+Predictions J1-J4, K1-K2, L1-L3, M10-M14. Data `results/generation/round7/` (`GQZ_BENCH=2`, `3`; stamps of `%globaltimer` in each block; floor kernel on host-filled weights), `round8/` (`GQZ_BENCH=4`, generation), `round9/`. GTX 1050 Ti, as section 32. Measured.
+
+**What the GPU holds at once, per SM (6 SMs): min(1,536 / T, 96 KiB / shared) blocks.** 9,216 threads in all, at most. T of 32: 32 blocks per SM up to 3 KiB each, 12 at 8 KiB, 6 at 16, 3 at 32, 2 at 48. T of 256: 6, then 4 from 20 KiB. T of 512: 3. T of 1,024: 1.
+
+**Throughput follows the threads in flight until the memory stops it.** Over 64 M weights: 4.1 GW/s at 192 threads, 14.9 at 768, 22.3 at 1,536, 36.4 at 4,608, then flat at 35-37 GW/s, about 73 GB/s. So few blocks starve the GPU, which is the 52.67 ms of section 32 at 1,536 threads; T alone means little.
+
+- This explains the sweep of fused variant 3: it asks about 23.5 KiB per block at T of 256, so 4 per SM, 24 blocks, its best point. More threads do not help it (T of 512 at 12 and 24 blocks, capped at 18: 26.72, 26.94 ms), so it is limited by the work of decoding, not by the table in shared memory; the idea of a smaller table is dropped.
+- Short matrices want the same threads, not fewer (34 us per launch at 1 M weights, T of 32, 192 blocks); my prediction was wrong.
+- Smallest T is best, about 11% at 1 M, 3 M and 16 M weights against T of 256. T of 32 needs no barrier.
+
+**llama.cpp's mul_mat_vec launches one block per row**, thousands, with the blocks it picks. `mmv_bf16` at the smallest T and SMs x 768 threads (half of what fits; at 6,144 and 9,216 generation jumps to 22.2 and 23.5 ms, which neither bench showed, cause not located) is now the default for a BF16 matrix by one vector, `LLAMA_BF16_MMV=0` to turn it off:
+
+| `.gguf` BF16, per token, 5 processes in turn | ms | / off |
+|---|---|---|
+| llama.cpp's mul_mat_vec | 21.46 | 1 |
+| `mmv_bf16` | 19.44 | 0.906 |
+| the same on three other prompts | 18.98-19.44 | 0.87-0.89 |
+| at `-ngl` 14 | 29.45 | 0.94 |
+| idx8 per layer, off / on | 58.74 / 56.58 | 0.963 |
+| all weights coded, fused variant 3 | 27.38 | 1.276 |
+
+Tokens 128 of 128 on all; KLD below 0.000005, Δp RMS 0.004%; batch 512 logits byte-equal (the kernel does not run there). Mutants of sign, activation offset and rows change the tokens. So against the fastest all-decoded path, all weights coded is 27.38 / 19.44 = 1.41x: that is the real cost of decoding here, a smaller headline than 1.276, which compares with llama.cpp's own kernel.
+
+Limits: the capacities and the rule are from one GPU. Other architectures have other shared memory and warp limits; `GQZ_BENCH=2` and `4` measure them. F16 has no such kernel yet. A wide comparison is not implied: on GPUs with tensor cores llama.cpp uses other paths.
 

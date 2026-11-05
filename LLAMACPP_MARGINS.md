@@ -15,9 +15,9 @@ Status: open, unless it says otherwise.
 
 ## Open, by size, from `RESULTS.md` section 32 (2026-11-05, GTX 1050 Ti, Qwen3-0.6B)
 
-- **mul_mat_vec itself: 0.89x.** `mmv_bf16` at T 96, 48 blocks is 18.98 ms per token against llama.cpp's 21.28, on tokens equal 128 of 128. Would apply to every BF16 file; F16 needs the same test. Measured here only. Its best setting differs from fused's.
-- **Blocks per launch not understood.** Up to 2x on the same kernel. Knowing why would set it for other GPUs instead of tuning, and may be a larger gain than any below.
-- **Decoding inside the product: 27 against 19 ms.** Fewer lookups per symbol (table entries of 4 symbols), a smaller table in shared memory so that more blocks fit.
+- ~~mul_mat_vec itself: 0.89x.~~ Done 2026-11-05 for BF16: `mmv_bf16` by default, 0.87-0.91x (`RESULTS.md` section 33). F16 needs the same test. One block per row in llama.cpp is what it replaces.
+- ~~Blocks per launch not understood.~~ Understood 2026-11-05: threads in flight, min(1,536 / T, 96 KiB / shared) blocks per SM on Pascal, section 33. Open within it: why generation jumps from 18.73 to 22.21 ms between 4,608 and 6,144 threads with the smallest T, which the benches do not show.
+- **Decoding inside the product: 27 against 19 ms, 1.41x.** Limited by the work per symbol, not by threads or the table's size (section 33). Fewer instructions per symbol: table entries of 4 symbols, no store to shared memory.
 - **Launching: 1.5-3.7 ms per token, estimate.** About 370 kernels. Fusing more nodes, or a per-layer kernel. CUDA graphs would cover it on Volta and newer; not on Pascal.
 - **Input copies: 0.68 ms per token.** Which tensors, and why so long for small ones, not looked at.
 - **Long prompts: 0.91x at `-ub` 1,024** on 2,048 tokens, at a memory cost.

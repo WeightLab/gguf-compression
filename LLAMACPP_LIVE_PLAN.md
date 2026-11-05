@@ -45,3 +45,5 @@ Stages 1, 2 and the measurement of stage 3 are done on one model and one GPU: `R
 
 Real generation walked end to end: `RESULTS.md` section 32. All weights coded in VRAM: 1.27x per token, 252 MiB less. Next, by the author's order: more speed on this path first (`LLAMACPP_MARGINS.md`, open items), then idx8 for F16 and other GPUs and architectures.
 
+Later on 2026-11-05: section 33 explains blocks per launch and gives llama.cpp's product a 0.87-0.91x replacement for BF16. Left on this path: instructions per symbol in the fused kernel, launches per token, and the jump at 6,144 threads. Then idx8 for F16, other GPUs and architectures.
+
