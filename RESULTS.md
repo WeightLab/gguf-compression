@@ -1414,7 +1414,7 @@ Sizes, % of the file (`results/sixteen/run_devbox.log`, `pack_*.json`; zstd -3 o
 | file | before (F16 raw), B = 256 | B = 64 | B = 256 | zstd -3 |
 |---|---|---|---|---|
 | BitNet b1.58 2B4T, TQ2_0 + one F16 tensor (1,203,563,648 B) | 88.61% | 71.36% | **70.65%** | 76.32% |
-| `model-bf16.gguf` of `mixed-precision-quantization`, Llama-3.2-1B, 197 BF16 tensors (1,198,182,176 B) | not written | 67.35% | **66.72%** | 77.93% |
+| `model-bf16.gguf` of `mixed-precision-quantization`, ~~Llama-3.2-1B~~ Qwen3-0.6B (correction 2026-11-05), 197 BF16 tensors (1,198,182,176 B) | not written | 67.35% | **66.72%** | 77.93% |
 
 - The container is now 5.67 and 11.21 points under zstd -3 at B = 256, with random access to each index block.
 - 2B4T is above section 24's 70.4% estimate: that estimate used q's entropy, 2.6524 bits per value, and the Huffman code takes 2.6963 (F16 tensor total

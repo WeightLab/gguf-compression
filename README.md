@@ -31,7 +31,7 @@ difference is the metadata index it did not count. zstd given the same separated
 its indexes is smaller than that zstd baseline in every file, so the difference is the cost of the index. Larger index blocks (up to 2048 symbols) were
 measured only in the size model: a further 0.34-0.60 points smaller than at 256 (section 4).
 
-Files with 16-bit tensors, since 2026-11-04 (`RESULTS.md` section 29), B = 256: BitNet b1.58 2B4T (TQ2_0 + one F16 tensor) 70.65% (zstd -3 76.32%), Llama-3.2-1B in BF16
+Files with 16-bit tensors, since 2026-11-04 (`RESULTS.md` section 29), B = 256: BitNet b1.58 2B4T (TQ2_0 + one F16 tensor) 70.65% (zstd -3 76.32%), Qwen3-0.6B in BF16
 66.72% (zstd -3 77.93%), restored byte for byte, logits identical in llama.cpp. `gpu_decode.py` now takes decode7 by default, chosen per stream.
 In llama.cpp with the model on a GTX 1050 Ti (section 30), GPU kernels decode at load in 0.40-1.30 s against 2.31-8.18 s on the CPU, on seven files, and a `.gqz` run takes 1.05-1.35x the elapsed time of its `.gguf`.
 

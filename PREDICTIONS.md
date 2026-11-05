@@ -1146,6 +1146,8 @@ synthetic files only so far. Files: BitNet 2B4T TQ2_0 (one F16 tensor, 55% of th
 `model-bf16.gguf` of `mixed-precision-quantization` (Llama-3.2-1B, 197 BF16 tensors). The estimate for 2B4T comes from the entropies of
 section 24; here it is 847.0 MB plus the F16 index, about 1.4 MB at B = 256 and 5.3 MB at B = 64.
 
+Note added 2026-11-05: that file is Qwen3-0.6B (`general.architecture` qwen3, 596.05 M parameters, 28 layers; `results/llamacpp_gqz_decode/model-bf16_gpu_r1.log`), not Llama-3.2-1B. The label was mine and wrong; no number changes. L11's "Llama-3.2-1B files and BF16" reads the same way.
+
 - F1. BitNet 2B4T: B = 256 in 70.3-70.8% of the file, B = 64 in 71.0-71.5%.
 - F2. `model-bf16.gguf`: B = 256 in 66.0-67.5% of the file; zstd -3 of the file in 72-80%, so at least 4.5 points above the container.
 - F3. Every container restored byte for byte by `gguf_pack.py unpack`, by `llama-gqz-unpack` and by the GPU decoder (v3 and v5).
