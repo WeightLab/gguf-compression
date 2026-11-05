@@ -249,10 +249,10 @@ index 2eb5e203e..761b8b6e2 100644
      const void * graph_key = nullptr;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..7d3a599bc
+index 000000000..2303443fe
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,737 @@
+@@ -0,0 +1,765 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
@@ -942,6 +942,34 @@ index 000000000..7d3a599bc
 +    const cudaStream_t stream = (cudaStream_t) stream_;
 +    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 2) {
 +        gqz_bench_threads(stream);
++        return;
++    }
++    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 4) {
++        // blocks at once against the shared memory each asks for, T of 256 and 32
++        const int in = 1024;
++        const long long rows = 62500, n_blocks = rows * in / 64;
++        unsigned short * w = nullptr; float * x = nullptr, * out = nullptr; unsigned long long * st = nullptr;
++        if (cudaMalloc(&w, rows * in * 2) != cudaSuccess || cudaMalloc(&x, in * 4) != cudaSuccess || cudaMalloc(&out, rows * 4) != cudaSuccess || cudaMalloc(&st, 4096 * 16) != cudaSuccess) abort();
++        if (cudaMemset(w, 1, rows * in * 2) != cudaSuccess || cudaMemset(x, 0, in * 4) != cudaSuccess) abort();
++        std::vector<unsigned long long> hs(8192);
++        for (int T : {32, 96, 256, 512}) {
++            for (size_t kib : {1, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48}) {
++                const size_t shared = std::max(kib * 1024, (size_t) T * 4);
++                const int b = 1024;
++                const int r = T / (in / 64);
++                const int n_tiles = (int) ((rows + r - 1) / r);
++                gqz_mmv_probe<<<(unsigned) b, T, shared, stream>>>(w, n_blocks, in, x, out, n_tiles, st);
++                if (cudaStreamSynchronize(stream) != cudaSuccess) { fprintf(stderr, "BENCH4 T=%d shared=%zu sync failed\n", T, shared); cudaGetLastError(); continue; }
++                if (cudaMemcpy(hs.data(), st, b * 16, cudaMemcpyDeviceToHost) != cudaSuccess) abort();
++                std::vector<std::pair<unsigned long long, int>> ev;
++                for (int i = 0; i < b; i++) { ev.push_back({ hs[2 * i], 1 }); ev.push_back({ hs[2 * i + 1], -1 }); }
++                std::sort(ev.begin(), ev.end());
++                int cur = 0, mx = 0;
++                for (const auto & e : ev) { cur += e.second; mx = std::max(mx, cur); }
++                fprintf(stderr, "BENCH4 T=%d shared_kib=%zu max_blocks_at_once=%d threads=%d per_sm=%.2f\n", T, kib, mx, mx * T, mx / 6.0);
++            }
++        }
++        cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
 +        return;
 +    }
 +    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 3) {
@@ -2531,10 +2559,10 @@ index 000000000..eccd7adc6
 +}
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..2ccddae33
+index 000000000..e797f7c40
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,265 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -2662,7 +2690,8 @@ index 000000000..2ccddae33
 +    const char * blocks = getenv("LLAMA_IDX8_BLOCKS");
 +    int sms = 6;
 +    cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0);
-+    const int nb = blocks ? atoi(blocks) : 4 * sms;
++    static const int threads = getenv("LLAMA_IDX8_THREADS") ? atoi(getenv("LLAMA_IDX8_THREADS")) : 0;
++    const int nb = threads ? std::max(1, threads / T) : (blocks ? atoi(blocks) : 4 * sms);
 +    u.grid = (unsigned) (nb > 0 ? std::min(nb, u.n_tiles) : u.n_tiles);
 +    u.shared = shared;
 +    return true;
@@ -2749,11 +2778,14 @@ index 000000000..2ccddae33
 +    static const int max_t = env_threads("LLAMA_BF16_T");
 +    static const int blocks = getenv("LLAMA_BF16_BLOCKS") ? atoi(getenv("LLAMA_BF16_BLOCKS")) : 0;
 +    const int base = std::lcm(bpr, 32);
-+    if (base > max_t) return false; // a row longer than a block: not in this kernel
++    static const int threads = getenv("LLAMA_BF16_THREADS") ? atoi(getenv("LLAMA_BF16_THREADS")) : 0;
++    // with LLAMA_BF16_THREADS, T is at least a row's blocks, whatever LLAMA_BF16_T says
++    if (base > max_t && !threads) return false; // a row longer than a block: not in this kernel
 +    const int T = base * std::max(1, max_t / base);
 +    const int rows = T / bpr;
 +    const int n_tiles = (int) ((w->ne[1] + rows - 1) / rows);
-+    const unsigned grid = (unsigned) (blocks > 0 ? std::min(blocks, n_tiles) : n_tiles);
++    const int want = threads ? std::max(1, threads / T) : blocks;
++    const unsigned grid = (unsigned) (want > 0 ? std::min(want, n_tiles) : n_tiles);
 +    mmv_bf16<<<grid, T, (size_t) T * 4, (cudaStream_t) stream>>>((const unsigned short *) w->data, (long long) (w->ne[0] * w->ne[1] / 64), (int) w->ne[0],
 +        (const float *) node->src[1]->data, (float *) node->data, n_tiles);
 +    return true;
