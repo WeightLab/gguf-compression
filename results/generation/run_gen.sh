@@ -13,8 +13,9 @@ path_file() { case $1 in gguf) echo "model-bf16.gguf --no-mmap";; f16gguf) echo 
   for r in 1 2 3; do for p in gguf slot fused live gqz f16gguf f16live; do
     go A_${p}_r$r "$(path_env $p)" -m $(path_file $p) -f C1p.txt -np 32 -n 128 -c 512 -r 3
   done; done
-  # the application itself, temperature 0
+  # the application itself, temperature 0, and gqz-prof on the same prompt
   for p in gguf fused; do
+    go A2_$p "$(path_env $p)" -m $(path_file $p) -f prompt32.txt -np 0 -n 128 -c 512
     env $(path_env $p) $LC/llama-completion -m $(echo $(path_file $p) | cut -d' ' -f1) -f prompt32.txt -n 128 -c 512 -ngl 99 -t 4 --temp 0 --top-k 1 --ignore-eos -no-cnv --no-display-prompt > $O/completion_$p.txt 2> $O/completion_$p.err; rc=$?; echo "completion $p: exit $rc, $(sha256sum $O/completion_$p.txt | cut -c1-16), $(grep -E 'eval time' $O/completion_$p.err | tail -2 | cut -c1-110 | tr '\n' ' ')"
   done
   # B. where the time goes: host phases and nodes, with a wait after each node
