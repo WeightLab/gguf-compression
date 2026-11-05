@@ -1399,3 +1399,5 @@ The lookup model left out each launch's copy of the tables to shared memory, 18.
 
 - S1. The empty launch costs 10-30 us; at 1 M weights that is at least 10% of the whole launch.
 - S2. Whole fused / floor at 3 M weights is at least 1.5, higher than the 1.39 of a token, because a token also holds what neither kernel does.
+
+Results of S1-S2, added 2026-11-05 (`results/generation/round10/phase.log`; round 2 of each tensor of `blk.1`). S1 held: empty launch 6-11 us; at 1 M weights whole 47 us, so 13-20%; at 3 M weights 10-11 of 116-142 us. S2 missed: whole / floor 1.41 at the 3 M `ffn_up` (116.2 / 82.5), 1.48 at 1 M (47.3 / 31.8). Over a layer the empty launches add up to about 60 us of the 683 us of the seven fused products, about 1.7 ms per token (estimate), of which an empty kernel without tables would keep part. A table of 10 bits would load 1/4 but needs about 12% more iterations (`sim_lookups.txt`); not tried.

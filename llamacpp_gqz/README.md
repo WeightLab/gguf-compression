@@ -23,3 +23,5 @@ It also decodes with CUDA kernels at load when built with `GGML_CUDA` (`RESULTS.
 Since 2026-11-05 it also keeps tensors coded in VRAM and decodes each layer when it runs, with `LLAMA_GQZ_LIVE=1` (layers) or `2` (also the output matrix); `LLAMA_GQZ_LIVE_TIME=1` waits on each decode and reports its time. `LLAMACPP_LIVE_PLAN.md`.
 
 Since 2026-11-05 it also includes `llamacpp_idx8/idx8.patch`'s loader, and `LLAMA_GQZ_LIVE=1` on an idx8 GGUF keeps its tensors coded in VRAM; `LLAMA_IDX8_FUSED=1` adds the decode inside the product at batch 1. `ggml/src/ggml-cuda/idx8-kernels.inc` comes from `gen_idx8_cuda_kernels.py`.
+
+`LLAMA_IDX8_VARIANT`: the fused kernel, groups of 16 by default (`RESULTS.md` section 34). `LLAMA_IDX8_CHECK=1` compares each weight through products by basis vectors; `LLAMA_IDX8_PHASE=1` times launches on the tensors of `blk.1`.

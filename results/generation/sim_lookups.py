@@ -26,7 +26,19 @@ def read_gguf_index(path):
             return f.read(n).decode("utf-8", "replace")
 
         def skip(t):
-            sizes = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+            sizes = {
+                0: 1,
+                1: 1,
+                2: 2,
+                3: 2,
+                4: 4,
+                5: 4,
+                6: 4,
+                7: 1,
+                10: 8,
+                11: 8,
+                12: 8,
+            }
             if t in sizes:
                 f.seek(sizes[t], 1)
             elif t == 8:
@@ -119,14 +131,18 @@ def warp_cost(threads, ln, window, ms, g, in_range=None):
             have[t] -= g
             most = max(most, c)
         total += most
-    return total / (n * len(threads)) * len(threads), sum(len(x) for x in tl) / (n * len(threads))
+    return total / (n * len(threads)) * len(threads), sum(len(x) for x in tl) / (
+        n * len(threads)
+    )
 
 
 def main():
     path = sys.argv[1]
     warps = int(sys.argv[2]) if len(sys.argv) > 2 else 400
     ts, base = read_gguf_index(path)
-    print(f"# {path.split('/')[-1]}; {warps} warps of 32 threads, 64 weights each, per tensor; estimates from a model of the kernel")
+    print(
+        f"# {path.split('/')[-1]}; {warps} warps of 32 threads, 64 weights each, per tensor; estimates from a model of the kernel"
+    )
     forms = [
         ("window 12, 3 symbols (now)", 12, 3),
         ("window 12, 4 symbols", 12, 4),
@@ -134,7 +150,18 @@ def main():
         ("window 11, 4 symbols", 11, 4),
         ("window 10, 4 symbols", 10, 4),
     ]
-    picks = [t for t in ts if t[0] in ("blk.0.attn_q.weight", "blk.0.ffn_up.weight", "blk.0.ffn_down.weight", "blk.8.mlp.gate_proj.weight") or t[0].endswith("blk.8.ffn_gate.weight")]
+    picks = [
+        t
+        for t in ts
+        if t[0]
+        in (
+            "blk.0.attn_q.weight",
+            "blk.0.ffn_up.weight",
+            "blk.0.ffn_down.weight",
+            "blk.8.mlp.gate_proj.weight",
+        )
+        or t[0].endswith("blk.8.ffn_gate.weight")
+    ]
     with open(path, "rb") as f:
         for name, dims, ty, off in picks:
             assert ty == 30, (name, ty)
@@ -148,12 +175,20 @@ def main():
                 hist[e] = hist.get(e, 0) + 1
             ln = huffman(hist)
             bits = sum(hist[s] * ln[s] for s in hist) / n
-            print(f"{name}: {dims[0]}x{dims[1]}, {len(hist)} distinct, {bits:.3f} bits, longest code {max(ln.values())}")
+            print(
+                f"{name}: {dims[0]}x{dims[1]}, {len(hist)} distinct, {bits:.3f} bits, longest code {max(ln.values())}"
+            )
             top = sorted(hist.values(), reverse=True)
             in64 = max(sum(hist.get(b + i, 0) for i in range(64)) for b in range(193))
-            print(f"  top symbol share {top[0] / n:.4f}; best range of 64 values holds {in64 / n:.6f}")
+            print(
+                f"  top symbol share {top[0] / n:.4f}; best range of 64 values holds {in64 / n:.6f}"
+            )
             step = max(1, (n // 64) // (warps * 32))
-            threads = [[exp[(w * 32 * step + t) * 64 + i] for i in range(64)] for w in range(warps) for t in range(32)]
+            threads = [
+                [exp[(w * 32 * step + t) * 64 + i] for i in range(64)]
+                for w in range(warps)
+                for t in range(32)
+            ]
             groups = [threads[w * 32 : (w + 1) * 32] for w in range(warps)]
             for label, window, ms in forms:
                 row = []
@@ -164,11 +199,18 @@ def main():
                         c += a1
                         l += a2
                     row.append((g, c / warps, l / warps))
-                all_l = [x for th in groups[: min(50, warps)] for t in th for x in lookups(t, ln, window, ms)]
+                all_l = [
+                    x
+                    for th in groups[: min(50, warps)]
+                    for t in th
+                    for x in lookups(t, ln, window, ms)
+                ]
                 slow = all_l.count(0) / len(all_l)
                 per = sum(max(x, 1) for x in all_l) / len(all_l)
                 txt = " ".join(f"g{g}:{c:.4f}" for g, c, _ in row)
-                print(f"  {label}: symbols per lookup {per:.3f}, slow {slow:.5f}, lookups/weight {row[0][2]:.4f}; warp iterations per weight {txt}")
+                print(
+                    f"  {label}: symbols per lookup {per:.3f}, slow {slow:.5f}, lookups/weight {row[0][2]:.4f}; warp iterations per weight {txt}"
+                )
 
 
 if __name__ == "__main__":

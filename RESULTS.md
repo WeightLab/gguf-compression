@@ -1583,3 +1583,22 @@ Tokens 128 of 128 on all; KLD below 0.000005, Δp RMS 0.004%; batch 512 logits b
 
 Limits: the capacities and the rule are from one GPU. Other architectures have other shared memory and warp limits; `GQZ_BENCH=2` and `4` measure them. F16 has no such kernel yet. A wide comparison is not implied: on GPUs with tensor cores llama.cpp uses other paths.
 
+
+## 34. Fewer instructions per symbol in the fused kernel (2026-11-05)
+
+Predictions R1-R5, S1-S2. Data `results/generation/round10/` (`table.txt`, `run_r.log`, `phase.log`; model of lookups `sim_lookups.txt`, spans `exponent_range.txt`). GTX 1050 Ti, Qwen3-0.6B, all weights coded, greedy, five processes in turn. Measured, except the model of lookups, which is an estimate.
+
+| per token | ms | / `.gguf` with `mmv_bf16` |
+|---|---|---|
+| `.gguf` with `mmv_bf16` | 18.85 | 1 |
+| variant 3 in groups of 16 (now the default) | 26.18 | 1.39 |
+| variant 3 in groups of 8 | 26.67 | 1.41 |
+| variant 5: 5 symbols of 5 bits per entry, no store to shared memory | 27.77 | 1.47 |
+| variant 3 in groups of 32, 18 blocks | 28.61 | 1.52 |
+| variant 5, T of 512, 18 blocks | 32.71 | 1.74 |
+
+Tokens 128 of 128 on all. `LLAMA_IDX8_CHECK=1` compares each weight, through products by basis vectors, with the decoder's: 595,984,384 weights over 197 tensors, 0 wrong on variants 3, 5, 16 and 32. Mutants of variant 5 give 221, 595,984,163 and 448,439,508 wrong; the 221 are exponent 0, 1-5 weights per tensor, which tokens would not reveal.
+
+Variant 5 was the prediction (at most 0.95 of variant 3) and is 1.04x. Removing the stores and raising symbols per lookup did not pay for expanding 5-bit symbols to bytes and shifting 64 bits. Only the smaller change gained: 2%.
+
+A launch before decoding (`phase.log`, 300 chained launches): 6-11 us with nothing to decode, against 47 us whole at 1 M weights and 116-142 us at 3 M. Whole / floor 1.41-1.48 per product. Decoding here stays near 1.39x, and I stop tuning it on this GPU: the remaining ideas are each estimated below 1 ms per token and none is above noise by itself. Not proven the limit.

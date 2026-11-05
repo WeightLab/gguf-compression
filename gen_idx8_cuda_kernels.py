@@ -121,23 +121,53 @@ def fused_v4(k):
     return k.replace(smb, "")
 
 
-def fused_v3(k):
-    """The same kernel decoding and multiplying 8 weights at a time, as variant 3 in idx8-kernels: 20 bytes staged per thread."""
-    k = k.replace("void fused_mmvf_idx8(", "void fused_mmvf_idx8_v3(")
+# one group of 8 weights: F32 activations by BF16 weights, from the sign and mantissa bytes and 8 exponent bytes in ev0 and ev1
+GROUP_PRODUCT = """            #pragma unroll
+            for (int h = 0; h < 2; ++h) {
+                const u32 sm4 = h ? sv.y : sv.x, e4 = h ? EV1 : EV0;
+                const u32 hi = (sm4 & 0x80808080u) | ((e4 >> 1) & 0x7F7F7F7Fu);
+                const u32 lo = ((e4 << 7) & 0x80808080u) | (sm4 & 0x7F7F7F7Fu);
+                const u32 w01 = __byte_perm(lo, hi, 0x5140), w23 = __byte_perm(lo, hi, 0x7362);
+                const float4 xs = h ? x1 : x0;
+                acc  = fmaf(__uint_as_float(w01 << 16), xs.x, acc);
+                acc2 = fmaf(__uint_as_float(w01 & 0xFFFF0000u), xs.y, acc2);
+                acc  = fmaf(__uint_as_float(w23 << 16), xs.z, acc);
+                acc2 = fmaf(__uint_as_float(w23 & 0xFFFF0000u), xs.w, acc2);
+            }
+"""
+
+SLOW_WALK = """                const u32 w = (u32)(buf >> 32);
+                int table_i = 0, shift = 24;
+                u8 v = s_lut[(w >> 24) & 0xFF];
+                while (v >= 240 && shift > 0) {
+                    table_i = 256 - v;
+                    shift -= 8;
+                    v = s_lut[table_i * 256 + ((w >> shift) & 0xFF)];
+                }
+"""
+
+
+def fused_v3(k, g=8):
+    """The same kernel decoding `g` weights, then multiplying them, as variant 3 in idx8-kernels: g + up to 2 carried symbols staged per thread."""
+    name = "fused_mmvf_idx8_v3" if g == 8 else f"fused_mmvf_idx8_v3g{g}"
+    stride = max(20, g + 4)
+    k = k.replace("void fused_mmvf_idx8(", f"void {name}(")
     assert k.count("constexpr int MS = 3, stride = 68;") == 1
     k = k.replace(
-        "constexpr int MS = 3, stride = 68;", "constexpr int MS = 3, stride = 20;"
+        "constexpr int MS = 3, stride = 68;",
+        f"constexpr int MS = 3, stride = {stride};",
     )
     i = k.index("        u8* row = s_exp + tid * stride;\n")
     j = k.index("        acc += acc2;")
-    body = """        u8* row = s_exp + tid * stride;
+    body = (
+        """        u8* row = s_exp + tid * stride;
         const i64 c0 = (lb * 64) % in_features;
         const float* x = xin + c0;
         const u8* smb = sign_mantissa + b * 64;
         float acc2 = 0.f;
         int have = 0;
-        for (int k = 0; k < 64; k += 8) {
-            while (have < 8) {
+        for (int k = 0; k < 64; k += G) {
+            while (have < G) {
                 if (nb < 32) { buf |= (unsigned long long)words[wi++] << (32 - nb); nb += 32; }
                 const u32 m = s_mlut[(u32)(buf >> 52)];
                 const int kk = (int)(m >> (8 * MS + 4));
@@ -148,37 +178,89 @@ def fused_v3(k):
                     buf <<= l; nb -= l; have += kk;
                     continue;
                 }
-                const u32 w = (u32)(buf >> 32);
-                int table_i = 0, shift = 24;
-                u8 v = s_lut[(w >> 24) & 0xFF];
-                while (v >= 240 && shift > 0) {
-                    table_i = 256 - v;
-                    shift -= 8;
-                    v = s_lut[table_i * 256 + ((w >> shift) & 0xFF)];
+"""
+        + SLOW_WALK
+        + """                row[have++] = v;
+                const int l = s_lens[v];
+                buf <<= l; nb -= l;
+            }
+            #pragma unroll
+            for (int q = 0; q < G; q += 8) {
+            const float4 x0 = *(const float4*)(x + k + q), x1 = *(const float4*)(x + k + q + 4);
+            const uint2 sv = *(const uint2*)(smb + k + q);
+            const u32 ev0 = *(const u32*)(row + q), ev1 = *(const u32*)(row + q + 4);
+"""
+        + GROUP_PRODUCT.replace("EV0", "ev0").replace("EV1", "ev1")
+        + """            }
+            *(u32*)row = *(const u32*)(row + G);
+            have -= G;
+        }
+"""
+    ).replace("G", str(g))
+    # the replace of G above must not touch anything else
+    assert "unroll" in body
+    return k[:i] + body + k[j:]
+
+
+def fused_v5(k):
+    """The fused kernel with no stage: 5 symbols of 5 bits per table entry, relative to `base`, held in a 64-bit register, 8 weights at a time.
+    At most 12 symbols are held (7 + 5), 60 bits. Exponent 0, rare and outside the range, goes by the slow path and is marked in `pm`.
+    """
+    k = k.replace("void fused_mmvf_idx8(", "void fused_mmvf_idx8_v5(")
+    assert k.count("int n_tiles)") == 1
+    k = k.replace("int n_tiles)", "int n_tiles, int base)")
+    assert k.count("constexpr int MS = 3, stride = 68;") == 1
+    k = k.replace("constexpr int MS = 3, stride = 68;", "constexpr int stride = 0;")
+    i = k.index("        u8* row = s_exp + tid * stride;\n")
+    j = k.index("        acc += acc2;")
+    body = (
+        """        const i64 c0 = (lb * 64) % in_features;
+        const float* x = xin + c0;
+        const u8* smb = sign_mantissa + b * 64;
+        float acc2 = 0.f;
+        unsigned long long ebuf = 0;
+        u32 pm = 0;
+        int have = 0;
+        const u32 base4 = (u32)base * 0x01010101u;
+        for (int k = 0; k < 64; k += 8) {
+            while (have < 8) {
+                if (nb < 32) { buf |= (unsigned long long)words[wi++] << (32 - nb); nb += 32; }
+                const u32 m = s_mlut[(u32)(buf >> 52)];
+                const int kk = (int)(m >> 29);
+                if (kk) {
+                    ebuf |= (unsigned long long)(m & 0x1FFFFFFu) << (have * 5);
+                    const int l = (int)(m >> 25) & 15;
+                    buf <<= l; nb -= l; have += kk;
+                    continue;
                 }
-                row[have++] = v;
+"""
+        + SLOW_WALK
+        + """                if (v == 0) pm |= 1u << have;
+                else ebuf |= (unsigned long long)((u32)v - (u32)base) << (have * 5);
+                ++have;
                 const int l = s_lens[v];
                 buf <<= l; nb -= l;
             }
             const float4 x0 = *(const float4*)(x + k), x1 = *(const float4*)(x + k + 4);
             const uint2 sv = *(const uint2*)(smb + k);
-            const uint2 ev = make_uint2(*(const u32*)(row), *(const u32*)(row + 4));
-            *(u32*)row = *(const u32*)(row + 8);
-            have -= 8;
+            u32 ev[2];
             #pragma unroll
             for (int h = 0; h < 2; ++h) {
-                const u32 sm4 = h ? sv.y : sv.x, e4 = h ? ev.y : ev.x;
-                const u32 hi = (sm4 & 0x80808080u) | ((e4 >> 1) & 0x7F7F7F7Fu);
-                const u32 lo = ((e4 << 7) & 0x80808080u) | (sm4 & 0x7F7F7F7Fu);
-                const u32 w01 = __byte_perm(lo, hi, 0x5140), w23 = __byte_perm(lo, hi, 0x7362);
-                const float4 xs = h ? x1 : x0;
-                acc  = fmaf(__uint_as_float(w01 << 16), xs.x, acc);
-                acc2 = fmaf(__uint_as_float(w01 & 0xFFFF0000u), xs.y, acc2);
-                acc  = fmaf(__uint_as_float(w23 << 16), xs.z, acc);
-                acc2 = fmaf(__uint_as_float(w23 & 0xFFFF0000u), xs.w, acc2);
+                const u32 v5 = (u32)(ebuf >> (20 * h));
+                ev[h] = ((v5 & 0x1Fu) | ((v5 & 0x3E0u) << 3) | ((v5 & 0x7C00u) << 6) | ((v5 & 0xF8000u) << 9)) + base4;
             }
-        }
+            if (pm & 0xFFu) {
+                #pragma unroll
+                for (int q = 0; q < 8; ++q) if ((pm >> q) & 1u) ev[q >> 2] &= ~(0xFFu << (8 * (q & 3)));
+            }
+            pm >>= 8;
+            ebuf >>= 40;
+            have -= 8;
 """
+        + GROUP_PRODUCT.replace("EV0", "ev[0]").replace("EV1", "ev[1]")
+        + """        }
+"""
+    )
     return k[:i] + body + k[j:]
 
 
@@ -226,7 +308,17 @@ def text(path):
     src = source(path)
     head = src[: src.index("DECODE_V4(4)") + len("DECODE_V4(4)")] + "\n"
     f = fused(src)
-    return HEAD + head + f + fused_v4(f) + fused_v3(f) + MMV_BF16
+    return (
+        HEAD
+        + head
+        + f
+        + fused_v4(f)
+        + fused_v3(f)
+        + fused_v3(f, 16)
+        + fused_v3(f, 32)
+        + fused_v5(f)
+        + MMV_BF16
+    )
 
 
 if __name__ == "__main__":

@@ -47,3 +47,4 @@ Real generation walked end to end: `RESULTS.md` section 32. All weights coded in
 
 Later on 2026-11-05: section 33 explains blocks per launch and gives llama.cpp's product a 0.87-0.91x replacement for BF16. Left on this path: instructions per symbol in the fused kernel, launches per token, and the jump at 6,144 threads. Then idx8 for F16, other GPUs and architectures.
 
+Later on 2026-11-05: section 34, groups of 16 by default, 1.39x. Next by the author's order: idx8 for F16, then a review of llama.cpp with quantized GGUFs for the same kinds of margin.

@@ -65,3 +65,38 @@ def test_v3_stages_little_and_keeps_the_tile_loop(text):
         and "tile += gridDim.x" in k
         and "out[rr] = y;" in k
     )
+
+
+def kernel(text, name, stop):
+    return text[text.index(f"void {name}(") : text.index(f"void {stop}(")]
+
+
+@pytest.mark.parametrize(
+    "name,stop,g,stride",
+    [
+        ("fused_mmvf_idx8_v3g16", "fused_mmvf_idx8_v3g32", 16, 20),
+        ("fused_mmvf_idx8_v3g32", "fused_mmvf_idx8_v5", 32, 36),
+    ],
+)
+def test_groups_hold_group_plus_carry(text, name, stop, g, stride):
+    k = kernel(text, name, stop)
+    assert f"stride = {stride};" in k
+    assert f"while (have < {g})" in k and f"k += {g}" in k
+    assert f"*(u32*)row = *(const u32*)(row + {g});" in k
+    # at most g - 1 + 3 symbols are held, and the carry reads 4 bytes at row + g
+    assert g - 1 + 3 <= stride and g + 4 <= stride
+
+
+def test_v3_group_8_is_still_the_default_form(text):
+    k = kernel(text, "fused_mmvf_idx8_v3", "fused_mmvf_idx8_v3g16")
+    assert "stride = 20;" in k and "while (have < 8)" in k and "row + 8" in k
+
+
+def test_v5_has_no_stage_and_marks_exponent_zero(text):
+    k = kernel(text, "fused_mmvf_idx8_v5", "mmv_bf16")
+    assert "row[" not in k and "s_exp + tid" not in k
+    assert "int n_tiles, int base)" in k
+    assert "if (v == 0) pm |= 1u << have;" in k
+    assert "ev[q >> 2] &= ~(0xFFu << (8 * (q & 3)))" in k
+    # 7 held + 5 from an entry, 5 bits each, must fit the register
+    assert (7 + 5) * 5 <= 64
