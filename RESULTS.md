@@ -1521,3 +1521,38 @@ Failure kept: in the first run `LLAMA_GQZ_LIVE=2` did nothing, because a tied ou
 
 Not tested: a model that fits only because it stays coded, other models and texts (one model, one text), several GPUs or contexts, GPUs with CUDA graphs (Volta and newer; live tensors turn graphs off, which costs them speed these numbers do not show), real generation (`llama-perplexity` only), non-CUDA backends. A live tensor out of memory at load is an error; there is no fallback.
 
+## 32. Real generation, prompt to output, and where the time goes (2026-11-05)
+
+Predictions Q1-Q7, E1-E6, F1-F5, G1-G4, H1-H3, I1-I5. Tool `tools/gqz-prof` in `llamacpp_gqz/gqz_stream.patch` (tokenize, warm up, prompt, greedy generation); host timers in `llama_context::decode` and `ggml_backend_sched_compute_splits`; `GGML_CUDA_PROF=1` waits after each node. Logs `results/generation/` (`table.txt`, `round2/` to `round6/`, `defaults/`). Qwen3-0.6B in BF16, GTX 1050 Ti, Ryzen 3 1300X, WSL2. Measured. Times per generated token are medians of the median token of rounds 2-3 of three processes, 32-token prompt, 128 tokens, context 512, unless stated.
+
+**Default now: all the weights coded in VRAM** (`LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1`, on the idx8 GGUF; variant 3, 4 blocks per SM): 27.54 ms per token against 21.60 for the `.gguf` all decoded, 1.27x (`defaults/run.log`), same 128 tokens, and in `llama-completion` at temperature 0 the same text at 27.69 against 22.76 ms, 1.22x. Device memory 252 MiB lower while busy (1,675 against 1,927 MiB; the model's 1,137 MiB against store 771 + slot 30 = 801 by the log, so 84 MiB not located). On three other prompts of the same text 1.15-1.36x, 128 of 128 tokens. A 512-token prompt, last logits, 396.6 against 351.6 ms, 1.13x (`round3/`), since a batch above one decodes each layer into the slot. Batch 1 logits: KLD below 0.000005, same top token 100%.
+
+**What each kernel costs, per token, same runs:**
+
+| kernel | ms | / `.gguf` | source |
+|---|---|---|---|
+| floor: `mmv_bf16`, no decoding, T 96, 48 blocks | 18.98 | 0.89 | `round6/` |
+| llama.cpp's mul_mat_vec, all decoded | 21.28 | 1 | `round6/` |
+| idx8 fused, variant 3, T 256, 24 blocks (first form 31.89, variant 4 32.74, `round4/`) | 26.80 | 1.26 | `round6/` |
+| idx8 per layer (`round3/`, 2 tiles) | 57.46 | 2.60 | `round3/` |
+| GQZ2 per layer, F16 alike | 123.30 | 5.75 | `table.txt` |
+
+**Walking the path:**
+- Tokenizing and turning tokens into text: 28 ms for 8,192 tokens; a few us per token. Argmax over 151,936 values: 0.12 ms. Graph build, inputs, batch and memory bookkeeping: 5-18 us each; the graph is reused. Threads 1, 2, 4: no effect at `-ngl 99`.
+- **86% of a token is waiting for the GPU** (19.1 of 22.1 ms). Host copies of inputs 0.68 ms, launching 2.1 ms.
+- Inside the GPU, with a wait after each node (adds 78%, so read shares, not times): MUL_MAT 71%, RMS_NORM 18%, attention 6.2%, SET_ROWS 4.2%. Most of the small nodes' time is the wait itself (an empty kernel 50-80 us with a wait, 3-10 us in a chain; about 370 kernels per token, so 1.5-3.7 ms, estimate).
+- The output matrix alone is about 27% of a token (5.87 ms, estimate after taking off the wait). Coded, it adds nothing measurable at the best setting.
+- Context: 22 ms per token up to context 512, 24.6 at 2,048, 31.5 at 8,192, on the `.gguf`; idx8 fused keeps a constant distance.
+- Prompts: 0.71 ms per token at `-ub` 512, 1.90 at `-ub` 32; a 2,048-token prompt gains 0.91x at `-ub` 1,024. Conversion of BF16 to F32 is about 6% of a prompt (F32 file 0.937), and BF16 arithmetic on this GPU 1.31x slower, so llama.cpp's choice is right.
+- `llama-perplexity` asks for every token's logits and is not a model of generation: 473 against 367 ms at 512 tokens, and the first pass costs 258 ms more (cause not located).
+
+**idx8 below 1.0x at batch 512 (section 31) was noise.** With 15 processes in turn: idx8 per layer / `.gguf` 1.098 last logits, 1.073 all logits. Section 31 had five rounds of one pass each. Its `LLAMACPP_MARGINS.md` hypothesis is withdrawn.
+
+**What did not work, kept:** tables once per block, as the cause of the 1/T I had inferred: 0.93 at best (F1). Variant 4: 1.03x, slower. Tiles in the per-layer decode: 0.98 (F2). F32: faster prompts for twice the memory, slower generation (1.19x).
+
+**Blocks per launch are the strongest setting and not understood.** Same kernel, variant 3 at T 256: 52.67, 38.16, 27.10 ms at 6, 12, 24 blocks; the floor kernel at T 256: 25.49, 20.21, 21.55. It should not matter once tiles are static and blocks exceed the SMs. No hypothesis tested yet, and the best setting is tuned on this GPU only.
+
+Mutants: fused kernels' sign, activation offset, rows, tile origin, carried symbols change tokens or logits; tiles stepped by one only costs time, 7.4x, since it recomputes the same rows.
+
+Not tested: other models, GPUs, real sampling other than greedy and temperature 0, `-ngl` below 99 with variant 3, a model that only fits coded. This is not shown to be the maximum: the open items, with sizes, are in `LLAMACPP_MARGINS.md`.
+

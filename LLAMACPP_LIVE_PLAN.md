@@ -41,3 +41,7 @@ Anything found on the way that llama.cpp could do better goes to `LLAMACPP_MARGI
 
 Stages 1, 2 and the measurement of stage 3 are done on one model and one GPU: `RESULTS.md` section 31. Next, in order of what they would settle: a model that fits on the GPU only because it stays coded; real generation instead of `llama-perplexity`; a GPU with CUDA graphs; fused kernel variant 5. A live CPU path is not asked for by these numbers: without decoding on the GPU the CPU layers run as the `.gguf`'s.
 
+## Status, later on 2026-11-05
+
+Real generation walked end to end: `RESULTS.md` section 32. All weights coded in VRAM: 1.27x per token, 252 MiB less. Next, by the author's order: more speed on this path first (`LLAMACPP_MARGINS.md`, open items), then idx8 for F16 and other GPUs and architectures.
+

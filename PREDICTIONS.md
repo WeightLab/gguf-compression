@@ -1335,3 +1335,5 @@ Results of H1-H3, added 2026-11-05 (`results/generation/round5/table.txt`). H1 h
 - I4. Mutants of variant 3: the sign flipped, activations at a wrong offset, the carried symbols dropped: tokens or PPL change.
 - I5. Floor sweep: T of 96, 128, 192, 256 and blocks 24, 48, 96, 192: nothing below 18.5 ms.
 
+Results of I1-I5, added 2026-11-05 (`results/generation/round6/table.txt`). I1: the best is T of 256, 24 blocks, 26.80 ms per token, 1.26x: at most 1.20 missed, not below 25.7 held. I2 held: all weights coded 27.92 ms, 1.31x, no slower than with the output matrix decoded (28.12), and 252 MiB less while busy (1,675 against 1,927). I3 held: KLD 0.00000 to five decimals, same top token 100%, 128 of 128 tokens on three other prompts (1.15-1.36x). I4 held: the three mutants change the tokens. I5: lowest median 18.98 at T of 96, 48 blocks; the lowest single round 18.41, under the 18.5 predicted.
+
