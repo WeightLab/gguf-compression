@@ -60,7 +60,7 @@ def main():
         f"type {ref['ty']}, {ref['nrows']} rows, {ref['ncols']} columns, output norm {np.linalg.norm(ref['dst']):.6g}"
     )
     truth = exact_q8_0(ref) if ref["ty"] == GGML_TYPE_Q8_0 else None
-    for p, d in zip(sys.argv[1:], ds):
+    for p, d in zip(sys.argv[1:], ds, strict=True):
         same = d["x"] == ref["x"] and d["y"] == ref["y"]
         line = f"{p.split('/')[-1]}: inputs same {same}, relative L2 to first {rel(d['dst'], ref['dst']):.3e}, largest |difference| {np.abs(d['dst'] - ref['dst']).max():.3e}"
         if truth is not None:

@@ -23,7 +23,7 @@ PY
   build nw4rev 0 'tmp[j][i] += tmp_shared[l][j][i][threadIdx.x];' 'tmp[j][i] += tmp_shared[nwarps-2-l][j][i][threadIdx.x];' || exit 1
   cp $O/mmvq.cu.orig $K
   for f in $TEST; do for v in nw4 nw1 nw2 nw4rev; do env LD_LIBRARY_PATH=$A/$v:$LD_LIBRARY_PATH LLAMA_MMVQ_DUMP=$O/dump/${f}_$v.bin $P -m ${F[$f]} --no-mmap -f C1p.txt -np 32 -n 2 -c 512 -r 1 > $O/dump_${f}_$v.out 2> $O/dump_${f}_$v.err; rc=$?; echo "dump $f $v: exit $rc, $(stat -c %s $O/dump/${f}_$v.bin) bytes"; done
-    python3 mmvq_exact.py $O/dump/${f}_nw4.bin $O/dump/${f}_nw1.bin $O/dump/${f}_nw2.bin $O/dump/${f}_nw4rev.bin; rc=$?; echo "compare $f: exit $rc"; done
+    ${PY:-python3} mmvq_exact.py $O/dump/${f}_nw4.bin $O/dump/${f}_nw1.bin $O/dump/${f}_nw2.bin $O/dump/${f}_nw4rev.bin; rc=$?; echo "compare $f: exit $rc"; done
   rm -f $O/dump/*.bin
   a=(-f C1p.txt -c 512 -b 1 -t 4 --chunks 2 -lv 4 --load-mode none)
   for f in $TEST; do
