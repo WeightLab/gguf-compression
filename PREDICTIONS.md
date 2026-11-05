@@ -1346,3 +1346,13 @@ The sweeps of `results/generation/round5` and `round6`, read by threads per laun
 - J3. At the same threads per launch, T changes the time by at most 10% (6 pairs), both in this bench and in the sweep above.
 - J4. The bench's best T x blocks is within a factor of 2 of the sweep's 3,072-4,608, so one bench at load could set it on any GPU.
 
+Results of J1-J4, added 2026-11-05 (`results/generation/round7/bench2.txt`; 64 M weights). J1 held, with the number: at most 9,216 threads at once, 6 x 1,536, at T of 96 to 512, and 6,144 at T of 32 and 1,024 (192 blocks; one block per SM). Throughput grows nearly in proportion to threads up to about 4,600, then stays at 35-37 GW/s, about 73 GB/s, which looks like the memory. J2 missed: on this size more blocks cost nothing up to 3,072. J3 missed narrowly at some T: at 6,144 threads 1.84, 1.81, 1.85, 1.89 ms at T of 32, 256, 512, 1,024; at most 7%, but at 3,072 and T of 1,024 only 3 blocks fit in the run. J4 held: the bench's knee, 4,608, is the sweep's best (T 96, 48 blocks).
+
+## Short matrices (written 2026-11-05 before this run; committed on their own)
+
+The sweep's floor rises past 4,608 threads (19 to 23 ms) and the 64 M bench does not. A token is mostly short matrices: 1 to 3 M weights. `GQZ_BENCH=3` chains 300 launches of the floor kernel, no wait between them, on matrices of 1 M, 3 M and 16 M weights.
+
+- K1. At 1 M and 3 M, time per launch has a minimum at a lower T x blocks than at 64 M (at most 3,000 threads at 1 M), and it rises past that by at least 10%, because blocks that have not started when the matrix ends only cost their start.
+- K2. At 16 M the curve is like 64 M's.
+- K3. Setting threads per launch by matrix size (`LLAMA_BF16_THREADS_RULE=1` after this bench) gives the floor kernel at most 0.97 of the fixed best, in generation.
+
