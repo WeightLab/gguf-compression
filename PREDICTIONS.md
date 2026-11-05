@@ -1250,3 +1250,12 @@ Note added 2026-11-05 after the first run (`results/llamacpp_live/run_live.log`)
 - N6. Steady device memory while busy, batch 1, against the `.gguf`: lower by at least 200 MiB (store about 0.6773 x 840 = 569 MiB, slot 30, no scratch), the same order as GQZ2's.
 - N7. Mutants: fused kernel with the sign of the weights flipped: KLD large; x read at a wrong offset: KLD large; multi_lut symbol count off: the check catches it; fused kernel's rows offset by one block: KLD large.
 
+## Weights decoded during inference in llama.cpp, stage 3: overflow to the CPU (written 2026-11-05 before any run; committed on their own)
+
+The author asked for the cost to be proportional when llama.cpp puts part of the model on the CPU. `-ngl` 99, 21, 14, 7 and 0 at batch 1, 128 tokens, Qwen3-0.6B, desktop (Ryzen 3 1300X, 4 threads; GTX 1050 Ti): `.gguf` BF16 resident, idx8 slot, idx8 fused. A CPU layer of an idx8 file is decoded at load, on the CPU, and runs as the `.gguf`'s.
+
+- P1. At each `-ngl`, time per token idx8 fused less `.gguf` is proportional to the layers on the GPU, within 40% of (extra at `-ngl` 99) x layers / 28. Same for idx8 slot. Added cost is the GPU layers' decoding, nothing else.
+- P2. `-ngl` 0: idx8 fused and slot / `.gguf` within 0.95-1.05, since nothing is live; logits equal the `.gguf`'s at `-ngl` 0.
+- P3. Device memory while busy falls with `-ngl` on each path, and idx8 is below `.gguf` by about 0.32 x the layers' bytes on the GPU, within 60 MiB.
+- P4. Slot logits equal the `.gguf`'s at `-ngl` 14. A large gap against P1 goes to `LLAMACPP_MARGINS.md`.
+
