@@ -1325,3 +1325,13 @@ Results of G1-G4, added 2026-11-05 (`results/generation/round4/table.txt`). G1 h
 - H2. Tokens equal to the `.gguf`'s in at least 126 of 128.
 - H3. The floor at 6, 12, 24 blocks and T of 192, 256: nothing below 19 ms per token. So the 6% stands as the size of that margin.
 
+Results of H1-H3, added 2026-11-05 (`results/generation/round5/table.txt`). H1 held by more than expected: variant 3, T of 256, 24 blocks, 27.10 ms per token, 1.237x the `.gguf`, 0.80 of the current fused kernel (33.87 at 12 blocks); at 6 blocks 52.67. H2 held: 128 of 128 on all. H3 held: lowest floor 19.38-19.90 ms at T of 192, 24 blocks, 0.91 of llama.cpp's. Blocks per launch matter more than any other setting so far, on every kernel; why is not located (static tiles, and more blocks than fit in the SMs at once, should not help).
+
+## Sixth round: the best point, and its checks (written 2026-11-05 before these runs; committed on their own)
+
+- I1. A sweep of variant 3 over T of 192, 256, 384, 512, 768 and 1,024 and blocks 12, 24, 48, 96: the best at most 1.20x the `.gguf`, and not below 25.7 ms (5% under 27.10): the excess is mostly decoding work by now.
+- I2. All weights coded at that point: at most 1.35x the `.gguf`; memory as F3.
+- I3. Logits against the `.gguf`'s at batch 1: mean KLD below 0.00001, same top token 100%. Tokens equal in at least 126 of 128 on three texts of other kinds (Catalan and code are not on the desktop: at least three other offsets of C1p).
+- I4. Mutants of variant 3: the sign flipped, activations at a wrong offset, the carried symbols dropped: tokens or PPL change.
+- I5. Floor sweep: T of 96, 128, 192, 256 and blocks 24, 48, 96, 192: nothing below 18.5 ms.
+
