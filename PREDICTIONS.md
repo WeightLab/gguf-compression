@@ -1356,3 +1356,13 @@ The sweep's floor rises past 4,608 threads (19 to 23 ms) and the 64 M bench does
 - K2. At 16 M the curve is like 64 M's.
 - K3. Setting threads per launch by matrix size (`LLAMA_BF16_THREADS_RULE=1` after this bench) gives the floor kernel at most 0.97 of the fixed best, in generation.
 
+Results of K1-K2, added 2026-11-05 (`results/generation/round7/bench3.txt`). K1 missed: at 1 M and 3 M the minimum is at 6,144 threads too, T of 32 and 192 blocks: 34 us per launch at 1 M, 86 at 3 M, against 38 and 97 at T of 256; a bump appears only where blocks exceed what fits (T of 256 at 48 blocks, 129 us at 3 M). K2 held. So short matrices want no fewer threads, and smaller blocks are better, about 11%, likely because T of 32 needs no barrier and no shared memory beyond a warp's. K3 is replaced by L1.
+
+## A rule for the geometry (written 2026-11-05 before this run; committed on their own)
+
+`LLAMA_BF16_THREADS=N`: per matrix, T is the smallest multiple of 32 and of a row's blocks, or `LLAMA_BF16_T` if larger, and blocks = N / T. `LLAMA_IDX8_THREADS=N` the same for fused variant 3.
+
+- L1. The floor kernel, N of 6,144, smallest T: at most 18.5 ms per token (18.98 was the best fixed), tokens equal.
+- L2. Fused variant 3 under the rule at its best T: at most 26.5 ms (26.80 fixed); a smaller T carries a full table in shared memory per block, so it may lose.
+- L3. Direct test of how shared memory limits blocks: at T of 256, shared of 1, 8, 16, 24, 32, 48 KiB: blocks at once fall as about 64 KiB per SM divided by the shared size. If they do not, table size is not what limits fused here.
+
