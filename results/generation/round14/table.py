@@ -16,7 +16,7 @@ def read(folder, tag):
             continue
         s = p.read_text(errors="replace")
         v[m[1]].append(float(re.findall(r"median_token_ms ([0-9.]+)", s)[-1]))
-        tok[m[1]].add(re.search(r"^tokens .*$", s, re.M)[0])
+        tok[m[1]].add(re.search(r"^tokens .*$", s, re.MULTILINE)[0])
     return v, tok
 
 

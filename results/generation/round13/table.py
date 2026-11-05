@@ -16,7 +16,7 @@ for p in d.glob("*_r?.out"):
     t = re.findall(r"median_token_ms ([0-9.]+)", s)
     if t:
         v[m[1], m[2]].append(float(t[-1]))
-    tok[m[1], m[2]].add(re.search(r"^tokens .*$", s, re.M)[0])
+    tok[m[1], m[2]].add(re.search(r"^tokens .*$", s, re.MULTILINE)[0])
 print(
     "file, 4 warps ms (lowest-highest), 1 warp / 4, 2 warps / 4, tokens same as 4 warps at 1, at 2"
 )
