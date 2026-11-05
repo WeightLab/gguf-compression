@@ -1,0 +1,139 @@
+2026-11-05T22:48:33Z repo commit 5c1526a, llama.cpp 8f97d82da + gqz_stream.patch, CUDA build; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build nw4: exit 0
+build nw1: exit 0
+build nw2: exit 0
+build nw4rev: exit 0
+dump l1_q8 nw4: exit 0, 279600404 bytes
+dump l1_q8 nw1: exit 0, 279600404 bytes
+dump l1_q8 nw2: exit 0, 279600404 bytes
+dump l1_q8 nw4rev: exit 0, 279600404 bytes
+type 8, 128256 rows, 2048 columns, output norm 754.299
+l1_q8_nw4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+l1_q8_nw1.bin: inputs same True, relative L2 to first 1.097e-07, largest |difference| 1.431e-06
+l1_q8_nw2.bin: inputs same True, relative L2 to first 1.040e-07, largest |difference| 1.431e-06
+l1_q8_nw4rev.bin: inputs same False, relative L2 to first 2.694e-02, largest |difference| 2.776e-01
+compare l1_q8: exit 1
+dump q15_q6 nw4: exit 0, 192048852 bytes
+dump q15_q6 nw1: exit 0, 192048852 bytes
+dump q15_q6 nw2: exit 0, 192048852 bytes
+dump q15_q6 nw4rev: exit 0, 192048852 bytes
+type 14, 151936 rows, 1536 columns, output norm 1550.7
+q15_q6_nw4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q6_nw1.bin: inputs same True, relative L2 to first 7.732e-08, largest |difference| 1.907e-06
+q15_q6_nw2.bin: inputs same True, relative L2 to first 7.764e-08, largest |difference| 1.907e-06
+q15_q6_nw4rev.bin: inputs same False, relative L2 to first 1.966e-02, largest |difference| 3.781e-01
+compare q15_q6: exit 1
+dump q15_q4km nw4: exit 0, 192048852 bytes
+dump q15_q4km nw1: exit 0, 192048852 bytes
+dump q15_q4km nw2: exit 0, 192048852 bytes
+dump q15_q4km nw4rev: exit 0, 192048852 bytes
+type 14, 151936 rows, 1536 columns, output norm 1751.92
+q15_q4km_nw4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q4km_nw1.bin: inputs same True, relative L2 to first 7.162e-08, largest |difference| 2.861e-06
+q15_q4km_nw2.bin: inputs same True, relative L2 to first 7.185e-08, largest |difference| 2.384e-06
+q15_q4km_nw4rev.bin: inputs same False, relative L2 to first 1.713e-02, largest |difference| 3.644e-01
+compare q15_q4km: exit 1
+GPU base l1_q8 exit 0
+CPU base l1_q8 exit 0
+KLD l1_q8 nw4 against g, exit 0:    2      16.7546 ±    2.1509       0.00000 ±       -nan       0.00000 ±    0.00000     0.001 ±  0.000 %    100.000 ±  0.000 %
+KLD l1_q8 nw4 against c, exit 0:    2      16.7546 ±    2.1509       0.00003 ±    0.00164       0.00065 ±    0.00003     0.549 ±  0.035 %    98.824 ±  0.478 %
+KLD l1_q8 nw4rev against g, exit 0:    2      16.7340 ±    2.1466      -0.00123 ±    0.00161       0.00063 ±    0.00003     0.529 ±  0.042 %    98.039 ±  0.615 %
+KLD l1_q8 nw4rev against c, exit 0:    2      16.7340 ±    2.1466      -0.00120 ±    0.00180       0.00066 ±    0.00003     0.518 ±  0.038 %    98.039 ±  0.615 %
+KLD l1_q8 nw1 against g, exit 0:    2      16.7832 ±    2.1563       0.00171 ±    0.00168       0.00063 ±    0.00002     0.506 ±  0.040 %    98.235 ±  0.584 %
+KLD l1_q8 nw1 against c, exit 0:    2      16.7832 ±    2.1563       0.00174 ±    0.00164       0.00065 ±    0.00002     0.530 ±  0.032 %    98.235 ±  0.584 %
+KLD l1_q8 nw2 against g, exit 0:    2      16.7660 ±    2.1518       0.00068 ±    0.00157       0.00064 ±    0.00003     0.608 ±  0.062 %    98.235 ±  0.584 %
+KLD l1_q8 nw2 against c, exit 0:    2      16.7660 ±    2.1518       0.00071 ±    0.00171       0.00073 ±    0.00004     0.681 ±  0.068 %    98.235 ±  0.584 %
+GPU base q15_q6 exit 0
+CPU base q15_q6 exit 0
+KLD q15_q6 nw4 against g, exit 0:    2      14.2567 ±    1.7457       0.00000 ±       -nan       0.00000 ±    0.00000     0.001 ±  0.000 %    100.000 ±  0.000 %
+KLD q15_q6 nw4 against c, exit 0:    2      14.2567 ±    1.7457      -0.01418 ±    0.00775       0.01209 ±    0.00062     2.492 ±  0.160 %    93.725 ±  1.075 %
+KLD q15_q6 nw4rev against g, exit 0:    2      14.2636 ±    1.7491       0.00049 ±    0.00291       0.00183 ±    0.00007     0.921 ±  0.054 %    98.235 ±  0.584 %
+KLD q15_q6 nw4rev against c, exit 0:    2      14.2636 ±    1.7491      -0.01370 ±    0.00798       0.01234 ±    0.00069     2.527 ±  0.150 %    93.529 ±  1.090 %
+KLD q15_q6 nw1 against g, exit 0:    2      14.2583 ±    1.7467       0.00012 ±    0.00311       0.00185 ±    0.00009     1.011 ±  0.086 %    97.843 ±  0.644 %
+KLD q15_q6 nw1 against c, exit 0:    2      14.2583 ±    1.7467      -0.01407 ±    0.00746       0.01200 ±    0.00052     2.571 ±  0.176 %    93.922 ±  1.059 %
+KLD q15_q6 nw2 against g, exit 0:    2      14.2176 ±    1.7386      -0.00274 ±    0.00295       0.00184 ±    0.00007     1.054 ±  0.082 %    97.451 ±  0.699 %
+KLD q15_q6 nw2 against c, exit 0:    2      14.2176 ±    1.7386      -0.01693 ±    0.00766       0.01247 ±    0.00065     2.655 ±  0.170 %    93.529 ±  1.090 %
+GPU base q15_q4km exit 0
+CPU base q15_q4km exit 0
+KLD q15_q4km nw4 against g, exit 0:    2      14.7730 ±    1.8070       0.00000 ±       -nan      -0.00000 ±    0.00000     0.001 ±  0.000 %    100.000 ±  0.000 %
+KLD q15_q4km nw4 against c, exit 0:    2      14.7730 ±    1.8070      -0.00674 ±    0.00791       0.01185 ±    0.00047     2.680 ±  0.188 %    90.196 ±  1.318 %
+KLD q15_q4km nw4rev against g, exit 0:    2      14.7875 ±    1.8081       0.00098 ±    0.00353       0.00183 ±    0.00010     1.030 ±  0.073 %    95.686 ±  0.901 %
+KLD q15_q4km nw4rev against c, exit 0:    2      14.7875 ±    1.8081      -0.00576 ±    0.00900       0.01220 ±    0.00060     2.587 ±  0.152 %    90.196 ±  1.318 %
+KLD q15_q4km nw1 against g, exit 0:    2      14.8091 ±    1.8111       0.00244 ±    0.00358       0.00178 ±    0.00012     0.952 ±  0.068 %    96.667 ±  0.796 %
+KLD q15_q4km nw1 against c, exit 0:    2      14.8091 ±    1.8111      -0.00429 ±    0.00847       0.01199 ±    0.00047     2.644 ±  0.181 %    89.804 ±  1.341 %
+KLD q15_q4km nw2 against g, exit 0:    2      14.8619 ±    1.8181       0.00600 ±    0.00326       0.00182 ±    0.00008     1.056 ±  0.101 %    96.471 ±  0.818 %
+KLD q15_q4km nw2 against c, exit 0:    2      14.8619 ±    1.8181      -0.00074 ±    0.00778       0.01174 ±    0.00041     2.653 ±  0.172 %    90.588 ±  1.294 %
+l1_q8_nw4_r1: exit 0, tokens 38e2c029bbed, round 1 gen n=128 total_ms 2233.913 median_token_ms 17.400 llama_decod
+l1_q8_nw1_r1: exit 0, tokens 48738da0028f, round 1 gen n=128 total_ms 1996.901 median_token_ms 15.563 llama_decod
+l1_q8_nw2_r1: exit 0, tokens 48738da0028f, round 1 gen n=128 total_ms 1964.261 median_token_ms 15.314 llama_decod
+l1_q4km_nw4_r1: exit 0, tokens 6634161047dd, round 1 gen n=128 total_ms 1827.863 median_token_ms 13.973 llama_decod
+l1_q4km_nw1_r1: exit 0, tokens 6634161047dd, round 1 gen n=128 total_ms 1509.023 median_token_ms 11.726 llama_decod
+l1_q4km_nw2_r1: exit 0, tokens 04602041efc7, round 1 gen n=128 total_ms 1565.272 median_token_ms 12.202 llama_decod
+q15_q8_nw4_r1: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2971.257 median_token_ms 23.164 llama_decod
+q15_q8_nw1_r1: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 2483.269 median_token_ms 19.331 llama_decod
+q15_q8_nw2_r1: exit 0, tokens f6677c904d0a, round 1 gen n=128 total_ms 2532.148 median_token_ms 19.685 llama_decod
+q15_q6_nw4_r1: exit 0, tokens 3ba54bfc1a04, round 1 gen n=128 total_ms 3322.347 median_token_ms 25.899 llama_decod
+q15_q6_nw1_r1: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2305.852 median_token_ms 17.933 llama_decod
+q15_q6_nw2_r1: exit 0, tokens 5c57018e07f0, round 1 gen n=128 total_ms 2419.578 median_token_ms 18.841 llama_decod
+q15_q4km_nw4_r1: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 2624.948 median_token_ms 20.442 llama_decod
+q15_q4km_nw1_r1: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 1948.974 median_token_ms 15.135 llama_decod
+q15_q4km_nw2_r1: exit 0, tokens 285f496a18e7, round 1 gen n=128 total_ms 2243.099 median_token_ms 17.432 llama_decod
+q15_iq4_nw4_r1: exit 0, tokens 2d22be569e80, round 1 gen n=128 total_ms 2358.528 median_token_ms 18.341 llama_decod
+q15_iq4_nw1_r1: exit 0, tokens ee90ac518266, round 1 gen n=128 total_ms 1697.256 median_token_ms 13.179 llama_decod
+q15_iq4_nw2_r1: exit 0, tokens 686d96732aac, round 1 gen n=128 total_ms 1901.249 median_token_ms 14.785 llama_decod
+g2_q8_nw4_r1: exit 0, tokens 65a1badbfe46, round 1 gen n=128 total_ms 4895.283 median_token_ms 38.178 llama_decod
+g2_q8_nw1_r1: exit 0, tokens df785a3e0555, round 1 gen n=128 total_ms 4540.883 median_token_ms 35.365 llama_decod
+g2_q8_nw2_r1: exit 0, tokens 65a1badbfe46, round 1 gen n=128 total_ms 4141.111 median_token_ms 32.255 llama_decod
+g2_q4km_nw4_r1: exit 0, tokens 0d9ce6f383d0, round 1 gen n=128 total_ms 4050.932 median_token_ms 31.528 llama_decod
+g2_q4km_nw1_r1: exit 0, tokens b9c3a0e3c146, round 1 gen n=128 total_ms 3245.279 median_token_ms 25.238 llama_decod
+g2_q4km_nw2_r1: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 3443.816 median_token_ms 26.790 llama_decod
+l1_q8_nw4_r2: exit 0, tokens 38e2c029bbed, round 1 gen n=128 total_ms 2373.130 median_token_ms 18.776 llama_decod
+l1_q8_nw1_r2: exit 0, tokens 48738da0028f, round 1 gen n=128 total_ms 2169.580 median_token_ms 16.853 llama_decod
+l1_q8_nw2_r2: exit 0, tokens 48738da0028f, round 1 gen n=128 total_ms 2006.209 median_token_ms 15.364 llama_decod
+l1_q4km_nw4_r2: exit 0, tokens 6634161047dd, round 1 gen n=128 total_ms 1789.741 median_token_ms 13.910 llama_decod
+l1_q4km_nw1_r2: exit 0, tokens 6634161047dd, round 1 gen n=128 total_ms 1498.280 median_token_ms 11.641 llama_decod
+l1_q4km_nw2_r2: exit 0, tokens 04602041efc7, round 1 gen n=128 total_ms 1555.385 median_token_ms 12.094 llama_decod
+q15_q8_nw4_r2: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2986.284 median_token_ms 23.266 llama_decod
+q15_q8_nw1_r2: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 2482.565 median_token_ms 19.304 llama_decod
+q15_q8_nw2_r2: exit 0, tokens f6677c904d0a, round 1 gen n=128 total_ms 2526.455 median_token_ms 19.649 llama_decod
+q15_q6_nw4_r2: exit 0, tokens 3ba54bfc1a04, round 1 gen n=128 total_ms 3335.667 median_token_ms 26.002 llama_decod
+q15_q6_nw1_r2: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2330.318 median_token_ms 18.180 llama_decod
+q15_q6_nw2_r2: exit 0, tokens 5c57018e07f0, round 1 gen n=128 total_ms 2642.694 median_token_ms 20.583 llama_decod
+q15_q4km_nw4_r2: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 2644.213 median_token_ms 20.560 llama_decod
+q15_q4km_nw1_r2: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 1941.944 median_token_ms 15.082 llama_decod
+q15_q4km_nw2_r2: exit 0, tokens 285f496a18e7, round 1 gen n=128 total_ms 2244.383 median_token_ms 17.447 llama_decod
+q15_iq4_nw4_r2: exit 0, tokens 2d22be569e80, round 1 gen n=128 total_ms 2365.595 median_token_ms 18.390 llama_decod
+q15_iq4_nw1_r2: exit 0, tokens ee90ac518266, round 1 gen n=128 total_ms 1710.545 median_token_ms 13.254 llama_decod
+q15_iq4_nw2_r2: exit 0, tokens 686d96732aac, round 1 gen n=128 total_ms 1902.447 median_token_ms 14.792 llama_decod
+g2_q8_nw4_r2: exit 0, tokens 65a1badbfe46, round 1 gen n=128 total_ms 4920.286 median_token_ms 38.332 llama_decod
+g2_q8_nw1_r2: exit 0, tokens df785a3e0555, round 1 gen n=128 total_ms 4179.886 median_token_ms 32.571 llama_decod
+g2_q8_nw2_r2: exit 0, tokens 65a1badbfe46, round 1 gen n=128 total_ms 4148.155 median_token_ms 32.285 llama_decod
+g2_q4km_nw4_r2: exit 0, tokens 0d9ce6f383d0, round 1 gen n=128 total_ms 4054.658 median_token_ms 31.592 llama_decod
+g2_q4km_nw1_r2: exit 0, tokens b9c3a0e3c146, round 1 gen n=128 total_ms 3267.305 median_token_ms 25.424 llama_decod
+g2_q4km_nw2_r2: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 3483.566 median_token_ms 27.072 llama_decod
+l1_q8_nw4_r3: exit 0, tokens 38e2c029bbed, round 1 gen n=128 total_ms 2233.806 median_token_ms 17.370 llama_decod
+l1_q8_nw1_r3: exit 0, tokens 48738da0028f, round 1 gen n=128 total_ms 1994.572 median_token_ms 15.528 llama_decod
+l1_q8_nw2_r3: exit 0, tokens 48738da0028f, round 1 gen n=128 total_ms 1964.804 median_token_ms 15.263 llama_decod
+l1_q4km_nw4_r3: exit 0, tokens 6634161047dd, round 1 gen n=128 total_ms 1807.201 median_token_ms 14.042 llama_decod
+l1_q4km_nw1_r3: exit 0, tokens 6634161047dd, round 1 gen n=128 total_ms 1500.647 median_token_ms 11.651 llama_decod
+l1_q4km_nw2_r3: exit 0, tokens 04602041efc7, round 1 gen n=128 total_ms 1564.935 median_token_ms 12.140 llama_decod
+q15_q8_nw4_r3: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2988.291 median_token_ms 23.276 llama_decod
+q15_q8_nw1_r3: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 2491.975 median_token_ms 19.409 llama_decod
+q15_q8_nw2_r3: exit 0, tokens f6677c904d0a, round 1 gen n=128 total_ms 2535.433 median_token_ms 19.771 llama_decod
+q15_q6_nw4_r3: exit 0, tokens 3ba54bfc1a04, round 1 gen n=128 total_ms 3559.512 median_token_ms 28.303 llama_decod
+q15_q6_nw1_r3: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2323.395 median_token_ms 18.106 llama_decod
+q15_q6_nw2_r3: exit 0, tokens 5c57018e07f0, round 1 gen n=128 total_ms 2423.279 median_token_ms 18.840 llama_decod
+q15_q4km_nw4_r3: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 2652.052 median_token_ms 20.629 llama_decod
+q15_q4km_nw1_r3: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 1943.854 median_token_ms 15.121 llama_decod
+q15_q4km_nw2_r3: exit 0, tokens 285f496a18e7, round 1 gen n=128 total_ms 2281.358 median_token_ms 17.735 llama_decod
+q15_iq4_nw4_r3: exit 0, tokens 2d22be569e80, round 1 gen n=128 total_ms 2390.621 median_token_ms 18.589 llama_decod
+q15_iq4_nw1_r3: exit 0, tokens ee90ac518266, round 1 gen n=128 total_ms 1721.336 median_token_ms 13.427 llama_decod
+q15_iq4_nw2_r3: exit 0, tokens 686d96732aac, round 1 gen n=128 total_ms 1900.881 median_token_ms 14.784 llama_decod
+g2_q8_nw4_r3: exit 0, tokens 65a1badbfe46, round 1 gen n=128 total_ms 4914.438 median_token_ms 38.329 llama_decod
+g2_q8_nw1_r3: exit 0, tokens df785a3e0555, round 1 gen n=128 total_ms 4185.296 median_token_ms 32.568 llama_decod
+g2_q8_nw2_r3: exit 0, tokens 65a1badbfe46, round 1 gen n=128 total_ms 4147.759 median_token_ms 32.296 llama_decod
+g2_q4km_nw4_r3: exit 0, tokens 0d9ce6f383d0, round 1 gen n=128 total_ms 4055.563 median_token_ms 31.561 llama_decod
+g2_q4km_nw1_r3: exit 0, tokens b9c3a0e3c146, round 1 gen n=128 total_ms 3259.278 median_token_ms 25.354 llama_decod
+g2_q4km_nw2_r3: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 3467.258 median_token_ms 26.985 llama_decod
+restored build exit 0
+Q2_DONE

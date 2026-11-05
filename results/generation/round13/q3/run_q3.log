@@ -1,0 +1,28 @@
+2026-11-05T23:19:53Z repo commit 51d6f81
+build mutant: exit 0
+dump l1_q8 nw4: exit 0
+dump l1_q8 nw1: exit 0
+dump l1_q8 nw2: exit 0
+dump l1_q8 nw4rev: exit 0
+dump l1_q8 mut: exit 0
+type 8, 128256 rows, 2048 columns, output norm 754.299
+l1_q8_nw4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 8.057e-08
+l1_q8_nw1.bin: inputs same True, relative L2 to first 1.097e-07, largest |difference| 1.431e-06, relative L2 to exact 8.228e-08
+l1_q8_nw2.bin: inputs same True, relative L2 to first 1.040e-07, largest |difference| 1.431e-06, relative L2 to exact 7.863e-08
+l1_q8_nw4rev.bin: inputs same False, relative L2 to first 2.694e-02, largest |difference| 2.776e-01, relative L2 to exact 8.056e-08
+l1_q8_mut.bin: inputs same False, relative L2 to first 9.280e-01, largest |difference| 8.274e+00, relative L2 to exact 2.411e-01
+compare l1_q8: exit 1
+dump q15_q8 nw4: exit 0
+dump q15_q8 nw1: exit 0
+dump q15_q8 nw2: exit 0
+dump q15_q8 nw4rev: exit 0
+dump q15_q8 mut: exit 0
+type 8, 151936 rows, 1536 columns, output norm 1633.11
+q15_q8_nw4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 6.861e-08
+q15_q8_nw1.bin: inputs same True, relative L2 to first 8.989e-08, largest |difference| 2.861e-06, relative L2 to exact 6.775e-08
+q15_q8_nw2.bin: inputs same True, relative L2 to first 8.762e-08, largest |difference| 2.146e-06, relative L2 to exact 6.693e-08
+q15_q8_nw4rev.bin: inputs same False, relative L2 to first 2.259e-02, largest |difference| 4.141e-01, relative L2 to exact 6.786e-08
+q15_q8_mut.bin: inputs same False, relative L2 to first 2.413e-01, largest |difference| 4.987e+00, relative L2 to exact 1.294e-01
+compare q15_q8: exit 1
+restored build exit 0
+Q3_DONE

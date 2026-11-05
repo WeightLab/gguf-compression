@@ -1446,3 +1446,22 @@ The sweep's results come later, in their own note; what prompted this is in `res
 - Q10. KLD against the same file on the CPU (`-ngl 0`, an independent path, itself not free of its own activation error): 1 and 2 warps within 1.2x of the default's, or lower, on Llama-3.2-1B Q8_0, Qwen2.5-1.5B Q6_K and Q4_K_M.
 - Q11. Without `LLAMA_MMVQ_LOG`, which in the sweep wrote a line at most launches, 1 or 2 warps remain at most 0.92 of the default on all 8 files.
 
+Results of Q1-Q11, added 2026-11-05 (`results/generation/round12/`, `round13/`; RESULTS section 36):
+- Q1 missed on one file: 0.688 on gemma-2-2b Q4_K_M; 0.710-0.781 on the other seven.
+- Q2: at most 0.95 on 8 of 8 files held. "No variant below 0.75" missed: 0.693, 0.720, 0.726, 0.737 on Qwen2.5-1.5B.
+- Q3 held, 0.879 against 0.889 at 1 warp, but its reason was wrong: Q8_0 has qi/vdr = 2, two threads per K block, so 64 K blocks fill 128 threads and none is idle. The estimate at the head of these predictions is wrong.
+- Q4 missed: 0.997, 1.001, 1.002. `small_k` does not matter on Q8_0 here; its log shows it was already off there.
+- Q5: tokens missed, they differ between warps on most files. KLD missed: 0.00127-0.00382. Mutant held, it changes the tokens.
+- Q6 held: 1.32-3.33.
+- Q7: printed 0.00000 at five decimals, Δp RMS 0.001%, so below 0.000005; 0.000001 cannot be told from these logs.
+- Q8 held: 0.00063.
+- Q9 held on the output matrix, the only product dumped: 1.1e-7 at most between builds, 8.3e-8 at most to the exact sum, and a mutant that skips a K block 0.24 and 0.13. The exact part ran only in `run_q3.sh`: in `run_q2.sh` it was skipped silently, a constant had Q8_0 as type 7 (NORMS 5.2).
+- Q10 held: at 1 and 2 warps / default, 1.00 and 1.12 on Llama-3.2-1B Q8_0, 0.99 and 1.03 on Qwen2.5-1.5B Q6_K, 1.01 and 0.99 on its Q4_K_M.
+- Q11 held: fastest of 1 and 2 warps 0.696-0.880.
+
+### Default on Pascal (written 2026-11-05 before it ran; committed on its own)
+
+`MMVQ_PARAMETERS_PASCAL`: 1 warp at one column on Q8_0, Q6_K, Q5_K, Q4_K, IQ4_XS, the generic table otherwise.
+
+- Q12. On the 8 files the new default gives the same tokens as the sweep's 1-warp library, its log shows 32 threads for those types, and time per token is within 2% of that library's. Qwen3-0.6B BF16, which runs no quantized product, keeps its token hash 6388da2c51ce.
+
