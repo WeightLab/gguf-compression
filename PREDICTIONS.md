@@ -1238,3 +1238,15 @@ Note added 2026-11-05 after the first run (`results/llamacpp_live/run_live.log`)
 - M9. Batch 1, BF16: peak `memory.used` of the whole run lower than `resident`'s by at least 100 MiB (was higher); while busy, lower by at least 195 MiB (was 158; estimate 1,137 - 297 - 30 - 12 - 577 = 221, less up to 16 of block). Elapsed of a run at batch 512 grows by at most 2.5 s (two 297 MiB tensors on the CPU, section 30's 3.19 s for the file, so about 1.7 s).
 - M4 stands as written, on the fixed flag.
 
+## Weights decoded during inference in llama.cpp, stage 2: the idx8 kernels (written 2026-11-05 before any of this code ran or compiled; committed on their own)
+
+`LLAMACPP_LIVE_PLAN.md`. `model-idx8.gguf` of `mixed-precision-quantization` (Qwen3-0.6B, 0.6773 of BF16, block 64). `LLAMA_GQZ_LIVE=1` on an idx8 file decodes each layer into the slot with decode_idx8_v4s3 (256 threads); with `LLAMA_IDX8_FUSED=1` also a product by one vector goes through fused_mmvf_idx8, new here: fused_moe_idx8_v4 over F32 activations and output, at most 256 threads because 512 would not fit a Pascal GPU's shared memory. Reference: BF16 resident (`.gguf`), as stage 1. Run on the same 1050 Ti with the same text.
+
+- N1. Slot decode: logits at batch 512 and at batch 1 equal the BF16 `.gguf`'s, by `cmp`; each tensor equals the CPU decoder (`LLAMA_GQZ_GPU_CHECK=1`).
+- N2. Fused at batch 1: logits not byte-equal (the kernel sums in another order than llama.cpp's mul_mat_vec), mean KLD against the `.gguf` at most 1e-5; slot decode still used for prompts above batch 1, whose logits stay equal.
+- N3. Slot decode, one pass over the layers, batch 1, timed: 40-110 ms (stage 1's GQZ2 path: see section 31). So 1.1-3x faster than GQZ2's, since one kernel writes the BF16 directly and the 1050 Ti decodes idx8 v4 at about 1.45x DF11 (idx8-kernels README Result 18).
+- N4. Fused at batch 1, time per token / BF16 resident: 1.1-2.5 (1.12 on an A40, 0.88 on an L40S under torch, against a BF16 path with CUDA graphs; here a Pascal GPU, 256 threads, no graphs). This is the number that decides whether on-the-fly is usable at batch 1.
+- N5. Fused at batch 1, at most 2x slower than the slot decode's per-token time is not expected; time per token fused / slot at most 0.6.
+- N6. Steady device memory while busy, batch 1, against the `.gguf`: lower by at least 200 MiB (store about 0.6773 x 840 = 569 MiB, slot 30, no scratch), the same order as GQZ2's.
+- N7. Mutants: fused kernel with the sign of the weights flipped: KLD large; x read at a wrong offset: KLD large; multi_lut symbol count off: the check catches it; fused kernel's rows offset by one block: KLD large.
+
