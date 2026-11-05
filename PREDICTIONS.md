@@ -1401,3 +1401,15 @@ The lookup model left out each launch's copy of the tables to shared memory, 18.
 - S2. Whole fused / floor at 3 M weights is at least 1.5, higher than the 1.39 of a token, because a token also holds what neither kernel does.
 
 Results of S1-S2, added 2026-11-05 (`results/generation/round10/phase.log`; round 2 of each tensor of `blk.1`). S1 held: empty launch 6-11 us; at 1 M weights whole 47 us, so 13-20%; at 3 M weights 10-11 of 116-142 us. S2 missed: whole / floor 1.41 at the 3 M `ffn_up` (116.2 / 82.5), 1.48 at 1 M (47.3 / 31.8). Over a layer the empty launches add up to about 60 us of the 683 us of the seven fused products, about 1.7 ms per token (estimate), of which an empty kernel without tables would keep part. A table of 10 bits would load 1/4 but needs about 12% more iterations (`sim_lookups.txt`); not tried.
+
+## idx8 for F16 (written 2026-11-05 before any of this code ran or compiled; committed on their own)
+
+An F16 value is written to df11pack as a BF16 value with the same sign and exponent bits and the mantissa moved: first byte (bits 14-7) = 5-bit exponent, then the 3 low mantissa bits; second byte = sign, then the 7 high mantissa bits. So the compressor and the decoders stay, a header word marks the tensor as F16, and the kernels move the bits back and convert F16 to F32 with the GPU's conversion. `model-f16.gguf` (Qwen3-0.6B from BF16, low 3 bits mostly zero) and `model-f16n.gguf`, the same with those 3 bits pseudorandom, which is what an F16 trained or converted from F32 should look like; `model-f16n` tests speed and exactness only. `mmv_f16` is `mmv_bf16` over F16.
+
+- T1. `.gguf` F16 per token, `mmv_f16` / llama.cpp's product: at most 0.95, tokens 128 of 128.
+- T2. Sizes: `model-f16` idx8 within 1% of `model-idx8.gguf`'s 811,483,200 bytes; `model-f16n` idx8 about 3 bits per weight more: 1,020-1,050 MB.
+- T3. `LLAMA_IDX8_CHECK`: 0 wrong weights on both files. CPU decode byte-equal to the source F16 on both. Mutants, on `model-f16n`: low bits dropped, a mantissa bit misplaced, sign lost: wrong weights above 0 on each.
+- T4. All coded, fused / `mmv_f16`: at most 1.50 on `model-f16` and at most 2.0 on `model-f16n` (symbols of about 5.65 bits, half as many per lookup).
+- T5. Tokens: fused on `model-f16` equal to its `.gguf`; fused on `model-f16n` equal to its own `.gguf`; 128 of 128.
+- T6. All coded F16 / all coded BF16 on the same model: at most 1.15, the cost of the conversion and of moving bits.
+- T7. Per layer on `model-f16` (`LLAMA_GQZ_LIVE=1`, no fused kernel): tokens 128 of 128, at most 1.15x the BF16 idx8 per layer.
