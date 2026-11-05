@@ -4,7 +4,7 @@ set -uo pipefail
 SRC=${SRC:?}; W=${W:?}; COMMIT=${COMMIT:?}; LC=$SRC/build-cuda/bin; O=$W/gen13; mkdir -p $O; cd $W
 export LD_LIBRARY_PATH=$HOME/cuda-12.6/lib64:${LD_LIBRARY_PATH:-}
 P=$LC/llama-gqz-prof; K=$SRC/ggml/src/ggml-cuda/idx8-kernels.inc; cp $K k.orig
-F="model-f16.gguf --no-mmap"; N="model-f16n.gguf --no-mmap"; L="LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1"
+B="model-bf16.gguf --no-mmap"; F="model-f16.gguf --no-mmap"; N="model-f16n.gguf --no-mmap"; L="LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1"
 tok() { grep -m1 '^tokens' $1 | sha256sum | cut -c1-12; }
 go() { local l=$1 e=$2; shift 2; env $e $P "$@" > $O/$l.out 2> $O/$l.err; local rc=$?; echo "$l: exit $rc, tokens $(tok $O/$l.out), $(grep -E 'round [0-9]+ gen' $O/$l.out | tail -1 | cut -c1-70)"; }
 check() { local l=$1 e=$2 m=$3; env $L LLAMA_IDX8_CHECK=1 $e $P -m $m -f C1p.txt -np 8 -n 1 > $O/$l.out 2> $O/$l.err; local rc=$?
@@ -16,7 +16,7 @@ check() { local l=$1 e=$2 m=$3; env $L LLAMA_IDX8_CHECK=1 $e $P -m $m -f C1p.txt
   for m in model-f16-idx8.gguf model-f16n-idx8.gguf; do LLAMA_GQZ_LIVE=1 LLAMA_GQZ_GPU_CHECK=1 $P -m $m -f C1p.txt -np 8 -n 1 > $O/gpucheck_$m.out 2> $O/gpucheck_$m.err; rc=$?; echo "GPU decode against CPU decode, $m: exit $rc, $(grep -E 'checked' $O/gpucheck_$m.err | tail -1 | cut -c1-120)"; done
   gen=(-f C1p.txt -np 32 -n 128 -c 512 -r 3)
   for r in 1 2 3 4 5; do
-    go bf16_mmv_r$r "X=1" -m "model-bf16.gguf --no-mmap" "${gen[@]}"
+    go bf16_mmv_r$r "X=1" -m $B "${gen[@]}"
     go bf16_all_r$r "$L" -m model-idx8.gguf "${gen[@]}"
     go bf16_slot_r$r "LLAMA_GQZ_LIVE=1" -m model-idx8.gguf "${gen[@]}"
     go f16_off_r$r "LLAMA_BF16_MMV=0" -m $F "${gen[@]}"
