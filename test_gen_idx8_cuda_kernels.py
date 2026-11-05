@@ -40,7 +40,7 @@ def test_fused_needs_the_rounding_it_removes():
 
 
 def test_v4_reads_sign_and_mantissa_before_the_decode(text):
-    k = text[text.index("void fused_mmvf_idx8_v4(") : text.index("void mmv_bf16(")]
+    k = text[text.index("void fused_mmvf_idx8_v4(") : text.index("void fused_mmvf_idx8_v3(")]
     assert k.index("svp[q] = ") < k.index("s_mlut[(u32)(buf >> 52)]")
     assert "sv = svp[k >> 3]" in k and "smb" not in k
 
@@ -48,3 +48,8 @@ def test_v4_reads_sign_and_mantissa_before_the_decode(text):
 def test_floor_kernel_decodes_nothing(text):
     k = text[text.index("void mmv_bf16(") :]
     assert "buf" not in k and "lengths" not in k and "out[rr] = y;" in k
+
+
+def test_v3_stages_little_and_keeps_the_tile_loop(text):
+    k = text[text.index("void fused_mmvf_idx8_v3(") : text.index("void mmv_bf16(")]
+    assert "stride = 20" in k and "have -= 8" in k and "tile += gridDim.x" in k and "out[rr] = y;" in k

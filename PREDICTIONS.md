@@ -1315,3 +1315,13 @@ Is llama.cpp's own product near what this GPU can do? `LLAMA_BF16_MMV=1` replace
 - G3. Variant 4 / the current fused kernel: at most 0.97, on 12 blocks. On the A40 it was faster; on Pascal not measured.
 - G4. Tokens equal to the `.gguf`'s on all of these, or differing in at most 2 of 128.
 
+Results of G1-G4, added 2026-11-05 (`results/generation/round4/table.txt`). G1 held: floor 20.03 ms per token at T of 256, 12 blocks, 0.939 of llama.cpp's 21.33; 22.40 with one tile per block, 23.82 at 48 blocks. So llama.cpp's kernel is within 6% of the floor found here. G2 held: fused 31.89 / floor 20.03 = 1.59. G3 missed: variant 4 is 1.03x slower here. G4 held: 128 of 128 on all.
+
+## Fifth round: without the shared-memory stage (written 2026-11-05 before these runs; committed on their own)
+
+`LLAMA_IDX8_VARIANT=3` is the fused kernel multiplying 8 weights at a time as it decodes, as variant 3 in idx8-kernels: a thread stages 20 bytes, not 68, so 512 threads fit in a block.
+
+- H1. Variant 3 at its best T and number of blocks / the current fused kernel at 256 and 12: at most 0.95. It was not the best on larger GPUs; there were no results on Pascal.
+- H2. Tokens equal to the `.gguf`'s in at least 126 of 128.
+- H3. The floor at 6, 12, 24 blocks and T of 192, 256: nothing below 19 ms per token. So the 6% stands as the size of that margin.
+

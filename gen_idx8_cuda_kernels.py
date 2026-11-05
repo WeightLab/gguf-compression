@@ -106,6 +106,65 @@ def fused_v4(k):
     return k.replace(smb, "")
 
 
+def fused_v3(k):
+    """The same kernel decoding and multiplying 8 weights at a time, as variant 3 in idx8-kernels: 20 bytes staged per thread."""
+    k = k.replace("void fused_mmvf_idx8(", "void fused_mmvf_idx8_v3(")
+    assert k.count("constexpr int MS = 3, stride = 68;") == 1
+    k = k.replace("constexpr int MS = 3, stride = 68;", "constexpr int MS = 3, stride = 20;")
+    i = k.index("        u8* row = s_exp + tid * stride;\n")
+    j = k.index("        acc += acc2;")
+    body = """        u8* row = s_exp + tid * stride;
+        const i64 c0 = (lb * 64) % in_features;
+        const float* x = xin + c0;
+        const u8* smb = sign_mantissa + b * 64;
+        float acc2 = 0.f;
+        int have = 0;
+        for (int k = 0; k < 64; k += 8) {
+            while (have < 8) {
+                if (nb < 32) { buf |= (unsigned long long)words[wi++] << (32 - nb); nb += 32; }
+                const u32 m = s_mlut[(u32)(buf >> 52)];
+                const int kk = (int)(m >> (8 * MS + 4));
+                if (kk) {
+                    #pragma unroll
+                    for (int j = 0; j < MS; ++j) row[have + j] = (u8)(m >> (8 * j));
+                    const int l = (int)(m >> (8 * MS)) & 15;
+                    buf <<= l; nb -= l; have += kk;
+                    continue;
+                }
+                const u32 w = (u32)(buf >> 32);
+                int table_i = 0, shift = 24;
+                u8 v = s_lut[(w >> 24) & 0xFF];
+                while (v >= 240 && shift > 0) {
+                    table_i = 256 - v;
+                    shift -= 8;
+                    v = s_lut[table_i * 256 + ((w >> shift) & 0xFF)];
+                }
+                row[have++] = v;
+                const int l = s_lens[v];
+                buf <<= l; nb -= l;
+            }
+            const float4 x0 = *(const float4*)(x + k), x1 = *(const float4*)(x + k + 4);
+            const uint2 sv = *(const uint2*)(smb + k);
+            const uint2 ev = make_uint2(*(const u32*)(row), *(const u32*)(row + 4));
+            *(u32*)row = *(const u32*)(row + 8);
+            have -= 8;
+            #pragma unroll
+            for (int h = 0; h < 2; ++h) {
+                const u32 sm4 = h ? sv.y : sv.x, e4 = h ? ev.y : ev.x;
+                const u32 hi = (sm4 & 0x80808080u) | ((e4 >> 1) & 0x7F7F7F7Fu);
+                const u32 lo = ((e4 << 7) & 0x80808080u) | (sm4 & 0x7F7F7F7Fu);
+                const u32 w01 = __byte_perm(lo, hi, 0x5140), w23 = __byte_perm(lo, hi, 0x7362);
+                const float4 xs = h ? x1 : x0;
+                acc  = fmaf(__uint_as_float(w01 << 16), xs.x, acc);
+                acc2 = fmaf(__uint_as_float(w01 & 0xFFFF0000u), xs.y, acc2);
+                acc  = fmaf(__uint_as_float(w23 << 16), xs.z, acc);
+                acc2 = fmaf(__uint_as_float(w23 & 0xFFFF0000u), xs.w, acc2);
+            }
+        }
+"""
+    return k[:i] + body + k[j:]
+
+
 # The fused kernel's arithmetic with nothing to decode: the floor of a product in this form.
 MMV_BF16 = """extern "C" __global__ void mmv_bf16(const unsigned short* __restrict__ w, i64 n_blocks, int in_features,
     const float* __restrict__ xin, float* __restrict__ out, int n_tiles)
@@ -150,7 +209,7 @@ def text(path):
     src = source(path)
     head = src[: src.index("DECODE_V4(4)") + len("DECODE_V4(4)")] + "\n"
     f = fused(src)
-    return HEAD + head + f + fused_v4(f) + MMV_BF16
+    return HEAD + head + f + fused_v4(f) + fused_v3(f) + MMV_BF16
 
 
 if __name__ == "__main__":
