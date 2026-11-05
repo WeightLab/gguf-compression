@@ -53,7 +53,7 @@ def test_v4_reads_sign_and_mantissa_before_the_decode(text):
 
 
 def test_floor_kernel_decodes_nothing(text):
-    k = text[text.index("void mmv_bf16(") :]
+    k = text[text.index("void mmv_bf16(") : text.index("void fused_mmvf_idx8_f16(")]
     assert "buf" not in k and "lengths" not in k and "out[rr] = y;" in k
 
 
@@ -100,3 +100,23 @@ def test_v5_has_no_stage_and_marks_exponent_zero(text):
     assert "ev[q >> 2] &= ~(0xFFu << (8 * (q & 3)))" in k
     # 7 held + 5 from an entry, 5 bits each, must fit the register
     assert (7 + 5) * 5 <= 64
+
+
+def test_f16_order_restores_every_bit():
+    # the stored 16-bit value of test_idx8_gguf.py's mapping, moved back as f16_order does it
+    def order(w):
+        return (w & 0xFC00FC00) | ((w & 0x007F007F) << 3) | ((w >> 7) & 0x00070007)
+
+    for v in range(65536):
+        stored = (v & 0xFC00) | ((v & 7) << 7) | ((v >> 3) & 0x7F)
+        assert order(stored | stored << 16) == v | v << 16
+
+
+def test_f16_kernels_convert_each_weight(text):
+    k = text[text.index("void fused_mmvf_idx8_f16(") : text.index("void mmv_f16(")]
+    assert k.count("f16_order(__byte_perm") == 2
+    for w in ("f16_lo(w01)", "f16_hi(w01)", "f16_lo(w23)", "f16_hi(w23)"):
+        assert k.count(w) == 1
+    assert "__uint_as_float(w" not in k
+    m = text[text.index("void mmv_f16(") :]
+    assert "__uint_as_float(wv" not in m and m.count("f16_lo(wv.") == 2

@@ -304,6 +304,54 @@ MMV_BF16 = """extern "C" __global__ void mmv_bf16(const unsigned short* __restri
 """
 
 
+F16_HELPERS = """static __device__ __forceinline__ float f16_lo(u32 w) { return __half2float(__ushort_as_half((unsigned short)w)); }
+static __device__ __forceinline__ float f16_hi(u32 w) { return __half2float(__ushort_as_half((unsigned short)(w >> 16))); }
+// from the stored order (sign, exponent, 3 low mantissa bits, 7 high) to F16, two values per word
+static __device__ __forceinline__ u32 f16_order(u32 w) { return (w & 0xFC00FC00u) | ((w & 0x007F007Fu) << 3) | ((w >> 7) & 0x00070007u); }
+
+extern "C" __global__ void f16_order_kernel(u16* __restrict__ p, i64 n)
+{
+    const i64 i = ((i64)blockIdx.x * blockDim.x + threadIdx.x) * 2;
+    if (i + 1 < n) ((u32*)p)[i >> 1] = f16_order(((const u32*)p)[i >> 1]);
+    else if (i < n) p[i] = (u16)f16_order(p[i]);
+}
+"""
+
+
+def fused_f16(k):
+    """Variant 3 in groups of 16 over F16 weights stored in the idx8 order."""
+    k = fused_v3(k, 16).replace(
+        "void fused_mmvf_idx8_v3g16(", "void fused_mmvf_idx8_f16("
+    )
+    assert k.count("__uint_as_float(w01 << 16)") == 1
+    k = k.replace(
+        "__byte_perm(lo, hi, 0x5140), w23 = __byte_perm(lo, hi, 0x7362)",
+        "f16_order(__byte_perm(lo, hi, 0x5140)), w23 = f16_order(__byte_perm(lo, hi, 0x7362))",
+    )
+    for old, new in (
+        ("__uint_as_float(w01 << 16)", "f16_lo(w01)"),
+        ("__uint_as_float(w01 & 0xFFFF0000u)", "f16_hi(w01)"),
+        ("__uint_as_float(w23 << 16)", "f16_lo(w23)"),
+        ("__uint_as_float(w23 & 0xFFFF0000u)", "f16_hi(w23)"),
+    ):
+        assert k.count(old) == 1
+        k = k.replace(old, new)
+    return k
+
+
+def mmv_f16():
+    k = MMV_BF16.replace("void mmv_bf16(", "void mmv_f16(")
+    for old, new in (
+        ("__uint_as_float(wv.x << 16)", "f16_lo(wv.x)"),
+        ("__uint_as_float(wv.x & 0xFFFF0000u)", "f16_hi(wv.x)"),
+        ("__uint_as_float(wv.y << 16)", "f16_lo(wv.y)"),
+        ("__uint_as_float(wv.y & 0xFFFF0000u)", "f16_hi(wv.y)"),
+    ):
+        assert k.count(old) == 1
+        k = k.replace(old, new)
+    return k
+
+
 def text(path):
     src = source(path)
     head = src[: src.index("DECODE_V4(4)") + len("DECODE_V4(4)")] + "\n"
@@ -318,6 +366,9 @@ def text(path):
         + fused_v3(f, 32)
         + fused_v5(f)
         + MMV_BF16
+        + F16_HELPERS
+        + fused_f16(f)
+        + mmv_f16()
     )
 
 
