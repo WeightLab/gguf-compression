@@ -2559,10 +2559,10 @@ index 000000000..eccd7adc6
 +}
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..e797f7c40
+index 000000000..52695675a
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,265 @@
+@@ -0,0 +1,272 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -2763,7 +2763,7 @@ index 000000000..e797f7c40
 +
 +// LLAMA_BF16_MMV: the floor, a product by one vector over a BF16 matrix in VRAM with the fused kernel's arithmetic
 +bool gqz_bf16_mmv_applies(const ggml_tensor * node) {
-+    static const bool on = getenv("LLAMA_BF16_MMV") != nullptr;
++    static const bool on = !getenv("LLAMA_BF16_MMV") || atoi(getenv("LLAMA_BF16_MMV")) != 0;
 +    if (!on || node->op != GGML_OP_MUL_MAT || !node->src[0] || !node->src[1]) return false;
 +    const ggml_tensor * w = node->src[0];
 +    const ggml_tensor * x = node->src[1];
@@ -2775,10 +2775,17 @@ index 000000000..e797f7c40
 +    if (!gqz_bf16_mmv_applies(node)) return false;
 +    const ggml_tensor * w = node->src[0];
 +    const int bpr = (int) (w->ne[0] / 64);
-+    static const int max_t = env_threads("LLAMA_BF16_T");
++    // the smallest T, and half of what fits at once on Pascal (1,536 threads per SM); results/generation/round8. Tuned on the GTX 1050 Ti only
++    static const int max_t = getenv("LLAMA_BF16_T") ? atoi(getenv("LLAMA_BF16_T")) : 32;
 +    static const int blocks = getenv("LLAMA_BF16_BLOCKS") ? atoi(getenv("LLAMA_BF16_BLOCKS")) : 0;
 +    const int base = std::lcm(bpr, 32);
-+    static const int threads = getenv("LLAMA_BF16_THREADS") ? atoi(getenv("LLAMA_BF16_THREADS")) : 0;
++    static const int threads = [] {
++        if (getenv("LLAMA_BF16_BLOCKS")) return 0;
++        if (getenv("LLAMA_BF16_THREADS")) return atoi(getenv("LLAMA_BF16_THREADS"));
++        int sms = 6;
++        cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0);
++        return 768 * sms;
++    }();
 +    // with LLAMA_BF16_THREADS, T is at least a row's blocks, whatever LLAMA_BF16_T says
 +    if (base > max_t && !threads) return false; // a row longer than a block: not in this kernel
 +    const int T = base * std::max(1, max_t / base);
