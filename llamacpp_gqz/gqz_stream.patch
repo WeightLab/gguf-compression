@@ -103,7 +103,7 @@ index ffbcba366..208fb303b 100644
              // similar to ggml_backend_compare_graph_backend
              for (int j0 = 0; j0 < split->graph.n_nodes; j0++) {
 diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
-index 2eb5e203e..5cf642e8a 100644
+index 2eb5e203e..a01d2df27 100644
 --- a/ggml/src/ggml-cuda/ggml-cuda.cu
 +++ b/ggml/src/ggml-cuda/ggml-cuda.cu
 @@ -4,6 +4,7 @@
@@ -231,12 +231,25 @@ index 2eb5e203e..5cf642e8a 100644
  
                  if (!is_concurrent_event_active) {
                      try_launch_concurrent_event(node);
+@@ -4786,6 +4839,12 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+ 
+     ggml_cuda_set_device(cuda_ctx->device);
+ 
++    static bool bench_done = false;
++    if (!bench_done && getenv("GQZ_BENCH")) {
++        bench_done = true;
++        gqz_bench(cuda_ctx->stream());
++    }
++
+     bool use_cuda_graph             = false;
+     bool cuda_graph_update_required = false;
+     const void * graph_key = nullptr;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..c5c30f749
+index 000000000..8a6de7a70
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,554 @@
+@@ -0,0 +1,601 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
@@ -789,6 +802,53 @@ index 000000000..c5c30f749
 +    snprintf(buf, sizeof(buf), "%s %s fused%d src0=%s %lldx%lld rows1=%lld %s", ggml_op_name(node->op), name.c_str(), n_fused, s0 ? ggml_type_name(s0->type) : "-",
 +             s0 ? (long long) s0->ne[0] : 0, s0 ? (long long) s0->ne[1] : 0, s1 ? (long long) s1->ne[1] : 0, gqz_idx8_fusable(node) ? "idx8fused" : "");
 +    gqz_prof_add(buf, "", us, false);
++}
++
++// ---- GQZ_BENCH: the cost of a launch and of the logits transfer, on the backend's stream ----
++__global__ void gqz_empty(int * p) { if (blockIdx.x == 0 && threadIdx.x == 0) *p = 1; }
++
++void gqz_bench(void * stream_) {
++    const cudaStream_t stream = (cudaStream_t) stream_;
++    int * p = nullptr;
++    if (cudaMalloc(&p, 4) != cudaSuccess) return;
++    const auto wait = [&] { if (cudaStreamSynchronize(stream) != cudaSuccess) abort(); };
++    for (int shape = 0; shape < 2; shape++) {
++        const unsigned grid = shape ? 256 : 1;
++        const unsigned threads = shape ? 256 : 1;
++        for (int pass = 0; pass < 3; pass++) {
++            auto t = clk::now();
++            for (int i = 0; i < 2000; i++) gqz_empty<<<grid, threads, 0, stream>>>(p);
++            const double issued = ms_since(t);
++            wait();
++            const double chain = ms_since(t);
++            t = clk::now();
++            for (int i = 0; i < 300; i++) { gqz_empty<<<grid, threads, 0, stream>>>(p); wait(); }
++            const double each = ms_since(t);
++            fprintf(stderr, "BENCH empty kernel %ux%u: chain %.2f us each (host issue %.2f), with a wait %.2f us each\n", grid, threads, chain * 1000 / 2000, issued * 1000 / 2000, each * 1000 / 300);
++        }
++    }
++    cudaFree(p);
++    const size_t bytes = 151936 * 4;
++    void * d = nullptr;
++    if (cudaMalloc(&d, bytes) != cudaSuccess) return;
++    if (cudaMemset(d, 1, bytes) != cudaSuccess) abort();
++    std::vector<char> host(bytes);
++    void * pinned = nullptr;
++    if (cudaMallocHost(&pinned, bytes) != cudaSuccess) abort();
++    for (int pass = 0; pass < 3; pass++) {
++        auto t = clk::now();
++        for (int i = 0; i < 100; i++) { if (cudaMemcpyAsync(host.data(), d, bytes, cudaMemcpyDeviceToHost, stream) != cudaSuccess) abort(); wait(); }
++        const double pageable = ms_since(t);
++        t = clk::now();
++        for (int i = 0; i < 100; i++) { if (cudaMemcpyAsync(pinned, d, bytes, cudaMemcpyDeviceToHost, stream) != cudaSuccess) abort(); wait(); }
++        const double pin = ms_since(t);
++        t = clk::now();
++        for (int i = 0; i < 300; i++) { if (cudaMemcpyAsync(d, host.data(), 4096, cudaMemcpyHostToDevice, stream) != cudaSuccess) abort(); wait(); }
++        const double up = ms_since(t);
++        fprintf(stderr, "BENCH logits download %zu bytes: pageable %.1f us, pinned %.1f us; 4 KiB upload %.1f us\n", bytes, pageable * 10, pin * 10, up * 1000 / 300);
++    }
++    cudaFreeHost(pinned);
++    cudaFree(d);
 +}
 +
 diff --git a/ggml/src/ggml-cuda/gqz-kernels.inc b/ggml/src/ggml-cuda/gqz-kernels.inc
@@ -2043,10 +2103,10 @@ index 000000000..2a28ac9f6
 +}
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..4bcc2581d
+index 000000000..755d91635
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,177 @@
+@@ -0,0 +1,183 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -2068,7 +2128,11 @@ index 000000000..4bcc2581d
 +namespace {
 +
 +constexpr int FAST_BITS = 12;  // units.FAST_BITS
-+constexpr int THREADS = 256;   // decode: the setting exact on the GTX 1050 Ti, idx8-kernels README Result 18
++// threads per block: 256 is the setting exact on the GTX 1050 Ti (idx8-kernels README Result 18); LLAMA_IDX8_T (fused), LLAMA_IDX8_DECODE_T (decode) for the sweeps
++int env_threads(const char * name) {
++    const char * e = getenv(name);
++    return e ? atoi(e) : 256;
++}
 +
 +// units.fast_lut: length << 8 | symbol for the code at the top of 12 bits, 0 when longer
 +std::vector<int32_t> fast_lut(const uint8_t * luts, uint32_t rows) {
@@ -2137,12 +2201,13 @@ index 000000000..4bcc2581d
 +    const int bpr = (int) (in_features / 64);
 +    const int base = std::lcm(bpr, 32);
 +    int T = 0, passes = 1;
-+    if (base <= THREADS) {
-+        T = base * std::max(1, THREADS / base);
++    const int max_t = env_threads("LLAMA_IDX8_T");
++    if (base <= max_t) {
++        T = base * std::max(1, max_t / base);
 +    } else {
 +        const int warps = base / 32;
 +        for (int p = 2; p <= warps; p++) {
-+            if (warps % p == 0 && base / p <= THREADS) { passes = p; T = base / p; break; }
++            if (warps % p == 0 && base / p <= max_t) { passes = p; T = base / p; break; }
 +        }
 +        if (T == 0) return false;
 +    }
@@ -2185,6 +2250,7 @@ index 000000000..4bcc2581d
 +    u.minlen = (int) f.minlen;
 +    u.n_blocks = (long long) f.n_lengths;
 +    const long long n = (long long) f.n_sm;
++    const int THREADS = env_threads("LLAMA_IDX8_DECODE_T");
 +    const size_t shared = (((size_t) u.n_luts * 256 + 15) & ~(size_t) 15) + (size_t) THREADS * 66 + 4096 * 4;
 +    const unsigned grid = (unsigned) ((u.n_blocks + THREADS - 1) / THREADS);
 +    const int block = (int) f.block;
@@ -2333,10 +2399,10 @@ index 9ee64b566..e1f5dff4c 100644
  
 diff --git a/src/llama-gqz-cuda.h b/src/llama-gqz-cuda.h
 new file mode 100644
-index 000000000..7a1cb7ec0
+index 000000000..4c9711c46
 --- /dev/null
 +++ b/src/llama-gqz-cuda.h
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,96 @@
 +#pragma once
 +
 +// One coded tensor of a GQZ2 container, parsed on the host, decoded by CUDA kernels into a device pointer. The kernels
@@ -2406,6 +2472,8 @@ index 000000000..7a1cb7ec0
 +__attribute__((visibility("default"))) void gqz_live_ensure_tensor(const ggml_tensor * t);
 +// aborts if the node reads a live tensor that is not in the slot
 +__attribute__((visibility("default"))) void gqz_live_check_node(const ggml_tensor * node);
++// GQZ_BENCH: the cost of a launch and of the logits transfer, once, on a stream
++__attribute__((visibility("default"))) void gqz_bench(void * stream);
 +// GGML_CUDA_PROF: time by label; a node's label is its operation, name without the layer number, type of its first source, and rows of the second
 +__attribute__((visibility("default"))) void gqz_prof_add(const char * a, const char * b, int64_t us, bool skip_zero);
 +__attribute__((visibility("default"))) void gqz_prof_add_node(const ggml_tensor * node, int n_fused, int64_t us);
