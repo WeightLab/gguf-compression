@@ -1265,3 +1265,17 @@ Results of stage 2. N1 held. N2 held (KLD below 0.000005). N3 held (56.3 ms, 2.1
 
 Results of stage 3 (`run5/`). The prediction said "layers on the GPU", which are `-ngl` less one (the output layer counts). P1 on medians: slot held (29.1, 11.0, 9.9 against 26.6, 17.3, 8.0, within 40%); fused held at 21 and 14 (6.6, 3.6 against 8.6, 5.6) and missed low at 7 (0.1 against 2.6, cheaper than predicted). P2: logits held; the times missed on medians (0.86-0.88, because the `.gguf`'s rounds spread over 5.25-8.68 s) and held on minima (1.00). P3 missed: 170, 106-132, 58-76, 18 MiB below the `.gguf` against 269, 192, 125, 58 within 60 (the 30 MiB slot was left out, and about 69 MiB are not located). P4 held.
 
+## The whole of real generation, prompt to output (written 2026-11-05 before the profiler existed; committed on their own)
+
+The author asked to look at each step from the prompt to the output, with variations, to find where speed can be gained now that the codes are near entropy, and to check idx8 being below 1.0x at batch 512 (section 31). New: `tools/gqz-prof` (tokenize, decode the prompt, greedy generation, timers), host timers in `llama_context::decode` and `ggml_backend_sched_compute_splits`, and `GGML_CUDA_PROF=1`, which waits after each node and adds up its time by operation and path. Qwen3-0.6B, GTX 1050 Ti: `.gguf` BF16, GQZ2 per layer, idx8 per layer, idx8 fused. Section 31 ran `llama-perplexity`, which asks for the logits of every token; generation asks for the last one.
+
+- Q1. Greedy generation of 128 tokens: identical tokens for the `.gguf`, GQZ2 and idx8 per layer; idx8 fused identical in at least 126 of 128. `llama-completion` at temperature 0 gives the same text as `gqz-prof`.
+- Q2. Time per generated token, against the `.gguf`: fused 1.3-2.0, idx8 per layer 2.3-3.5, GQZ2 per layer 5-9 (section 31's 1.62, 2.89, 6.96).
+- Q3. Host phases during generation: waiting for the GPU at least 80% of the time of a token; graph build at most 1% (the graph is reused); inputs and logits each at most 5%; sampling (argmax over 151,936 values) at most 1 ms per token.
+- Q4. GPU nodes at batch 1, `.gguf`, with a wait after each node: MUL_MAT at least 70% of node time; the output matrix (155.6 M of the 596 M weights) the largest node, at least 25%. The wait after each node adds at most 50% to the total.
+- Q5. idx8 below 1.0x at batch 512 was noise: with 15 rounds per path in turn, last token's logits only, median idx8 per layer / `.gguf` within 1.02-1.15, with the rounds' spreads not overlapping after the first pass of each process is dropped. The same test with all logits, as `llama-perplexity`: within 0.98-1.10.
+- Q6. A prompt of 512 tokens with last-token logits takes at most 0.5 of the time with all logits, since those download about 311 MB and multiply by the output matrix 512 times.
+- Q7. Across prompt lengths 32, 128, 512, 2,048 and `n_ubatch` 32, 128, 512, the best `n_ubatch` for time per prompt token is 512 on the `.gguf`, and the cost of decoding per layer falls as a share as `n_ubatch` grows.
+
+Anything found goes to `LLAMACPP_MARGINS.md` with its measured size.
+
