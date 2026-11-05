@@ -1233,3 +1233,8 @@ Result, added 2026-11-04 (`RESULTS.md` section 29). I4 held (71 tests, 12 of 12 
 - M7. The F16 file: size within 2 points of BF16's 66.72% (the exponent field has the same entropy to within 0.01 bits, `results/ternary2/f16_split.txt`, on other tensors for F16), M5 and M6's ranges also hold.
 - M8. Mutants, each with the check off where it would hide them. Slot never decoded, layer number off by one, residency marked without decoding: logits differ. A second layer read by a node with the abort in place: abort, not wrong logits. Decoding on the default stream instead of the node's: may survive (a race, not a certainty), recorded either way.
 
+Note added 2026-11-05 after the first run (`results/llamacpp_live/run_live.log`), before the second: `LLAMA_GQZ_LIVE=2` did nothing, because a tied output matrix is named `token_embd.weight`, so M4 is unmeasured; the flag is fixed. Peak `memory.used` of the whole run was above `resident` at batch 1 (1,971-2,397 MiB against 1,487), and steady memory only 158 MiB lower (1,329 against 1,487), since the store's last 64 MiB block is partly empty and the output matrix and embedding need up to about 890 MiB of scratch while decoded on the GPU at load. Second design: with live on, a tensor over 64 MiB not kept coded is decoded on the CPU, and the store's blocks are 16 MiB.
+
+- M9. Batch 1, BF16: peak `memory.used` of the whole run lower than `resident`'s by at least 100 MiB (was higher); while busy, lower by at least 195 MiB (was 158; estimate 1,137 - 297 - 30 - 12 - 577 = 221, less up to 16 of block). Elapsed of a run at batch 512 grows by at most 2.5 s (two 297 MiB tensors on the CPU, section 30's 3.19 s for the file, so about 1.7 s).
+- M4 stands as written, on the fixed flag.
+
