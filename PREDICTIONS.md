@@ -1465,3 +1465,4 @@ Results of Q1-Q11, added 2026-11-05 (`results/generation/round12/`, `round13/`; 
 
 - Q12. On the 8 files the new default gives the same tokens as the sweep's 1-warp library, its log shows 32 threads for those types, and time per token is within 2% of that library's. Qwen3-0.6B BF16, which runs no quantized product, keeps its token hash 6388da2c51ce.
 
+Result of Q12, added 2026-11-05 (`results/generation/round14/`): held. Same tokens on 8 of 8, 0.998-1.003 of the library's time, 32 threads in the log for all five types, BF16 hash 6388da2c51ce.

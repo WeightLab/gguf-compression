@@ -3542,7 +3542,7 @@ index 000000000..35e3b2ae8
 +    return n;
 +}
 diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
-index 930f1adc4..1839c46e6 100644
+index 930f1adc4..7ca7f0e12 100644
 --- a/ggml/src/ggml-cuda/mmvq.cu
 +++ b/ggml/src/ggml-cuda/mmvq.cu
 @@ -4,7 +4,12 @@
@@ -3597,7 +3597,7 @@ index 930f1adc4..1839c46e6 100644
 +        return GQZ_MMVQ_NWARPS;
 +    }
 +    if (table_id == MMVQ_PARAMETERS_PASCAL) {
-+        // One warp at one column: 0.70-0.89x per token on a GTX 1050 Ti, on these types only (RESULTS.md section 36)
++        // One warp at one column: 0.69-0.89x per token on a GTX 1050 Ti, on these types only (RESULTS.md section 36)
 +        if (ncols_dst == 1 && (type == GGML_TYPE_Q8_0 || type == GGML_TYPE_Q6_K || type == GGML_TYPE_Q5_K ||
 +                               type == GGML_TYPE_Q4_K || type == GGML_TYPE_IQ4_XS)) {
 +            return 1;

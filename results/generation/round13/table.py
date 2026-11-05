@@ -17,7 +17,9 @@ for p in d.glob("*_r?.out"):
     if t:
         v[m[1], m[2]].append(float(t[-1]))
     tok[m[1], m[2]].add(re.search(r"^tokens .*$", s, re.M)[0])
-print("file, 4 warps ms (lowest-highest), 1 warp / 4, 2 warps / 4, tokens same as 4 warps at 1, at 2")
+print(
+    "file, 4 warps ms (lowest-highest), 1 warp / 4, 2 warps / 4, tokens same as 4 warps at 1, at 2"
+)
 for f in sorted({k[0] for k in v}):
     b = statistics.median(v[f, "nw4"])
     print(

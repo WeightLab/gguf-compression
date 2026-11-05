@@ -50,3 +50,5 @@ Later on 2026-11-05: section 33 explains blocks per launch and gives llama.cpp's
 Later on 2026-11-05: section 34, groups of 16 by default, 1.39x. Next by the author's order: idx8 for F16, then a review of llama.cpp with quantized GGUFs for the same kinds of margin.
 
 Later on 2026-11-05: section 35, idx8 for F16, exact on two files. 1.41x with low mantissa bits zero, 3.17x with them pseudorandom, that second cost not located. Next by the author's order: the review of llama.cpp with quantized GGUFs. Other GPUs after that.
+
+Later on 2026-11-05: section 36, the first step of that review: 1 warp at one column on Pascal, 0.69-0.89x per token on 8 quantized files, on one GPU. Left of the review: 2-8 columns and `mmq.cu`.

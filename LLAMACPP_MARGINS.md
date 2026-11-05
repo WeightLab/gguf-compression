@@ -21,6 +21,12 @@ Status: open, unless it says otherwise.
 - **F16 with low mantissa bits in use: 3.17x, decoding 5.24x that of F16 with them zero** (section 35). A proxy file, and our kernel, not llama.cpp's. The model of lookups explains under half; not located. A larger table or a separate path for these low bits not tried.
 - **F16 per layer: 1.31x BF16 per layer** (section 35). Not located.
 - **Launching: 1.5-3.7 ms per token, estimate.** About 370 kernels. Fusing more nodes, or a per-layer kernel. CUDA graphs would cover it on Volta and newer; not on Pascal.
+- ~~llama.cpp's warps per block for quantized products on Pascal.~~ Done 2026-11-05 at one column: 1 warp, 0.69-0.89x (`RESULTS.md` section 36). Why it gains is not located.
+- **Quantized at 2-8 columns and in `mmq.cu`, for prompts and batches:** not swept. Same kind of constant table.
+- **Quantized types not in those files** (Q2_K, Q3_K, Q4_0, Q5_0 and others): keep the table, not measured here.
+- **Other Pascal GPUs and other architectures:** the table for Volta and newer has never been checked here; the one measurement is a GTX 1050 Ti.
+- **GPU against CPU, KLD 0.012 on Qwen2.5-1.5B Q6_K and Q4_K_M, 0.00065 on Llama-3.2-1B Q8_0** (section 36). Not looked at. Related entry at the top on Q4_K and Q5_K.
+- **Rounding at one product grows to 1-3% by the last layer on quantized files** (section 36). Mechanism a hypothesis. Equal tokens do not test a speed change on these files.
 - **Input copies: 0.68 ms per token.** Which tensors, and why so long for small ones, not looked at.
 - **Long prompts: 0.91x at `-ub` 1,024** on 2,048 tokens, at a memory cost.
 - **First pass with all logits: 258 ms more**, cause not located; only `llama-perplexity`-like uses.

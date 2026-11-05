@@ -1630,3 +1630,35 @@ The cost on `model-f16n` is not located. Over its own `.gguf`, decoding adds 40.
 Per layer, 1.306x BF16's (T7 missed): the decode part is 53.56 against 36.56 ms. Cause not located; this path launches one more kernel per tensor, the reorder (hypothesis, not timed).
 
 A first run stopped when WSL ended the distribution, about 18:05Z; hypothesis and evidence in `round11/killed_run/why.txt`. Nothing from it is used. The waiter kept looking for a last line and reported nothing for 3 h 15 min; waiters now hold the run's own session.
+
+## 36. llama.cpp's own product on quantized GGUFs: one warp per block on Pascal (2026-11-05)
+
+Predictions Q1-Q12, results below them in `PREDICTIONS.md`. Data `results/generation/round12/` (sweep), `round13/` (without the log; tests of the logits), `round14/` (the new default). One GTX 1050 Ti, one English text, greedy, 128 tokens at batch 1, three processes in turn, median of each process's last round. Not a model of other GPUs: the change applies below Volta and was measured on this one.
+
+Per token, 1 warp (32 threads per block) against llama.cpp's table (4 warps, 128 threads):
+
+| file | table, ms | now, ms | now / table |
+|---|---|---|---|
+| Qwen2.5-1.5B Q6_K | 26.00 | 17.91 | 0.689 |
+| Qwen2.5-1.5B IQ4_XS | 18.39 | 13.16 | 0.716 |
+| Qwen2.5-1.5B Q4_K_M | 20.56 | 15.05 | 0.732 |
+| gemma-2-2b Q4_K_M | 31.56 | 25.33 | 0.802 |
+| Qwen2.5-1.5B Q8_0 | 23.27 | 19.29 | 0.829 |
+| Llama-3.2-1B Q4_K_M | 13.97 | 11.63 | 0.833 |
+| gemma-2-2b Q8_0 | 38.33 | 32.43 | 0.846 |
+| Llama-3.2-1B Q8_0 | 17.40 | 15.44 | 0.887 |
+
+The two columns come from two sessions (`round13`, `round14`), not in turn; within `round13` the same ratios are 0.696-0.894 (`round13/table.txt`), and the new default is 0.998-1.003 of that 1-warp library in turn (`round14/table.txt`). 2 warps is fastest on the two Q8_0 files at width 2048-2304, by 0.8-1.4%, and slower elsewhere; 8 warps is 1.32-3.33x (`round12/`). `MMVQ_PARAMETERS_PASCAL` sets 1 warp at one column on Q8_0, Q6_K, Q5_K, Q4_K, IQ4_XS, the types in these files. Other types and 2-8 columns keep the table. `GQZ_MMVQ_NWARPS` in `mmvq.cu` sweeps it.
+
+Why it is faster is not located. The prediction's reason, idle threads in the block, was wrong: Q8_0 has two threads per K block, so a row of 64 fills 128. Not tested: the warp reduction and shared memory of each row, which 1 warp does not use.
+
+**Tokens and logits change, and this is not an error of the sum, on the evidence below.** Warps change only how partial sums group, yet tokens differ on most files and KLD against the table is 0.0006-0.0018 at 510 positions.
+- Same inputs, three builds, one product (the output matrix, the only one dumped), 2 Q8_0 and 2 other files: relative L2 at most 1.1e-7 between builds. On Q8_0, at most 8.3e-8 against the sum in double on the host (`mmvq_exact.py`), which shares no code with the kernel; a kernel mutant skipping one K block gives 0.24 and 0.13.
+- The table with only the order of adding warps reversed, no other change, gives the same size of change: KLD 0.00063, 0.00183, 0.00183 against the table, and 1.7-2.7% relative L2 at the input of the last product (`run_q2.log`). Against itself in another process, the table prints 0.00000.
+- Against the same file on the CPU, an independent path, 1 warp gives 0.00065, 0.01200, 0.01199 and the table 0.00065, 0.01209, 0.01185. So 1 warp is neither nearer nor further, within what reversing the sum alone moves it (0.00066, 0.01234, 0.01220).
+
+So a change of rounding size at one product grows to 1-3% by the last layer. The mechanism proposed, rounding of the activations to Q8_1 at the next layer, is a hypothesis: it was not isolated. This has a consequence beyond this change: on these quantized files equal tokens are not a test of a speed change, and a difference in tokens does not show an error. Three files were tested for KLD and 2 Q8_0 files against the exact sum.
+
+Why the GPU and the CPU differ by 0.012 on Qwen2.5-1.5B Q6_K and Q4_K_M, against 0.00065 on Llama-3.2-1B Q8_0, was not looked at.
+
+Errors in the record: `mmvq_exact.py` first had Q8_0 as type 7, so `run_q2.sh` skipped the exact part without saying so; corrected, and it prints SKIP now. The log of the sweep wrote a line at most launches; without it the ratios move by at most 0.008 (`round13/table.txt`).
