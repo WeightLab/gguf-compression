@@ -19,3 +19,5 @@ Since 2026-11-04 `gqz_stream.patch` also decodes F16 and BF16 tensors (types 6 a
 section 29.
 
 It also decodes with CUDA kernels at load when built with `GGML_CUDA` (`RESULTS.md` section 30; `LLAMA_GQZ_NOGPU=1` keeps the CPU path).
+
+Since 2026-11-05 it also keeps tensors coded in VRAM and decodes each layer when it runs, with `LLAMA_GQZ_LIVE=1` (layers) or `2` (also the output matrix); `LLAMA_GQZ_LIVE_TIME=1` waits on each decode and reports its time. `LLAMACPP_LIVE_PLAN.md`.

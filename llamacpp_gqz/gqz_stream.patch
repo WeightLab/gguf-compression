@@ -1,16 +1,105 @@
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index 2eb5e203e..f7b61576e 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -4,6 +4,7 @@
+ 
+ #include "ggml-cuda/allreduce.cuh"
+ #include "ggml-cuda/common.cuh"
++#include "../../../src/llama-gqz-cuda.h"
+ #include "ggml-cuda/acc.cuh"
+ #include "ggml-cuda/add-id.cuh"
+ #include "ggml-cuda/arange.cuh"
+@@ -830,6 +831,7 @@ static void ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
+ }
+ 
+ static void ggml_backend_cuda_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
++    if (gqz_live_active()) gqz_live_ensure_tensor(tensor);
+     ggml_backend_cuda_buffer_context * ctx = (ggml_backend_cuda_buffer_context *) buffer->context;
+ 
+     ggml_cuda_set_device(ctx->device);
+@@ -858,6 +860,7 @@ static void ggml_backend_cuda_buffer_get_tensor_2d(ggml_backend_buffer_t buffer,
+ }
+ 
+ static bool ggml_backend_cuda_buffer_cpy_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * src, ggml_tensor * dst) {
++    if (gqz_live_active()) gqz_live_ensure_tensor(src);
+     if (ggml_backend_buffer_is_cuda(src->buffer)) {
+         ggml_backend_cuda_buffer_context * src_ctx = (ggml_backend_cuda_buffer_context *)src->buffer->context;
+         ggml_backend_cuda_buffer_context * dst_ctx = (ggml_backend_cuda_buffer_context *)dst->buffer->context;
+@@ -2588,6 +2591,7 @@ static void ggml_backend_cuda_set_tensor_async(ggml_backend_t backend, ggml_tens
+ }
+ 
+ static void ggml_backend_cuda_get_tensor_async(ggml_backend_t backend, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
++    if (gqz_live_active()) gqz_live_ensure_tensor(tensor);
+     ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
+     ggml_backend_buffer_t buf = tensor->view_src ? tensor->view_src->buffer : tensor->buffer;
+ 
+@@ -2619,6 +2623,7 @@ static void ggml_backend_cuda_get_tensor_2d_async(ggml_backend_t backend, const
+ }
+ 
+ static bool ggml_backend_cuda_cpy_tensor_async(ggml_backend_t backend_src, ggml_backend_t backend_dst, const ggml_tensor * src, ggml_tensor * dst) {
++    if (gqz_live_active()) gqz_live_ensure_tensor(src);
+     ggml_backend_buffer_t buf_src = src->view_src ? src->view_src->buffer : src->buffer;
+     ggml_backend_buffer_t buf_dst = dst->view_src ? dst->view_src->buffer : dst->buffer;
+ 
+@@ -2699,6 +2704,10 @@ static bool ggml_cuda_graph_debug_enabled() {
+ static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
+ 
+     bool use_cuda_graph = true;
++    // a captured graph would not re-check which layer the GQZ2 slot holds
++    if (gqz_live_active()) {
++        return false;
++    }
+     // Loop over nodes in GGML graph to obtain info needed for CUDA graph
+ 
+     for (int i = 0; i < cgraph->n_nodes; i++) {
+@@ -4686,8 +4695,27 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+                     continue;
+                 }
+ 
++                if (gqz_live_active()) {
++                    // decoded before the fusion is tried, since a fused node may read a weight further on; the check
++                    // below stops the run if a fusion ever crosses two layers
++                    GGML_ASSERT(!is_concurrent_event_active);
++                    int live_group = -1;
++                    for (int j = i; j < cgraph->n_nodes && j < i + 8 && live_group < 0; j++) {
++                        live_group = gqz_live_node_group(cgraph->nodes[j]);
++                    }
++                    if (live_group >= 0) {
++                        gqz_live_ensure(live_group, cuda_ctx->stream());
++                    }
++                }
++
+                 int nodes_to_skip = ggml_cuda_try_fuse(cuda_ctx, cgraph, i);
+ 
++                if (gqz_live_active()) {
++                    for (int j = i; j <= i + nodes_to_skip; j++) {
++                        gqz_live_check_node(cgraph->nodes[j]);
++                    }
++                }
++
+                 if (nodes_to_skip != 0) {
+ #ifdef GGML_CUDA_DEBUG
+                     const int last_fused = i + nodes_to_skip;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..77bd52855
+index 000000000..e12aa9c8c
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,234 @@
+@@ -0,0 +1,495 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
++#include "ggml.h"
++
 +#include <algorithm>
 +#include <chrono>
++#include <cstdio>
++#include <cstdlib>
 +#include <cstring>
++#include <functional>
 +#include <memory>
++#include <unordered_map>
 +#include <utility>
 +#include <vector>
 +
@@ -105,6 +194,68 @@ index 000000000..77bd52855
 +    st.kernel_ms += ms_since(t);
 +}
 +
++// gpu_decode.code_tables
++struct code_tables {
++    int maxl = 0, lb = 0;
++    std::vector<uint32_t> lut, first, rank, count;
++    std::vector<uint16_t> sorted;
++    code_tables(const uint8_t * lengths, uint32_t A) {
++        for (uint32_t i = 0; i < A; i++) maxl = std::max<int>(maxl, lengths[i]);
++        if (maxl == 0 || maxl > 25) throw failure { "bad code lengths" };
++        lb = std::min(maxl, LUT_BITS_HOST);
++        lut.assign(1u << lb, 0); first.assign(26, 0); rank.assign(26, 0); count.assign(26, 0);
++        for (int l = 1; l <= maxl; l++) for (uint32_t i = 0; i < A; i++) if (lengths[i] == l) sorted.push_back((uint16_t) i);
++        uint64_t code = 0;
++        int prev = 0;
++        for (uint32_t r = 0; r < sorted.size(); r++) {
++            const int l = lengths[sorted[r]];
++            code <<= (l - prev);
++            prev = l;
++            if (count[l] == 0) { first[l] = (uint32_t) code; rank[l] = r; }
++            count[l]++;
++            if (l <= lb) {
++                const uint64_t lo = code << (lb - l), hi = (code + 1) << (lb - l);
++                if (hi > lut.size()) throw failure { "oversubscribed code" };
++                std::fill(lut.begin() + lo, lut.begin() + hi, ((uint32_t) sorted[r] << 5) | (uint32_t) l);
++            }
++            code++;
++        }
++    }
++};
++
++// the decode kernel chosen by block size and mean code length, launched on a stream (nullptr: the default one)
++void launch_decode(uint64_t B64, double bps, uint64_t nb, uint64_t n, int lb, int maxl, gqz_uint * words, gqz_ulong * starts, gqz_uint * dlut,
++                   gqz_uint * dfirst, gqz_uint * drank, gqz_uint * dcount, gqz_ushort * dsorted, gqz_ushort * out, void * stream) {
++    const dim3 g = groups(nb);
++    const gqz_uint B = (gqz_uint) B64;
++    const cudaStream_t st = (cudaStream_t) stream;
++    if (B64 <= 64) decode7_16r<<<g, GQZ_WG, 0, st>>>(words, starts, nb, B, n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
++    else if (bps < SHORT_CODES) decode7_32<<<g, GQZ_WG, 0, st>>>(words, starts, nb, B, n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
++    else decode7_64<<<g, GQZ_WG, 0, st>>>(words, starts, nb, B, n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
++}
++
++// the fields packed back into ggml's layout; gpu_decode.ITEMS2 work-items per block; types in gguf_pack.TYPES order
++bool launch_repack(int type, uint64_t nblk, gqz_ushort * const * F, gqz_uchar * digits, gqz_uchar * out, void * stream) {
++    const cudaStream_t st = (cudaStream_t) stream;
++    switch (type) {
++        case 0: repack2_q8_0<<<groups(nblk * 32), GQZ_WG, 0, st>>>(F[0], F[1], nblk, out); return true;
++        case 1: repack2_q4_k<<<groups(nblk * 128), GQZ_WG, 0, st>>>(F[0], F[1], F[2], F[3], F[4], nblk, out); return true;
++        case 2: repack2_q5_k<<<groups(nblk * 32), GQZ_WG, 0, st>>>(F[0], F[1], F[2], F[3], F[4], nblk, out); return true;
++        case 3: repack2_q6_k<<<groups(nblk * 64), GQZ_WG, 0, st>>>(F[0], F[1], F[2], nblk, out); return true;
++        case 4: repack2_iq4_xs<<<groups(nblk * 128), GQZ_WG, 0, st>>>(F[0], F[1], F[2], nblk, out); return true;
++        case 5: repack2_tq2_0<<<groups(nblk * 64), GQZ_WG, 0, st>>>(F[0], F[1], digits, nblk, out); return true;
++        case 6: repack2_f16<<<groups(nblk), GQZ_WG, 0, st>>>(F[0], F[1], nblk, out); return true;
++        case 7: repack2_bf16<<<groups(nblk), GQZ_WG, 0, st>>>(F[0], F[1], nblk, out); return true;
++        default: return false;
++    }
++}
++
++std::vector<uint8_t> trit_digits() {
++    std::vector<uint8_t> digits(243 * 5);
++    for (int v = 0; v < 243; v++) { int x = v; for (int r = 0; r < 5; r++) { digits[5 * v + r] = x % 3; x /= 3; } }
++    return digits;
++}
++
 +// symbols (ushort) of one coded stream
 +gqz_ushort * device_stream(arena & a, const gqz_cuda_stream & s, const uint8_t * lengths, uint32_t A) {
 +    const uint64_t nb = (s.n + s.B - 1) / s.B;
@@ -121,46 +272,17 @@ index 000000000..77bd52855
 +                                                              (gqz_uint) s.has_tail, s.tail_start, starts);
 +    });
 +
-+    // gpu_decode.code_tables
-+    int maxl = 0;
-+    for (uint32_t i = 0; i < A; i++) maxl = std::max<int>(maxl, lengths[i]);
-+    if (maxl == 0 || maxl > 25) throw failure { "bad code lengths" };
-+    const int lb = std::min(maxl, LUT_BITS_HOST);
-+    std::vector<uint32_t> lut(1u << lb, 0), first(26, 0), rank(26, 0), count(26, 0);
-+    std::vector<uint16_t> sorted;
-+    for (int l = 1; l <= maxl; l++) for (uint32_t i = 0; i < A; i++) if (lengths[i] == l) sorted.push_back((uint16_t) i);
-+    uint64_t code = 0;
-+    int prev = 0;
-+    for (uint32_t r = 0; r < sorted.size(); r++) {
-+        const int l = lengths[sorted[r]];
-+        code <<= (l - prev);
-+        prev = l;
-+        if (count[l] == 0) { first[l] = (uint32_t) code; rank[l] = r; }
-+        count[l]++;
-+        if (l <= lb) {
-+            const uint64_t lo = code << (lb - l), hi = (code + 1) << (lb - l);
-+            if (hi > lut.size()) throw failure { "oversubscribed code" };
-+            std::fill(lut.begin() + lo, lut.begin() + hi, ((uint32_t) sorted[r] << 5) | (uint32_t) l);
-+        }
-+        code++;
-+    }
-+
++    const code_tables t(lengths, A);
 +    const size_t rem = (4 - s.bits_bytes % 4) % 4;
 +    auto * words = (gqz_uint *) a.up(s.bits, s.bits_bytes, rem + STREAM_PAD);
-+    auto * dlut = (gqz_uint *) a.up(lut.data(), lut.size() * 4);
-+    auto * dfirst = (gqz_uint *) a.up(first.data(), 104);
-+    auto * drank = (gqz_uint *) a.up(rank.data(), 104);
-+    auto * dcount = (gqz_uint *) a.up(count.data(), 104);
-+    auto * dsorted = (gqz_ushort *) a.up(sorted.data(), sorted.size() * 2);
++    auto * dlut = (gqz_uint *) a.up(t.lut.data(), t.lut.size() * 4);
++    auto * dfirst = (gqz_uint *) a.up(t.first.data(), 104);
++    auto * drank = (gqz_uint *) a.up(t.rank.data(), 104);
++    auto * dcount = (gqz_uint *) a.up(t.count.data(), 104);
++    auto * dsorted = (gqz_ushort *) a.up(t.sorted.data(), t.sorted.size() * 2);
 +    auto * out = (gqz_ushort *) a.alloc(s.n * 2);
 +    const double bps = (double) s.nbits / (double) s.n;
-+    timed(a.st, [&] {
-+        const dim3 g = groups(nb);
-+        const gqz_uint B = (gqz_uint) s.B;
-+        if (s.B <= 64) decode7_16r<<<g, GQZ_WG>>>(words, starts, nb, B, s.n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
-+        else if (bps < SHORT_CODES) decode7_32<<<g, GQZ_WG>>>(words, starts, nb, B, s.n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
-+        else decode7_64<<<g, GQZ_WG>>>(words, starts, nb, B, s.n, lb, dlut, maxl, dfirst, drank, dcount, dsorted, out);
-+    });
++    timed(a.st, [&] { launch_decode(s.B, bps, nb, s.n, t.lb, t.maxl, words, starts, dlut, dfirst, drank, dcount, dsorted, out, nullptr); });
 +    return out;
 +}
 +
@@ -190,6 +312,142 @@ index 000000000..77bd52855
 +    return out;
 +}
 +
++// ---- tensors kept coded in device memory, decoded when their layer runs (LLAMA_GQZ_LIVE, LLAMACPP_LIVE_PLAN.md) ----
++
++// device memory for coded fields and tables: bump allocation in large blocks (cudaMalloc rounds small requests up)
++struct live_store {
++    std::vector<void *> blocks;
++    char * cur = nullptr;
++    size_t left = 0, total = 0;
++    void * alloc(size_t bytes) {
++        bytes = (bytes + 15) & ~(size_t) 15;
++        if (bytes > left) {
++            const size_t size = std::max<size_t>(bytes, 64ull << 20);
++            void * x = nullptr;
++            check(cudaMalloc(&x, size));
++            blocks.push_back(x);
++            cur = (char *) x;
++            left = size;
++        }
++        void * r = cur;
++        cur += bytes;
++        left -= bytes;
++        total += bytes;
++        return r;
++    }
++    void * up(const void * src, size_t bytes, size_t pad = 0) {
++        char * x = (char *) alloc(bytes + pad);
++        if (pad) check(cudaMemset(x + bytes, 0, pad));
++        if (bytes) check(cudaMemcpy(x, src, bytes, cudaMemcpyHostToDevice));
++        return x;
++    }
++};
++
++// one launch: on a stream, with the base of the scratch buffer
++using live_step = std::function<void(void *, char *)>;
++
++struct live_state {
++    live_store store;
++    char * scratch = nullptr;
++    size_t scratch_bytes = 0;
++    std::unordered_map<const ggml_tensor *, int> group_of;
++    std::vector<std::vector<live_step>> groups; // the steps of each group
++    std::vector<uint64_t> group_bytes;
++    int device = -1;
++    int resident = -1;      // the group the slot holds, or will hold once the stream reaches it
++    bool time_it = false;
++    uint64_t n_decodes = 0, bytes_decoded = 0;
++    double ms = 0.0;
++};
++live_state g_live;
++
++// symbols of one coded stream at scratch offset, returned; blocks starts computed here, once
++size_t live_stream(std::vector<live_step> & steps, const gqz_cuda_stream & s, const uint8_t * lengths, uint32_t A, size_t & sc, arena & a) {
++    live_store & d = g_live.store;
++    const uint64_t nb = (s.n + s.B - 1) / s.B;
++    auto * starts = (gqz_ulong *) d.alloc(nb * 8);
++    auto * fields = (gqz_uchar *) a.up(s.fields, s.fields_bytes, PAD);
++    auto * esc = (gqz_uint *) a.up(s.esc, 8ull * s.nesc);
++    std::vector<uint64_t> so((s.nb_idx + 31) / 32);
++    for (size_t i = 0; i < so.size(); i++) {
++        if (s.wide) { memcpy(&so[i], s.so + 8 * i, 8); } else { uint32_t x; memcpy(&x, s.so + 4 * i, 4); so[i] = x; }
++    }
++    auto * sod = (gqz_ulong *) a.up(so.data(), so.size() * 8);
++    timed(a.st, [&] {
++        idx_starts<<<groups(s.nb_idx + s.has_tail), GQZ_WG>>>(s.form, s.mn, fields, s.w, esc, s.nesc, sod, s.nb_idx,
++                                                              (gqz_uint) s.has_tail, s.tail_start, starts);
++    });
++    const code_tables t(lengths, A);
++    const size_t rem = (4 - s.bits_bytes % 4) % 4;
++    auto * words = (gqz_uint *) d.up(s.bits, s.bits_bytes, rem + STREAM_PAD);
++    auto * dlut = (gqz_uint *) d.up(t.lut.data(), t.lut.size() * 4);
++    auto * dfirst = (gqz_uint *) d.up(t.first.data(), 104);
++    auto * drank = (gqz_uint *) d.up(t.rank.data(), 104);
++    auto * dcount = (gqz_uint *) d.up(t.count.data(), 104);
++    auto * dsorted = (gqz_ushort *) d.up(t.sorted.data(), t.sorted.size() * 2);
++    const size_t off = sc;
++    sc += s.n * 2;
++    const double bps = (double) s.nbits / (double) s.n;
++    const uint64_t B = s.B, n = s.n;
++    const int lb = t.lb, maxl = t.maxl;
++    steps.push_back([=](void * stream, char * base) {
++        launch_decode(B, bps, nb, n, lb, maxl, words, starts, dlut, dfirst, drank, dcount, dsorted, (gqz_ushort *) (base + off), stream);
++    });
++    return off;
++}
++
++size_t live_field(std::vector<live_step> & steps, const gqz_cuda_field & f, size_t & sc, arena & a) {
++    live_store & d = g_live.store;
++    if (f.mode == 2) throw failure { "constant field" };
++    if (f.mode == 0) {
++        auto * buf = (gqz_uchar *) d.up(f.raw, (f.n * f.stored_bits + 7) / 8, PAD);
++        const size_t off = sc;
++        sc += f.n * 2;
++        const gqz_uint bits = (gqz_uint) f.stored_bits;
++        const uint64_t n = f.n;
++        steps.push_back([=](void * stream, char * base) {
++            unpack_fixed<<<groups(n), GQZ_WG, 0, (cudaStream_t) stream>>>(buf, bits, n, (gqz_ushort *) (base + off));
++        });
++        return off;
++    }
++    if (!f.vals) return live_stream(steps, f.st, f.st.lengths, f.st.A, sc, a);
++    std::vector<uint8_t> len(f.n_vals);
++    for (uint32_t i = 0; i < f.n_vals; i++) {
++        uint32_t v = 0;
++        for (uint32_t b = 5 * i; b < 5 * i + 5; b++) v = (v << 1) | ((f.fp16_lengths[b >> 3] >> (7 - (b & 7))) & 1);
++        len[i] = (uint8_t) v;
++    }
++    const size_t sym = live_stream(steps, f.st, len.data(), f.n_vals, sc, a);
++    auto * vals = (gqz_ushort *) d.up(f.vals, 2ull * f.n_vals);
++    const size_t off = sc;
++    sc += f.n * 2;
++    const uint64_t n = f.n;
++    steps.push_back([=](void * stream, char * base) {
++        map_values<<<groups(n), GQZ_WG, 0, (cudaStream_t) stream>>>((gqz_ushort *) (base + sym), vals, n, (gqz_ushort *) (base + off));
++    });
++    return off;
++}
++
++// the group's kernels, on a stream; the slot then holds it as far as later work on that stream can see
++void live_launch(int g, void * stream) {
++    auto & L = g_live;
++    const auto t = clk::now();
++    for (const auto & step : L.groups[g]) step(stream, L.scratch);
++    const cudaError_t e = cudaGetLastError();
++    if (e != cudaSuccess) {
++        fprintf(stderr, "GQZ2 live: decode of group %d failed: %s\n", g, cudaGetErrorString(e));
++        abort();
++    }
++    if (L.time_it) {
++        cudaError_t w = stream ? cudaStreamSynchronize((cudaStream_t) stream) : cudaDeviceSynchronize();
++        if (w != cudaSuccess) abort();
++        L.ms += ms_since(t);
++    }
++    L.resident = g;
++    L.n_decodes++;
++    L.bytes_decoded += L.group_bytes[g];
++}
++
 +} // namespace
 +
 +void gqz_cuda_release() { free_scratch(); }
@@ -208,24 +466,11 @@ index 000000000..77bd52855
 +        std::vector<gqz_ushort *> F;
 +        for (int i = 0; i < n_fields; i++) F.push_back(device_field(a, fields[i]));
 +        auto * out = host_dst ? (gqz_uchar *) a.alloc(dst_bytes) : (gqz_uchar *) dst;
-+        // gpu_decode.ITEMS2 work-items per block; types in gguf_pack.TYPES order
-+        switch (type) {
-+            case 0: timed(st, [&] { repack2_q8_0<<<groups(nblk * 32), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
-+            case 1: timed(st, [&] { repack2_q4_k<<<groups(nblk * 128), GQZ_WG>>>(F[0], F[1], F[2], F[3], F[4], nblk, out); }); break;
-+            case 2: timed(st, [&] { repack2_q5_k<<<groups(nblk * 32), GQZ_WG>>>(F[0], F[1], F[2], F[3], F[4], nblk, out); }); break;
-+            case 3: timed(st, [&] { repack2_q6_k<<<groups(nblk * 64), GQZ_WG>>>(F[0], F[1], F[2], nblk, out); }); break;
-+            case 4: timed(st, [&] { repack2_iq4_xs<<<groups(nblk * 128), GQZ_WG>>>(F[0], F[1], F[2], nblk, out); }); break;
-+            case 5: {
-+                std::vector<uint8_t> digits(243 * 5);
-+                for (int v = 0; v < 243; v++) { int x = v; for (int r = 0; r < 5; r++) { digits[5 * v + r] = x % 3; x /= 3; } }
-+                auto * d = (gqz_uchar *) a.up(digits.data(), digits.size());
-+                timed(st, [&] { repack2_tq2_0<<<groups(nblk * 64), GQZ_WG>>>(F[0], F[1], d, nblk, out); });
-+                break;
-+            }
-+            case 6: timed(st, [&] { repack2_f16<<<groups(nblk), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
-+            case 7: timed(st, [&] { repack2_bf16<<<groups(nblk), GQZ_WG>>>(F[0], F[1], nblk, out); }); break;
-+            default: return "unknown tensor type";
-+        }
++        gqz_uchar * d = nullptr;
++        if (type == 5) { const auto digits = trit_digits(); d = (gqz_uchar *) a.up(digits.data(), digits.size()); }
++        bool known = true;
++        timed(st, [&] { known = launch_repack(type, nblk, F.data(), d, out, nullptr); });
++        if (!known) return "unknown tensor type";
 +        if (host_dst) {
 +            const auto t = clk::now();
 +            check(cudaMemcpy(dst, out, dst_bytes, cudaMemcpyDeviceToHost));
@@ -237,6 +482,105 @@ index 000000000..77bd52855
 +    }
 +    st.total_ms += ms_since(t0);
 +    return nullptr;
++}
++
++const char * gqz_live_add(int device, const ggml_tensor * tensor, int group, int type, uint64_t nblk, const gqz_cuda_field * fields, int n_fields,
++                          void * dst, uint64_t dst_bytes, gqz_cuda_stats & st) {
++    auto & L = g_live;
++    try {
++        check(cudaSetDevice(device));
++        L.device = device;
++        L.time_it = getenv("LLAMA_GQZ_LIVE_TIME") != nullptr;
++        if ((size_t) group >= L.groups.size()) { L.groups.resize(group + 1); L.group_bytes.resize(group + 1, 0); }
++        size_t sc = 0;
++        arena a(st);
++        std::vector<size_t> F;
++        std::vector<live_step> steps;
++        for (int i = 0; i < n_fields; i++) F.push_back(live_field(steps, fields[i], sc, a));
++        gqz_uchar * digits = nullptr;
++        if (type == 5) { const auto d = trit_digits(); digits = (gqz_uchar *) L.store.up(d.data(), d.size()); }
++        if (type < 0 || type > 7) return "unknown tensor type";
++        steps.push_back([=](void * stream, char * base) {
++            gqz_ushort * P[5] = {};
++            for (size_t i = 0; i < F.size() && i < 5; i++) P[i] = (gqz_ushort *) (base + F[i]);
++            launch_repack(type, nblk, P, digits, (gqz_uchar *) dst, stream);
++        });
++        if (sc > L.scratch_bytes) {
++            if (L.scratch) check(cudaFree(L.scratch));
++            L.scratch = nullptr;
++            L.scratch_bytes = 0;
++            void * x = nullptr;
++            check(cudaMalloc(&x, sc));
++            L.scratch = (char *) x;
++            L.scratch_bytes = sc;
++        }
++        auto & g = L.groups[group];
++        g.insert(g.end(), steps.begin(), steps.end());
++        L.group_bytes[group] += dst_bytes;
++        L.group_of[tensor] = group;
++        L.resident = -1;
++    } catch (const failure & f) {
++        cudaGetLastError();
++        return f.why;
++    }
++    return nullptr;
++}
++
++void gqz_live_sizes(uint64_t & store_bytes, uint64_t & scratch_bytes, int & n_tensors) {
++    store_bytes = g_live.store.total;
++    scratch_bytes = g_live.scratch_bytes;
++    n_tensors = (int) g_live.group_of.size();
++}
++
++bool gqz_live_active() { return !g_live.group_of.empty(); }
++
++int gqz_live_group(const ggml_tensor * t) {
++    if (t == nullptr) return -1;
++    if (t->view_src) t = t->view_src;
++    const auto it = g_live.group_of.find(t);
++    return it == g_live.group_of.end() ? -1 : it->second;
++}
++
++int gqz_live_node_group(const ggml_tensor * node) {
++    for (int j = 0; j < GGML_MAX_SRC; j++) {
++        const int g = gqz_live_group(node->src[j]);
++        if (g >= 0) return g;
++    }
++    return -1;
++}
++
++void gqz_live_ensure(int group, void * stream) {
++    if (group != g_live.resident) live_launch(group, stream);
++}
++
++void gqz_live_ensure_tensor(const ggml_tensor * t) {
++    const int g = gqz_live_group(t);
++    if (g < 0 || g == g_live.resident) return;
++    if (cudaDeviceSynchronize() != cudaSuccess) abort();
++    live_launch(g, nullptr);
++    if (cudaDeviceSynchronize() != cudaSuccess) abort();
++}
++
++void gqz_live_check_node(const ggml_tensor * node) {
++    for (int j = 0; j < GGML_MAX_SRC; j++) {
++        const int g = gqz_live_group(node->src[j]);
++        if (g >= 0 && g != g_live.resident) {
++            fprintf(stderr, "GQZ2 live: node %s reads %s of group %d while the slot holds group %d\n", node->name, node->src[j]->name, g, g_live.resident);
++            abort();
++        }
++    }
++}
++
++void gqz_live_reset() {
++    auto & L = g_live;
++    if (L.group_of.empty()) return;
++    fprintf(stderr, "GQZ2 live: %llu layer decodes, %llu bytes decoded", (unsigned long long) L.n_decodes, (unsigned long long) L.bytes_decoded);
++    if (L.time_it) fprintf(stderr, ", %.1f ms in them", L.ms);
++    fprintf(stderr, "\n");
++    cudaDeviceSynchronize();
++    for (void * b : L.store.blocks) cudaFree(b);
++    if (L.scratch) cudaFree(L.scratch);
++    L = live_state();
 +}
 diff --git a/ggml/src/ggml-cuda/gqz-kernels.inc b/ggml/src/ggml-cuda/gqz-kernels.inc
 new file mode 100644
@@ -1058,10 +1402,10 @@ index 97250c2e8..68c4bb2ad 100644
      set_target_properties(llama PROPERTIES POSITION_INDEPENDENT_CODE ON)
 diff --git a/src/llama-gqz-cuda.h b/src/llama-gqz-cuda.h
 new file mode 100644
-index 000000000..16ed8a226
+index 000000000..9ec5b5d04
 --- /dev/null
 +++ b/src/llama-gqz-cuda.h
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,70 @@
 +#pragma once
 +
 +// One coded tensor of a GQZ2 container, parsed on the host, decoded by CUDA kernels into a device pointer. The kernels
@@ -1107,12 +1451,37 @@ index 000000000..16ed8a226
 +
 +// CUDA devices usable from this process (0 when none)
 +__attribute__((visibility("default"))) int gqz_cuda_devices();
++
++// ---- Tensors kept coded in device memory and decoded when their layer runs (LLAMA_GQZ_LIVE) ----
++// A group is the set of tensors that share the slot at the same time (one layer). All groups overlap in one device buffer,
++// so a tensor's address never changes. The loader adds tensors; the backend asks for a group before a node reads it.
++// One device, one model, one context at a time.
++
++struct ggml_tensor;
++
++// keeps the tensor's coded fields in device memory. Returns nullptr on success, "oom" when device memory ran out, else the reason.
++__attribute__((visibility("default"))) const char * gqz_live_add(int device, const ggml_tensor * tensor, int group, int type, uint64_t nblk, const gqz_cuda_field * fields,
++                          int n_fields, void * dst, uint64_t dst_bytes, gqz_cuda_stats & st);
++__attribute__((visibility("default"))) void gqz_live_sizes(uint64_t & store_bytes, uint64_t & scratch_bytes, int & n_tensors);
++__attribute__((visibility("default"))) bool gqz_live_active();
++// the tensor's group, through a view; -1 if it is not live
++__attribute__((visibility("default"))) int gqz_live_group(const ggml_tensor * t);
++// the group of the first live tensor a node reads, or -1
++__attribute__((visibility("default"))) int gqz_live_node_group(const ggml_tensor * node);
++// launches the group's decoding on a stream (cudaStream_t) unless the slot holds it already; no wait on the host
++__attribute__((visibility("default"))) void gqz_live_ensure(int group, void * stream);
++// for a read from outside the graph: waits for the device, decodes the tensor's group if needed, waits again
++__attribute__((visibility("default"))) void gqz_live_ensure_tensor(const ggml_tensor * t);
++// aborts if the node reads a live tensor that is not in the slot
++__attribute__((visibility("default"))) void gqz_live_check_node(const ggml_tensor * node);
++// frees the store and the scratch memory, and reports how many decodes ran
++__attribute__((visibility("default"))) void gqz_live_reset();
 diff --git a/src/llama-gqz.cpp b/src/llama-gqz.cpp
 new file mode 100644
-index 000000000..21c2925b8
+index 000000000..5a2aa74eb
 --- /dev/null
 +++ b/src/llama-gqz.cpp
-@@ -0,0 +1,688 @@
+@@ -0,0 +1,734 @@
 +#include "llama-gqz.h"
 +#ifdef LLAMA_GQZ_CUDA
 +#include "llama-gqz-cuda.h"
@@ -1709,6 +2078,48 @@ index 000000000..21c2925b8
 +int llama_gqz_cuda_devices() { return gqz_cuda_devices(); }
 +void llama_gqz_cuda_release() { gqz_cuda_release(); }
 +
++// the fields of the coded chunk exactly at off..off+len; nullptr if there is none
++static const llama_gqz_chunk * parse_chunk_cuda(const llama_gqz_index & ix, uint64_t off, size_t len, std::vector<gqz_cuda_field> & f) {
++    auto it = std::lower_bound(ix.chunks.begin(), ix.chunks.end(), off,
++                               [](const llama_gqz_chunk & c, uint64_t o) { return c.out_off < o; });
++    if (it == ix.chunks.end() || it->out_off != off || it->out_len != len || !it->coded) return nullptr;
++    reader r { ix.base, ix.in_size, (size_t) it->in_off };
++    const uint64_t nblk = it->n / PER_BLOCK[it->type];
++    const auto & spec = SPEC[it->type];
++    f.resize(spec.size());
++    for (size_t i = 0; i < spec.size(); i++) {
++        const bool trits = it->type == TQ2_0 && spec[i].name[0] == 'q';
++        parse_field_cuda(r, spec[i], trits ? (it->n + GROUP - 1) / GROUP : nblk * spec[i].per, ix.B, f[i]);
++    }
++    return &*it;
++}
++
++bool llama_gqz_live_ok(const llama_gqz_index & ix, uint64_t off, size_t len) {
++    std::vector<gqz_cuda_field> f;
++    if (!parse_chunk_cuda(ix, off, len, f)) return false;
++    for (const auto & x : f) {
++        if (x.mode == 2) return false; // a constant field has no stream to keep; it stays decoded at load
++    }
++    return true;
++}
++
++std::string llama_gqz_live_add(llama_gqz_index & ix, uint64_t off, size_t len, int device, const ggml_tensor * tensor, int group, void * dst) {
++    const auto t0 = std::chrono::steady_clock::now();
++    std::vector<gqz_cuda_field> f;
++    const llama_gqz_chunk * c = parse_chunk_cuda(ix, off, len, f);
++    if (!c) return "not one coded chunk";
++    gqz_cuda_stats st;
++    const char * why = gqz_live_add(device, tensor, group, c->type, c->n / PER_BLOCK[c->type], f.data(), (int) f.size(), dst, c->out_len, st);
++    if (why) return why;
++    ix.n_live++;
++    if (ix.release) release_pages(ix, *c);
++    ix.live_ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
++    return "";
++}
++
++void llama_gqz_live_sizes(uint64_t & store_bytes, uint64_t & scratch_bytes, int & n_tensors) { gqz_live_sizes(store_bytes, scratch_bytes, n_tensors); }
++void llama_gqz_live_reset() { gqz_live_reset(); }
++
 +int llama_gqz_decode_cuda(llama_gqz_index & ix, uint64_t off, size_t len, int device, void * dst, bool host_dst, std::string & err) {
 +    auto it = std::lower_bound(ix.chunks.begin(), ix.chunks.end(), off,
 +                               [](const llama_gqz_chunk & c, uint64_t o) { return c.out_off < o; });
@@ -1747,6 +2158,10 @@ index 000000000..21c2925b8
 +}
 +#else
 +int llama_gqz_decode_cuda(llama_gqz_index &, uint64_t, size_t, int, void *, bool, std::string &) { return 0; }
++bool llama_gqz_live_ok(const llama_gqz_index &, uint64_t, size_t) { return false; }
++std::string llama_gqz_live_add(llama_gqz_index &, uint64_t, size_t, int, const ggml_tensor *, int, void *) { return "not a CUDA build"; }
++void llama_gqz_live_sizes(uint64_t & a, uint64_t & b, int & c) { a = b = 0; c = 0; }
++void llama_gqz_live_reset() {}
 +int llama_gqz_cuda_devices() { return 0; }
 +void llama_gqz_cuda_release() {}
 +#endif
@@ -1803,10 +2218,10 @@ index 000000000..21c2925b8
 +}
 diff --git a/src/llama-gqz.h b/src/llama-gqz.h
 new file mode 100644
-index 000000000..f9caf893e
+index 000000000..9b1b125ab
 --- /dev/null
 +++ b/src/llama-gqz.h
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,100 @@
 +#pragma once
 +
 +// GQZ2 containers: a GGUF file whose quantized tensors (Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, TQ2_0) are split into their
@@ -1851,6 +2266,8 @@ index 000000000..f9caf893e
 +    double ms = 0.0;       // time spent in llama_gqz_read
 +    int    n_gpu = 0;      // of them, decoded by GPU kernels
 +    double gpu_upload_ms = 0.0, gpu_kernel_ms = 0.0, gpu_download_ms = 0.0, gpu_total_ms = 0.0;
++    int    n_live = 0;     // coded chunks kept coded in device memory (llama_gqz_live_add)
++    double live_ms = 0.0;
 +
 +    llama_gqz_index() = default;
 +    llama_gqz_index(const llama_gqz_index &) = delete;
@@ -1882,6 +2299,16 @@ index 000000000..f9caf893e
 +// frees the decoder's device scratch memory, once the last tensor is read
 +void llama_gqz_cuda_release();
 +
++// Tensors kept coded in device memory and decoded when their layer runs (LLAMA_GQZ_LIVE; llama-gqz-cuda.h). True if
++// off..off+len is one coded chunk that this path can keep (CUDA builds only).
++struct ggml_tensor;
++bool llama_gqz_live_ok(const llama_gqz_index & ix, uint64_t off, size_t len);
++// keeps the chunk's coded fields in device memory; dst is the tensor's address in the slot. Empty string on success, else the reason
++std::string llama_gqz_live_add(llama_gqz_index & ix, uint64_t off, size_t len, int device, const ggml_tensor * tensor, int group, void * dst);
++void llama_gqz_live_sizes(uint64_t & store_bytes, uint64_t & scratch_bytes, int & n_tensors);
++// frees what the path holds in device memory, with the model
++void llama_gqz_live_reset();
++
 +// bytes off..off+len of the original file into dst (llama_gqz_read_to with a copy); empty string on success, else the reason
 +std::string llama_gqz_read(llama_gqz_index & ix, uint64_t off, void * dst, size_t len, int n_threads);
 +
@@ -1896,7 +2323,7 @@ index 000000000..f9caf893e
 +// restore into an anonymous memory file (memfd); returns its descriptor, or -1 with err set
 +int llama_gqz_restore_memfd(const char * path, int n_threads, llama_gqz_stats & st, std::string & err);
 diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
-index bc93c6f9e..466766d63 100644
+index bc93c6f9e..d2be21ce3 100644
 --- a/src/llama-model-loader.cpp
 +++ b/src/llama-model-loader.cpp
 @@ -1,4 +1,5 @@
@@ -1905,16 +2332,20 @@ index bc93c6f9e..466766d63 100644
  
  #include "ggml-alloc.h"
  #include "ggml.h"
-@@ -12,6 +13,8 @@
+@@ -10,8 +11,12 @@
+ #include <array>
+ #include <cinttypes>
  #include <cstdint>
++#include <cstdlib>
  #include <cstring>
  #include <future>
 +#include <thread>
++#include <tuple>
 +#include <unistd.h>
  #include <regex>
  #include <unordered_set>
  
-@@ -534,7 +537,7 @@ llama_model_loader::llama_model_loader(
+@@ -534,7 +539,7 @@ llama_model_loader::llama_model_loader(
          struct gguf_context * meta,
          llama_model_set_tensor_data_t set_tensor_data,
          void * set_tensor_data_ud,
@@ -1923,7 +2354,7 @@ index bc93c6f9e..466766d63 100644
          std::vector<std::string> & splits,
          FILE * file,
          llama_load_mode load_mode,
-@@ -544,6 +547,38 @@ llama_model_loader::llama_model_loader(
+@@ -544,6 +549,38 @@ llama_model_loader::llama_model_loader(
          const llama_model_kv_override * param_overrides_p,
          const llama_model_tensor_buft_override * param_tensor_buft_overrides_p)
          : metadata(meta), set_tensor_data(set_tensor_data), set_tensor_data_ud(set_tensor_data_ud) {
@@ -1962,7 +2393,7 @@ index bc93c6f9e..466766d63 100644
      int trace = 0;
      if (getenv("LLAMA_TRACE")) {
          trace = atoi(getenv("LLAMA_TRACE"));
-@@ -831,10 +866,17 @@ llama_model_loader::llama_model_loader(
+@@ -831,10 +868,17 @@ llama_model_loader::llama_model_loader(
          LLAMA_LOG_WARN("%s: mmap is not supported on this platform\n", __func__);
          this->use_mmap = false;
      }
@@ -1980,7 +2411,7 @@ index bc93c6f9e..466766d63 100644
  }
  
  std::string llama_model_loader::get_arch_name() const {
-@@ -1340,7 +1382,7 @@ struct ggml_tensor * llama_model_loader::create_tensor(
+@@ -1340,7 +1384,7 @@ struct ggml_tensor * llama_model_loader::create_tensor(
          return NULL;
      }
  
@@ -1989,7 +2420,7 @@ index bc93c6f9e..466766d63 100644
          // the decision must not depend on the load mode, or the memory-fit pass (no_alloc, no mmap)
          is_lazy = lazy.add(tn.str(), cur, no_alloc ? nullptr : &require_weight(tn.str().c_str()));
      }
-@@ -1535,6 +1577,12 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
+@@ -1535,6 +1579,12 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
  
      if (use_mmap) {
          data = (const uint8_t *) mappings.at(w.idx)->addr() + w.offs + offs;
@@ -2002,12 +2433,91 @@ index bc93c6f9e..466766d63 100644
      } else {
          GGML_ASSERT(buf != nullptr);
          GGML_ASSERT(w.idx < files.size());
-@@ -1698,7 +1746,56 @@ bool llama_model_loader::load_all_data(
+@@ -1550,6 +1600,63 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
+     return data;
+ }
+ 
++ggml_backend_buffer_t llama_model_loader::gqz_live_assign(ggml_context * ctx, ggml_backend_buffer_type_t buft) {
++    const char * mode = getenv("LLAMA_GQZ_LIVE");
++    int device = -1;
++    if (!gqz || !mode || no_alloc || getenv("LLAMA_GQZ_NOGPU") || ggml_backend_buft_is_host(buft) || sscanf(ggml_backend_buft_name(buft), "CUDA%d", &device) != 1) {
++        return nullptr;
++    }
++    if (llama_gqz_cuda_devices() != 1) {
++        LLAMA_LOG_WARN("%s: GQZ2 live: needs exactly one CUDA device; decoding at load\n", __func__);
++        return nullptr;
++    }
++    const int live_mode = atoi(mode);
++    const size_t align = ggml_backend_buft_get_alignment(buft);
++    const int OUTPUT_GROUP = 100000;
++    std::map<int, size_t> used; // bytes of each group so far
++    std::vector<std::tuple<ggml_tensor *, int, size_t>> placed;
++    for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != nullptr; t = ggml_get_next_tensor(ctx, t)) {
++        const auto * w = get_weight(ggml_get_name(t));
++        int group = -1, n = 0;
++        if (w && sscanf(ggml_get_name(t), "blk.%d.%n", &group, &n) == 1 && n > 0) {
++            // a layer
++        } else if (w && live_mode >= 2 && strcmp(ggml_get_name(t), "output.weight") == 0) {
++            group = OUTPUT_GROUP;
++        } else {
++            group = -1;
++        }
++        const size_t bytes = ggml_nbytes(t);
++        if (group < 0 || bytes < (64u << 10) || !llama_gqz_live_ok(*gqz, w->offs, bytes)) {
++            continue;
++        }
++        size_t & off = used[group];
++        off = GGML_PAD(off, align);
++        placed.emplace_back(t, group, off);
++        off += ggml_backend_buft_get_alloc_size(buft, t);
++    }
++    if (placed.empty()) {
++        return nullptr;
++    }
++    size_t slot = 0;
++    for (const auto & [g, b] : used) {
++        slot = std::max(slot, b);
++    }
++    ggml_backend_buffer_t buf = ggml_backend_buft_alloc_buffer(buft, slot);
++    if (!buf) {
++        throw std::runtime_error(format("GQZ2 live: unable to allocate a slot of %zu bytes", slot));
++    }
++    char * base = (char *) ggml_backend_buffer_get_base(buf);
++    for (const auto & [t, g, off] : placed) {
++        const ggml_status st = ggml_backend_tensor_alloc(buf, t, base + off);
++        if (st != GGML_STATUS_SUCCESS) {
++            throw std::runtime_error(format("GQZ2 live: tensor '%s' not placed", ggml_get_name(t)));
++        }
++        gqz_live[t] = { g, device };
++    }
++    LLAMA_LOG_INFO("%s: GQZ2 live: %zu tensors in %zu groups share a slot of %.2f MiB\n", __func__, placed.size(), used.size(), slot / 1048576.0);
++    return buf;
++}
++
+ bool llama_model_loader::load_all_data(
+         struct ggml_context * ctx,
+         std::vector<ggml_backend_buffer_t> & bufs,
+@@ -1698,7 +1805,71 @@ bool llama_model_loader::load_all_data(
  
          const bool from_mapping = use_mmap || lazy.has(cur);
  
 -        if (from_mapping) {
-+        if (gqz) {
++        if (gqz && gqz_live.count(cur)) {
++            const auto & [live_group, live_device] = gqz_live.at(cur);
++            std::string err = llama_gqz_live_add(*gqz, weight->offs, n_size, live_device, cur, live_group, cur->data);
++            if (err.empty() && getenv("LLAMA_GQZ_GPU_CHECK")) { // the live path's bytes against the CPU decoder
++                std::vector<uint8_t> a(n_size), b(n_size);
++                ggml_backend_tensor_get(cur, a.data(), 0, n_size);
++                err = llama_gqz_read(*gqz, weight->offs, b.data(), n_size, (int) std::thread::hardware_concurrency());
++                gqz_checked++;
++                if (err.empty() && a != b) {
++                    err = "live GPU decode differs from the CPU decode";
++                }
++            }
++            if (!err.empty()) {
++                throw std::runtime_error(format("tensor '%s': GQZ2 live: %s", ggml_get_name(cur), err.c_str()));
++            }
++        } else if (gqz) {
 +            // decoded straight into a host buffer; into a device buffer one slice at a time (no staging copy of the
 +            // whole tensor)
 +            const bool host = ggml_backend_buffer_is_host(cur->buffer);
@@ -2060,12 +2570,20 @@ index bc93c6f9e..466766d63 100644
              const auto & mapping = mappings.at(weight->idx);
              uint8_t * data = (uint8_t *) mapping->addr() + weight->offs;
  
-@@ -1840,6 +1937,14 @@ bool llama_model_loader::load_all_data(
+@@ -1840,6 +2011,22 @@ bool llama_model_loader::load_all_data(
  
      // check if this is the last call and do final cleanup
      if (size_done >= size_data) {
 +        if (gqz) {
 +            LLAMA_LOG_INFO("%s: GQZ2: %d coded tensors decoded in %.1f ms\n", __func__, gqz->n_decoded, gqz->ms);
++            if (gqz->n_live) {
++                uint64_t store = 0, scratch = 0;
++                int n_live = 0;
++                llama_gqz_live_sizes(store, scratch, n_live);
++                LLAMA_LOG_INFO("%s: GQZ2 live: %d tensors kept coded in %.1f ms: store %.2f MiB, scratch %.2f MiB; %d checked\n",
++                        __func__, n_live, gqz->live_ms, store / 1048576.0, scratch / 1048576.0, gqz_checked);
++                llama_gqz_cuda_release();
++            }
 +            if (gqz->n_gpu) {
 +                LLAMA_LOG_INFO("%s: GQZ2: %d of them on the GPU: %.1f ms total, %.1f ms uploads, %.1f ms kernels, %.1f ms copies to the host; %d checked against the CPU decoder\n",
 +                        __func__, gqz->n_gpu, gqz->gpu_total_ms, gqz->gpu_upload_ms, gqz->gpu_kernel_ms, gqz->gpu_download_ms, gqz_checked);
@@ -2076,7 +2594,7 @@ index bc93c6f9e..466766d63 100644
          if (use_mmap) {
              for (uint32_t idx = 0; idx < mappings.size(); idx++) {
 diff --git a/src/llama-model-loader.h b/src/llama-model-loader.h
-index ed59079a4..f40fc0f82 100644
+index ed59079a4..7db8382d2 100644
 --- a/src/llama-model-loader.h
 +++ b/src/llama-model-loader.h
 @@ -6,6 +6,7 @@
@@ -2087,17 +2605,53 @@ index ed59079a4..f40fc0f82 100644
  
  #include "ggml-cpp.h"
  
-@@ -115,6 +116,10 @@ struct llama_model_loader {
+@@ -115,6 +116,14 @@ struct llama_model_loader {
          std::set<std::string>                  tensors;
      } lazy;
  
 +    // a GQZ2 container read in one pass: tensors decoded from it at load (llama-gqz.h); null for a GGUF file
 +    std::unique_ptr<llama_gqz_index> gqz;
 +    int gqz_checked = 0; // tensors compared with the CPU decoder (LLAMA_GQZ_GPU_CHECK)
++    // tensors kept coded in device memory and decoded when their layer runs (LLAMA_GQZ_LIVE), with their group
++    std::unordered_map<const ggml_tensor *, std::pair<int, int>> gqz_live; // group, device
++    // gives the context's live tensors their addresses, all layers overlapping in one new buffer, returned (nullptr when none)
++    ggml_backend_buffer_t gqz_live_assign(ggml_context * ctx, ggml_backend_buffer_type_t buft);
 +
      llama_files files;
      llama_ftype ftype;
      llama_fver  fver;
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 803a8329e..b44a0825d 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -1344,6 +1344,7 @@ llama_model::llama_model(const llama_model_params & params) : params(params), pi
+ }
+ 
+ llama_model::~llama_model() {
++    llama_gqz_live_reset();
+     for (auto * lora : loras) {
+         delete lora;
+     }
+@@ -1949,6 +1950,9 @@ bool llama_model_base::load_tensors(llama_model_loader & ml) {
+                 }
+             }
+         } else {
++            // GQZ2 tensors decoded when their layer runs have their addresses already
++            ggml_backend_buffer_t gqz_slot = ml.gqz_live_assign(ctx, buft);
++
+             ggml_backend_buffer_t buf;
+             if (ml.no_alloc) {
+                 buf = ggml_backend_buft_alloc_buffer(buft, /*size =*/ 0); // dummy buffer
+@@ -1969,6 +1973,9 @@ bool llama_model_base::load_tensors(llama_model_loader & ml) {
+                 mlock_buf->grow_to(ggml_backend_buffer_get_size(buf));
+             }
+             bufs.emplace_back(buf);
++            if (gqz_slot) {
++                bufs.emplace_back(gqz_slot);
++            }
+         }
+ 
+         std::vector<ggml_backend_buffer_t> buf_ptrs;
 diff --git a/tools/CMakeLists.txt b/tools/CMakeLists.txt
 index c8ad1db43..999635e3b 100644
 --- a/tools/CMakeLists.txt
