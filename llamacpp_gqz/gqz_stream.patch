@@ -249,10 +249,10 @@ index 2eb5e203e..761b8b6e2 100644
      const void * graph_key = nullptr;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..8a6de7a70
+index 000000000..257026ffe
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,601 @@
+@@ -0,0 +1,700 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
@@ -807,11 +807,110 @@ index 000000000..8a6de7a70
 +    gqz_prof_add(buf, "", us, false);
 +}
 +
++// ---- GQZ_BENCH=2: threads in flight. mmv_bf16's arithmetic with each block stamping its start and end ----
++__device__ __forceinline__ unsigned long long gqz_gtimer() { unsigned long long t; asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t)); return t; }
++
++__global__ void gqz_mmv_probe(const unsigned short * __restrict__ w, long long n_blocks, int in_features, const float * __restrict__ xin, float * __restrict__ out, int n_tiles,
++                              unsigned long long * __restrict__ stamps) {
++    extern __shared__ float s_part[];
++    const int T = blockDim.x, tid = threadIdx.x;
++    const int bpr = in_features >> 6;
++    const int rows = T / bpr;
++    if (tid == 0) stamps[2 * blockIdx.x] = gqz_gtimer();
++    for (int tile = blockIdx.x; tile < n_tiles; tile += gridDim.x) {
++        __syncthreads();
++        const long long lb = (long long) tile * T + tid;
++        float acc = 0.f;
++        if (lb < n_blocks) {
++            const unsigned short * wb = w + lb * 64;
++            const float * x = xin + (lb * 64) % in_features;
++            float acc2 = 0.f;
++            #pragma unroll 2
++            for (int k = 0; k < 64; k += 4) {
++                const uint2 wv = *(const uint2 *) (wb + k);
++                const float4 xs = *(const float4 *) (x + k);
++                acc = fmaf(__uint_as_float(wv.x << 16), xs.x, acc);
++                acc2 = fmaf(__uint_as_float(wv.x & 0xFFFF0000u), xs.y, acc2);
++                acc = fmaf(__uint_as_float(wv.y << 16), xs.z, acc);
++                acc2 = fmaf(__uint_as_float(wv.y & 0xFFFF0000u), xs.w, acc2);
++            }
++            acc += acc2;
++        }
++        s_part[tid] = acc;
++        __syncthreads();
++        const long long rr = (long long) tile * rows + tid;
++        if (tid < rows && rr * bpr < n_blocks) {
++            float y = 0.f;
++            for (int j = 0; j < bpr; ++j) y += s_part[tid * bpr + j];
++            out[rr] = y;
++        }
++    }
++    if (tid == 0) stamps[2 * blockIdx.x + 1] = gqz_gtimer();
++}
++
++static void gqz_bench_threads(cudaStream_t stream) {
++    const int in = 1024;
++    const long long rows = 62500, n_blocks = rows * in / 64; // 64 M weights
++    unsigned short * w = nullptr; float * x = nullptr, * out = nullptr; unsigned long long * st = nullptr;
++    const int max_blocks = 4096;
++    if (cudaMalloc(&w, rows * in * 2) != cudaSuccess || cudaMalloc(&x, in * 4) != cudaSuccess || cudaMalloc(&out, rows * 4) != cudaSuccess || cudaMalloc(&st, max_blocks * 16) != cudaSuccess) {
++        fprintf(stderr, "BENCH2 no memory\n");
++        return;
++    }
++    // weights from a host pattern: BF16 values around 1, never zero, so nothing is skipped
++    {
++        std::vector<uint16_t> h(rows * in);
++        for (size_t i = 0; i < h.size(); i++) h[i] = (uint16_t) (0x3F00 + (i * 2654435761u >> 24));
++        if (cudaMemcpy(w, h.data(), h.size() * 2, cudaMemcpyHostToDevice) != cudaSuccess) abort();
++        std::vector<float> xh(in, 0.5f);
++        if (cudaMemcpy(x, xh.data(), in * 4, cudaMemcpyHostToDevice) != cudaSuccess) abort();
++    }
++    std::vector<unsigned long long> hs(max_blocks * 2);
++    for (int T : {32, 64, 96, 128, 192, 256, 384, 512, 1024}) {
++        for (int b : {3, 6, 12, 24, 48, 96, 192, 384, 768, 1536, 3072}) {
++            if (T % 32) continue;
++            const int r = T / (in / 64);
++            const int n_tiles = (int) ((rows + r - 1) / r);
++            if (b > n_tiles) continue;
++            std::vector<double> walls;
++            double mean_c = 0, max_c = 0, spread = 0;
++            for (int pass = 0; pass < 4; pass++) {
++                const auto t = clk::now();
++                gqz_mmv_probe<<<(unsigned) b, T, (size_t) T * 4, stream>>>(w, n_blocks, in, x, out, n_tiles, st);
++                if (cudaStreamSynchronize(stream) != cudaSuccess) abort();
++                walls.push_back(ms_since(t));
++                if (cudaMemcpy(hs.data(), st, b * 16, cudaMemcpyDeviceToHost) != cudaSuccess) abort();
++                // blocks running at once, from the stamps
++                std::vector<std::pair<unsigned long long, int>> ev;
++                unsigned long long t0 = ~0ull, t1 = 0, first_end = ~0ull, last_start = 0, busy = 0;
++                for (int i = 0; i < b; i++) {
++                    ev.push_back({ hs[2 * i], 1 }); ev.push_back({ hs[2 * i + 1], -1 });
++                    t0 = std::min(t0, hs[2 * i]); t1 = std::max(t1, hs[2 * i + 1]);
++                    first_end = std::min(first_end, hs[2 * i + 1]); last_start = std::max(last_start, hs[2 * i]);
++                    busy += hs[2 * i + 1] - hs[2 * i];
++                }
++                std::sort(ev.begin(), ev.end());
++                int cur = 0, mx = 0;
++                for (const auto & e : ev) { cur += e.second; mx = std::max(mx, cur); }
++                if (pass > 0) { mean_c += (double) busy / (double) (t1 - t0) / 3; max_c += (double) mx / 3; spread += (double) (last_start - t0) / 1000.0 / 3; }
++            }
++            std::sort(walls.begin(), walls.end());
++            fprintf(stderr, "BENCH2 T=%d blocks=%d threads=%d wall_ms=%.3f gws=%.2f mean_blocks=%.1f max_blocks=%.1f mean_threads=%.0f max_threads=%.0f last_start_us=%.1f\n", T, b, T * b, walls[1], 64.0 / walls[1],
++                    mean_c, max_c, mean_c * T, max_c * T, spread);
++        }
++    }
++    cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
++}
++
 +// ---- GQZ_BENCH: the cost of a launch and of the logits transfer, on the backend's stream ----
 +__global__ void gqz_empty(int * p) { if (blockIdx.x == 0 && threadIdx.x == 0) *p = 1; }
 +
 +void gqz_bench(void * stream_) {
 +    const cudaStream_t stream = (cudaStream_t) stream_;
++    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 2) {
++        gqz_bench_threads(stream);
++        return;
++    }
 +    int * p = nullptr;
 +    if (cudaMalloc(&p, 4) != cudaSuccess) return;
 +    const auto wait = [&] { if (cudaStreamSynchronize(stream) != cudaSuccess) abort(); };
