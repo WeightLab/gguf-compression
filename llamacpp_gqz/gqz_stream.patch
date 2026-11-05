@@ -83,7 +83,7 @@ index 2eb5e203e..f7b61576e 100644
                      const int last_fused = i + nodes_to_skip;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..e12aa9c8c
+index 000000000..0d8139843
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
 @@ -0,0 +1,495 @@
@@ -322,7 +322,7 @@ index 000000000..e12aa9c8c
 +    void * alloc(size_t bytes) {
 +        bytes = (bytes + 15) & ~(size_t) 15;
 +        if (bytes > left) {
-+            const size_t size = std::max<size_t>(bytes, 64ull << 20);
++            const size_t size = std::max<size_t>(bytes, 16ull << 20);
 +            void * x = nullptr;
 +            check(cudaMalloc(&x, size));
 +            blocks.push_back(x);
@@ -2323,7 +2323,7 @@ index 000000000..9b1b125ab
 +// restore into an anonymous memory file (memfd); returns its descriptor, or -1 with err set
 +int llama_gqz_restore_memfd(const char * path, int n_threads, llama_gqz_stats & st, std::string & err);
 diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
-index bc93c6f9e..d2be21ce3 100644
+index bc93c6f9e..3ba5b75ea 100644
 --- a/src/llama-model-loader.cpp
 +++ b/src/llama-model-loader.cpp
 @@ -1,4 +1,5 @@
@@ -2433,7 +2433,7 @@ index bc93c6f9e..d2be21ce3 100644
      } else {
          GGML_ASSERT(buf != nullptr);
          GGML_ASSERT(w.idx < files.size());
-@@ -1550,6 +1600,63 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
+@@ -1550,6 +1600,64 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
      return data;
  }
  
@@ -2457,7 +2457,8 @@ index bc93c6f9e..d2be21ce3 100644
 +        int group = -1, n = 0;
 +        if (w && sscanf(ggml_get_name(t), "blk.%d.%n", &group, &n) == 1 && n > 0) {
 +            // a layer
-+        } else if (w && live_mode >= 2 && strcmp(ggml_get_name(t), "output.weight") == 0) {
++        } else if (w && live_mode >= 2 && (strcmp(ggml_get_name(t), "output.weight") == 0 || strcmp(ggml_get_name(t), "token_embd.weight") == 0)) {
++            // on a device buffer, a tied output matrix is named after the embedding
 +            group = OUTPUT_GROUP;
 +        } else {
 +            group = -1;
@@ -2497,7 +2498,7 @@ index bc93c6f9e..d2be21ce3 100644
  bool llama_model_loader::load_all_data(
          struct ggml_context * ctx,
          std::vector<ggml_backend_buffer_t> & bufs,
-@@ -1698,7 +1805,71 @@ bool llama_model_loader::load_all_data(
+@@ -1698,7 +1806,73 @@ bool llama_model_loader::load_all_data(
  
          const bool from_mapping = use_mmap || lazy.has(cur);
  
@@ -2525,7 +2526,9 @@ index bc93c6f9e..d2be21ce3 100644
 +            std::string err;
 +            int on_gpu = 0;
 +            int device = -1;
-+            if (!check_tensors && !getenv("LLAMA_GQZ_NOGPU")) {
++            // with live tensors, a large tensor decoded at load would need scratch memory of twice its size or more on the device
++            const bool live_large = getenv("LLAMA_GQZ_LIVE") && n_size > (64u << 20);
++            if (!check_tensors && !getenv("LLAMA_GQZ_NOGPU") && !live_large) {
 +                // a device buffer names its device; a host buffer (embeddings, ternary tensors) is decoded on the first device, then copied back
 +                if (host) {
 +                    device = llama_gqz_cuda_devices() > 0 ? 0 : -1;
@@ -2570,7 +2573,7 @@ index bc93c6f9e..d2be21ce3 100644
              const auto & mapping = mappings.at(weight->idx);
              uint8_t * data = (uint8_t *) mapping->addr() + weight->offs;
  
-@@ -1840,6 +2011,22 @@ bool llama_model_loader::load_all_data(
+@@ -1840,6 +2014,22 @@ bool llama_model_loader::load_all_data(
  
      // check if this is the last call and do final cleanup
      if (size_done >= size_data) {
