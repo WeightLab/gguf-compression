@@ -1,0 +1,38 @@
+# Plan: weights decoded during inference inside llama.cpp
+
+Written 2026-11-05 at the author's request. In the private llama.cpp clone (b11727, commit 8f97d82, on top of `llamacpp_gqz/gqz_stream.patch`);
+nothing goes upstream. So far a `.gqz` is decoded once, at load (`RESULTS.md` sections 25, 30): it saves disk, not VRAM. Here the weights stay coded
+in VRAM and each layer is decoded when it runs, as the DF11 and idx8 runtimes do in transformers. Order set by the author: F16/BF16 first, then the idx8 kernels.
+
+## Stage 1: F16 and BF16, one layer at a time, with the GQZ2 kernels
+
+Scope: CUDA, one GPU, one model and one context at a time. `LLAMA_GQZ_LIVE=1` turns it on; off, nothing changes.
+
+- **Slot.** Each `blk.N.` tensor that is coded and at least 64 KiB gets its address at load, inside one device buffer as large as the largest layer. All layers
+  overlap at the same addresses, so tensor pointers never change and views stay valid. Other tensors (norms, the output matrix) are decoded at load as before.
+  `LLAMA_GQZ_LIVE=2` puts the output matrix in the slot too.
+- **Store.** The coded fields stay in VRAM with their tables and block starts (computed once). Decoding shares one scratch buffer, as large as the largest tensor needs.
+- **Hook.** In `ggml_cuda_graph_evaluate_and_capture`, before a node runs (and before fusion is tried, looking a few nodes ahead), if the node reads a tensor
+  of a layer that is not in the slot, the layer's kernels are launched on the node's own stream, so order holds without a host wait. A node that would read a tensor of another layer aborts rather than computing with wrong weights.
+- **Other readers.** CUDA graphs are turned off while live tensors exist, since a captured graph would not re-check the slot. Reads and copies of a live tensor out of the
+  backend decode its layer first.
+- **Limits accepted for now.** A live tensor out of device memory at load is an error (it has no host copy to fall back on). Concurrent streams are refused.
+
+Measured on the GTX 1050 Ti, Qwen3-0.6B in BF16 and F16: logits against the `.gguf`, each tensor against the CPU decoder, the VRAM used, the time at batch 512 and at batch 1. Predictions in `PREDICTIONS.md`.
+
+## Stage 2: the idx8 kernels in llama.cpp
+
+Whatever stage 1 gives, because it is the order the author set; stage 1's numbers say how much is at stake.
+
+1. **idx8 decode** (`decode_idx8_v4s3`, `idx8-kernels/cuda/kernels.py`; exact on this GPU since 2026-10-26) in the same hook, reading the idx8 tensors `llamacpp_idx8/idx8.patch` already
+   puts in a GGUF. It is a drop-in for stage 1's decode: same slot, faster kernel.
+2. **Fused decode + product** (`FusedMatvec2` variant 4, `FusedMatvecAny`): `ggml_cuda_op_mul_mat` over an idx8 tensor at batch 1 decodes while multiplying, with no slot and no scratch. This is what made the
+   transformers runtime 0.88-0.94x BF16 per token on large GPUs. It needs input widths that are multiples of 64 and has only run under torch. Not yet measured on this GPU in a product.
+3. **Batches above 1**: decode into the slot (1) when the fused kernel does not apply.
+
+## Stage 3: overflow to the CPU
+
+Unlike transformers, llama.cpp puts what does not fit on the CPU (`-ngl`). A CPU layer stays decoded at load, for now. To measure: elapsed as `-ngl` falls, against the `.gguf`, expecting a cost proportional to the layers on the GPU. A large gap
+is a margin to record. Then a live CPU path if the numbers ask for it.
+
+Anything found on the way that llama.cpp could do better goes to `LLAMACPP_MARGINS.md`, solved or not.

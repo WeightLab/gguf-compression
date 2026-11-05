@@ -1219,3 +1219,17 @@ Result of L13, added 2026-11-04 (`results/llamacpp_gqz_decode/run_mutants.log`, 
 - I5. Decode kernels v5 / v3 at most 1.0 at B = 64 and within 0.8-1.2 at B = 256. Section 17 found this GPU behaves differently from the GTX 1050 Ti, so decode7's chain latency gain may not carry over; a ratio over 1 keeps the default in question for Intel.
 
 Result, added 2026-11-04 (`RESULTS.md` section 29). I4 held (71 tests, 12 of 12 restores). I5 held (0.607, 0.882).
+
+## Weights decoded during inference in llama.cpp, stage 1 (written 2026-11-05 before any code of it ran; committed on their own)
+
+`LLAMACPP_LIVE_PLAN.md`. GTX 1050 Ti, Qwen3-0.6B: `model-bf16.gguf` (28 layers; model buffers 1,137 MiB on the GPU, of which the output matrix 297 MiB, so layers about 840 MiB, section 30's logs) and an F16 file quantized from it, B = 256. `live 1` = `LLAMA_GQZ_LIVE=1`, `resident` = the `.gguf` without mmap. Eval time = elapsed after the load ends, from the log's timestamps. The estimates use section 29's 66.72% of the file and section 30's 262 ms of kernels for the whole BF16 file (so about 190 ms for the layers).
+
+- M1. `live 1` and `live 2` logits equal the `.gguf`'s, by `cmp`, at batch 512 and at batch 1, on both files.
+- M2. Each live tensor decoded by the live path equals the CPU decoder's bytes (`LLAMA_GQZ_GPU_CHECK=1`), on both files.
+- M3. BF16, sum of the model's device memory in `live 1` (resident tensors + store + slot + scratch), by the loader's log: at most 0.85 of 1,137 MiB (estimate 297 + 560 + 30 + 12 = about 900 MiB, 0.79). Peak `memory.used` by `nvidia-smi` lower than `resident` by at least 150 MiB.
+- M4. `live 2` needs more device memory than `resident`, on BF16 (slot 297 MiB + scratch about 594 MiB + store about 760 MiB). So the output matrix is not worth it on this model.
+- M5. BF16, batch 512: eval time `live 1` / `resident` within 1.05-1.40.
+- M6. BF16, batch 1: time per token `live 1` / `resident` within 4-15; added time per token 150-300 ms. So at batch 1 this path is too slow to be the end of the road, and idx8's fused kernel is what must fix it.
+- M7. The F16 file: size within 2 points of BF16's 66.72% (the exponent field has the same entropy to within 0.01 bits, `results/ternary2/f16_split.txt`, on other tensors for F16), M5 and M6's ranges also hold.
+- M8. Mutants, each with the check off where it would hide them. Slot never decoded, layer number off by one, residency marked without decoding: logits differ. A second layer read by a node with the abort in place: abort, not wrong logits. Decoding on the default stream instead of the node's: may survive (a race, not a certainty), recorded either way.
+
