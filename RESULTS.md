@@ -1482,3 +1482,42 @@ Predictions L1-L7 (commit dc11ee3), L8-L13 (9dc1e1f), note on L13 (02b429b). `ll
 Predictions: L1 held. L2 held (1,028 ms, 0.21). L3 missed in the first design. L4 held in the first design and is mixed in the second: uploads exceed kernels on Q8_0, Q6_K, Q4_K_M, IQ4_XS, bitnet-large and BF16, not on 2B4T (307, 351). L5, L6 missed in the first design. L8-L13 held.
 
 Scope: one GPU and CPU, seven files, one text chunk.
+
+## 31. Weights decoded during inference inside llama.cpp (2026-11-05)
+
+Plan `LLAMACPP_LIVE_PLAN.md`; predictions M1-M9 (commit 43ea097; note and M9 in the commit after 0c7b97b), N1-N7 (10e1e8d), P1-P4 (537289e). Patch `llamacpp_gqz/gqz_stream.patch`; logs `results/llamacpp_live/` (first GQZ2 run at the top, `run2/` second design and mutants, `run3/` idx8, `run4/` and `run5/` overflow). GTX 1050 Ti, driver 560.94, Ryzen 3 1300X, WSL2, one text (C1p, English). Qwen3-0.6B: `model-bf16.gguf`, an F16 file quantized from it, and `model-idx8.gguf` (0.6773 of BF16). All measured. Eval = from the log's "calculating perplexity" to "seconds per pass"; medians of rounds.
+
+So far a `.gqz` saved disk and no VRAM. Now the layers stay coded in VRAM and are decoded when they run. All 28 layers overlap at the same addresses of one 30 MiB buffer, so no tensor pointer changes; before a node reads a layer that is not there, its kernels go onto the node's own stream. The output matrix (297 MiB) stays decoded, since keeping it coded needs more memory than it saves (M4).
+
+| path, BF16 | eval, batch 1, 128 tokens, s | / `.gguf` | eval, batch 512, s | / `.gguf` | device memory while busy at batch 1 / `.gguf`, MiB | logits |
+|---|---|---|---|---|---|---|
+| `.gguf`, all decoded (`run3/`) | 2.538 | 1 | 0.674 | 1 | 1,581 | reference |
+| GQZ2 per layer (`run2/`; its `.gguf` 2.458, 0.671) | 17.101 | 6.96 | 0.726 | 1.08 | 1,422 / 1,580 | equal, `cmp` |
+| idx8 per layer (`run3/`) | 7.342 | 2.89 | 0.650 | 0.96 | 1,411 / 1,581 | equal, `cmp` |
+| idx8 inside the product at batch 1, per layer above it (`run3/`) | 4.110 | 1.62 | 0.667 | 0.99 | 1,411 / 1,581 | batch 512 equal; batch 1 mean KLD below 0.000005, same top token 100%, Δp RMS 0.005% |
+
+- **Decoding inside the product is what makes batch 1 usable here: 32 ms per token against 20 for all-decoded, 57 per layer with idx8 and 134 per layer with GQZ2.** `fused_mmvf_idx8` is the transformers runtime's kernel over F32, at 256 threads because 512 do not fit a Pascal GPU's shared memory. At a context of 512, one round each: slot 2.74x, fused 1.47x (`c512b1_*`), since evaluation grows with the context and decoding does not.
+- **One pass over the layers, timed: GQZ2 121.3 ms, idx8 56.3 ms** (`bf16_b1_live1_timed.log`, `run3/b1_slot_timed.log`; 3,612 layer decodes, including those of the warm-up pass). GQZ2 first decodes into a scratch of 16-bit symbols and then packs; idx8's kernel writes BF16 directly.
+- **The F16 path behaves as BF16**: file 66.73%, 6.72x at batch 1, 1.12x at batch 512, logits equal (`run2/`). F16 has no fused kernel: idx8 is BF16 only.
+- **Memory saved: 158-170 MiB of 1,137 MiB of model on this model, while 239 was expected for idx8** (1,137 - 297 - 30 - 571). About 69 MiB not located. The output matrix keeps most of what could be saved: a model with a smaller share of it should save more (estimate, not measured).
+- **At batch 512 the path costs little or nothing**: idx8's 0.96-0.99x is below the `.gguf` although it does more work; cause not located (`LLAMACPP_MARGINS.md`).
+- Load: elapsed at batch 512 about 4.3-4.6 s for idx8 and 3.9 s for GQZ2, against 2.7 s: the embedding and output are decoded on the CPU, so no large device scratch is needed. The first design decoded them on the GPU and peaked at 2,397 MiB at batch 1, above the `.gguf`'s 1,487 (kept in the first logs).
+
+**Overflow to the CPU** (`run5/table.txt`, five rounds; `run4/` two rounds, too noisy, kept). Time per token against the `.gguf`, extra ms, medians:
+
+| `-ngl` (layers on the GPU) | `.gguf` eval s | idx8 per layer, extra ms | idx8 inside the product, extra ms | below the `.gguf`, MiB (slot, fused) |
+|---|---|---|---|---|
+| 99 (28) | 2.504 | 37.4 | 12.1 | 170, 170 |
+| 21 (20) | 2.892 | 29.1 | 6.6 | 106, 132 |
+| 14 (13) | 3.559 | 11.0 | 3.6 | 58, 76 |
+| 7 (6) | 4.853 | 9.9 | 0.1 | 18, 18 |
+| 0 (0) | 6.175 | -6.6 | -5.7 | 0, 0 |
+
+The extra cost falls with the layers on the GPU, about in proportion for the slot path, and faster for the fused one. On the minima `-ngl` 0 is 5.231-5.245 s against 5.254 s, equal; the `.gguf`'s rounds there spread over 5.25-8.68 s, so its median is not a good reference. Logits equal at `-ngl` 14 and 0 (`run4/run_ngl.log`).
+
+Mutants. GQZ2 (`run2/run_live2.log`, batch 512): residency marked without decoding, layer off by one, F16 repack for BF16, and decoding on the default stream change the logits; a stale slot aborts on the check; a read outside the graph not decoded fails `LLAMA_GQZ_GPU_CHECK`. Removing the look-ahead before fusion survives (logits equal), so nothing here shows that look-ahead is needed; the check stays. idx8 (`run3/run_idx8.log`, batch 1): sign flipped, activations at a wrong offset, output rows off by one raise PPL from 99.46 to above 3 x 10^7; two errors in the tables fail the check.
+
+Failure kept: in the first run `LLAMA_GQZ_LIVE=2` did nothing, because a tied output matrix is named `token_embd.weight`, and its numbers looked normal; the logs of decode counts showed it. Fixed and measured in `run2/`. Also, a rebuild missed a changed source because `tar` restored an older timestamp; the linker caught it, and the desktop's files are now touched after each copy.
+
+Not tested: a model that fits only because it stays coded, other models and texts (one model, one text), several GPUs or contexts, GPUs with CUDA graphs (Volta and newer; live tensors turn graphs off, which costs them speed these numbers do not show), real generation (`llama-perplexity` only), non-CUDA backends. A live tensor out of memory at load is an error; there is no fallback.
+

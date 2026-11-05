@@ -35,6 +35,8 @@ Files with 16-bit tensors, since 2026-11-04 (`RESULTS.md` section 29), B = 256: 
 66.72% (zstd -3 77.93%), restored byte for byte, logits identical in llama.cpp. `gpu_decode.py` now takes decode7 by default, chosen per stream.
 In llama.cpp with the model on a GTX 1050 Ti (section 30), GPU kernels decode at load in 0.40-1.30 s against 2.31-8.18 s on the CPU, on seven files, and a `.gqz` run takes 1.05-1.35x the elapsed time of its `.gguf`.
 
+Weights kept coded in VRAM inside llama.cpp, since 2026-11-05 (`RESULTS.md` section 31; Qwen3-0.6B, GTX 1050 Ti, one text): decoded inside the product at batch 1 by the idx8 kernel, 1.62x the time per token of all-decoded, with logits within a KLD below 0.000005; per layer with exact logits, idx8 2.89x and GQZ2 6.96x at batch 1, 0.96-1.08x at batch 512. Device memory 158-170 MiB lower of 1,137 MiB of model.
+
 *Corrected 2026-10-28:* the first version of this table (an estimate) left the 7.83 MB header raw in
 the idx8-style columns while zstd compressed it, which made the idx8-style files 0.23 (ternary) to 0.76
 (IQ4_XS) points larger than like for like (review

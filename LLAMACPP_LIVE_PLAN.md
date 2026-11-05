@@ -36,3 +36,8 @@ Unlike transformers, llama.cpp puts what does not fit on the CPU (`-ngl`). A CPU
 is a margin to record. Then a live CPU path if the numbers ask for it.
 
 Anything found on the way that llama.cpp could do better goes to `LLAMACPP_MARGINS.md`, solved or not.
+
+## Status, 2026-11-05
+
+Stages 1, 2 and the measurement of stage 3 are done on one model and one GPU: `RESULTS.md` section 31. Next, in order of what they would settle: a model that fits on the GPU only because it stays coded; real generation instead of `llama-perplexity`; a GPU with CUDA graphs; fused kernel variant 5. A live CPU path is not asked for by these numbers: without decoding on the GPU the CPU layers run as the `.gguf`'s.
+
