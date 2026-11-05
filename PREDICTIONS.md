@@ -1380,3 +1380,13 @@ The rule: for a BF16 matrix by one vector with rows a multiple of 64 weights, `m
 
 Results of M10-M14, added 2026-11-05 (`results/generation/round9/table.txt`, `run_m.log`). M10 held: 19.44 against 21.46 ms, 0.906, and 0.87-0.89 on the three other prompts, 128 of 128 tokens. M11 held: KLD below 0.000005, Δp RMS 0.004%, batch 512 logits byte-equal. M12 missed: 0.963. M13 held: 128 of 128, 0.94. M14 held: three mutants change the tokens; the no-mutant control does not.
 
+
+## Fewer instructions per symbol (written 2026-11-05 before these kernels compiled or ran; committed on their own)
+
+`results/generation/sim_lookups.py` on the real exponents (`round10/sim_lookups.txt`, estimates): a warp pays per group the most lookups of any of its 32 threads, 0.43 iterations per weight now (3 symbols, groups of 8), 0.40 with groups of 16, 0.40 with 5 symbols per entry in groups of 8. Exponents of each tensor span at most 28 values except for 1-5 weights of exponent 0 (`round10/exponent_range.txt`). `LLAMA_IDX8_VARIANT=16` and `32`: variant 3 with those groups. `LLAMA_IDX8_VARIANT=5`: 5 symbols of 5 bits per entry, in a 64-bit register with no store to shared memory, exponent 0 by the slow path. `LLAMA_IDX8_CHECK=1` multiplies by each basis vector and compares each weight with the decoder's.
+
+- R1. Per token, all coded, against variant 3 (27.38 ms): groups of 16 at most 0.99; groups of 32, at 18 blocks because 3 fit per SM, at most 1.00.
+- R2. Variant 5 at T of 256, 24 blocks: at most 25.5 ms per token, at most 0.95 of variant 3.
+- R3. The best of them / `mmv_bf16`, in the same run: at most 1.30 (1.41 now).
+- R4. `LLAMA_IDX8_CHECK`: 0 wrong weights on every fused tensor, for variants 3 and 5. Mutants of variant 5: exponent 0 not marked, base off by one, the 5-symbol count wrong: wrong weights above 0 on each.
+- R5. Tokens equal to the `.gguf`'s, 128 of 128, on all variants that pass R4.
