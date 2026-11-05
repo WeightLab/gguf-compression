@@ -1,0 +1,153 @@
+== A: generation, 32-token prompt, 128 tokens; three processes of three rounds, rounds 2-3 of each
+gguf: median ms per token 21.43 (range 21.14-21.90), / gguf 1.000, hashes 1, tokens equal to gguf 128/128
+slot: median ms per token 62.64 (range 58.10-62.88), / gguf 2.923, hashes 1, tokens equal to gguf 128/128
+fused: median ms per token 35.14 (range 33.64-36.55), / gguf 1.640, hashes 1, tokens equal to gguf 128/128
+live: median ms per token 123.30 (range 120.60-126.18), / gguf 5.753, hashes 1, tokens equal to gguf 128/128
+gqz: median ms per token 22.82 (range 21.37-23.12), / gguf 1.065, hashes 1, tokens equal to gguf 128/128
+f16gguf: median ms per token 22.74 (range 21.15-23.07), / gguf 1.061, hashes 1, tokens equal to gguf 128/128
+f16live: median ms per token 121.92 (range 119.68-131.06), / gguf 5.689, hashes 1, tokens equal to gguf 128/128
+
+== B: host phases, no node waits (hostonly); us per token in generation, ms in the 512-token prompt's process
+gguf total 22135 us/token; batch_init 14, memory_init 18, graph_reuse 5, graph_build 5, graph_alloc 7, set_inputs 7, split_wait 0, split_copy 677, split_compute 2144, logits_queue 13, sync 19091
+slot total 59860 us/token; batch_init 14, memory_init 18, graph_reuse 5, graph_build 5, graph_alloc 5, set_inputs 7, split_wait 0, split_copy 688, split_compute 3044, logits_queue 14, sync 55899
+fused total 35207 us/token; batch_init 15, memory_init 18, graph_reuse 6, graph_build 5, graph_alloc 5, set_inputs 6, split_wait 0, split_copy 709, split_compute 2910, logits_queue 15, sync 31357
+live total 123776 us/token; batch_init 13, memory_init 19, graph_reuse 6, graph_build 5, graph_alloc 5, set_inputs 7, split_wait 0, split_copy 643, split_compute 4074, logits_queue 14, sync 118832
+
+-- gguf gen: node time 2504.1 ms; by op: MUL_MAT 71.0%, RMS_NORM 18.1%, FLASH_ATTN_EXT 6.2%, SET_ROWS 4.2%, GET_ROWS 0.3%, ADD 0.2%
+    17.5%     438.2 ms n= 1792 MUL_MAT ffn_gate fused3 src0=bf16 1024x3072 rows1=1
+    15.0%     375.9 ms n=   64 MUL_MAT result_output fused1 src0=bf16 1024x151936 rows1=1
+     9.3%     233.1 ms n= 1792 MUL_MAT Qcur fused1 src0=bf16 1024x2048 rows1=1
+     9.0%     225.9 ms n= 3648 RMS_NORM norm fused2 src0=f32 1024x1 rows1=0
+     8.9%     223.5 ms n= 1792 MUL_MAT ffn_out fused2 src0=bf16 3072x1024 rows1=1
+     6.9%     173.5 ms n= 1728 MUL_MAT node fused2 src0=bf16 2048x1024 rows1=1
+     6.6%     166.2 ms n= 1792 MUL_MAT Vcur fused1 src0=bf16 1024x1024 rows1=1
+     6.5%     162.7 ms n= 1792 MUL_MAT Kcur fused1 src0=bf16 1024x1024 rows1=1
+     6.2%     154.5 ms n= 1792 FLASH_ATTN_EXT node fused1 src0=f32 128x1 rows1=256
+     4.6%     115.2 ms n= 1792 RMS_NORM norm fused3 src0=f32 128x16 rows1=0
+
+-- slot gen: node time 5189.2 ms; by op: decode_layer 49.8%, MUL_MAT 35.0%, RMS_NORM 9.9%, FLASH_ATTN_EXT 3.1%, SET_ROWS 2.1%, GET_ROWS 0.1%, ADD 0.1%
+    49.8%    2584.6 ms n= 7787 decode_layer
+     8.5%     442.1 ms n= 1792 MUL_MAT ffn_gate fused3 src0=bf16 1024x3072 rows1=1
+     7.5%     387.7 ms n=   64 MUL_MAT result_output fused1 src0=bf16 1024x151936 rows1=1
+     5.4%     280.4 ms n= 3648 RMS_NORM norm fused2 src0=f32 1024x1 rows1=0
+     4.8%     247.0 ms n= 1792 MUL_MAT Qcur fused1 src0=bf16 1024x2048 rows1=1
+     4.3%     224.8 ms n= 1792 MUL_MAT ffn_out fused2 src0=bf16 3072x1024 rows1=1
+     3.4%     174.7 ms n= 1728 MUL_MAT node fused2 src0=bf16 2048x1024 rows1=1
+     3.3%     168.7 ms n= 1792 MUL_MAT Kcur fused1 src0=bf16 1024x1024 rows1=1
+     3.1%     163.4 ms n= 1792 MUL_MAT Vcur fused1 src0=bf16 1024x1024 rows1=1
+     3.1%     159.8 ms n= 1792 FLASH_ATTN_EXT node fused1 src0=f32 128x1 rows1=256
+
+-- fused gen: node time 3819.3 ms; by op: MUL_MAT 70.7%, RMS_NORM 11.9%, ADD 6.0%, FLASH_ATTN_EXT 4.1%, GLU 3.0%, SET_ROWS 2.8%, decode_layer 1.2%, GET_ROWS 0.2%
+    11.1%     423.9 ms n= 1792 MUL_MAT ffn_out fused1 src0=bf16 3072x1024 rows1=1 idx8fused
+    11.1%     423.3 ms n= 1792 MUL_MAT ffn_up fused1 src0=bf16 1024x3072 rows1=1 idx8fused
+    11.0%     420.4 ms n= 1792 MUL_MAT ffn_gate fused1 src0=bf16 1024x3072 rows1=1 idx8fused
+    10.0%     382.7 ms n=   64 MUL_MAT result_output fused1 src0=bf16 1024x151936 rows1=1
+     8.4%     318.9 ms n= 1792 MUL_MAT node fused1 src0=bf16 2048x1024 rows1=1 idx8fused
+     8.2%     314.4 ms n= 1792 MUL_MAT Qcur fused1 src0=bf16 1024x2048 rows1=1 idx8fused
+     5.8%     222.0 ms n= 3648 RMS_NORM norm fused2 src0=f32 1024x1 rows1=0
+     5.5%     211.2 ms n= 1792 MUL_MAT Kcur fused1 src0=bf16 1024x1024 rows1=1 idx8fused
+     5.4%     206.3 ms n= 1792 MUL_MAT Vcur fused1 src0=bf16 1024x1024 rows1=1 idx8fused
+     4.1%     155.9 ms n= 1792 FLASH_ATTN_EXT node fused1 src0=f32 128x1 rows1=256
+
+-- live gen: node time 9488.1 ms; by op: decode_layer 71.8%, MUL_MAT 19.3%, RMS_NORM 5.9%, FLASH_ATTN_EXT 1.7%, SET_ROWS 1.2%, GET_ROWS 0.1%, ADD 0.0%
+    71.8%    6810.7 ms n= 9547 decode_layer
+     4.7%     443.4 ms n= 1792 MUL_MAT ffn_gate fused3 src0=bf16 1024x3072 rows1=1
+     4.0%     383.4 ms n=   64 MUL_MAT result_output fused1 src0=bf16 1024x151936 rows1=1
+     3.3%     311.6 ms n= 3648 RMS_NORM norm fused2 src0=f32 1024x1 rows1=0
+     2.7%     257.3 ms n= 1792 MUL_MAT Qcur fused1 src0=bf16 1024x2048 rows1=1
+     2.4%     225.9 ms n= 1792 MUL_MAT ffn_out fused2 src0=bf16 3072x1024 rows1=1
+     1.9%     178.9 ms n= 1728 MUL_MAT node fused2 src0=bf16 2048x1024 rows1=1
+     1.8%     170.4 ms n= 1792 MUL_MAT Kcur fused1 src0=bf16 1024x1024 rows1=1
+     1.8%     168.8 ms n= 1792 MUL_MAT Vcur fused1 src0=bf16 1024x1024 rows1=1
+     1.7%     164.3 ms n= 1792 FLASH_ATTN_EXT node fused1 src0=f32 128x1 rows1=256
+
+-- gguf prompt: node time 410.2 ms; by op: MUL_MAT 68.1%, FLASH_ATTN_EXT 19.2%, RMS_NORM 8.0%, ADD 1.9%, GLU 1.7%, SET_ROWS 1.0%, GET_ROWS 0.0%
+    19.2%      78.7 ms n=   28 FLASH_ATTN_EXT node fused1 src0=f32 128x512 rows1=512
+    13.9%      57.2 ms n=   28 MUL_MAT Qcur fused1 src0=bf16 1024x2048 rows1=512
+    12.6%      51.7 ms n=   27 MUL_MAT ffn_out fused1 src0=bf16 3072x1024 rows1=512
+    11.1%      45.6 ms n=   27 MUL_MAT ffn_up fused1 src0=bf16 1024x3072 rows1=512
+    11.1%      45.4 ms n=   27 MUL_MAT ffn_gate fused1 src0=bf16 1024x3072 rows1=512
+     8.7%      35.9 ms n=   28 MUL_MAT node fused1 src0=bf16 2048x1024 rows1=512
+     4.5%      18.6 ms n=   28 MUL_MAT Kcur fused1 src0=bf16 1024x1024 rows1=512
+     4.5%      18.6 ms n=   28 MUL_MAT Vcur fused1 src0=bf16 1024x1024 rows1=512
+     4.2%      17.2 ms n=   28 RMS_NORM norm fused3 src0=f32 128x16 rows1=0
+     2.5%      10.1 ms n=   28 RMS_NORM norm fused5 src0=f32 128x8 rows1=0
+
+-- slot prompt: node time 445.1 ms; by op: MUL_MAT 61.2%, FLASH_ATTN_EXT 17.8%, decode_layer 9.4%, RMS_NORM 7.2%, ADD 1.9%, GLU 1.6%, SET_ROWS 0.9%, GET_ROWS 0.0%
+    17.8%      79.4 ms n=   28 FLASH_ATTN_EXT node fused1 src0=f32 128x512 rows1=512
+    11.6%      51.5 ms n=   28 MUL_MAT Qcur fused1 src0=bf16 1024x2048 rows1=512
+    11.6%      51.4 ms n=   27 MUL_MAT ffn_out fused1 src0=bf16 3072x1024 rows1=512
+    10.2%      45.4 ms n=   27 MUL_MAT ffn_up fused1 src0=bf16 1024x3072 rows1=512
+    10.2%      45.3 ms n=   27 MUL_MAT ffn_gate fused1 src0=bf16 1024x3072 rows1=512
+     9.4%      41.6 ms n=  308 decode_layer
+     8.0%      35.7 ms n=   28 MUL_MAT node fused1 src0=bf16 2048x1024 rows1=512
+     4.1%      18.5 ms n=   28 MUL_MAT Kcur fused1 src0=bf16 1024x1024 rows1=512
+     4.1%      18.4 ms n=   28 MUL_MAT Vcur fused1 src0=bf16 1024x1024 rows1=512
+     3.7%      16.7 ms n=   28 RMS_NORM norm fused3 src0=f32 128x16 rows1=0
+
+-- fused prompt: node time 463.9 ms; by op: MUL_MAT 61.2%, FLASH_ATTN_EXT 17.3%, decode_layer 9.5%, RMS_NORM 7.4%, ADD 2.0%, GLU 1.7%, SET_ROWS 1.0%, GET_ROWS 0.0%
+    17.3%      80.3 ms n=   28 FLASH_ATTN_EXT node fused1 src0=f32 128x512 rows1=512
+    12.3%      56.9 ms n=   28 MUL_MAT Qcur fused1 src0=bf16 1024x2048 rows1=512
+    11.4%      52.9 ms n=   27 MUL_MAT ffn_out fused1 src0=bf16 3072x1024 rows1=512
+     9.9%      46.1 ms n=   27 MUL_MAT ffn_up fused1 src0=bf16 1024x3072 rows1=512
+     9.9%      46.1 ms n=   27 MUL_MAT ffn_gate fused1 src0=bf16 1024x3072 rows1=512
+     9.5%      44.0 ms n=  371 decode_layer
+     8.0%      36.9 ms n=   28 MUL_MAT node fused1 src0=bf16 2048x1024 rows1=512
+     4.2%      19.3 ms n=   28 MUL_MAT Kcur fused1 src0=bf16 1024x1024 rows1=512
+     4.1%      19.2 ms n=   28 MUL_MAT Vcur fused1 src0=bf16 1024x1024 rows1=512
+     3.7%      17.2 ms n=   28 RMS_NORM norm fused3 src0=f32 128x16 rows1=0
+
+-- live prompt: node time 517.3 ms; by op: MUL_MAT 53.2%, decode_layer 20.9%, FLASH_ATTN_EXT 15.5%, RMS_NORM 6.5%, ADD 1.6%, GLU 1.4%, SET_ROWS 0.8%, GET_ROWS 0.0%
+    20.9%     108.2 ms n=  342 decode_layer
+    15.5%      80.4 ms n=   28 FLASH_ATTN_EXT node fused1 src0=f32 128x512 rows1=512
+    10.1%      52.3 ms n=   28 MUL_MAT Qcur fused1 src0=bf16 1024x2048 rows1=512
+    10.0%      51.9 ms n=   27 MUL_MAT ffn_out fused1 src0=bf16 3072x1024 rows1=512
+     8.9%      45.8 ms n=   27 MUL_MAT ffn_gate fused1 src0=bf16 1024x3072 rows1=512
+     8.8%      45.7 ms n=   27 MUL_MAT ffn_up fused1 src0=bf16 1024x3072 rows1=512
+     6.9%      35.9 ms n=   28 MUL_MAT node fused1 src0=bf16 2048x1024 rows1=512
+     3.6%      18.7 ms n=   28 MUL_MAT Kcur fused1 src0=bf16 1024x1024 rows1=512
+     3.6%      18.6 ms n=   28 MUL_MAT Vcur fused1 src0=bf16 1024x1024 rows1=512
+     3.3%      17.1 ms n=   28 RMS_NORM norm fused3 src0=f32 128x16 rows1=0
+
+== C: variations; prompt ms per token (rounds 2-3) and generated ms per token
+gguf np32 ub32: prompt 2.10, gen 22.6; ub128: prompt 2.15, gen 22.6; ub512: prompt 2.06, gen 22.1
+gguf np128 ub32: prompt 1.90, gen 22.1; ub128: prompt 1.01, gen 23.4; ub512: prompt 0.99, gen 22.6
+gguf np512 ub32: prompt 1.90, gen 22.6; ub128: prompt 0.97, gen 22.6; ub512: prompt 0.71, gen 22.9
+gguf np2048 ub32: prompt 2.07, gen 24.5; ub128: prompt 1.17, gen 24.6; ub512: prompt 0.89, gen 24.8
+gguf context 128, filled to 56: prompt 69 ms, gen 22.3 ms per token
+gguf context 512, filled to 440: prompt 352 ms, gen 22.4 ms per token
+gguf context 2048, filled to 1976: prompt 1818 ms, gen 24.6 ms per token
+gguf context 8192, filled to 8120: prompt 12933 ms, gen 31.5 ms per token
+gguf threads 1: gen 22.4 ms per token
+gguf threads 2: gen 21.8 ms per token
+gguf threads 4: gen 21.9 ms per token
+slot np32 ub32: prompt 3.29, gen 60.6; ub128: prompt 3.24, gen 60.1; ub512: prompt 3.31, gen 60.9
+slot np128 ub32: prompt 3.05, gen 59.3; ub128: prompt 1.27, gen 60.5; ub512: prompt 1.28, gen 60.5
+slot np512 ub32: prompt 3.09, gen 61.2; ub128: prompt 1.25, gen 60.2; ub512: prompt 0.80, gen 61.2
+slot np2048 ub32: prompt 3.25, gen 62.3; ub128: prompt 1.45, gen 62.6; ub512: prompt 0.97, gen 63.1
+slot context 128, filled to 56: prompt 105 ms, gen 60.3 ms per token
+slot context 512, filled to 440: prompt 390 ms, gen 60.4 ms per token
+slot context 2048, filled to 1976: prompt 1915 ms, gen 61.5 ms per token
+slot context 8192, filled to 8120: prompt 13301 ms, gen 70.6 ms per token
+slot threads 1: gen 62.9 ms per token
+slot threads 2: gen 61.4 ms per token
+slot threads 4: gen 61.3 ms per token
+fused np32 ub32: prompt 3.26, gen 35.2; ub128: prompt 3.29, gen 35.4; ub512: prompt 3.30, gen 35.4
+fused np128 ub32: prompt 2.97, gen 33.8; ub128: prompt 1.23, gen 33.6; ub512: prompt 1.23, gen 33.8
+fused np512 ub32: prompt 3.17, gen 36.5; ub128: prompt 1.26, gen 35.5; ub512: prompt 0.78, gen 36.3
+fused np2048 ub32: prompt 3.21, gen 39.1; ub128: prompt 1.43, gen 37.6; ub512: prompt 0.99, gen 39.1
+fused context 128, filled to 56: prompt 111 ms, gen 36.7 ms per token
+fused context 512, filled to 440: prompt 409 ms, gen 37.0 ms per token
+fused context 2048, filled to 1976: prompt 1889 ms, gen 35.5 ms per token
+fused context 8192, filled to 8120: prompt 13363 ms, gen 43.2 ms per token
+fused threads 1: gen 34.9 ms per token
+fused threads 2: gen 34.5 ms per token
+fused threads 4: gen 34.6 ms per token
+
+== D: 512-token prompt, 15 processes in turn, 4 passes each
+last gguf: first pass median 391.0 ms (364.7-411.7) / gguf 1.000; later passes median 367.1 (347.6-390.4), quartiles 350.1-370.1, / gguf 1.000
+last gqz: first pass median 387.0 ms (365.5-406.6) / gguf 0.990; later passes median 369.2 (348.2-385.4), quartiles 349.8-370.7, / gguf 1.006
+last slot: first pass median 429.1 ms (399.2-464.6) / gguf 1.098; later passes median 404.6 (381.2-423.6), quartiles 383.3-406.6, / gguf 1.102
+all gguf: first pass median 731.1 ms (678.1-896.6) / gguf 1.000; later passes median 473.4 (447.6-491.8), quartiles 453.5-481.0, / gguf 1.000
+all gqz: first pass median 767.8 ms (672.6-910.7) / gguf 1.050; later passes median 476.2 (447.6-507.2), quartiles 451.1-484.5, / gguf 1.006
+all slot: first pass median 783.6 ms (714.5-863.1) / gguf 1.072; later passes median 507.7 (479.6-544.7), quartiles 483.9-512.1, / gguf 1.073

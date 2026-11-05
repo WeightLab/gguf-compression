@@ -1279,3 +1279,16 @@ The author asked to look at each step from the prompt to the output, with variat
 
 Anything found goes to `LLAMACPP_MARGINS.md` with its measured size.
 
+Results of Q1-Q7, added 2026-11-05 (`results/generation/table.txt`, `run_gen.log`). Q1 held, and more: 128 of 128 tokens equal on every path including fused; `llama-completion` gives the same text on the `.gguf` and on fused, and the same as `gqz-prof`. Q2 held (fused 1.64, idx8 per layer 2.92, GQZ2 per layer 5.75). Q3 held (waiting 86% of a token, 19.1 of 22.1 ms; build 5 us; inputs 7 us; logits queue 13 us; argmax about 0.12 ms); split copies 0.68 ms were not foreseen. Q4: MUL_MAT 71% held; the output matrix was not the largest as measured (15%, behind the fused gate and up at 17.5%), and it is the largest once the wait is taken off (about 27%, estimate); the wait added 78%, not at most 50%. Q5 held: 1.098 and 1.073 after the first pass, and 1.098 and 1.072 on the first; last-token spreads overlap slightly (381-390 ms), quartiles do not. **idx8 below 1.0x in section 31 was noise, from a single pass per process at five rounds.** Q6 missed: 0.78 on later passes, 0.53 on the first (731 ms against 473 with all logits: the first pass costs 258 ms more, cause not located). Q7 held: 512 best on the `.gguf`; idx8 per layer / `.gguf` 1.62 at 32, 1.13 at 512.
+
+## Where the time goes, second round (written 2026-11-05 before any of these runs; committed on their own)
+
+From the profile: waiting for the GPU is 86% of a token, the host is not the limit, threads do not matter, and fused's gate, up and down lose llama.cpp's fusions. Knobs added: `GQZ_BENCH=1` (empty kernels and logits transfer), `LLAMA_IDX8_T`, `LLAMA_IDX8_DECODE_T`. Baselines in the same run, in turn.
+
+- E1. An empty kernel: launched in a chain of 2,000, 5-20 us each; with a wait after each, 40-70 us (the size of the profile's wait). At about 370 kernels a token the chain costs 2-7 ms of the 21. A 607 KB logits download with a wait: at most 1 ms.
+- E2. `GGML_CUDA_DISABLE_FUSION=1` on the `.gguf`: 1.02-1.25x per token, because of more kernels. So what fused loses by not fusing is bounded by that.
+- E3. 512-token prompt, `.gguf`: forcing cuBLAS to BF16 instead of the F32 that this GPU picks above 128 rows: at most 1.0x, and BF16 slower than F32 by at least 1.05x (no fast BF16 instructions on Pascal, which is why llama.cpp converts). Decoding would then gain nothing from avoiding that conversion.
+- E4. Fused threads: T of 64, 128, 192, 256: the best within 5% of 256, at most 1.2x between extremes. Decode threads 128, 256, 512 in the slot path: best at 256 (idx8-kernels Result 18's setting) within 5%.
+- E5. The output matrix also fused (`LLAMA_GQZ_LIVE=2`, idx8): adds 8-14 ms per token, 155.6 M weights at section 31's fused speed less what the resident product costs. Device memory by the log: less than `LIVE=1` by nothing, while the slot must still hold the matrix.
+- E6. `-ub` 1024 and 2048 on a 2,048-token prompt: at most 0.9x of `-ub` 512, or out of memory.
+
