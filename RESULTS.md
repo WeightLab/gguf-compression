@@ -1602,3 +1602,31 @@ Tokens 128 of 128 on all. `LLAMA_IDX8_CHECK=1` compares each weight, through pro
 Variant 5 was the prediction (at most 0.95 of variant 3) and is 1.04x. Removing the stores and raising symbols per lookup did not pay for expanding 5-bit symbols to bytes and shifting 64 bits. Only the smaller change gained: 2%.
 
 A launch before decoding (`phase.log`, 300 chained launches): 6-11 us with nothing to decode, against 47 us whole at 1 M weights and 116-142 us at 3 M. Whole / floor 1.41-1.48 per product. Decoding here stays near 1.39x, and I stop tuning it on this GPU: the remaining ideas are each estimated below 1 ms per token and none is above noise by itself. Not proven the limit.
+
+## 35. idx8 for F16 (2026-11-05)
+
+Predictions T1-T7, results below them in `PREDICTIONS.md`. Data `results/generation/round11/` (`table.txt`, `run_t.log`, `pack.log`, `sim_lookups_*.txt`). GTX 1050 Ti, Qwen3-0.6B, one English text, greedy, 128 tokens, five processes in turn, median of each process's last round.
+
+Two files. `model-f16` is the BF16 model converted, so its 3 low mantissa bits are nearly all zero: this is a favourable case. `model-f16n` has those bits pseudorandom (`scripts/f16_low3.py`, mixed-precision-quantization), a proxy for an F16 converted from F32, used for speed and exactness only. No model really distributed in F16 from F32 was run.
+
+| per token | ms | / own `.gguf` with `mmv_f16` |
+|---|---|---|
+| `model-f16`, llama.cpp's product | 21.13 | 1.135 |
+| `model-f16`, `mmv_f16` (default) | 18.63 | 1 |
+| `model-f16n`, `mmv_f16` | 18.62 | 1 |
+| `model-f16`, all coded, fused | 26.32 | 1.413 |
+| `model-f16n`, all coded, fused | 58.95 | 3.166 |
+| `model-f16`, per layer | 72.19 | 3.876 |
+| BF16 for reference: `mmv_bf16` / all coded / per layer | 18.71 / 26.04 / 55.27 | 1 / 1.392 / 2.955 (own) |
+
+File and store, measured: idx8 file 811,494,752 bytes on `model-f16` and 1,034,436,928 on `model-f16n`, of 1,198,182,176; store in VRAM with all coded 771.04 and 983.65 MiB, of 1,136.75 MiB of those weights uncoded.
+
+Exactness: `LLAMA_IDX8_CHECK=1` 595,984,384 weights over 197 tensors, 0 wrong on both, through a reorder on the host so the check does not share `f16_order` with the kernel. CPU decode byte-equal to the source on 197 of 197, both files. GPU per layer against CPU decode, 196 tensors, exit 0. Mutants on `model-f16n`: low bits dropped 521,474,371 wrong, a mantissa bit misplaced 590,809,415, sign lost 298,216,444. Tokens equal in all 45 runs. On `model-f16` against llama.cpp's product, at batch 1 over 128 tokens: KL below 0.000005, Δp RMS 0.005%, for `mmv_f16` and for all coded. KL was not run on `model-f16n`.
+
+`mmv_f16` and `mmv_bf16` cost the same here: 18.63 against 18.71. F16 with zero low bits costs all coded the same as BF16, 1.011x; idx8 for F16 adds a reorder and no new table.
+
+The cost on `model-f16n` is not located. Over its own `.gguf`, decoding adds 40.33 ms against 7.70 on `model-f16`: 5.24x. The model of lookups (`sim_lookups_*.txt`, estimate, `blk.0.ffn_up`) gives 1.65x the lookups per weight and 1.76x the warp iterations in groups of 16, and the stream is 2.14x longer (5.61 against 2.62 bits). So what T4 assumed, about twice the lookups, explains under half of it. Not tested: table and stream cache misses with symbols spread evenly over about 110 values, and groups running out of bytes in the window read at their start. This matters more than the `model-f16` line: an F16 from F32 weights is expected to look like `model-f16n` (hypothesis, not run). There 3.17x per token buys 153 MiB of 1,137.
+
+Per layer, 1.306x BF16's (T7 missed): the decode part is 53.56 against 36.56 ms. Cause not located; this path launches one more kernel per tensor, the reorder (hypothesis, not timed).
+
+A first run stopped when WSL ended the distribution, about 18:05Z; hypothesis and evidence in `round11/killed_run/why.txt`. Nothing from it is used. The waiter kept looking for a last line and reported nothing for 3 h 15 min; waiters now hold the run's own session.

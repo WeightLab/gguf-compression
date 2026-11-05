@@ -1413,3 +1413,12 @@ An F16 value is written to df11pack as a BF16 value with the same sign and expon
 - T5. Tokens: fused on `model-f16` equal to its `.gguf`; fused on `model-f16n` equal to its own `.gguf`; 128 of 128.
 - T6. All coded F16 / all coded BF16 on the same model: at most 1.15, the cost of the conversion and of moving bits.
 - T7. Per layer on `model-f16` (`LLAMA_GQZ_LIVE=1`, no fused kernel): tokens 128 of 128, at most 1.15x the BF16 idx8 per layer.
+
+Results of T1-T7, added 2026-11-05 (`results/generation/round11/`: `run_t.log`, `table.txt`). Five held; two held in part, and their misses are kept:
+- T1 held: 18.625 / 21.133 = 0.881, tokens 128 of 128.
+- T2 held: 811,494,752 bytes, 0.0014% above; `model-f16n` 1,034,436,928.
+- T3 held: 0 wrong on both, 197 of 197 tensors byte-equal to the source on both; mutants 521,474,371, 590,809,415 and 298,216,444 wrong.
+- T4 half: 1.413 on `model-f16` holds; **3.166 on `model-f16n` misses** the 2.0. Half as many symbols per lookup was the wrong reason: section 35.
+- T5 held: one token hash over all 45 runs. Hash equal between the two files is not a claim about their logits.
+- T6 held: 26.320 / 26.041 = 1.011.
+- T7 half: tokens 128 of 128; **72.185 / 55.268 = 1.306 misses** the 1.15.

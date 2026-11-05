@@ -1,0 +1,64 @@
+2026-11-05T21:21:58Z repo commit 90cbf3c, llama.cpp 8f97d82da + gqz_stream.patch, CUDA build; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+811494752 model-f16-idx8.gguf
+1034436928 model-f16n-idx8.gguf
+1198182176 model-f16n.gguf
+811483200 model-idx8.gguf
+idx8-check model-f16-idx8.gguf: exit 0, SUMMARY equal 197 differ 0 missing 0; 595984384 values decoded in 1549.4 ms with 4 threads
+idx8-check model-f16n-idx8.gguf: exit 0, SUMMARY equal 197 differ 0 missing 0; 595984384 values decoded in 1451.7 ms with 4 threads
+check_f16: exit 0, 197 tensors, 595984384 weights, 0 wrong, 206 zero signs, 0 flushed
+check_f16n: exit 0, 197 tensors, 595984384 weights, 0 wrong, 517 zero signs, 0 flushed
+GPU decode against CPU decode, model-f16-idx8.gguf: exit 0, load_all_data: idx8 live: 196 tensors kept coded: store 571.28 MiB, scratch 0.00 MiB; 196 checked
+GPU decode against CPU decode, model-f16n-idx8.gguf: exit 0, load_all_data: idx8 live: 196 tensors kept coded: store 728.47 MiB, scratch 0.00 MiB; 196 checked
+bf16_mmv_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2434.767 median_token_ms 18.705 llama_decod
+bf16_all_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3323.257 median_token_ms 25.893 llama_decod
+bf16_slot_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7147.325 median_token_ms 55.777 llama_decod
+f16_off_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2705.888 median_token_ms 21.100 llama_decod
+f16_mmv_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2388.994 median_token_ms 18.597 llama_decod
+f16_all_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3413.876 median_token_ms 26.607 llama_decod
+f16_slot_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 9310.821 median_token_ms 72.915 llama_decod
+f16n_mmv_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2387.686 median_token_ms 18.585 llama_decod
+f16n_all_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7545.652 median_token_ms 58.945 llama_decod
+bf16_mmv_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2400.613 median_token_ms 18.681 llama_decod
+bf16_all_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3334.001 median_token_ms 25.958 llama_decod
+bf16_slot_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7066.934 median_token_ms 55.140 llama_decod
+f16_off_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2725.756 median_token_ms 21.285 llama_decod
+f16_mmv_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2396.636 median_token_ms 18.639 llama_decod
+f16_all_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3378.100 median_token_ms 26.320 llama_decod
+f16_slot_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 9247.596 median_token_ms 72.183 llama_decod
+f16n_mmv_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2391.187 median_token_ms 18.604 llama_decod
+f16n_all_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7730.442 median_token_ms 60.815 llama_decod
+bf16_mmv_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2400.773 median_token_ms 18.676 llama_decod
+bf16_all_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3343.167 median_token_ms 26.041 llama_decod
+bf16_slot_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7080.912 median_token_ms 55.281 llama_decod
+f16_off_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2713.813 median_token_ms 21.133 llama_decod
+f16_mmv_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2394.796 median_token_ms 18.625 llama_decod
+f16_all_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3378.796 median_token_ms 26.317 llama_decod
+f16_slot_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 9250.717 median_token_ms 72.185 llama_decod
+f16n_mmv_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2390.214 median_token_ms 18.617 llama_decod
+f16n_all_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7484.961 median_token_ms 58.399 llama_decod
+bf16_mmv_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2424.667 median_token_ms 18.775 llama_decod
+bf16_all_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3344.664 median_token_ms 26.046 llama_decod
+bf16_slot_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7082.551 median_token_ms 55.268 llama_decod
+f16_off_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2715.488 median_token_ms 21.117 llama_decod
+f16_mmv_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2393.668 median_token_ms 18.630 llama_decod
+f16_all_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3377.533 median_token_ms 26.307 llama_decod
+f16_slot_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 9249.914 median_token_ms 72.189 llama_decod
+f16n_mmv_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2451.188 median_token_ms 18.785 llama_decod
+f16n_all_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7480.793 median_token_ms 58.398 llama_decod
+bf16_mmv_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2406.602 median_token_ms 18.716 llama_decod
+bf16_all_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3344.162 median_token_ms 26.066 llama_decod
+bf16_slot_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7080.412 median_token_ms 55.238 llama_decod
+f16_off_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2715.349 median_token_ms 21.138 llama_decod
+f16_mmv_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2393.484 median_token_ms 18.615 llama_decod
+f16_all_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3380.290 median_token_ms 26.343 llama_decod
+f16_slot_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 9245.628 median_token_ms 72.142 llama_decod
+f16n_mmv_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2393.119 median_token_ms 18.643 llama_decod
+f16n_all_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 7747.099 median_token_ms 60.444 llama_decod
+base exit 0
+KLD mmv_f16 against llama.cpp, exit 0:    1      99.4649 ±   50.1998       0.05883 ±    0.05879      -0.00000 ±    0.00000     0.005 ±  0.001 %  
+KLD all coded against llama.cpp, exit 0:    1      99.4649 ±   50.1998       0.05883 ±    0.05879      -0.00000 ±    0.00000     0.005 ±  0.001 %  
+mut_low_bits_dropped: exit 0, 197 tensors, 595984384 weights, 521474371 wrong, 517 zero signs, 0 flushed
+mut_a_mantissa_bit_misplaced: exit 0, 197 tensors, 595984384 weights, 590809415 wrong, 517 zero signs, 0 flushed
+mut_sign_lost: exit 0, 197 tensors, 595984384 weights, 298216444 wrong, 517 zero signs, 0 flushed
+restored build exit 0
+T_DONE

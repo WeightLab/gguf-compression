@@ -1,4 +1,4 @@
-"""How many table lookups the fused idx8 kernel needs per weight, on the real exponents of a BF16 .gguf, for table forms not built yet.
+"""How many table lookups the fused idx8 kernel needs per weight, on the real exponents of a BF16 or F16 .gguf, for table forms not built yet.
 A code is Huffman over the tensor's own exponent histogram, as gguf idx8 stores it (exact lengths may differ by a bit near the rare end).
 Reports, per form: symbols per lookup; share of slow lookups (first code longer than the window); and the warp's cost: per group of `g` weights,
 the most lookups any of the 32 threads needs, which is what a warp pays while its threads diverge.
@@ -164,12 +164,15 @@ def main():
     ]
     with open(path, "rb") as f:
         for name, dims, ty, off in picks:
-            assert ty == 30, (name, ty)
+            assert ty in (1, 30), (name, ty)
             n = dims[0] * dims[1]
             f.seek(base + off)
             a = array("H")
             a.frombytes(f.read(n * 2))
-            exp = [(x >> 7) & 0xFF for x in a]
+            # F16 as idx8 stores it: 5 exponent bits above the 3 low mantissa bits
+            exp = [
+                (x >> 7) & 0xFF if ty == 30 else ((x >> 7) & 0xF8) | (x & 7) for x in a
+            ]
             hist = {}
             for e in exp:
                 hist[e] = hist.get(e, 0) + 1

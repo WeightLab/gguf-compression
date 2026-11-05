@@ -1,0 +1,29 @@
+# model-f16.gguf; 200 warps of 32 threads, 64 weights each, per tensor; estimates from a model of the kernel
+blk.0.attn_q.weight: 1024x2048, 22 distinct, 2.682 bits, longest code 15
+  top symbol share 0.2902; best range of 64 values holds 0.982725
+  window 12, 3 symbols (now): symbols per lookup 2.860, slow 0.00064, lookups/weight 0.3503; warp iterations per weight g4:0.5262 g8:0.4526 g16:0.4181 g64:0.3802
+  window 12, 4 symbols: symbols per lookup 3.577, slow 0.00080, lookups/weight 0.2807; warp iterations per weight g4:0.5277 g8:0.4270 g16:0.3752 g64:0.3259
+  window 12, 5 symbols: symbols per lookup 3.863, slow 0.00087, lookups/weight 0.2600; warp iterations per weight g4:0.5184 g8:0.4177 g16:0.3648 g64:0.3132
+  window 11, 4 symbols: symbols per lookup 3.382, slow 0.00218, lookups/weight 0.2967; warp iterations per weight g4:0.5498 g8:0.4593 g16:0.4052 g64:0.3525
+  window 10, 4 symbols: symbols per lookup 3.122, slow 0.00604, lookups/weight 0.3216; warp iterations per weight g4:0.5959 g8:0.5049 g16:0.4431 g64:0.3845
+blk.0.ffn_down.weight: 3072x1024, 21 distinct, 2.603 bits, longest code 15
+  top symbol share 0.3112; best range of 64 values holds 0.984496
+  window 12, 3 symbols (now): symbols per lookup 2.872, slow 0.00076, lookups/weight 0.3472; warp iterations per weight g4:0.5149 g8:0.4366 g16:0.4054 g64:0.3685
+  window 12, 4 symbols: symbols per lookup 3.588, slow 0.00095, lookups/weight 0.2763; warp iterations per weight g4:0.5110 g8:0.4108 g16:0.3589 g64:0.3105
+  window 12, 5 symbols: symbols per lookup 3.979, slow 0.00105, lookups/weight 0.2482; warp iterations per weight g4:0.5023 g8:0.3993 g16:0.3429 g64:0.2904
+  window 11, 4 symbols: symbols per lookup 3.389, slow 0.00271, lookups/weight 0.2930; warp iterations per weight g4:0.5401 g8:0.4494 g16:0.3924 g64:0.3363
+  window 10, 4 symbols: symbols per lookup 3.243, slow 0.00820, lookups/weight 0.3051; warp iterations per weight g4:0.5672 g8:0.4816 g16:0.4163 g64:0.3555
+blk.0.ffn_up.weight: 1024x3072, 21 distinct, 2.617 bits, longest code 16
+  top symbol share 0.3103; best range of 64 values holds 0.983620
+  window 12, 3 symbols (now): symbols per lookup 2.881, slow 0.00205, lookups/weight 0.3470; warp iterations per weight g4:0.5113 g8:0.4338 g16:0.4035 g64:0.3686
+  window 12, 4 symbols: symbols per lookup 3.612, slow 0.00257, lookups/weight 0.2770; warp iterations per weight g4:0.5100 g8:0.4106 g16:0.3630 g64:0.3135
+  window 12, 5 symbols: symbols per lookup 4.007, slow 0.00286, lookups/weight 0.2492; warp iterations per weight g4:0.5025 g8:0.4006 g16:0.3475 g64:0.2950
+  window 11, 4 symbols: symbols per lookup 3.400, slow 0.00242, lookups/weight 0.2939; warp iterations per weight g4:0.5409 g8:0.4509 g16:0.3972 g64:0.3402
+  window 10, 4 symbols: symbols per lookup 3.262, slow 0.00487, lookups/weight 0.3063; warp iterations per weight g4:0.5732 g8:0.4859 g16:0.4248 g64:0.3603
+blk.8.ffn_gate.weight: 1024x3072, 22 distinct, 2.659 bits, longest code 16
+  top symbol share 0.2873; best range of 64 values holds 0.985318
+  window 12, 3 symbols (now): symbols per lookup 2.867, slow 0.00162, lookups/weight 0.3473; warp iterations per weight g4:0.5121 g8:0.4323 g16:0.4048 g64:0.3715
+  window 12, 4 symbols: symbols per lookup 3.558, slow 0.00202, lookups/weight 0.2756; warp iterations per weight g4:0.5091 g8:0.4110 g16:0.3619 g64:0.3142
+  window 12, 5 symbols: symbols per lookup 3.886, slow 0.00220, lookups/weight 0.2495; warp iterations per weight g4:0.5018 g8:0.4008 g16:0.3492 g64:0.2980
+  window 11, 4 symbols: symbols per lookup 3.293, slow 0.00187, lookups/weight 0.2956; warp iterations per weight g4:0.5523 g8:0.4516 g16:0.3995 g64:0.3464
+  window 10, 4 symbols: symbols per lookup 3.174, slow 0.00391, lookups/weight 0.3051; warp iterations per weight g4:0.5730 g8:0.4798 g16:0.4206 g64:0.3628

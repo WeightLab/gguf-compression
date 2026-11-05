@@ -1,0 +1,13 @@
+2026-11-05T18:01:10Z repo commit 90cbf3c, llama.cpp 8f97d82da + gqz_stream.patch, CUDA build; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+811494752 model-f16-idx8.gguf
+1034436928 model-f16n-idx8.gguf
+1198182176 model-f16n.gguf
+811483200 model-idx8.gguf
+idx8-check model-f16-idx8.gguf: exit 0, SUMMARY equal 197 differ 0 missing 0; 595984384 values decoded in 1782.2 ms with 4 threads
+idx8-check model-f16n-idx8.gguf: exit 0, SUMMARY equal 197 differ 0 missing 0; 595984384 values decoded in 1792.5 ms with 4 threads
+check_f16: exit 0, 197 tensors, 595984384 weights, 0 wrong, 206 zero signs, 0 flushed
+check_f16n: exit 0, 197 tensors, 595984384 weights, 0 wrong, 517 zero signs, 0 flushed
+GPU decode against CPU decode, model-f16-idx8.gguf: exit 0, load_all_data: idx8 live: 196 tensors kept coded: store 571.28 MiB, scratch 0.00 MiB; 196 checked
+GPU decode against CPU decode, model-f16n-idx8.gguf: exit 0, load_all_data: idx8 live: 196 tensors kept coded: store 728.47 MiB, scratch 0.00 MiB; 196 checked
+bf16_mmv_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2408.548 median_token_ms 18.785 llama_decod
+bf16_all_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3502.111 median_token_ms 26.874 llama_decod

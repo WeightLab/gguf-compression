@@ -1,0 +1,6 @@
+First run of run_t.sh, started 2026-11-05T18:01:10Z, stopped in bf16_slot_r1 about 18:05:45Z with no exit line. Its log is run_t.log here.
+Transcribed from terminal output on 2026-11-05 (weaker evidence than a data file):
+- last -x in WSL: shutdown and new boot of the distribution at 19:05 local time, also at 18:52 and 18:58.
+- Windows: last boot 2026-10-22, so not restarted; no event from nvlddmkm or Display in the System log from 17:23Z on.
+Hypothesis, not tested: WSL ends a distribution once no session is attached, and the job had been left in the background with no session holding it.
+The second run, in a session held open for the whole run (NORMS 8.2), completed: ../run_t.log. No result here is used.
