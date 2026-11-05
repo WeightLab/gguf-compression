@@ -10,25 +10,25 @@ import sys
 
 import numpy as np
 
-GGML_TYPE_Q8_0 = 7
+GGML_TYPE_Q8_0 = 8  # enum ggml_type, ggml/include/ggml.h
 
 
 def load(path):
     with open(path, "rb") as f:
         b = f.read()
-    ty, nrows, ncols, stride, stride_col = struct.unpack("<5I", b[:20])
+    ty, nrows, ncols, stride, _ = struct.unpack("<5I", b[:20])
     ny = ncols // 32 * 36
     nd = nrows * 4
     x = b[20 : len(b) - ny - nd]
-    return dict(
-        ty=ty,
-        nrows=nrows,
-        ncols=ncols,
-        stride=stride,
-        x=x,
-        y=b[len(b) - ny - nd : len(b) - nd],
-        dst=np.frombuffer(b[len(b) - nd :], dtype="<f4"),
-    )
+    return {
+        "ty": ty,
+        "nrows": nrows,
+        "ncols": ncols,
+        "stride": stride,
+        "x": x,
+        "y": b[len(b) - ny - nd : len(b) - nd],
+        "dst": np.frombuffer(b[len(b) - nd :], dtype="<f4"),
+    }
 
 
 def half(a):
@@ -59,11 +59,13 @@ def main():
     print(
         f"type {ref['ty']}, {ref['nrows']} rows, {ref['ncols']} columns, output norm {np.linalg.norm(ref['dst']):.6g}"
     )
-    truth = exact_q8_0(ref) if ref["ty"] == GGML_TYPE_Q8_0 else None
+    if ref["ty"] != GGML_TYPE_Q8_0:
+        print("SKIP exact sum: only Q8_0 has one here")
     for p, d in zip(sys.argv[1:], ds, strict=True):
-        same = d["x"] == ref["x"] and d["y"] == ref["y"]
+        same = d["ty"] == ref["ty"] and d["x"] == ref["x"] and d["y"] == ref["y"]
         line = f"{p.split('/')[-1]}: inputs same {same}, relative L2 to first {rel(d['dst'], ref['dst']):.3e}, largest |difference| {np.abs(d['dst'] - ref['dst']).max():.3e}"
-        if truth is not None:
+        if d["ty"] == GGML_TYPE_Q8_0:
+            truth = exact_q8_0(d)
             line += f", relative L2 to exact {float(np.linalg.norm(d['dst'] - truth) / np.linalg.norm(truth)):.3e}"
         print(line)
         rc |= not same
