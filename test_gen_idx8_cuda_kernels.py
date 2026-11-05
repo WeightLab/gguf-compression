@@ -24,8 +24,10 @@ def test_decoder_unchanged(text):
 
 def test_fused_is_f32(text):
     k = text[text.index("void fused_mmvf_idx8(") :]
-    assert "const float* __restrict__ xin, float* __restrict__ out" in k
+    assert "const float* __restrict__ xin, float* __restrict__ out, int passes, int n_tiles" in k
     assert "out[rr] = y;" in k
+    assert "tile += gridDim.x" in k
+    assert "blockIdx.x * " not in k
     assert "unsigned short" not in k
     assert "table" not in k.split("{", 1)[0]
 

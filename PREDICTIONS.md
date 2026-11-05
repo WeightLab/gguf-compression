@@ -1292,3 +1292,15 @@ From the profile: waiting for the GPU is 86% of a token, the host is not the lim
 - E5. The output matrix also fused (`LLAMA_GQZ_LIVE=2`, idx8): adds 8-14 ms per token, 155.6 M weights at section 31's fused speed less what the resident product costs. Device memory by the log: less than `LIVE=1` by nothing, while the slot must still hold the matrix.
 - E6. `-ub` 1024 and 2048 on a 2,048-token prompt: at most 0.9x of `-ub` 512, or out of memory.
 
+Results of E1-E6, added 2026-11-05 (`results/generation/round2/`). E1 held (chain 3-18 us, about 4-10 once warm; with a wait 50-80 us; logits 130 us). E2 held (1.07 on the `.gguf`; on fused 1.01, so its lost fusions cost at most about 1.5 ms). E3 held (BF16 1.31x F32). E4 missed: fused 64.9, 42.8, 34.7, 34.9 ms per token at T of 64, 128, 192, 256, a factor of 1.87; the excess over the `.gguf` falls about as 1/T from 64 to 192, which points at what each CUDA block pays, the tables copied to shared memory (hypothesis). Slot 128 threads 73.1, 256 60.5; 512 aborted (over 48 KiB of shared memory). E5 missed low: the output matrix fused adds 3.1 ms per token, not 8-14, so all the weights can stay coded. E6: 0.907 and 0.898, 0.9 narrowly missed at 1024.
+
+## Third round: what each block pays, and all the weights coded (written 2026-11-05 before these runs; committed on their own)
+
+`fused_mmvf_idx8` now loads the tables once per CUDA block and loops over tiles, like variant 5 (which was slower on an H200, Result 15, so this can fail): `LLAMA_IDX8_BLOCKS` = CUDA blocks per launch. `LLAMA_IDX8_TILES` does the same for the decode kernel, which already had tiles. `LLAMA_GQZ_LIVE=2` on idx8 with the fused kernel gives the output matrix no device memory for its decoded form until a product needs it. An F32 file of the same model is the control for what conversion costs at batch 512.
+
+- F1. Fused, best number of blocks: at most 1.40x the `.gguf` per token (1.65 before), and at most 0.85 of the kernel with one tile per block. Tokens equal to the `.gguf`'s.
+- F2. Slot, best tiles: at most 0.80 of one tile per block, at most 2.3x the `.gguf`. Logits equal (`cmp` by hash of tokens, and the check).
+- F3. Output matrix fused without a slot: time per token within 1.15x of the fused path with it decoded; device memory while busy lower than the `.gguf` by at least 280 MiB (1,137 - 771 - 30 = 336, less the 69 not located), about 0.75 of the model's. An all-logits prompt still works, with logits equal: it decodes the matrix then.
+- F4. F32 file, `.gguf`: 512-token prompt at most 0.85 of BF16's (conversion is at most 15% of a prompt), generation at most 1.2x BF16's (mul_mat_vec reads twice the bytes), and logits within a KLD of 1e-5.
+- F5. Mutants of the tile loop: rows off by one, tiles stepped by 1 instead of the grid: logits or tokens change. Blocks limited to one per SM do not change the tokens.
+

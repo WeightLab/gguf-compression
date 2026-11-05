@@ -1,6 +1,7 @@
 """Writes the idx8 kernels of idx8-kernels/cuda/kernels.py as an include file of llama.cpp's CUDA backend
 (ggml/src/ggml-cuda/idx8-kernels.inc): the helpers and decoders up to decode_idx8_v4s4, unchanged, and fused_mmvf_idx8, which is
-fused_moe_idx8_v4 for one unit, with F32 activations and output as llama.cpp's graph has them.
+fused_moe_idx8_v4 for one unit, with F32 activations and output as llama.cpp's graph has them,
+and several tiles per CUDA block.
 
     python gen_idx8_cuda_kernels.py ../idx8-kernels/cuda/kernels.py > .../ggml/src/ggml-cuda/idx8-kernels.inc
 """
@@ -20,7 +21,7 @@ SIGNATURE = '''extern "C" __global__ void fused_mmvf_idx8(
     const u32* __restrict__ esc_lens, int n_esc,
     int minlen, const u32* __restrict__ mlut,
     i64 b_first, i64 b_count, int in_features,
-    const float* __restrict__ xin, float* __restrict__ out, int passes)
+    const float* __restrict__ xin, float* __restrict__ out, int passes, int n_tiles)
 {
     constexpr int MS = 3, stride = 68;
 '''
@@ -77,7 +78,18 @@ def fused(src):
         out[rr] = (unsigned short)((f + 0x7FFFu + ((f >> 16) & 1u)) >> 16);
 """
     assert k.count(rounding) == 1
-    return k.replace(rounding, "        out[rr] = y;\n")
+    k = k.replace(rounding, "        out[rr] = y;\n")
+    # tables once per CUDA block, then several tiles: the first barrier of each pass keeps the next tile's partial sums
+    # from overwriting those still being read
+    head = "    for (int pass = 0; pass < passes; ++pass) {\n    const i64 lb = ((i64)blockIdx.x * passes + pass) * T + tid;\n"
+    assert k.count(head) == 1
+    k = k.replace(head, "    for (int tile = blockIdx.x; tile < n_tiles; tile += gridDim.x) {\n    for (int pass = 0; pass < passes; ++pass) {\n    const i64 lb = ((i64)tile * passes + pass) * T + tid;\n")
+    rows = "    const i64 rr = (i64)blockIdx.x * rows + tid;\n"
+    assert k.count(rows) == 1
+    k = k.replace(rows, "    const i64 rr = (i64)tile * rows + tid;\n")
+    end = "        out[rr] = y;\n    }\n}\n"
+    assert k.count(end) == 1
+    return k.replace(end, "        out[rr] = y;\n    }\n    }\n}\n")
 
 
 def text(path):

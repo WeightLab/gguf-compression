@@ -1,0 +1,92 @@
+2026-11-05T10:00:47Z repo commit a4a6bf2, llama.cpp 8f97d82da + gqz_stream.patch, CUDA build; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+E1_bench_r1: exit 0, round 0 prompt_ms 206.153 (n=32, in llam, round 0 gen n=1 total_ms 29.172 median_token_ms 29.172 llama_decode_median 2.998 get_logits_median 26.054 argm
+BENCH empty kernel 1x1: chain 11.40 us each (host issue 3.24), with a wait 80.02 us each
+BENCH empty kernel 1x1: chain 9.72 us each (host issue 3.38), with a wait 73.23 us each
+BENCH empty kernel 1x1: chain 9.62 us each (host issue 2.44), with a wait 67.04 us each
+BENCH empty kernel 256x256: chain 18.19 us each (host issue 2.17), with a wait 78.91 us each
+BENCH empty kernel 256x256: chain 6.60 us each (host issue 2.18), with a wait 54.91 us each
+BENCH empty kernel 256x256: chain 3.60 us each (host issue 2.21), with a wait 50.05 us each
+BENCH logits download 607744 bytes: pageable 149.0 us, pinned 97.5 us; 4 KiB upload 53.4 us
+BENCH logits download 607744 bytes: pageable 133.0 us, pinned 97.0 us; 4 KiB upload 67.4 us
+BENCH logits download 607744 bytes: pageable 131.4 us, pinned 100.9 us; 4 KiB upload 53.2 us
+E1_bench_r2: exit 0, round 0 prompt_ms 109.480 (n=32, in llam, round 0 gen n=1 total_ms 29.252 median_token_ms 29.252 llama_decode_median 2.961 get_logits_median 26.181 argm
+BENCH empty kernel 1x1: chain 3.84 us each (host issue 2.92), with a wait 58.27 us each
+BENCH empty kernel 1x1: chain 3.14 us each (host issue 2.17), with a wait 56.11 us each
+BENCH empty kernel 1x1: chain 2.97 us each (host issue 2.20), with a wait 51.64 us each
+BENCH empty kernel 256x256: chain 3.59 us each (host issue 2.20), with a wait 59.02 us each
+BENCH empty kernel 256x256: chain 3.86 us each (host issue 3.16), with a wait 68.67 us each
+BENCH empty kernel 256x256: chain 3.69 us each (host issue 2.14), with a wait 50.50 us each
+BENCH logits download 607744 bytes: pageable 131.8 us, pinned 95.0 us; 4 KiB upload 50.6 us
+BENCH logits download 607744 bytes: pageable 130.5 us, pinned 98.1 us; 4 KiB upload 72.2 us
+BENCH logits download 607744 bytes: pageable 127.9 us, pinned 107.9 us; 4 KiB upload 82.8 us
+E2_gguf_r1: exit 0, round 2 prompt_ms 63.020 (n=32, in llama, round 2 gen n=128 total_ms 2706.137 median_token_ms 21.088 llama_decode_median 2.192 get_logits_median 18.749 
+E2_gguf_nofuse_r1: exit 0, round 2 prompt_ms 63.076 (n=32, in llama, round 2 gen n=128 total_ms 2961.638 median_token_ms 22.646 llama_decode_median 3.622 get_logits_median 19.039 
+E2_fused_r1: exit 0, round 2 prompt_ms 99.684 (n=32, in llama, round 2 gen n=128 total_ms 4276.142 median_token_ms 33.306 llama_decode_median 2.742 get_logits_median 30.460 
+E2_fused_nofuse_r1: exit 0, round 2 prompt_ms 104.034 (n=32, in llam, round 2 gen n=128 total_ms 4436.889 median_token_ms 33.790 llama_decode_median 3.177 get_logits_median 30.471 
+E4_fusedT64_r1: exit 0, round 2 prompt_ms 100.854 (n=32, in llam, round 2 gen n=128 total_ms 8512.732 median_token_ms 65.184 llama_decode_median 2.933 get_logits_median 62.266 
+E4_fusedT128_r1: exit 0, round 2 prompt_ms 100.381 (n=32, in llam, round 2 gen n=128 total_ms 5365.220 median_token_ms 41.845 llama_decode_median 2.831 get_logits_median 38.947 
+E4_fusedT192_r1: exit 0, round 2 prompt_ms 109.183 (n=32, in llam, round 2 gen n=128 total_ms 4439.511 median_token_ms 33.849 llama_decode_median 2.971 get_logits_median 30.755 
+E4_fusedT256_r1: exit 0, round 2 prompt_ms 100.099 (n=32, in llam, round 2 gen n=128 total_ms 4297.033 median_token_ms 33.511 llama_decode_median 2.806 get_logits_median 30.629 
+E4_slotT128_r1: exit 0, round 2 prompt_ms 117.595 (n=32, in llam, round 2 gen n=128 total_ms 9430.238 median_token_ms 73.043 llama_decode_median 3.059 get_logits_median 69.958 
+E4_slotT256_r1: exit 0, round 2 prompt_ms 101.623 (n=32, in llam, round 2 gen n=128 total_ms 7697.440 median_token_ms 58.054 llama_decode_median 3.108 get_logits_median 54.877 
+./run_e.sh: line 7:  1140 Aborted                 (core dumped) env $e $P "$@" > $O/$l.out 2> $O/$l.err
+E4_slotT512_r1: exit 134, , 
+E5_fused2_r1: exit 0, round 2 prompt_ms 103.424 (n=32, in llam, round 2 gen n=128 total_ms 4675.837 median_token_ms 36.423 llama_decode_median 2.864 get_logits_median 33.489 
+E3_gguf_auto_r1: exit 0, round 3 prompt_ms 354.387 (n=512, in lla, round 3 gen n=1 total_ms 23.684 median_token_ms 23.684 llama_decode_median 3.540 get_logits_median 20.037 argm
+E3_slot_auto_r1: exit 0, round 3 prompt_ms 425.491 (n=512, in lla, round 3 gen n=1 total_ms 66.314 median_token_ms 66.314 llama_decode_median 3.698 get_logits_median 62.496 argm
+E3_gguf_f32_r1: exit 0, round 3 prompt_ms 385.785 (n=512, in lla, round 3 gen n=1 total_ms 25.495 median_token_ms 25.495 llama_decode_median 2.978 get_logits_median 22.406 argm
+E3_slot_f32_r1: exit 0, round 3 prompt_ms 423.098 (n=512, in lla, round 3 gen n=1 total_ms 65.855 median_token_ms 65.855 llama_decode_median 3.717 get_logits_median 61.930 argm
+E3_gguf_bf16_r1: exit 0, round 3 prompt_ms 468.402 (n=512, in lla, round 3 gen n=1 total_ms 23.465 median_token_ms 23.465 llama_decode_median 3.461 get_logits_median 19.901 argm
+E3_slot_bf16_r1: exit 0, round 3 prompt_ms 501.833 (n=512, in lla, round 3 gen n=1 total_ms 60.324 median_token_ms 60.324 llama_decode_median 4.013 get_logits_median 56.209 argm
+E6_gguf_ub512_r1: exit 0, round 2 prompt_ms 1766.057 (n=2048, in l, round 2 gen n=1 total_ms 25.310 median_token_ms 25.310 llama_decode_median 3.337 get_logits_median 21.869 argm
+E6_gguf_ub1024_r1: exit 0, round 2 prompt_ms 1684.115 (n=2048, in l, round 2 gen n=1 total_ms 27.766 median_token_ms 27.766 llama_decode_median 3.307 get_logits_median 24.319 argm
+E6_gguf_ub2048_r1: exit 0, round 2 prompt_ms 1701.543 (n=2048, in l, round 2 gen n=1 total_ms 27.881 median_token_ms 27.881 llama_decode_median 3.317 get_logits_median 24.439 argm
+E2_gguf_r2: exit 0, round 2 prompt_ms 63.925 (n=32, in llama, round 2 gen n=128 total_ms 2721.153 median_token_ms 21.176 llama_decode_median 2.188 get_logits_median 18.904 
+E2_gguf_nofuse_r2: exit 0, round 2 prompt_ms 63.611 (n=32, in llama, round 2 gen n=128 total_ms 2940.800 median_token_ms 22.649 llama_decode_median 2.917 get_logits_median 19.622 
+E2_fused_r2: exit 0, round 2 prompt_ms 104.598 (n=32, in llam, round 2 gen n=128 total_ms 4537.178 median_token_ms 36.484 llama_decode_median 2.991 get_logits_median 31.974 
+E2_fused_nofuse_r2: exit 0, round 2 prompt_ms 109.520 (n=32, in llam, round 2 gen n=128 total_ms 4606.687 median_token_ms 35.518 llama_decode_median 3.606 get_logits_median 31.780 
+E4_fusedT64_r2: exit 0, round 2 prompt_ms 100.936 (n=32, in llam, round 2 gen n=128 total_ms 8293.856 median_token_ms 64.660 llama_decode_median 2.929 get_logits_median 61.667 
+E4_fusedT128_r2: exit 0, round 2 prompt_ms 109.591 (n=32, in llam, round 2 gen n=128 total_ms 5474.820 median_token_ms 42.004 llama_decode_median 2.885 get_logits_median 39.063 
+E4_fusedT192_r2: exit 0, round 2 prompt_ms 103.611 (n=32, in llam, round 2 gen n=128 total_ms 4419.854 median_token_ms 34.454 llama_decode_median 2.996 get_logits_median 31.380 
+E4_fusedT256_r2: exit 0, round 2 prompt_ms 106.040 (n=32, in llam, round 2 gen n=128 total_ms 4558.667 median_token_ms 35.503 llama_decode_median 3.151 get_logits_median 32.323 
+E4_slotT128_r2: exit 0, round 2 prompt_ms 115.301 (n=32, in llam, round 2 gen n=128 total_ms 9466.547 median_token_ms 74.354 llama_decode_median 3.072 get_logits_median 71.005 
+E4_slotT256_r2: exit 0, round 2 prompt_ms 104.672 (n=32, in llam, round 2 gen n=128 total_ms 7737.228 median_token_ms 60.311 llama_decode_median 3.095 get_logits_median 57.068 
+./run_e.sh: line 7:  1536 Aborted                 (core dumped) env $e $P "$@" > $O/$l.out 2> $O/$l.err
+E4_slotT512_r2: exit 134, , 
+E5_fused2_r2: exit 0, round 2 prompt_ms 108.699 (n=32, in llam, round 2 gen n=128 total_ms 4899.958 median_token_ms 38.184 llama_decode_median 2.955 get_logits_median 35.158 
+E3_gguf_auto_r2: exit 0, round 3 prompt_ms 370.157 (n=512, in lla, round 3 gen n=1 total_ms 24.410 median_token_ms 24.410 llama_decode_median 2.837 get_logits_median 21.453 argm
+E3_slot_auto_r2: exit 0, round 3 prompt_ms 408.191 (n=512, in lla, round 3 gen n=1 total_ms 63.841 median_token_ms 63.841 llama_decode_median 4.632 get_logits_median 59.101 argm
+E3_gguf_f32_r2: exit 0, round 3 prompt_ms 373.449 (n=512, in lla, round 3 gen n=1 total_ms 24.526 median_token_ms 24.526 llama_decode_median 3.697 get_logits_median 20.705 argm
+E3_slot_f32_r2: exit 0, round 3 prompt_ms 403.568 (n=512, in lla, round 3 gen n=1 total_ms 62.801 median_token_ms 62.801 llama_decode_median 3.578 get_logits_median 59.066 argm
+E3_gguf_bf16_r2: exit 0, round 3 prompt_ms 485.018 (n=512, in lla, round 3 gen n=1 total_ms 24.164 median_token_ms 24.164 llama_decode_median 2.861 get_logits_median 21.183 argm
+E3_slot_bf16_r2: exit 0, round 3 prompt_ms 525.940 (n=512, in lla, round 3 gen n=1 total_ms 63.762 median_token_ms 63.762 llama_decode_median 3.775 get_logits_median 59.880 argm
+E6_gguf_ub512_r2: exit 0, round 2 prompt_ms 1851.039 (n=2048, in l, round 2 gen n=1 total_ms 26.178 median_token_ms 26.178 llama_decode_median 3.334 get_logits_median 22.736 argm
+E6_gguf_ub1024_r2: exit 0, round 2 prompt_ms 1679.002 (n=2048, in l, round 2 gen n=1 total_ms 26.788 median_token_ms 26.788 llama_decode_median 3.120 get_logits_median 23.553 argm
+E6_gguf_ub2048_r2: exit 0, round 2 prompt_ms 1660.828 (n=2048, in l, round 2 gen n=1 total_ms 27.195 median_token_ms 27.195 llama_decode_median 3.099 get_logits_median 23.931 argm
+E2_gguf_r3: exit 0, round 2 prompt_ms 65.923 (n=32, in llama, round 2 gen n=128 total_ms 2832.141 median_token_ms 22.029 llama_decode_median 2.272 get_logits_median 19.648 
+E2_gguf_nofuse_r3: exit 0, round 2 prompt_ms 66.447 (n=32, in llama, round 2 gen n=128 total_ms 3024.663 median_token_ms 23.582 llama_decode_median 2.949 get_logits_median 20.545 
+E2_fused_r3: exit 0, round 2 prompt_ms 105.387 (n=32, in llam, round 2 gen n=128 total_ms 4472.666 median_token_ms 34.851 llama_decode_median 2.968 get_logits_median 31.816 
+E2_fused_nofuse_r3: exit 0, round 2 prompt_ms 106.023 (n=32, in llam, round 2 gen n=128 total_ms 4566.486 median_token_ms 35.461 llama_decode_median 3.749 get_logits_median 31.821 
+E4_fusedT64_r3: exit 0, round 2 prompt_ms 105.406 (n=32, in llam, round 2 gen n=128 total_ms 8658.215 median_token_ms 67.596 llama_decode_median 2.947 get_logits_median 64.539 
+E4_fusedT128_r3: exit 0, round 2 prompt_ms 104.146 (n=32, in llam, round 2 gen n=128 total_ms 5614.544 median_token_ms 43.569 llama_decode_median 3.036 get_logits_median 40.447 
+E4_fusedT192_r3: exit 0, round 2 prompt_ms 105.065 (n=32, in llam, round 2 gen n=128 total_ms 4460.865 median_token_ms 34.720 llama_decode_median 2.976 get_logits_median 31.705 
+E4_fusedT256_r3: exit 0, round 2 prompt_ms 104.758 (n=32, in llam, round 2 gen n=128 total_ms 4473.362 median_token_ms 34.938 llama_decode_median 2.894 get_logits_median 31.886 
+E4_slotT128_r3: exit 0, round 2 prompt_ms 118.388 (n=32, in llam, round 2 gen n=128 total_ms 9337.094 median_token_ms 72.837 llama_decode_median 3.037 get_logits_median 69.638 
+E4_slotT256_r3: exit 0, round 2 prompt_ms 105.271 (n=32, in llam, round 2 gen n=128 total_ms 7745.177 median_token_ms 60.609 llama_decode_median 3.077 get_logits_median 56.895 
+./run_e.sh: line 7:  1965 Aborted                 (core dumped) env $e $P "$@" > $O/$l.out 2> $O/$l.err
+E4_slotT512_r3: exit 134, , 
+E5_fused2_r3: exit 0, round 2 prompt_ms 107.759 (n=32, in llam, round 2 gen n=128 total_ms 4925.548 median_token_ms 38.302 llama_decode_median 3.071 get_logits_median 35.086 
+E3_gguf_auto_r3: exit 0, round 3 prompt_ms 373.505 (n=512, in lla, round 3 gen n=1 total_ms 24.625 median_token_ms 24.625 llama_decode_median 2.961 get_logits_median 21.548 argm
+E3_slot_auto_r3: exit 0, round 3 prompt_ms 404.908 (n=512, in lla, round 3 gen n=1 total_ms 63.158 median_token_ms 63.158 llama_decode_median 3.690 get_logits_median 59.362 argm
+E3_gguf_f32_r3: exit 0, round 3 prompt_ms 367.797 (n=512, in lla, round 3 gen n=1 total_ms 24.572 median_token_ms 24.572 llama_decode_median 5.047 get_logits_median 19.377 argm
+E3_slot_f32_r3: exit 0, round 3 prompt_ms 408.792 (n=512, in lla, round 3 gen n=1 total_ms 63.399 median_token_ms 63.399 llama_decode_median 3.469 get_logits_median 59.822 argm
+E3_gguf_bf16_r3: exit 0, round 3 prompt_ms 490.456 (n=512, in lla, round 3 gen n=1 total_ms 24.496 median_token_ms 24.496 llama_decode_median 3.093 get_logits_median 21.253 argm
+E3_slot_bf16_r3: exit 0, round 3 prompt_ms 522.744 (n=512, in lla, round 3 gen n=1 total_ms 63.433 median_token_ms 63.433 llama_decode_median 4.242 get_logits_median 59.070 argm
+E6_gguf_ub512_r3: exit 0, round 2 prompt_ms 1858.542 (n=2048, in l, round 2 gen n=1 total_ms 26.261 median_token_ms 26.261 llama_decode_median 3.804 get_logits_median 22.349 argm
+E6_gguf_ub1024_r3: exit 0, round 2 prompt_ms 1667.998 (n=2048, in l, round 2 gen n=1 total_ms 26.814 median_token_ms 26.814 llama_decode_median 4.413 get_logits_median 22.281 argm
+E6_gguf_ub2048_r3: exit 0, round 2 prompt_ms 1643.210 (n=2048, in l, round 2 gen n=1 total_ms 27.322 median_token_ms 27.322 llama_decode_median 5.370 get_logits_median 21.837 argm
+HOME/compression/gqz_live/gen2/E5_fused2_r1.err:load_tensors:        CUDA0 model buffer size =     0.25 MiB
+HOME/compression/gqz_live/gen2/E5_fused2_r1.err:load_tensors:        CUDA0 model buffer size =   296.75 MiB
+HOME/compression/gqz_live/gen2/E5_fused2_r1.err:load_tensors:    CUDA_Host model buffer size =   296.75 MiB
+HOME/compression/gqz_live/gen2/E5_fused2_r1.err:load_all_data: idx8 live: 197 tensors kept coded: store 771.03 MiB, scratch 0.00 MiB; 0
+E_DONE
