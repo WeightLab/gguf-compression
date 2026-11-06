@@ -1631,3 +1631,20 @@ Hypothesis: on `model-f16n` the slow table has more rows, so at 12 bits fewer bl
 - X5. Threads 128 at 11 bits and 60 blocks is at least 1.0x threads 256 at 30 blocks, on `model-bf16`.
 - X6. `model-f16`, 11 bits at 30 blocks: 0.90-1.00x of 12 bits at 24.
 
+Results of X1-X6, added 2026-11-06 (`results/generation/round25/table.txt`, `shape_*.txt`, `run_ab.log`). Measured, one GTX 1050 Ti, 6 processes in turn.
+
+- X1 held. `model-f16n` at 12 bits: 165 of 197 tensors at 25,088-26,624 bytes, the others 23,808-24,832. `model-bf16`: at most 23,808.
+- X2 held: 18 blocks 0.764x 24 blocks, 45.04 against 58.93 ms.
+- X3 missed: 36 blocks 1.239x and 48 blocks 1.103x of 30, at 11 bits. Blocks past what fits cost more than I expected; they are not neutral.
+- X4 held: 36 blocks 1.187x of 30.
+- X5 held: threads 128 at 11 bits and 60 blocks 1.346x threads 256 at 30 blocks.
+- X6 held: 0.943x.
+
+### Blocks launched by the rule (written 2026-11-06, after that table, before these runs; committed on its own)
+
+Below Volta the kernels in groups of 16 now read a table of 11 bits and launch min(32, floor(65,536 / (T x 48)), floor(96 KiB / shared)) blocks per SM, per tensor. Same measure, 6 processes in turn, against 12 bits at 24 blocks.
+
+- Z1. `model-bf16` 0.92-0.96x, `model-f16` 0.92-0.96x, `model-f16n` 0.62-0.68x; same tokens. `LLAMA_IDX8_CHECK=1` 0 wrong on all three, with a build for sm_61, 80, 86, 89, 90 as well as for sm_61 alone; `LLAMA_IDX8_SHAPE` shows 18 or 30 blocks by shared memory, as the rule says.
+- Z2. In a build for several architectures the sm_61 kernel uses 2,048 entries and the sm_80 kernel 4,096.
+- Z3. `__launch_bounds__(256, 6)` caps the kernels at 42 registers or fewer, and at 11 bits and 36 blocks: at most 0.97x of the default on `model-bf16`, if stack accesses stay at 0. If there is stack, it is slower than the default.
+
