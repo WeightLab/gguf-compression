@@ -1610,3 +1610,24 @@ Per token, last round of each process, medians over 8 processes in turn, all wei
 - W4. BF16: 13 bits at 12 blocks is at least 1.05x: the 12 blocks cost more than 3% fewer iterations gain.
 - W5. `model-f16n`: 13 bits at 12 blocks is at most 0.95x, against the 3.17x of section 35. It stays at least 2.5x `mmv_f16`, so this is not the main cause of that cost.
 - W6. `LLAMA_IDX8_CHECK=1`: 0 wrong over 197 tensors at each size, all tensors fused. A mutant of the table at another size gives wrong weights.
+
+Results of the table-bits series, added 2026-11-06 (`results/generation/round24/table.txt`, `run_aa.log`). Measured, one GTX 1050 Ti, 8 processes in turn. This is a second series named W; W1-W4 above it belong to an earlier one, and in the next lines W means this one.
+
+- W1 held: 10 bits at 30 blocks 0.967x, at 24 blocks 1.049x.
+- W2 half: 11 bits at 30 blocks is the best, at 0.945x, just past the 0.95 end of the range.
+- W3 held: 9 bits at 30 blocks 1.020x.
+- W4 held: 13 bits at 12 blocks 1.420x.
+- W5 half: 13 bits at 12 blocks 0.949x and 2.97x `mmv_f16`, as written. Its reading, that this is not the main cause of the 3.17x, is wrong: 11 bits at 30 blocks, not predicted, is 0.637x, 37.20 against 58.42 ms, 1.995x `mmv_f16`. Lookups do not explain this; the model has 11 bits with more iterations than 12.
+- W6 held: 0 wrong over 197 tensors at each size on both files tried; the mutant at 10 bits gives 214,483,053 wrong.
+
+### Why a smaller table gains so much on `model-f16n` (written 2026-11-06, after that table, before these runs; committed on its own)
+
+Hypothesis: on `model-f16n` the slow table has more rows, so at 12 bits fewer blocks than launched fit at once, about 3 per SM against 24 launched; blocks that wait load their tables again, and a smaller table lifts the limit. Same measure: median over 6 processes in turn.
+
+- X1. `LLAMA_IDX8_SHAPE` shows shared memory above 24 KiB on most tensors of `model-f16n` at 12 bits, and at most 24 KiB on `model-bf16`.
+- X2. `model-f16n` at 12 bits: 18 blocks is at most 0.85x 24 blocks.
+- X3. `model-f16n` at 11 bits: 36 and 48 blocks are within 0.98-1.10x of 30, as registers limit it to 5 per SM.
+- X4. `model-bf16` at 11 bits: 36 blocks is at least 0.99x of 30.
+- X5. Threads 128 at 11 bits and 60 blocks is at least 1.0x threads 256 at 30 blocks, on `model-bf16`.
+- X6. `model-f16`, 11 bits at 30 blocks: 0.90-1.00x of 12 bits at 24.
+

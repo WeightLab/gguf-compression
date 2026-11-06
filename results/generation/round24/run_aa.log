@@ -1,0 +1,119 @@
+2026-11-06T14:41:12Z repo commit 1869b15, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build b12: exit 0, 43 s
+build b9: exit 0, 6 s
+build b10: exit 0, 8 s
+build b11: exit 0, 7 s
+build b13: exit 0, 6 s
+build b10mut: exit 0, 6 s
+restored build exit 0
+b12 v3g16 instructions: 912
+b10 v3g16 instructions: 912
+b13 v3g16 instructions: 912
+== W6
+check_b9_bf16: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check_b10_bf16: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check_b11_bf16: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check_b12_bf16: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check_b13_bf16: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check_b10_f16n: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check_b12_f16n: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check_b13_f16n: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check_b10mut_bf16: exit 0, 197 tensors, 595984384 weights, 214483053 wrong
+== speed
+bf16_b12_g24_r1: exit 0, tokens 6388da2c51ce, 0:26.026 1:26.053 2:26.043 
+bf16_b11_g24_r1: exit 0, tokens 6388da2c51ce, 0:26.656 1:26.803 2:29.013 
+bf16_b11_g30_r1: exit 0, tokens 6388da2c51ce, 0:24.598 1:24.584 2:24.584 
+bf16_b10_g24_r1: exit 0, tokens 6388da2c51ce, 0:27.364 1:27.340 2:27.320 
+bf16_b10_g30_r1: exit 0, tokens 6388da2c51ce, 0:26.351 1:25.217 2:25.158 
+bf16_b9_g30_r1: exit 0, tokens 6388da2c51ce, 0:26.636 1:26.657 2:26.589 
+bf16_b13_g12_r1: exit 0, tokens 6388da2c51ce, 0:36.902 1:36.968 2:36.851 
+f16n_b12_g24_r1: exit 0, tokens 6388da2c51ce, 0:58.407 1:58.423 2:58.472 
+f16n_b13_g12_r1: exit 0, tokens 6388da2c51ce, 0:55.498 1:55.427 2:55.406 
+f16n_b11_g30_r1: exit 0, tokens 6388da2c51ce, 0:37.634 1:37.939 2:37.322 
+bf16_mmv_r1: exit 0, tokens 6388da2c51ce, 0:18.958 1:18.963 2:20.991 
+f16n_mmv_r1: exit 0, tokens 6388da2c51ce, 0:18.899 1:18.839 2:18.663 
+bf16_b12_g24_r2: exit 0, tokens 6388da2c51ce, 0:26.143 1:26.045 2:26.116 
+bf16_b11_g24_r2: exit 0, tokens 6388da2c51ce, 0:27.061 1:26.631 2:26.590 
+bf16_b11_g30_r2: exit 0, tokens 6388da2c51ce, 0:24.650 1:24.581 2:24.611 
+bf16_b10_g24_r2: exit 0, tokens 6388da2c51ce, 0:27.625 1:27.308 2:27.299 
+bf16_b10_g30_r2: exit 0, tokens 6388da2c51ce, 0:25.296 1:25.406 2:25.256 
+bf16_b9_g30_r2: exit 0, tokens 6388da2c51ce, 0:26.944 1:26.852 2:27.423 
+bf16_b13_g12_r2: exit 0, tokens 6388da2c51ce, 0:38.027 1:36.860 2:37.767 
+f16n_b12_g24_r2: exit 0, tokens 6388da2c51ce, 0:59.073 1:60.576 2:58.420 
+f16n_b13_g12_r2: exit 0, tokens 6388da2c51ce, 0:56.291 1:56.327 2:56.379 
+f16n_b11_g30_r2: exit 0, tokens 6388da2c51ce, 0:38.101 1:37.136 2:37.389 
+bf16_mmv_r2: exit 0, tokens 6388da2c51ce, 0:18.983 1:18.976 2:19.125 
+f16n_mmv_r2: exit 0, tokens 6388da2c51ce, 0:19.056 1:19.028 2:18.866 
+bf16_b12_g24_r3: exit 0, tokens 6388da2c51ce, 0:26.298 1:26.050 2:26.069 
+bf16_b11_g24_r3: exit 0, tokens 6388da2c51ce, 0:26.789 1:27.699 2:27.726 
+bf16_b11_g30_r3: exit 0, tokens 6388da2c51ce, 0:24.622 1:24.562 2:24.571 
+bf16_b10_g24_r3: exit 0, tokens 6388da2c51ce, 0:27.378 1:27.316 2:27.334 
+bf16_b10_g30_r3: exit 0, tokens 6388da2c51ce, 0:26.007 1:25.478 2:25.153 
+bf16_b9_g30_r3: exit 0, tokens 6388da2c51ce, 0:26.614 1:26.582 2:26.576 
+bf16_b13_g12_r3: exit 0, tokens 6388da2c51ce, 0:37.301 1:40.098 2:36.879 
+f16n_b12_g24_r3: exit 0, tokens 6388da2c51ce, 0:58.384 1:58.403 2:58.708 
+f16n_b13_g12_r3: exit 0, tokens 6388da2c51ce, 0:55.431 1:55.400 2:55.455 
+f16n_b11_g30_r3: exit 0, tokens 6388da2c51ce, 0:40.399 1:37.125 2:37.088 
+bf16_mmv_r3: exit 0, tokens 6388da2c51ce, 0:18.808 1:18.688 2:18.674 
+f16n_mmv_r3: exit 0, tokens 6388da2c51ce, 0:18.623 1:18.724 2:18.643 
+bf16_b12_g24_r4: exit 0, tokens 6388da2c51ce, 0:28.531 1:26.040 2:26.052 
+bf16_b11_g24_r4: exit 0, tokens 6388da2c51ce, 0:26.757 1:26.581 2:26.578 
+bf16_b11_g30_r4: exit 0, tokens 6388da2c51ce, 0:24.652 1:26.840 2:24.848 
+bf16_b10_g24_r4: exit 0, tokens 6388da2c51ce, 0:27.337 1:27.322 2:27.326 
+bf16_b10_g30_r4: exit 0, tokens 6388da2c51ce, 0:25.260 1:25.156 2:25.208 
+bf16_b9_g30_r4: exit 0, tokens 6388da2c51ce, 0:26.614 1:26.515 2:26.522 
+bf16_b13_g12_r4: exit 0, tokens 6388da2c51ce, 0:36.879 1:36.868 2:38.035 
+f16n_b12_g24_r4: exit 0, tokens 6388da2c51ce, 0:58.423 1:58.389 2:58.430 
+f16n_b13_g12_r4: exit 0, tokens 6388da2c51ce, 0:60.391 1:55.412 2:55.380 
+f16n_b11_g30_r4: exit 0, tokens 6388da2c51ce, 0:37.078 1:39.490 2:39.697 
+bf16_mmv_r4: exit 0, tokens 6388da2c51ce, 0:20.087 1:20.090 2:22.037 
+f16n_mmv_r4: exit 0, tokens 6388da2c51ce, 0:20.667 1:20.393 2:20.331 
+bf16_b12_g24_r5: exit 0, tokens 6388da2c51ce, 0:28.406 1:27.780 2:25.944 
+bf16_b11_g24_r5: exit 0, tokens 6388da2c51ce, 0:26.505 1:26.504 2:26.548 
+bf16_b11_g30_r5: exit 0, tokens 6388da2c51ce, 0:24.545 1:25.229 2:27.439 
+bf16_b10_g24_r5: exit 0, tokens 6388da2c51ce, 0:27.498 1:27.346 2:27.338 
+bf16_b10_g30_r5: exit 0, tokens 6388da2c51ce, 0:25.229 1:25.143 2:25.168 
+bf16_b9_g30_r5: exit 0, tokens 6388da2c51ce, 0:27.711 1:28.909 2:26.524 
+bf16_b13_g12_r5: exit 0, tokens 6388da2c51ce, 0:37.024 1:36.975 2:37.000 
+f16n_b12_g24_r5: exit 0, tokens 6388da2c51ce, 0:63.526 1:58.372 2:58.411 
+f16n_b13_g12_r5: exit 0, tokens 6388da2c51ce, 0:55.443 1:55.969 2:55.392 
+f16n_b11_g30_r5: exit 0, tokens 6388da2c51ce, 0:37.111 1:37.138 2:37.080 
+bf16_mmv_r5: exit 0, tokens 6388da2c51ce, 0:20.451 1:18.930 2:18.675 
+f16n_mmv_r5: exit 0, tokens 6388da2c51ce, 0:18.658 1:18.633 2:18.645 
+bf16_b12_g24_r6: exit 0, tokens 6388da2c51ce, 0:26.054 1:26.049 2:26.046 
+bf16_b11_g24_r6: exit 0, tokens 6388da2c51ce, 0:29.040 1:26.580 2:26.605 
+bf16_b11_g30_r6: exit 0, tokens 6388da2c51ce, 0:24.579 1:24.657 2:24.589 
+bf16_b10_g24_r6: exit 0, tokens 6388da2c51ce, 0:27.364 1:27.531 2:29.737 
+bf16_b10_g30_r6: exit 0, tokens 6388da2c51ce, 0:25.279 1:25.152 2:25.177 
+bf16_b9_g30_r6: exit 0, tokens 6388da2c51ce, 0:26.555 1:26.534 2:26.562 
+bf16_b13_g12_r6: exit 0, tokens 6388da2c51ce, 0:37.256 1:36.954 2:36.970 
+f16n_b12_g24_r6: exit 0, tokens 6388da2c51ce, 0:58.408 1:58.459 2:58.433 
+f16n_b13_g12_r6: exit 0, tokens 6388da2c51ce, 0:55.417 1:55.404 2:55.489 
+f16n_b11_g30_r6: exit 0, tokens 6388da2c51ce, 0:37.102 1:37.107 2:37.109 
+bf16_mmv_r6: exit 0, tokens 6388da2c51ce, 0:18.756 1:18.689 2:18.684 
+f16n_mmv_r6: exit 0, tokens 6388da2c51ce, 0:18.747 1:20.247 2:18.626 
+bf16_b12_g24_r7: exit 0, tokens 6388da2c51ce, 0:26.088 1:26.101 2:26.305 
+bf16_b11_g24_r7: exit 0, tokens 6388da2c51ce, 0:26.614 1:26.603 2:26.573 
+bf16_b11_g30_r7: exit 0, tokens 6388da2c51ce, 0:24.634 1:24.568 2:24.612 
+bf16_b10_g24_r7: exit 0, tokens 6388da2c51ce, 0:27.387 1:27.321 2:27.338 
+bf16_b10_g30_r7: exit 0, tokens 6388da2c51ce, 0:25.255 1:27.546 2:25.204 
+bf16_b9_g30_r7: exit 0, tokens 6388da2c51ce, 0:26.593 1:26.592 2:26.604 
+bf16_b13_g12_r7: exit 0, tokens 6388da2c51ce, 0:37.021 1:36.992 2:37.290 
+f16n_b12_g24_r7: exit 0, tokens 6388da2c51ce, 0:58.401 1:58.378 2:58.379 
+f16n_b13_g12_r7: exit 0, tokens 6388da2c51ce, 0:55.456 1:55.404 2:55.381 
+f16n_b11_g30_r7: exit 0, tokens 6388da2c51ce, 0:37.103 1:37.348 2:37.078 
+bf16_mmv_r7: exit 0, tokens 6388da2c51ce, 0:18.760 1:18.678 2:18.660 
+f16n_mmv_r7: exit 0, tokens 6388da2c51ce, 0:18.714 1:18.612 2:18.618 
+bf16_b12_g24_r8: exit 0, tokens 6388da2c51ce, 0:26.189 1:26.071 2:26.051 
+bf16_b11_g24_r8: exit 0, tokens 6388da2c51ce, 0:26.611 1:26.602 2:26.588 
+bf16_b11_g30_r8: exit 0, tokens 6388da2c51ce, 0:24.660 1:24.587 2:24.934 
+bf16_b10_g24_r8: exit 0, tokens 6388da2c51ce, 0:27.396 1:27.315 2:27.325 
+bf16_b10_g30_r8: exit 0, tokens 6388da2c51ce, 0:25.159 1:25.163 2:25.245 
+bf16_b9_g30_r8: exit 0, tokens 6388da2c51ce, 0:26.827 1:27.214 2:27.266 
+bf16_b13_g12_r8: exit 0, tokens 6388da2c51ce, 0:36.908 1:36.860 2:36.911 
+f16n_b12_g24_r8: exit 0, tokens 6388da2c51ce, 0:59.137 1:59.445 2:58.390 
+f16n_b13_g12_r8: exit 0, tokens 6388da2c51ce, 0:55.938 1:56.817 2:56.812 
+f16n_b11_g30_r8: exit 0, tokens 6388da2c51ce, 0:37.147 1:37.147 2:37.288 
+bf16_mmv_r8: exit 0, tokens 6388da2c51ce, 0:18.921 1:19.237 2:19.263 
+f16n_mmv_r8: exit 0, tokens 6388da2c51ce, 0:18.933 1:18.645 2:18.607 
+AA_DONE
