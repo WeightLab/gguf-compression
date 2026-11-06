@@ -7,8 +7,8 @@ BB=$LC/llama-batched-bench; KQ=$SRC/ggml/src/ggml-cuda/mmq.cuh; KV=$SRC/ggml/src
 G=$W/../gguf-models/models; L=$W/../gqz_gpu
 declare -A F=([l1_q8]=$L/Llama-3.2-1B-Instruct-Q8_0.gguf [q15_q8]=$G/Qwen2.5-1.5B-Instruct-Q8_0.gguf [q15_q6]=$G/Qwen2.5-1.5B-Instruct-Q6_K.gguf [q15_q4km]=$G/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf)
 FILES="l1_q8 q15_q8 q15_q6 q15_q4km"
-TG="-c 4096 -b 2048 -ub 512 --no-mmap -npp 32 -ntg 64"
-PP="-c 1200 -b 2048 -ub 512 --no-mmap -npp 128,512 -ntg 1 -npl 1"
+TG="-c 4096 -b 2048 -ub 512 -npp 32 -ntg 64"
+PP="-c 1200 -b 2048 -ub 512 -npp 128,512 -ntg 1 -npl 1"
 build() { # name, then macro=value ...
   local name=$1; shift; [ -d $A/$name ] && { echo "build $name: kept from the first attempt"; return 0; }; cp $O/mmq.cuh.orig $KQ; cp $O/mmvq.cu.orig $KV
   for mv in "$@"; do local m=${mv%%=*} v=${mv##*=} k=$KQ; [[ $m == GQZ_MMVQ* ]] && k=$KV
@@ -31,19 +31,20 @@ run() { # label, lib, env..., -- args...
   build t128 GQZ_MMQ_T=128 || exit 1; build t512 GQZ_MMQ_T=512 || exit 1; build i128 GQZ_MMQ_I=128 || exit 1; build t512i128 GQZ_MMQ_T=512 GQZ_MMQ_I=128 || exit 1
   build occ1 GQZ_MMQ_OCC=1 || exit 1; build occ4 GQZ_MMQ_OCC=4 || exit 1; build sk GQZ_MMQ_SK=1 || exit 1
   # Mutants: last K block of a row skipped, one per kernel
-  cp $O/mmq.cuh.orig $KQ; cp $O/mmvq.cu.orig $KV
+  if [ ! -d $A/mut ]; then cp $O/mmq.cuh.orig $KQ; cp $O/mmvq.cu.orig $KV
   mutant $KV "for (int kbx = tid / (qi/vdr); kbx < blocks_per_row_x; kbx += blocks_per_iter) {" "for (int kbx = tid / (qi/vdr); kbx < blocks_per_row_x - 1; kbx += blocks_per_iter) {"
   mutant $KQ "for (int kb0 = kb0_start; kb0 < kb0_stop; kb0 += blocks_per_iter) {" "for (int kb0 = kb0_start; kb0 < kb0_stop - blocks_per_iter; kb0 += blocks_per_iter) {"
-  cmake --build $SRC/build-cuda --target llama-batched-bench -j4 > $O/build_mut.log 2>&1; rc=$?; echo "build mut: exit $rc"; mkdir -p $A/mut; cp -a $LC/libggml-cuda.so* $A/mut/
+  cmake --build $SRC/build-cuda --target llama-batched-bench -j4 > $O/build_mut.log 2>&1; rc=$?; echo "build mut: exit $rc"; mkdir -p $A/mut; cp -a $LC/libggml-cuda.so* $A/mut/; fi
   cp $O/mmq.cuh.orig $KQ; cp $O/mmvq.cu.orig $KV
 
   echo "== what each kernel uses, base (R1)"
   for f in $FILES; do run log_$f base LLAMA_MMQ_LOG=1 LLAMA_MMVQ_LOG=1 $BB -m ${F[$f]} $PP; grep -h 'MMQ ' $O/log_$f.err | sed "s/^/$f /" | head -12; done
+  grep -q 'exit 0' <(tail -n 40 $O/run_r.log | grep '^log_l1_q8') || { echo "FAIL: base does not run, see $O/log_l1_q8.err"; exit 1; }
   echo "== exact sum (R8)"
   for f in l1_q8 q15_q8; do
-    for v in base t128 t512 i128 t512i128 occ1 occ4 sk mut; do run dq_${f}_$v $v LLAMA_MMQ_DUMP=$O/dump/q_${f}_$v.bin $BB -m ${F[$f]} -c 1200 -b 2048 -ub 512 --no-mmap -npp 512 -ntg 1 -npl 1; done
+    for v in base t128 t512 i128 t512i128 occ1 occ4 sk mut; do run dq_${f}_$v $v LLAMA_MMQ_DUMP=$O/dump/q_${f}_$v.bin $BB -m ${F[$f]} -c 1200 -b 2048 -ub 512 -npp 512 -ntg 1 -npl 1; done
     $PY mm_exact.py --need-exact $O/dump/q_${f}_{base,t128,t512,i128,t512i128,occ1,occ4,sk,mut}.bin; rc=$?; echo "compare mmq $f: exit $rc"
-    for n in 2 8; do for v in base nwc1 nwc2 nwc4 mut; do run dv_${f}_${n}_$v $v LLAMA_MMVQ_DUMPC=$O/dump/v_${f}_${n}_$v.bin LLAMA_MMVQ_DUMP_NCOLS=$n $BB -m ${F[$f]} -c 1200 -b 2048 -ub 512 --no-mmap -npp 8 -ntg 4 -npl $n; done
+    for n in 2 8; do for v in base nwc1 nwc2 nwc4 mut; do run dv_${f}_${n}_$v $v LLAMA_MMVQ_DUMPC=$O/dump/v_${f}_${n}_$v.bin LLAMA_MMVQ_DUMP_NCOLS=$n $BB -m ${F[$f]} -c 1200 -b 2048 -ub 512 -npp 8 -ntg 4 -npl $n; done
       $PY mm_exact.py --need-exact $O/dump/v_${f}_${n}_{base,nwc1,nwc2,nwc4,mut}.bin; rc=$?; echo "compare mmvq $f $n columns: exit $rc"; done
     rm -f $O/dump/*_${f}_*.bin
   done
