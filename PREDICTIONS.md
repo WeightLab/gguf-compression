@@ -1584,3 +1584,10 @@ Results of S1-S13, added 2026-11-06 (`RESULTS.md` section 38; `results/generatio
 - S10 missed. Registers capped at 128 with 6 and 30 stack accesses: held. Time 1.28-1.72x threads 128, not at most 0.95x, because code grows from 16 to 27 KiB at J 48 and from 18 to 36 KiB at J 64, past the limit of S2. So this test did not isolate the warps; it does not show or refute that 12 warps cost threads 128 at J 48 and 64.
 - S11 held. 40 registers.
 - S12 exploratory. Result in `RESULTS.md` section 38.
+
+### The fused kernel's code size (written 2026-11-06, before reading its disassembly; committed on its own)
+
+`RESULTS.md` section 38 left a lead: the fused idx8 kernels are 9.3-10.6 KiB, past the step at 5.6-8.3 KiB, which costs 1.39x in a probe, and the fused kernel costs 1.39x. The probe's kernel is almost all one loop, so its step may belong to the size of a loop and not of a kernel. Estimates from reading the source of `fused_mmvf_idx8_v3g16`.
+
+- S14. In the disassembly for sm_61 of `fused_mmvf_idx8_v3g16`, the loop over groups of 16 weights, with its fast path and without the slow lookup, takes at most 4 KiB. If so, the kernel's size does not place it past the step, and the lead as written is wrong.
+- S15. `mmv_bf16` with at least 5 KiB of code added behind a branch never taken, so past 8.3 KiB in all, takes at most 1.03x the time of `mmv_bf16` as it is, per token over 5 processes in turn on `model-bf16.gguf`. If it takes 1.2x or more, the size of a kernel costs on its own and the lead stands.
