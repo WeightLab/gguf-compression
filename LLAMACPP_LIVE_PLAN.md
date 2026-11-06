@@ -52,3 +52,5 @@ Later on 2026-11-05: section 34, groups of 16 by default, 1.39x. Next by the aut
 Later on 2026-11-05: section 35, idx8 for F16, exact on two files. 1.41x with low mantissa bits zero, 3.17x with them pseudorandom, that second cost not located. Next by the author's order: the review of llama.cpp with quantized GGUFs. Other GPUs after that.
 
 Later on 2026-11-05: section 36, the first step of that review: 1 warp at one column on Pascal, 0.69-0.89x per token on 8 quantized files, on one GPU. Left of the review: 2-8 columns and `mmq.cu`.
+
+2026-11-06: section 37 closes that review on Pascal: 0.465-0.981x at 2-8 columns, 0.79-0.96x at 16-32 columns, 0.83-0.84x on Q8_0 prompts, on one GPU. Next by the author's order: idx8 at F16 is done, so other GPUs and architectures, then new models.

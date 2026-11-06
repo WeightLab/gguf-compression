@@ -1662,3 +1662,61 @@ So a change of rounding size at one product grows to 1-3% by the last layer. The
 Why the GPU and the CPU differ by 0.012 on Qwen2.5-1.5B Q6_K and Q4_K_M, against 0.00065 on Llama-3.2-1B Q8_0, was not looked at.
 
 Errors in the record: `mmvq_exact.py` first had Q8_0 as type 7, so `run_q2.sh` skipped the exact part without saying so; corrected, and it prints SKIP now. The log of the sweep wrote a line at most launches; without it the ratios move by at most 0.008 (`round13/table.txt`).
+
+## 37. llama.cpp's quantized product on Pascal, batches: 2-8 columns and `mmq` (2026-11-06)
+
+Predictions R1-R23, each compared in `PREDICTIONS.md`. Data `results/generation/`: `round15/` (first sweep), `round16/` (second), `round17/` (confirming run), `round18/` (min term), `round19/` (final default). One GTX 1050 Ti, driver 560.94, build for arch 61, `llama-batched-bench` with `-npp 32 -ntg 64` or prompts at `-ub 512`, 3 rounds in turn, median. Rounds spread up to 13.6% in `round17`, 8.9% in `round19`; at one column, where no kernel changed, the ratio is 0.981-1.029. Differences under about 3% are not resolved.
+
+**The default now, below Volta with DP4A, on Q8_0, Q6_K, Q4_K and IQ4_XS:**
+- `mmvq` at 1 warp up to 8 columns; it takes up to 4 columns on Q8_0 and 3 on the others, and `mmq` the rest.
+- `mmq` tiles without fallback: threads 128 up to J 32; on Q8_0, I 128 from J 40.
+- On Q4_K at J 8, the min term with the sum of the quantized activations (below).
+
+Other types and the fallback tiles keep the table. One exception: Q5_K shares the warp list of section 36, so it also gets 1 warp at 2-8 columns; it appears only as part of the IQ4_XS file and was not measured alone. Fallback tiles, used when rows are not a multiple of 128, were not measured.
+
+Default / table, time per generated token or prompt (`round19/table.txt`, which says what comes from which run):
+
+| columns | Llama-1B Q8_0 | Qwen-1.5B Q8_0 | Gemma-2B Q8_0 | Qwen Q6_K | Qwen IQ4_XS | Llama Q4_K_M | Qwen Q4_K_M | Gemma Q4_K_M |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1.005 | 1.002 | 0.985 | 0.981 | 1.029 | 1.006 | 0.988 | 1.021 |
+| 2 | 0.974 | 0.972 | 0.944 | 0.897 | 0.748 | 0.931 | 0.853 | 0.879 |
+| 4 | 0.960 | 0.922 | 0.887 | 0.845 | 0.675 | 0.914 | 0.758 | 0.774 |
+| 8 | 0.724 | 0.685 | 0.696 | 0.595 | 0.465 | 0.592 | 0.504 | 0.529 |
+| 16 | 0.898 | 0.818 | 0.960 | 0.863 | 0.794 | 0.916 | 0.849 | 0.909 |
+| 32 | 0.938 | 0.849 | 0.938 | 0.918 | 0.870 | 0.896 | 0.886 | 0.892 |
+| 40 | 0.991 | 0.899 | 1.051 | 1.001 | 1.004 | 0.998 | 1.001 | 0.983 |
+| 64 | 0.903 | 0.856 | 0.950 | 0.986 | 0.970 | 0.999 | 0.981 | 1.028 |
+| prompt 512 | 0.830 | 0.838 | 0.829 | 0.987 | 1.006 | 1.005 | 1.008 | 0.945 |
+
+Every other width is in the table file. The table at one column here already holds the 1 warp of section 36. Dequantizing and cuBLAS is 1.5-5.2x `mmq` (`round15/table.txt`), so that path stays closed.
+
+Why fewer threads gain at small tiles, and why I 128 gains on Q8_0 and costs 1.34-1.82x on the k-quants on prompts, are not located. Threads 512 with I 128 are 8.9-9.4x on the k-quants on prompts, also not located (`round15`). The capacity rule of section 33 predicted the opposite of threads 128 and 512 here, and is not a model of `mmq`. T 128 with I 128, and occupancy 1 with either, were tried and are not better (`round16/table.txt`).
+
+**The handover changes numbers: the two paths do not quantize activations alike.** First product, same weights, one output of each width, on Q8_0 each path is within 1.1e-7 of the sum in double for its own activations, and a mutant is 0.04-0.33 from it. Yet `mmq` differs from `mmvq` by 2.6-4.3e-4 on Q8_0 and 8e-5 on Q6_K and IQ4_XS. The cause on Q8_0 and Q6_K is not isolated: `mmvq` and `mmq` store the activation scale differently, a hypothesis. KLD against the CPU moves by at most 0.00016 on those files.
+
+On Q4_K the difference is 5-7e-3, and this one is located: `mmvq` computes the min term from the quantized activations, as the CPU does; `mmq` from the sum of the unquantized ones (the top entry of `LLAMACPP_MARGINS.md`). The first pick took Q4_K from `mmvq` to `mmq` at 4-8 columns and so added that error there. With the quantized sum in `mmq` the difference falls to 9.5e-8 to 3.7e-5.
+
+KLD against the CPU with the GPU hidden, 2 chunks of 512 tokens (`round19/run_w.log`):
+
+| file | `-b` | table | default | quantized sum at all widths |
+|---|---|---|---|---|
+| Qwen Q4_K_M | 512 | 0.01514 | 0.01514 | 0.01209 |
+| Qwen Q4_K_M | 8 | 0.01244 | 0.01260 | 0.01260 |
+| Llama Q4_K_M | 512 | 0.00349 | 0.00349 | 0.00212 |
+| Llama Q4_K_M | 8 | 0.00201 | 0.00190 | 0.00190 |
+| Llama Q8_0 | 512 | 0.00062 | 0.00062 | 0.00062 |
+| Llama Q8_0 | 8 | 0.00068 | 0.00069 | 0.00069 |
+| Qwen Q6_K | 512 | 0.01193 | 0.01193 | 0.01193 |
+| Qwen Q6_K | 8 | 0.01258 | 0.01274 | 0.01274 |
+
+Without the quantized sum, at `-b 8` the first pick gave 0.01465 and 0.00314 on the Q4_K_M files against 0.01208 and 0.00203 for the table (`round18/run_v.log`). At J 8 the quantized sum costs 1.020-1.041x, leaving 0.504-0.914x of the table. At all widths it costs 1.00-1.17x (`round18`), and is left off: `GQZ_MMQ_MIN_QSUM` 1 turns it on, 0 turns it off.
+
+On Q8_0 at 16, 32, 64 columns, and on Q6_K, Q4_K_M, IQ4_XS at 16, 64, the output is bit-identical to the table's. Threads, I and occupancy do not change the order of each sum. `stream_k` does (3.4e-8 on one file).
+
+**`-ngl 0` is not the CPU at 32 rows or more.** `offload_op` sends those operations to the GPU. The first base of this work at `-b 512` was therefore the GPU, and the table printed KLD 0.00000 against it on 5 files, which is how it was noticed. `round19` hides the GPU with `CUDA_VISIBLE_DEVICES=`. Earlier CPU figures checked: section 36 and the `-ngl 0` timings of section 31 ran at `-b 1`; the act floor study in `mixed-precision-quantization` used a build without CUDA. With the GPU visible or hidden, the CPU base at `-b 8` gave the same KLD on Q8_0 and Q6_K, and moved it from 0.01208 to 0.01244 and from 0.00203 to 0.00201 on the Q4_K_M files, not located.
+
+Tools: `GQZ_MMQ_T`, `_OCC`, `_I`, `_SK` in `mmq.cuh` and `GQZ_MMVQ_NWARPS_C` in `mmvq.cu` sweep at compile time; `LLAMA_MMVQ_MAX=n`, `LLAMA_MMQ_OFF`, `LLAMA_MMQ_LOG`, `LLAMA_MMQ_DUMP` with `LLAMA_MMQ_DUMP_NCOLS`, `LLAMA_MMVQ_DUMPC` with `LLAMA_MMVQ_DUMP_NCOLS` at run time; `results/generation/mm_exact.py` compares the dumps.
+
+Errors in the record: threads 512 did not compile at J 8 (`round15/build_t512_first.log`), and a first run passed `--no-mmap`, which `llama-batched-bench` rejects. `GGML_LOG_INFO` lines do not show in that tool, so R1 had no log in the first sweep. The log prints once per (J, rows), which hid 512 columns.
+
+Not done: other GPUs, types not in these files. The pick of I 128 at J 40 on Q8_0, 0.899-1.051x, is no clear gain and was kept.

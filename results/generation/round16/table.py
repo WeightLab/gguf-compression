@@ -12,7 +12,16 @@ ROW = re.compile(
     r"^\|\s*(\d+) \|\s*(\d+) \|\s*(\d+) \|\s*(\d+) \|\s*([\d.]+) \|\s*([\d.]+) \|\s*([\d.]+) \|\s*([\d.]+) \|"
 )
 FOUR = ["l1_q8", "q15_q8", "q15_q6", "q15_q4km"]
-ALL = ["l1_q8", "l1_q4km", "q15_q8", "q15_q6", "q15_q4km", "q15_iq4", "g2_q8", "g2_q4km"]
+ALL = [
+    "l1_q8",
+    "l1_q4km",
+    "q15_q8",
+    "q15_q6",
+    "q15_q4km",
+    "q15_iq4",
+    "g2_q8",
+    "g2_q4km",
+]
 MMQ = ["base", "t128", "i128", "t128i128", "t128occ1", "i128occ1"]
 COLS = ["table", "nwc1", "mmq", "mmqt128"]
 
@@ -32,12 +41,20 @@ def med(d, kind, f, v, key, col):
         for r in (rows(p) for p in sorted(d.glob(f"{kind}_{f}_{v}_r*.out")))
         if key in r
     ]
-    return statistics.median(vals), len(vals), (max(vals) - min(vals)) / statistics.median(vals)
+    return (
+        statistics.median(vals),
+        len(vals),
+        (max(vals) - min(vals)) / statistics.median(vals),
+    )
 
 
 def table(d, title, kind, files, variants, keys, col):
     print(f"\n{title}")
-    print("file      " + "".join(f"{v:>10}" for v in variants) + "   rounds, largest spread of rounds")
+    print(
+        "file      "
+        + "".join(f"{v:>10}" for v in variants)
+        + "   rounds, largest spread of rounds"
+    )
     for key in keys:
         print(f"-- {key}")
         for f in files:
@@ -53,11 +70,31 @@ def table(d, title, kind, files, variants, keys, col):
 
 def main():
     d = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent
-    print("First column in seconds, others as time / first. Median over 3 rounds, processes in turn.")
+    print(
+        "First column in seconds, others as time / first. Median over 3 rounds, processes in turn."
+    )
     table(d, "Prompts: T_PP (npp, npl)", "pp", FOUR, MMQ, [(128, 1), (512, 1)], 0)
-    table(d, "Generation: T_TG (npp, npl)", "gq", FOUR, MMQ, [(32, n) for n in (16, 24, 32, 48, 64)], 1)
-    table(d, "Generation at 2-8 sequences: T_TG; mmq and mmqt128 with LLAMA_MMVQ_MAX=1", "gv", ALL, COLS, [(32, n) for n in range(2, 9)], 1)
-    print("\nFirst width at which the faster mmq beats 1 warp mmvq, and whether threads 128 beats the table's mmq")
+    table(
+        d,
+        "Generation: T_TG (npp, npl)",
+        "gq",
+        FOUR,
+        MMQ,
+        [(32, n) for n in (16, 24, 32, 48, 64)],
+        1,
+    )
+    table(
+        d,
+        "Generation at 2-8 sequences: T_TG; mmq and mmqt128 with LLAMA_MMVQ_MAX=1",
+        "gv",
+        ALL,
+        COLS,
+        [(32, n) for n in range(2, 9)],
+        1,
+    )
+    print(
+        "\nFirst width at which the faster mmq beats 1 warp mmvq, and whether threads 128 beats the table's mmq"
+    )
     t128 = total = 0
     for f in ALL:
         first = None

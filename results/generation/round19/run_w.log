@@ -1,0 +1,125 @@
+2026-11-06T08:31:03Z repo commit e87d0f2; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build q8: exit 0, 381 s
+== first product (R22)
+d_q15_q4km_4_tbl: exit 0
+d_q15_q4km_4_q8: exit 0
+kind 1, type 12, 1536 rows, 1536 columns of x, 4 output columns, output norm 225.43
+SKIP exact sum: only Q8_0 has one here
+q15_q4km_4_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q4km_4_q8.q: inputs same False, relative L2 to first 9.545e-08, largest |difference| 7.629e-06
+compare q15_q4km 4 columns: exit 1
+d_q15_q4km_8_tbl: exit 0
+d_q15_q4km_8_q8: exit 0
+kind 1, type 12, 1536 rows, 1536 columns of x, 8 output columns, output norm 381.815
+SKIP exact sum: only Q8_0 has one here
+q15_q4km_8_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q4km_8_q8.q: inputs same False, relative L2 to first 1.001e-07, largest |difference| 1.526e-05
+compare q15_q4km 8 columns: exit 1
+d_q15_q4km_16_tbl: exit 0
+d_q15_q4km_16_q8: exit 0
+kind 2, type 12, 1536 rows, 1536 columns of x, 16 output columns, output norm 523.629
+SKIP exact sum: only Q8_0 has one here
+q15_q4km_16_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q4km_16_q8.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+compare q15_q4km 16 columns: exit 0
+d_l1_q4km_4_tbl: exit 0
+d_l1_q4km_4_q8: exit 0
+kind 1, type 12, 2048 rows, 2048 columns of x, 4 output columns, output norm 89.9254
+SKIP exact sum: only Q8_0 has one here
+l1_q4km_4_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+l1_q4km_4_q8.q: inputs same False, relative L2 to first 1.182e-07, largest |difference| 1.907e-06
+compare l1_q4km 4 columns: exit 1
+d_l1_q4km_8_tbl: exit 0
+d_l1_q4km_8_q8: exit 0
+kind 1, type 12, 2048 rows, 2048 columns of x, 8 output columns, output norm 122.078
+SKIP exact sum: only Q8_0 has one here
+l1_q4km_8_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+l1_q4km_8_q8.q: inputs same False, relative L2 to first 3.744e-05, largest |difference| 6.446e-04
+compare l1_q4km 8 columns: exit 1
+d_l1_q4km_16_tbl: exit 0
+d_l1_q4km_16_q8: exit 0
+kind 2, type 12, 2048 rows, 2048 columns of x, 16 output columns, output norm 212.528
+SKIP exact sum: only Q8_0 has one here
+l1_q4km_16_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+l1_q4km_16_q8.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+compare l1_q4km 16 columns: exit 0
+d_l1_q8_4_tbl: exit 0
+d_l1_q8_4_q8: exit 0
+kind 1, type 8, 2048 rows, 2048 columns of x, 4 output columns, output norm 90.5366
+l1_q8_4_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.539e-08
+l1_q8_4_q8.v: inputs same True, relative L2 to first 7.056e-08, largest |difference| 9.537e-07, relative L2 to exact 5.366e-08
+compare l1_q8 4 columns: exit 0
+d_l1_q8_8_tbl: exit 0
+d_l1_q8_8_q8: exit 0
+kind 1, type 8, 2048 rows, 2048 columns of x, 8 output columns, output norm 122.711
+l1_q8_8_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.393e-08
+l1_q8_8_q8.q: inputs same False, relative L2 to first 3.560e-04, largest |difference| 4.042e-03, relative L2 to exact 1.108e-07
+compare l1_q8 8 columns: exit 1
+d_l1_q8_16_tbl: exit 0
+d_l1_q8_16_q8: exit 0
+kind 2, type 8, 2048 rows, 2048 columns of x, 16 output columns, output norm 212.826
+l1_q8_16_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+l1_q8_16_q8.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+compare l1_q8 16 columns: exit 0
+== KLD against the CPU, GPU hidden for the base (R22, R23)
+CPU base q15_q4km -b 512: exit 0, 22 s; 0 lines naming the GPU
+KLD q15_q4km -b 512 tbl against CPU, exit 0:    2      14.9440 ±    1.8302       0.01408 ±    0.01024       0.01514 ±    0.00065     2.993 ±  0.188 %  
+KLD q15_q4km -b 512 q8 against CPU, exit 0:    2      14.9440 ±    1.8302       0.01408 ±    0.01024       0.01514 ±    0.00065     2.993 ±  0.188 %  
+KLD q15_q4km -b 512 qs against CPU, exit 0:    2      14.7965 ±    1.8089       0.00417 ±    0.00847       0.01209 ±    0.00043     2.608 ±  0.149 %  
+CPU base q15_q4km -b 8: exit 0, 38 s; 0 lines naming the GPU
+KLD q15_q4km -b 8 tbl against CPU, exit 0:    2      14.8221 ±    1.8120      -0.01262 ±    0.01061       0.01244 ±    0.00074     2.529 ±  0.157 %  
+KLD q15_q4km -b 8 q8 against CPU, exit 0:    2      14.7991 ±    1.8103      -0.01417 ±    0.01071       0.01260 ±    0.00072     2.654 ±  0.154 %  
+KLD q15_q4km -b 8 qs against CPU, exit 0:    2      14.7991 ±    1.8103      -0.01417 ±    0.01071       0.01260 ±    0.00072     2.654 ±  0.154 %  
+CPU base l1_q4km -b 512: exit 0, 20 s; 0 lines naming the GPU
+KLD l1_q4km -b 512 tbl against CPU, exit 0:    2      17.5175 ±    2.2402      -0.00652 ±    0.00415       0.00349 ±    0.00022     1.291 ±  0.131 %  
+KLD l1_q4km -b 512 q8 against CPU, exit 0:    2      17.5175 ±    2.2402      -0.00652 ±    0.00415       0.00349 ±    0.00022     1.291 ±  0.131 %  
+KLD l1_q4km -b 512 qs against CPU, exit 0:    2      17.5848 ±    2.2475      -0.00268 ±    0.00307       0.00212 ±    0.00010     0.961 ±  0.071 %  
+CPU base l1_q4km -b 8: exit 0, 31 s; 0 lines naming the GPU
+KLD l1_q4km -b 8 tbl against CPU, exit 0:    2      17.5388 ±    2.2409      -0.00164 ±    0.00348       0.00201 ±    0.00009     0.938 ±  0.069 %  
+KLD l1_q4km -b 8 q8 against CPU, exit 0:    2      17.5743 ±    2.2475       0.00038 ±    0.00341       0.00190 ±    0.00008     0.865 ±  0.052 %  
+KLD l1_q4km -b 8 qs against CPU, exit 0:    2      17.5743 ±    2.2475       0.00038 ±    0.00341       0.00190 ±    0.00008     0.865 ±  0.052 %  
+CPU base l1_q8 -b 512: exit 0, 26 s; 0 lines naming the GPU
+KLD l1_q8 -b 512 tbl against CPU, exit 0:    2      16.7390 ±    2.1477      -0.00126 ±    0.00156       0.00062 ±    0.00002     0.497 ±  0.035 %  
+KLD l1_q8 -b 512 q8 against CPU, exit 0:    2      16.7390 ±    2.1477      -0.00126 ±    0.00156       0.00062 ±    0.00002     0.497 ±  0.035 %  
+KLD l1_q8 -b 512 qs against CPU, exit 0:    2      16.7390 ±    2.1477      -0.00126 ±    0.00156       0.00062 ±    0.00002     0.497 ±  0.035 %  
+CPU base l1_q8 -b 8: exit 0, 28 s; 0 lines naming the GPU
+KLD l1_q8 -b 8 tbl against CPU, exit 0:    2      16.7843 ±    2.1557       0.00013 ±    0.00180       0.00068 ±    0.00003     0.515 ±  0.034 %  
+KLD l1_q8 -b 8 q8 against CPU, exit 0:    2      16.7322 ±    2.1450      -0.00298 ±    0.00196       0.00069 ±    0.00003     0.624 ±  0.049 %  
+KLD l1_q8 -b 8 qs against CPU, exit 0:    2      16.7322 ±    2.1450      -0.00298 ±    0.00196       0.00069 ±    0.00003     0.624 ±  0.049 %  
+CPU base q15_q6 -b 512: exit 0, 35 s; 0 lines naming the GPU
+KLD q15_q6 -b 512 tbl against CPU, exit 0:    2      14.2809 ±    1.7498      -0.00473 ±    0.00735       0.01193 ±    0.00045     2.680 ±  0.147 %  
+KLD q15_q6 -b 512 q8 against CPU, exit 0:    2      14.2809 ±    1.7498      -0.00473 ±    0.00735       0.01193 ±    0.00045     2.680 ±  0.147 %  
+KLD q15_q6 -b 512 qs against CPU, exit 0:    2      14.2809 ±    1.7498      -0.00473 ±    0.00735       0.01193 ±    0.00045     2.680 ±  0.147 %  
+CPU base q15_q6 -b 8: exit 0, 62 s; 0 lines naming the GPU
+KLD q15_q6 -b 8 tbl against CPU, exit 0:    2      14.2439 ±    1.7422      -0.01494 ±    0.00769       0.01258 ±    0.00051     3.014 ±  0.228 %  
+KLD q15_q6 -b 8 q8 against CPU, exit 0:    2      14.2481 ±    1.7436      -0.01465 ±    0.00804       0.01274 ±    0.00056     2.995 ±  0.275 %  
+KLD q15_q6 -b 8 qs against CPU, exit 0:    2      14.2481 ±    1.7436      -0.01465 ±    0.00804       0.01274 ±    0.00056     2.995 ±  0.275 %  
+== speed (R21)
+gq_l1_q4km_tbl_r1: exit 0
+gq_l1_q4km_def_r1: exit 0
+gq_l1_q4km_q8_r1: exit 0
+gq_q15_q4km_tbl_r1: exit 0
+gq_q15_q4km_def_r1: exit 0
+gq_q15_q4km_q8_r1: exit 0
+gq_g2_q4km_tbl_r1: exit 0
+gq_g2_q4km_def_r1: exit 0
+gq_g2_q4km_q8_r1: exit 0
+gq_l1_q4km_tbl_r2: exit 0
+gq_l1_q4km_def_r2: exit 0
+gq_l1_q4km_q8_r2: exit 0
+gq_q15_q4km_tbl_r2: exit 0
+gq_q15_q4km_def_r2: exit 0
+gq_q15_q4km_q8_r2: exit 0
+gq_g2_q4km_tbl_r2: exit 0
+gq_g2_q4km_def_r2: exit 0
+gq_g2_q4km_q8_r2: exit 0
+gq_l1_q4km_tbl_r3: exit 0
+gq_l1_q4km_def_r3: exit 0
+gq_l1_q4km_q8_r3: exit 0
+gq_q15_q4km_tbl_r3: exit 0
+gq_q15_q4km_def_r3: exit 0
+gq_q15_q4km_q8_r3: exit 0
+gq_g2_q4km_tbl_r3: exit 0
+gq_g2_q4km_def_r3: exit 0
+gq_g2_q4km_q8_r3: exit 0
+W_DONE

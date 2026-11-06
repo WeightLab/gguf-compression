@@ -3,7 +3,7 @@
 Asked by the author, 2026-11-05: places where llama.cpp at b11727 leaves performance or exactness unused, kept so they can be worked on later, solved or not. Each entry says what is measured and where.
 Status: open, unless it says otherwise.
 
-- **Q4_K and Q5_K on CUDA, the DP4A min term.** On one GTX 1050 Ti the kernels' min term uses the unquantized activation sum and adds most of the activation error at those types (about 0.007-0.008 KLD; about 0.0016-0.0017 when patched to the quantized sum). Measured: `mixed-precision-quantization/RESULTS.md` § Act floor on GPU.
+- **Q4_K and Q5_K on CUDA, the DP4A min term.** On one GTX 1050 Ti the kernels' min term uses the unquantized activation sum and adds most of the activation error at those types (about 0.007-0.008 KLD; about 0.0016-0.0017 when patched to the quantized sum). Measured: `mixed-precision-quantization/RESULTS.md` § Act floor on GPU. Updated 2026-11-06: only `mmq` has it, `mmvq` does not. Our default uses the quantized sum on Q4_K at J 8 below Volta, where the path changed. At all widths it gives 0.00305 and 0.00137 less KLD against the CPU at `-b 512` on 2 Q4_K_M files, at 1.00-1.17x time; left off (`RESULTS.md` section 37).
 - **The default embedding type.** llama.cpp's default files keep a tied embedding at Q6_K: 35-40% of the bits of a file near 4 bits per weight. Allocating it with the linears gives most of the gain at that size. Measured, one model: same file, § Session N run 2.
 - **Elapsed time of a `.gguf` is bimodal.** About 2.3 s or 5.3 s on the same Qwen3 and Llama files, same command. Cause not located. Measured: `results/llamacpp_gqz_decode/table.txt`, column of rounds.
 - **Uploads at load.** Q8_0 spends 393 ms of its 793 ms decoding at load in uploads and 343 ms in kernels. Measured: same table. Not a llama.cpp cost as such, but what a pinned staging path would have to beat.
@@ -22,7 +22,11 @@ Status: open, unless it says otherwise.
 - **F16 per layer: 1.31x BF16 per layer** (section 35). Not located.
 - **Launching: 1.5-3.7 ms per token, estimate.** About 370 kernels. Fusing more nodes, or a per-layer kernel. CUDA graphs would cover it on Volta and newer; not on Pascal.
 - ~~llama.cpp's warps per block for quantized products on Pascal.~~ Done 2026-11-05 at one column: 1 warp, 0.69-0.89x (`RESULTS.md` section 36). Why it gains is not located.
-- **Quantized at 2-8 columns and in `mmq.cu`, for prompts and batches:** not swept. Same kind of constant table.
+- ~~Quantized at 2-8 columns and in `mmq.cu`, for prompts and batches: not swept.~~ Done 2026-11-06 on Q8_0, Q6_K, Q4_K, IQ4_XS: 0.465-0.981x at 2-8 columns, 0.79-0.96x at 16-32, 0.83-0.84x on Q8_0 prompts (`RESULTS.md` section 37).
+- **`mmq` by tile and type, unexplained** (section 37): why threads 128 gain up to J 32 and not above, why I 128 gains on Q8_0 and costs 1.34-1.82x on k-quants on prompts, why threads 512 with I 128 are 8.9-9.4x there. The capacity rule of section 33 does not predict `mmq`.
+- **`mmq` against `mmvq` on activations, without a min term:** 2.6-4.3e-4 on Q8_0, 8e-5 on Q6_K and IQ4_XS, on the same weights. Scale storage is a hypothesis. KLD moves by at most 0.00016 (section 37).
+- **`-ngl 0` still offloads operations of at least 32 rows to the GPU** (`offload_op`). A CPU reference needs `CUDA_VISIBLE_DEVICES=` or a build without CUDA. With the GPU visible, a `-b 8` CPU base moved KLD on Q4_K_M files by up to 0.00036, not located (section 37).
+- **Q5_K, Q2_K, Q3_K, fallback tiles and rows not multiple of 128:** not measured in `mmq`.
 - **Quantized types not in those files** (Q2_K, Q3_K, Q4_0, Q5_0 and others): keep the table, not measured here.
 - **Other Pascal GPUs and other architectures:** the tables for Volta and newer were not checked in this work; the one measurement is a GTX 1050 Ti.
 - **GPU against CPU, KLD 0.012 on Qwen2.5-1.5B Q6_K and Q4_K_M, 0.00065 on Llama-3.2-1B Q8_0** (section 36). Not looked at. Related entry at the top on Q4_K and Q5_K.

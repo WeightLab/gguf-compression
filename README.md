@@ -37,6 +37,8 @@ In llama.cpp with the model on a GTX 1050 Ti (section 30), GPU kernels decode at
 
 llama.cpp's own product on quantized GGUFs at batch 1, one GTX 1050 Ti (`RESULTS.md` section 36): 1 warp per block in place of the table's 4, 0.69-0.89x per token on 8 files of 3 models. Logits move within what a rounding change alone moves them; the sums were checked against an exact sum on 2 Q8_0 files.
 
+At batches, same GPU, against the table at the same source (`RESULTS.md` section 37; 8 files, except where said): 0.465-0.724x per token at 8 columns, 0.748-0.974x at 2, 0.818-0.960x at 16, 0.849-0.938x at 32; prompts of 512 at 0.83-0.84x on Q8_0 and 0.945-1.008x on the others. On one GPU; not a model of others.
+
 Weights kept coded in VRAM inside llama.cpp, since 2026-11-05 (`RESULTS.md` sections 31, 32; Qwen3-0.6B, GTX 1050 Ti, greedy generation on four prompts of one English text): all of them, decoded inside the product at batch 1 by the idx8 kernel, 1.27x the time per token of all-decoded, same 128 tokens, logits within a KLD below 0.000005, device memory 252 MiB lower of 1,137 MiB of model. Per layer with exact logits, idx8 2.60x and GQZ2 5.75x at batch 1, 1.07-1.10x at batch 512. A BF16 `.gguf` all decoded is itself 0.87-0.91x faster with `mmv_bf16` (section 33), so all weights coded cost 1.41x against that. idx8 also codes F16 (section 35): exact on two files, 1.41x with the low mantissa bits zero, 3.17x with them pseudorandom, which is the closer proxy for an F16 from F32 weights.
 
 *Corrected 2026-10-28:* the first version of this table (an estimate) left the 7.83 MB header raw in

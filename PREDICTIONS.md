@@ -1523,3 +1523,27 @@ The default now uses the quantized sum on Q4_K at J 8 below Volta, the widths it
 - R22. First product on 2 Q4_K_M files: within 5e-4 of the table at 4 and 8 columns; 0 at 16. KLD against the real CPU at `-b 8` within 0.001 of the table's; at `-b 512` equal to the table's.
 - R23. Against the real CPU at `-b 512`: on the 2 Q4_K_M files `qs` is at least 0.001 below the table; on Llama-3.2-1B Q8_0 and Qwen2.5-1.5B Q6_K the same to every printed digit.
 
+Results of R1-R23, added 2026-11-06 (`RESULTS.md` section 37; `results/generation/round15/` to `round19/`, ratios in each `table.txt`). Measured, one GTX 1050 Ti.
+
+- R1 half shown. `mmvq` at 2-8 columns held: the log of `-npl` 2-64 has `mmq` only at 16, 32, 64. `mmq` at 512: the log prints once per (J, rows), so it shows 128 columns at J 64 and not 512. The times of the `mmq` variants at 512 show it runs there.
+- R2 half. At 2 columns, 2 of 4 at most 0.95x (0.864, 0.919; 0.960, 0.970): missed. At 8 columns, 3 of 4 at most 0.98x: held.
+- R3 missed on both and the reason was wrong. Threads 128 were at least 1.05x on 1 of 4 files at 512 (1.42 on Q6_K, 0.94-1.01 elsewhere). Threads 512 were 1.12-1.32x on all 4. The capacity rule of section 33 does not predict `mmq`.
+- R4 missed. Occupancy 1 0.92-0.99x, occupancy 4 up to 1.17x at 512.
+- R5 held. R6 held: cuBLAS 1.5-5.2x.
+- R7 half. `mmvq` was faster than the table's `mmq` at 2 and 4 columns on all 4 files; at 8 columns `mmq` was faster on the k-quants, and on Q8_0 by 14% against 1 warp, not within 5%.
+- R8 held except `stream_k`, not bit-identical on Llama-3.2-1B (3.4e-8).
+- R9 half. At `-b 512` KLD 0 on the 3 files. At `-b 8` the first default gave 0.00068, 0.00183 and 0.00540: missed on Q4_K_M, which led to R18-R23. The final default was compared with the table at `-b 8` only through the CPU (R22).
+- R10 held on all 4 files: 0.823-0.899x at 24 columns, 0.967-1.642x at 64; 3 of 4 above 0.95x would have sufficed.
+- R11 mostly missed. Threads 128 with I 128 on Q8_0 at 512: 0.956-0.978x, against 0.826-0.841x for I 128: not within 3%. On Q6_K 2.07x: held. Occupancy 1 with I 128 on Q8_0: 1.096-1.112x, not within 5% of I 128: missed.
+- R12 half. The handover came earlier than predicted: 4 columns on the k-quants, IQ4_XS and Qwen2.5-1.5B Q8_0, 5 on the other 2 Q8_0 files. Threads 128 faster than the table's `mmq`: 56 of 56 cells, held.
+- R13 half, final default. At 8 columns 0.465-0.724x: held on 8 of 8. At 32 columns at most 0.90x on 5 of 8 (others 0.918-0.938): missed. Prompts of 512: Q8_0 0.829-0.838x, Q6_K 0.987x: held. Q4_K_M 1.005, 1.008, 0.945x: missed on one, by being faster, with the same kernels.
+- R14 half. 56 cells at 2-8 columns, at most 0.981x: held. At 1 column, kernels unchanged, 2 of 8 outside 2% (1.029, 1.021): missed; this is a measure of the noise of this session.
+- R15 held except Gemma 2 Q8_0 at 16 columns, 0.960x.
+- R16 half. At 48 and 64 columns the 3 Q8_0 files 0.856-0.950x: held. At 40 columns 0.991, 0.899, 1.051x: missed on 2. The 5 others: 0.969-1.028x, one 0.001 outside 3%. Prompts of 128: Q8_0 0.819-0.832x, Q6_K 0.986x held; Q4_K_M 1.031, 1.023, 0.953x, missed on 2.
+- R17 half. Bit-identical at 16, 32, 64 on Q8_0 and at 16, 64 on the others: held. Within 7e-8 of the table at 2, 3: held. Mutant 0.041-0.33 from the sum in double: held. At 5 and 8 columns within 1.1e-7 of the sum in double: held, but 2.6-4.3e-4 from the table: missed, the prediction assumed the two paths quantize activations alike. Others at 4 and 8: 8e-5 on Q6_K and IQ4_XS, 5-7e-3 on Q4_K_M: missed. Two `mm_exact.py` tracebacks on the IQ4_XS file come from the script of the run passing a second dump of a Q5_K tensor, with other shape; the lines before them are valid.
+- R18 half. At `-b 8` the first default was 0.00257 above the table on Qwen2.5-1.5B Q4_K_M: held. 0.00111 on Llama-3.2-1B Q4_K_M: missed. Within 0.0005 on Q8_0 and Q6_K: held. At `-b 512` equal to the table: held: in `round19`, against the real CPU, the table and `q8`, whose kernel at J 64 is `def`'s, agree to every digit.
+- R19 held. Within 0.00016 of the table at `-b 8`; 0.01209 and 0.00212 against 0.01514 and 0.00349 at `-b 512`; first product 9.5e-8 to 3.7e-5 from the table; Q8_0 and Q6_K to every digit.
+- R20 missed. The quantized sum at all widths cost 1.00-1.17x, above 1.10x on prompts of 2 of 3 files and in 2 generation cells.
+- R21 half. Against the table 0.504-0.914x at 4-8 columns: one cell, Llama-3.2-1B at 4 columns, above 0.90x. Against `def` 1.020-1.041x; 0.992-1.009x at 16 and 32: held.
+- R22 held. R23 held: 0.00305 and 0.00137 below the table; Q8_0 and Q6_K to every digit.
+
