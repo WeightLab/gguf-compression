@@ -1685,3 +1685,8 @@ Section 39: code that never runs, inside a tile's loop, cost `mmv_bf16` 1.03-1.0
 - AF1. `__builtin_expect` on the fast path shortens the loop over groups below 1,656 bytes by at least 300 bytes in the disassembly; if not, the compiler ignores it here.
 - AF2. Slow lookup in a `__noinline__` function: loop over groups at most 1,200 bytes; 0.97-1.01x, exact. Registers stay at 40 or the kernel drops a block per SM and is slower.
 
+Results of AF1-AF2, added 2026-11-06 (`results/generation/round29/run_af.log`). Measured, one GTX 1050 Ti, 8 processes in turn.
+
+- AF1 missed: `__builtin_expect` leaves the loops the same size, 1,664 bytes; 0.995x. The compiler ignores it here.
+- AF2 half: a `__noinline__` slow lookup takes the loop to 1,472 bytes, not at most 1,200; time 1.002x, in the range; 40 registers; 0 wrong. No gain, so both are out of the patch; run_af.sh ran on the patch of commit 26c42b6.
+

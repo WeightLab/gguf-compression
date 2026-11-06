@@ -1,0 +1,80 @@
+2026-11-06T17:32:01Z repo commit 26c42b6, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build afbase: exit 0
+afbase fused_mmvf_idx8_v3g16: registers 40, code 9792 bytes, stack accesses 0
+afbase fused_mmvf_idx8_f16: registers 40, code 10176 bytes, stack accesses 0
+sass_afbase.txt sm_61: 918 instructions, 9792 bytes
+  loop 0x220-0x278 96 bytes
+  loop 0x2b0-0x3c8 288 bytes
+  loop 0x5d8-0x638 104 bytes
+  loop 0x660-0x778 288 bytes
+  loop 0x9a0-0x1e98 5376 bytes
+  loop 0x9c0-0x1790 3544 bytes
+  loop 0xc00-0xc70 120 bytes
+  loop 0x1080-0x16f8 1664 bytes
+  loop 0x10a0-0x1330 664 bytes
+  loop 0x1220-0x1298 128 bytes
+  loop 0x1a58-0x1be8 408 bytes
+  loop 0x1cf8-0x1d88 152 bytes
+  loop 0x2620-0x2628 16 bytes
+build afexp: exit 0
+afexp fused_mmvf_idx8_v3g16: registers 40, code 9792 bytes, stack accesses 0
+afexp fused_mmvf_idx8_f16: registers 40, code 10176 bytes, stack accesses 0
+sass_afexp.txt sm_61: 918 instructions, 9792 bytes
+  loop 0x220-0x278 96 bytes
+  loop 0x2b0-0x3c8 288 bytes
+  loop 0x5d8-0x638 104 bytes
+  loop 0x660-0x778 288 bytes
+  loop 0x9a0-0x1e98 5376 bytes
+  loop 0x9c0-0x1790 3544 bytes
+  loop 0xc00-0xc70 120 bytes
+  loop 0x1080-0x16f8 1664 bytes
+  loop 0x10a0-0x1330 664 bytes
+  loop 0x1220-0x1298 128 bytes
+  loop 0x1a58-0x1be8 408 bytes
+  loop 0x1cf8-0x1d88 152 bytes
+  loop 0x2620-0x2628 16 bytes
+build afcall: exit 0
+afcall fused_mmvf_idx8_v3g16: registers 40, code 9792 bytes, stack accesses 0
+afcall fused_mmvf_idx8_f16: registers 40, code 10176 bytes, stack accesses 0
+sass_afcall.txt sm_61: 918 instructions, 9792 bytes
+  loop 0x220-0x278 96 bytes
+  loop 0x2b0-0x3c8 288 bytes
+  loop 0x5d8-0x638 104 bytes
+  loop 0x660-0x778 288 bytes
+  loop 0x9a0-0x1dd8 5184 bytes
+  loop 0x9c0-0x16d0 3352 bytes
+  loop 0xc00-0xc70 120 bytes
+  loop 0x1080-0x1638 1472 bytes
+  loop 0x10a0-0x1270 472 bytes
+  loop 0x1998-0x1b28 408 bytes
+  loop 0x1c38-0x1cc8 152 bytes
+  loop 0x1e30-0x1ea8 128 bytes
+  loop 0x2638-0x2638 8 bytes
+restored build exit 0
+check afexp: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check afcall: exit 0, 197 tensors, 595984384 weights, 0 wrong
+bf16_afbase_r1: exit 0, tokens 6388da2c51ce, 0:22.242 1:22.221 2:22.288 
+bf16_afexp_r1: exit 0, tokens 6388da2c51ce, 0:22.326 1:22.229 2:22.390 
+bf16_afcall_r1: exit 0, tokens 6388da2c51ce, 0:22.372 1:22.415 2:22.345 
+bf16_afbase_r2: exit 0, tokens 6388da2c51ce, 0:22.355 1:22.279 2:22.284 
+bf16_afexp_r2: exit 0, tokens 6388da2c51ce, 0:24.334 1:24.256 2:22.281 
+bf16_afcall_r2: exit 0, tokens 6388da2c51ce, 0:22.350 1:22.343 2:22.351 
+bf16_afbase_r3: exit 0, tokens 6388da2c51ce, 0:22.326 1:22.387 2:22.295 
+bf16_afexp_r3: exit 0, tokens 6388da2c51ce, 0:22.388 1:22.343 2:22.294 
+bf16_afcall_r3: exit 0, tokens 6388da2c51ce, 0:22.402 1:22.309 2:22.350 
+bf16_afbase_r4: exit 0, tokens 6388da2c51ce, 0:22.312 1:22.502 2:24.190 
+bf16_afexp_r4: exit 0, tokens 6388da2c51ce, 0:22.311 1:22.322 2:22.323 
+bf16_afcall_r4: exit 0, tokens 6388da2c51ce, 0:22.436 1:22.346 2:22.348 
+bf16_afbase_r5: exit 0, tokens 6388da2c51ce, 0:22.483 1:22.288 2:22.283 
+bf16_afexp_r5: exit 0, tokens 6388da2c51ce, 0:22.337 1:22.276 2:22.272 
+bf16_afcall_r5: exit 0, tokens 6388da2c51ce, 0:22.544 1:22.544 2:22.576 
+bf16_afbase_r6: exit 0, tokens 6388da2c51ce, 0:22.721 1:24.331 2:22.563 
+bf16_afexp_r6: exit 0, tokens 6388da2c51ce, 0:22.510 1:22.299 2:22.319 
+bf16_afcall_r6: exit 0, tokens 6388da2c51ce, 0:22.966 1:22.924 2:22.701 
+bf16_afbase_r7: exit 0, tokens 6388da2c51ce, 0:22.997 1:23.035 2:22.981 
+bf16_afexp_r7: exit 0, tokens 6388da2c51ce, 0:22.362 1:22.331 2:22.572 
+bf16_afcall_r7: exit 0, tokens 6388da2c51ce, 0:22.740 1:22.719 2:22.719 
+bf16_afbase_r8: exit 0, tokens 6388da2c51ce, 0:23.066 1:23.051 2:22.918 
+bf16_afexp_r8: exit 0, tokens 6388da2c51ce, 0:22.397 1:22.561 2:22.599 
+bf16_afcall_r8: exit 0, tokens 6388da2c51ce, 0:22.809 1:22.783 2:22.951 
+AF_DONE
