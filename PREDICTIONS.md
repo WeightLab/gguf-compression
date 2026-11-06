@@ -1484,3 +1484,13 @@ Workload: `llama-batched-bench`, per process. Prompts: 1 sequence, `-npp` 128 an
 - R9. A picked default gives KLD against the table under 0.003 with `llama-perplexity` on 3 files; where R8 predicts identical output on Q8_0, KLD is 0 on Llama-3.2-1B Q8_0.
 
 Note, 2026-11-06, before any run: threads 512 did not compile at J 8 (`J/nwarps` sizes an array in `mmq-vec-dot.cuh`, `results/generation/round15/`). The sweep macro now leaves tiles narrower than the warp count at the table's value. J 8 is only reached below 9 columns, by the `mmvq`-off run, which uses the table's library, so R3 is unaffected.
+
+### More of `mmq`, and where `mmvq` should hand over (written 2026-11-06 after the first sweep of R1-R8, whose comparison is in `results/generation/round15/table.txt`, before this ran; committed on their own)
+
+Threads 128 gave 0.84-0.93x at 16 and 32 columns, tiles J 16 and 32, but 1.42x on Q6_K at 512, tile J 64. I 128 gave 0.82-0.84x on Q8_0 at 512 and 1.35-1.75x on the k-quants. `mmq` at 8 columns gave 0.56-0.86x the table's `mmvq`. Widths added: 24, 48, 64, and 5 and 7. New builds: threads 128 with I 128; occupancy 1 with threads 128 and with I 128. The handover also runs `mmq` at threads 128.
+
+- R10. Threads 128 is at most 0.95x the table at 24 columns on at least 3 of the 4 files, and above 0.95x at 64 on at least 3. A rule on J holds: smaller tile, fewer threads.
+- R11. At prompts of 512 on Q8_0, threads 128 with I 128 is within 3% of I 128 alone; on Q6_K it is at least 1.2x the table. Occupancy 1 changes I 128 on Q8_0 by less than 5%.
+- R12. On the 8 files, comparing 1 warp `mmvq` with the faster of the two `mmq`: Q4_K_M and Q6_K hand over at 5 or 6 columns, Q8_0 and IQ4_XS at 7 or 8. `mmq` at threads 128 is faster than the table's `mmq` at each of 2-8 columns on at least 6 of the 8 files.
+- R13. The picked default against the table, 8 files, in turn: at most 0.90x at 8 and at 32 columns on each file; on prompts of 512 at most 0.90x on Q8_0 and within 3% of the table on Q6_K and Q4_K_M.
+
