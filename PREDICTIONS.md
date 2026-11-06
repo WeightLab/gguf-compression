@@ -1714,3 +1714,10 @@ Results of AH1-AH2, added 2026-11-06 (`results/generation/round31/run_ah.log`, `
 - AH1 held: 512 tokens at batch 512 `cmp`-equal, and a perturbed run differs; KLD -0.00000; same tokens on 8 quantized files with and without.
 - AH2 half. Whole / `mmv_bf16` 1.15-1.29x: held. Empty launches 5.87-13.21 us, one past the 12: missed narrowly. The half: missed. Whole minus `mmv_bf16` is 18.5-19.7 us at 3 M weights, 14.7-16.6 at 2 M and 5.6-7.4 at 1 M, about 6.4 us per million with an intercept near 0, so what is left is per weight, and `mmv_bf16`'s launch is not separated from the empty one. This is decoding, not tables or launches.
 
+### Row scales read once in the k-quant `mmq` (written 2026-11-06, before this build; committed on its own)
+
+Q6_K and Q4_K `mmq` kernels on DP4A read each row's scale inside the loop over K. Hoisted out, the arithmetic is the same. Same batched-bench as `run_y.sh` at J 16 to 64, and prompts of 512, 6 processes in turn, one Q6_K and one Q4_K_M file, against the build without.
+
+- AI1. Layers `cmp`-equal at a prompt of 512 on both files, against a perturbed run that differs. If the base is not `cmp`-equal with itself on these files, the test says nothing, and I report that.
+- AI2. Code at J 64 falls by at least 3%; registers stay, or the kernel loses blocks. Time at most 0.99x on prompts of 512 and at 48-64 columns, at most 1.01x elsewhere.
+
