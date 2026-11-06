@@ -26,7 +26,7 @@ Status: open, unless it says otherwise.
 - **`mmq` by tile and type** (section 38, 2026-11-06): threads 512 with I 128 is stack, located. I 128 on k-quants is code past 22-27 KiB, supported. Threads 128 up to J 32 is fewer total warp instructions, supported after the fact. Open: threads 128 above J 32, where register limit and code could not be separated.
 - **`mmq` against `mmvq` on activations, without a min term:** 2.6-4.3e-4 on Q8_0, 8e-5 on Q6_K and IQ4_XS, on the same weights; KLD moves by at most 0.00016 (section 37). The scale kept as a half is the 8.5e-5; on Q8_0 values rounded differently are the rest, why not located (section 38).
 - **`-ngl 0` still offloads operations of at least 32 rows to the GPU** (`offload_op`). A CPU reference needs `CUDA_VISIBLE_DEVICES=` or a build without CUDA. With the GPU visible, a `-b 8` CPU base moved KLD on Q4_K_M files by up to 0.00036, not located (section 37).
-- **Q5_K, Q2_K, Q3_K, fallback tiles and rows not multiple of 128:** not measured in `mmq`.
+- **Q2_K, Q3_K, fallback tiles and rows not multiple of 128:** not measured in `mmq`. Q5_K done 2026-11-06 (section 42).
 - **Quantized types not in those files** (Q2_K, Q3_K, Q4_0, Q5_0 and others): keep the table, not measured here.
 - **Other Pascal GPUs and other architectures:** the tables for Volta and newer were not checked in this work; the one measurement is a GTX 1050 Ti.
 - **GPU against CPU, KLD 0.012 on Qwen2.5-1.5B Q6_K and Q4_K_M, 0.00065 on Llama-3.2-1B Q8_0** (section 36). Section 38: on Llama-3.2-1B Q8_0 it is the size of rounding alone; on those k-quants it starts inside the first layer. The activation scale per 256 values was tested and is not the cause. Not located.

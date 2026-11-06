@@ -1830,3 +1830,18 @@ One GTX 1050 Ti. Predictions AG1-AG3, AH1-AH2 and AF1-AF2 in `PREDICTIONS.md`. D
 **Rare paths.** `__builtin_expect` does not change the code. A `__noinline__` slow lookup takes the loop over groups from 1,664 to 1,472 bytes, at 1.002x. Neither is in the patch.
 
 **The two levels of section 39 are not per process.** Over 10 processes the last rounds are 18.66-18.79 ms, and 2 single earlier rounds are 20.27 and 20.41 with the rest of their process at 18.7. That goes against memory placement per process, hypothesis withdrawn. Not located.
+
+## 42. Q5_K on Pascal (2026-11-06)
+
+One GTX 1050 Ti, Qwen3-0.6B quantized here to Q5_K_M and Q5_K_S from `model-f32.gguf` (SHA-256 prefixes in `round33/run_aj.log`), one model. Predictions AJ1, AK1-AK3 in `PREDICTIONS.md`. Data `results/generation/round33/` to `round35/`. Measured.
+
+Section 37 gave Q5_K one warp from a shared list, not measured alone. Now measured, and given its own handover and threads:
+
+- **One warp, one column:** 0.715x and 0.709x, 8.56 against 11.97 ms per token, 6 processes in turn. 2 to 8 columns 0.786-0.929x.
+- **`mmq` from 5 columns, threads 128 up to J 32,** against that (`round35/table.txt`, 5 processes in turn): 5 columns 0.999-1.009x, 6 columns 0.928-0.942x, 8 columns 0.755-0.788x, 16 columns 0.901-0.921x, 32 columns 0.971-0.984x. 4 columns stays on `mmvq`, 1.005-1.013x. At 4 columns `mmq` is 1.07-1.08x.
+
+Tokens differ between one warp and the others, stable within each, as on other quantized files (section 36). Nothing here tests the values: the arithmetic of `mmq` and `mmvq` is llama.cpp's, and section 37 measured how far apart they are on other types, not on Q5_K.
+
+**Tried, no gain, not in the patch:** row scales read once in the k-quant `mmq` kernels. Code at J 64 moves by at most 64 bytes, as the compiler already holds them; time 0.991-1.011x (`round32/`). The layer comparison of that test did not run, because of an error in my script, and I did not repeat it since the change was dropped.
+
+Types left at llama.cpp's table on Pascal, not measured: Q2_K, Q3_K, Q4_0, Q5_0 and others not named here.

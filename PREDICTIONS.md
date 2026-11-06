@@ -1749,3 +1749,5 @@ With threads 128 up to J 32, against the list before: 4 columns 1.07-1.08x, 6 co
 
 - AK3. New default, against `q5on`, 5 processes in turn: 5 columns 0.90-1.05x; other cells as just listed, within 0.03; 4 columns about 1.00x, since it stays on `mmvq`.
 
+Result of AK3, added 2026-11-06 (`results/generation/round35/table.txt`). Held: 5 columns 0.999x and 1.009x; 4 columns 1.005x and 1.013x; the others within 0.03 of the list.
+

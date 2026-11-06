@@ -56,3 +56,5 @@ Later on 2026-11-05: section 36, the first step of that review: 1 warp at one co
 2026-11-06: section 37 closes that review on Pascal: 0.465-0.981x at 2-8 columns, 0.79-0.96x at 16-32 columns, 0.83-0.84x on Q8_0 prompts, on one GPU. Next by the author's order: idx8 at F16 is done, so other GPUs and architectures, then new models.
 
 Later on 2026-11-06: section 40, 11-bit table, occupancy 6 and blocks by the rule below Volta: all weights coded 1.192x `.gguf` on BF16 and 1.957x on `model-f16n`, on one GPU. Next by the author's list of 2026-11-06 (only the desktop, this machine and the Intel box): the fused kernel's rare paths, then the rest of `LLAMACPP_MARGINS.md`.
+
+Later on 2026-11-06: sections 41 and 42, inputs queued (0.987-0.993x) and Q5_K measured and tuned. What is left of the fused kernel is per weight.
