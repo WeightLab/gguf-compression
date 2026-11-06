@@ -1560,6 +1560,8 @@ Not tested: other models, GPUs, real sampling other than greedy and temperature 
 
 Predictions J1-J4, K1-K2, L1-L3, M10-M14. Data `results/generation/round7/` (`GQZ_BENCH=2`, `3`; stamps of `%globaltimer` in each block; floor kernel on host-filled weights), `round8/` (`GQZ_BENCH=4`, generation), `round9/`. GTX 1050 Ti, as section 32. Measured.
 
+*Corrected 2026-11-06, section 38: 1,536 / T was the register limit for that kernel's 40 registers. The rule is min(32, floor(65,536 / (T x registers)), 96 KiB / shared).*
+
 **What the GPU holds at once, per SM (6 SMs): min(1,536 / T, 96 KiB / shared) blocks.** 9,216 threads in all, at most. T of 32: 32 blocks per SM up to 3 KiB each, 12 at 8 KiB, 6 at 16, 3 at 32, 2 at 48. T of 256: 6, then 4 from 20 KiB. T of 512: 3. T of 1,024: 1.
 
 **Throughput follows the threads in flight until the memory stops it.** Over 64 M weights: 4.1 GW/s at 192 threads, 14.9 at 768, 22.3 at 1,536, 36.4 at 4,608, then flat at 35-37 GW/s, about 73 GB/s. So few blocks starve the GPU, which is the 52.67 ms of section 32 at 1,536 threads; T alone means little.
@@ -1720,3 +1722,37 @@ Tools: `GQZ_MMQ_T`, `_OCC`, `_I`, `_SK` in `mmq.cuh` and `GQZ_MMVQ_NWARPS_C` in 
 Errors in the record: threads 512 did not compile at J 8 (`round15/build_t512_first.log`), and a first run passed `--no-mmap`, which `llama-batched-bench` rejects. `GGML_LOG_INFO` lines do not show in that tool, so R1 had no log in the first sweep. The log prints once per (J, rows), which hid 512 columns.
 
 Not done: other GPUs, types not in these files. The pick of I 128 at J 40 on Q8_0, 0.899-1.051x, is no clear gain and was kept.
+
+## 38. What sections 36 and 37 left unexplained (2026-11-06)
+
+Predictions S1-S13, compared one by one in `PREDICTIONS.md`. Data `results/generation/round20/` (compiled kernels), `round21/` (probes), `round22/` (second round); the tables here are in `round22/tables.txt`. One GTX 1050 Ti. `nvprof --metrics` fails under WSL2 (error 4211), so no hardware counter backs this. Each cause is from a static reading, a probe that isolates it, or an intervention, and a few are hypotheses and say so.
+
+**Located: registers limit the blocks that run at once.** Blocks per SM = min(32, floor(65,536 / (T x registers)), 96 KiB / shared), on probes with each value live, registers read from the ELF. T of 256: 36 blocks in all at 37 registers, 18 at 70, 12 at 109, 6 from 141. T of 128: 42 at 70, 24 at 109, 18 at 141, 12 at 195. At T of 32 it steps by 4 blocks per SM, and stops at 32 per SM. The largest product measured is 65,024 per SM. This corrects section 33: its 1,536 / T was this limit, at the 40 registers its probe has. It also gives the compiler's caps: a kernel with launch bounds of T and occupancy n gets at most 65,536 / (T x n) registers (64 at threads 512 or occupancy 4 on threads 256; 128 at occupancy 2).
+
+**Located: code past about 22-27 KiB is slow.** A loop of fixed work, growing code. Per operation in one warp: 3.4-3.7 ns up to 5.6 KiB, 5.1-5.2 ns from 8.3 to 21.6 KiB (1.39x), 6.4 at 26.9, 18 at 43 KiB and above (3.5x). The sizes of the two steps are bounded by those points; which caches they are is not known. Every kernel in the current default is at most 25 KiB.
+
+**Located: the 9x of threads 512 with I 128 on k-quants is stack.** Its register cap of 64 forces 536-543 stack accesses at J 64, against 56 on Q8_0 (1.14x). Occupancy 1 raises the cap to 128: 19 and 129 stack accesses, and 1.24x and 1.41x on prompts.
+
+**Supported, on one side only: why I 128 costs on k-quants and gains on Q8_0.** Code. On k-quants at J 64 I 128 is 35-39 KiB, on Q8_0 17 KiB. Removing its stack by occupancy 1 does not help (1.32x and 1.83x, code 33-37 KiB). Threads 128 with I 128, no stack, 60-70 KiB: 1.96-2.07x, and on Q8_0 at 31 KiB 0.96-0.98x against a model of about 0.72.
+
+**Supported, after the fact: why threads 128 gain up to J 32.** Halving the warps does not double the instructions per warp, so total warp instructions fall. Warps x instructions gives 0.76-0.87 of the table on 12 cells, measured 0.82-0.94, always 0.015-0.134 above; time outside `mmq` would lift it the same way, not measured. The test that should have checked this ahead of the fact did not: threads 64 reached 158-220 registers, and were 1.01-1.97x. Above J 32 threads 128 on Q8_0 passes 128 registers, which by the rule lowers it from 16 to 12 warps per SM. That is a hypothesis: capping its registers with occupancy 4 grew its code to 27-36 KiB and took it to 1.28-1.72x, so the test did not separate the two.
+
+**Hypothesis: where `mmvq` hands over.** On k-quants and IQ4_XS, where `mmq` passes at 4 columns, the code of `mmvq` at 1 warp goes from 4.5-4.9 KiB at 2 columns to 6.6-7.1 at 4, across the step at 5.6-8.3 KiB. On Q8_0 it does not fit as well: `mmq` passes at 4-5 columns, at 4.4-5.1 KiB, below the step. Not tested by an intervention.
+
+**Hypothesis: 1 warp at one column.** Static instructions barely change with warps (384, 390, 396 on Q8_0). Time per token rises with warps: 1 to 4 costs 0.64-2.66 ms per warp on 8 files; 4 to 8 costs 1.44-3.27 on Q8_0 and 5.10-13.00 on the others. A cost per warp fits the first; the jump at 8 is not explained. Not located.
+
+**Located: `mmq` against `mmvq` at the same weights.** The two sums in double, each with its own activations, reproduce the kernels' difference to 4 digits, so it is in the activations. `mmvq`'s scale is `mmq`'s rounded to half, to the bit. On Q6_K and IQ4_XS no value differs and this is the whole 8.5e-5. On Q8_0, 2.4-7.8e-4 of values round differently, and those carry the rest: with the scale matched the difference stays 2.5-3.8e-4. Why values round differently on Q8_0 and not on Q6_K is not located; the code computes `roundf(x / d)` in one and `roundf(x * d_inv)` in the other.
+
+**Partly located: rounding grows through the layers.** A change of 1e-7 at the first layer's output, on 4 files, against the same process unperturbed (identical to the bit). On quantized files the next layer moves 1.4e-5 to 1.3e-4, near sqrt(1e-7 / 127) = 2.8e-5, which is what 8-bit rounding of activations does; on BF16 7.3e-7. By the last layer quantized files reach 1.2-3.2e-2 and BF16 2.0e-3, and 1e-5 and 1e-3 give about the same. So activations' quantization is a first step of about 100-1,000x, as section 36 proposed, but growth continues without it, and the final level is not set by the size of the change. The BF16 result is the first evidence that this model amplifies on its own; KLD there stays small (section 31).
+
+**Narrowed, not located: GPU against CPU on k-quants.** On Q8_0 the difference at the last layer is 1.5-1.7e-2; on Llama-3.2-1B Q8_0, the file with both runs, a change of 1e-7 alone gives 1.4e-2, so it needs no other cause there. On Qwen2.5-1.5B Q6_K and Q4_K_M it is 3.4-4.2e-2, and already 2.8-3.6e-2 at the first layer, against 4.8-6.8e-3 on Q8_0. So it starts inside the first layer. Llama-3.2-1B Q4_K_M: 6.6e-3 to 2.1e-2 at the first layer. The first hypothesis, one activation scale per 256 values on the CPU against 32 on the GPU, is withdrawn: forcing 256 on the GPU moves KLD from 0.012 to 0.015. An operation-level comparison inside the first layer was not done.
+
+**Located, not a GPU cost: slow elapsed rounds.** 3 of 40, 3.6-3.7 s against 2.2 s, with the same clock. The extra 1.4-1.6 s falls in device start before the model loads, in 2 rounds, and after the last log line in 1. Decoding is not slower. The 5.3 s of earlier runs did not appear here.
+
+**Not shown:** which operations `-ngl 0` sends to the GPU at `-b 8` (`GGML_SCHED_DEBUG=2` printed no assignments here).
+
+**Failures kept:** S7's cause, S10's speed gain, S9's clock, S6's limit on BF16, S4's test.
+
+**A lead, untested:** the fused idx8 kernels are 9.3-10.6 KiB at 48-56 registers, past the 5.6-8.3 KiB step, and `mmv_bf16` is 5.3 KiB at 40. That step is 1.39x and the fused kernel costs 1.39x (section 34). The match may be chance. The kernels also decode, so the test is to shrink the fused kernel under the step, with a known cost for what decoding adds.
+
+No default changed in this section. Tools: `GQZ_BENCH=6` (registers), `GQZ_BENCH=7` (code), `LLAMA_GQZ_LAYERS` and `LLAMA_GQZ_PERTURB` in `llama-gqz-prof`, `GQZ_Q8_1_SCALE_256` in `quantize.cu`, `results/generation/mm_scales.py`, `layers_compare.py`, `round20/kernel_resources.py`, `kernel_frames.py`.

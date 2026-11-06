@@ -249,10 +249,10 @@ index 2eb5e203e..761b8b6e2 100644
      const void * graph_key = nullptr;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..2303443fe
+index 000000000..13d5661be
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,765 @@
+@@ -0,0 +1,873 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
@@ -902,6 +902,106 @@ index 000000000..2303443fe
 +    cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
 +}
 +
++// ---- GQZ_BENCH=6: blocks at once against registers per thread. Every value stays live in the loop; the count is read from the ELF ----
++template <int N, int T>
++__global__ __launch_bounds__(T, 1) void gqz_reg_probe(const float * __restrict__ seed, float * __restrict__ out, int rounds, unsigned long long * __restrict__ stamps) {
++    const int tid = threadIdx.x;
++    float r[N];
++    #pragma unroll
++    for (int i = 0; i < N; i++) r[i] = seed[(tid + i) & 255];
++    if (tid == 0) stamps[2 * blockIdx.x] = gqz_gtimer();
++    for (int k = 0; k < rounds; k++) {
++        #pragma unroll
++        for (int i = 0; i < N; i++) r[i] = fmaf(r[i], 0.999f, r[i + 1 < N ? i + 1 : 0]);
++    }
++    float a = 0.f;
++    #pragma unroll
++    for (int i = 0; i < N; i++) a += r[i];
++    out[blockIdx.x * T + tid] = a;
++    if (tid == 0) stamps[2 * blockIdx.x + 1] = gqz_gtimer();
++}
++
++template <int N, int T>
++static void gqz_reg_run(const float * seed, float * out, unsigned long long * st, cudaStream_t stream) {
++    const int b = 6 * 1536 / T + 12;
++    const int rounds = 4000000 / N;
++    std::vector<unsigned long long> hs(b * 2);
++    double mx_sum = 0, mean_sum = 0;
++    for (int pass = 0; pass < 4; pass++) {
++        gqz_reg_probe<N, T><<<(unsigned) b, T, 0, stream>>>(seed, out, rounds, st);
++        if (cudaStreamSynchronize(stream) != cudaSuccess) abort();
++        if (cudaMemcpy(hs.data(), st, b * 16, cudaMemcpyDeviceToHost) != cudaSuccess) abort();
++        std::vector<std::pair<unsigned long long, int>> ev;
++        unsigned long long t0 = ~0ull, t1 = 0, busy = 0;
++        for (int i = 0; i < b; i++) {
++            ev.push_back({ hs[2 * i], 1 }); ev.push_back({ hs[2 * i + 1], -1 });
++            t0 = std::min(t0, hs[2 * i]); t1 = std::max(t1, hs[2 * i + 1]); busy += hs[2 * i + 1] - hs[2 * i];
++        }
++        std::sort(ev.begin(), ev.end());
++        int cur = 0, m = 0;
++        for (const auto & e : ev) { cur += e.second; m = std::max(m, cur); }
++        if (pass > 0) { mx_sum += (double) m / 3; mean_sum += (double) busy / (double) (t1 - t0) / 3; }
++    }
++    fprintf(stderr, "BENCH6 T=%d N=%d launched=%d max_blocks=%.1f mean_blocks=%.1f max_threads=%.0f\n", T, N, b, mx_sum, mean_sum, mx_sum * T);
++}
++
++static void gqz_bench_regs(cudaStream_t stream) {
++    float * seed = nullptr, * out = nullptr; unsigned long long * st = nullptr;
++    if (cudaMalloc(&seed, 256 * 4) != cudaSuccess || cudaMalloc(&out, 16 * 1024 * 1024) != cudaSuccess || cudaMalloc(&st, 8192 * 16) != cudaSuccess) abort();
++    std::vector<float> h(256);
++    for (int i = 0; i < 256; i++) h[i] = 1.0f + (float) i / 256.0f;
++    if (cudaMemcpy(seed, h.data(), 1024, cudaMemcpyHostToDevice) != cudaSuccess) abort();
++#define GQZ_REG_LINE(T) gqz_reg_run<8, T>(seed, out, st, stream); gqz_reg_run<16, T>(seed, out, st, stream); gqz_reg_run<32, T>(seed, out, st, stream); gqz_reg_run<48, T>(seed, out, st, stream); \
++    gqz_reg_run<64, T>(seed, out, st, stream); gqz_reg_run<80, T>(seed, out, st, stream); gqz_reg_run<96, T>(seed, out, st, stream); gqz_reg_run<128, T>(seed, out, st, stream); \
++    gqz_reg_run<160, T>(seed, out, st, stream); gqz_reg_run<192, T>(seed, out, st, stream); gqz_reg_run<232, T>(seed, out, st, stream);
++    GQZ_REG_LINE(32) GQZ_REG_LINE(128) GQZ_REG_LINE(256)
++#undef GQZ_REG_LINE
++    cudaFree(seed); cudaFree(out); cudaFree(st);
++}
++
++// ---- GQZ_BENCH=7: instruction fetch. One loop of N fused multiply-adds with distinct constants, so its code grows with N; the same number of operations in all ----
++template <int N>
++__global__ void gqz_icache_probe(const float * __restrict__ seed, float * __restrict__ out, int rounds) {
++    float a = seed[threadIdx.x & 255], b = a * 0.5f;
++    for (int k = 0; k < rounds; k++) {
++        #pragma unroll
++        for (int i = 0; i < N; i++) {
++            if (i & 1) a = fmaf(a, 1.0f + 1e-6f * (float) (i + 1), b);
++            else b = fmaf(b, 1.0f - 1e-6f * (float) (i + 1), a);
++        }
++    }
++    out[blockIdx.x * blockDim.x + threadIdx.x] = a + b;
++}
++
++template <int N>
++static void gqz_icache_run(const float * seed, float * out, cudaStream_t stream) {
++    const int rounds = 8000000 / N;
++    for (int b : {1, 6, 192}) {
++        double best = 1e30;
++        for (int pass = 0; pass < 5; pass++) {
++            const auto t = clk::now();
++            gqz_icache_probe<N><<<(unsigned) b, 32, 0, stream>>>(seed, out, rounds);
++            if (cudaStreamSynchronize(stream) != cudaSuccess) abort();
++            best = std::min(best, ms_since(t));
++        }
++        // per fused multiply-add in one warp, with b warps at work
++        fprintf(stderr, "BENCH7 N=%d blocks=%d best_ms=%.3f ns_per_op=%.4f\n", N, b, best, best * 1e6 / ((double) rounds * N));
++    }
++}
++
++static void gqz_bench_icache(cudaStream_t stream) {
++    float * seed = nullptr, * out = nullptr;
++    if (cudaMalloc(&seed, 256 * 4) != cudaSuccess || cudaMalloc(&out, 1024 * 1024) != cudaSuccess) abort();
++    std::vector<float> h(256);
++    for (int i = 0; i < 256; i++) h[i] = 1.0f + (float) i / 256.0f;
++    if (cudaMemcpy(seed, h.data(), 1024, cudaMemcpyHostToDevice) != cudaSuccess) abort();
++    gqz_icache_run<64>(seed, out, stream); gqz_icache_run<128>(seed, out, stream); gqz_icache_run<256>(seed, out, stream); gqz_icache_run<512>(seed, out, stream);
++    gqz_icache_run<768>(seed, out, stream); gqz_icache_run<1024>(seed, out, stream); gqz_icache_run<1536>(seed, out, stream); gqz_icache_run<2048>(seed, out, stream);
++    gqz_icache_run<2560>(seed, out, stream); gqz_icache_run<3072>(seed, out, stream); gqz_icache_run<3584>(seed, out, stream); gqz_icache_run<4096>(seed, out, stream);
++    gqz_icache_run<5120>(seed, out, stream); gqz_icache_run<6144>(seed, out, stream); gqz_icache_run<8192>(seed, out, stream);
++    cudaFree(seed); cudaFree(out);
++}
++
 +// ---- GQZ_BENCH: the cost of a launch and of the logits transfer, on the backend's stream ----
 +__global__ void gqz_empty(int * p) { if (blockIdx.x == 0 && threadIdx.x == 0) *p = 1; }
 +
@@ -942,6 +1042,14 @@ index 000000000..2303443fe
 +    const cudaStream_t stream = (cudaStream_t) stream_;
 +    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 2) {
 +        gqz_bench_threads(stream);
++        return;
++    }
++    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 6) {
++        gqz_bench_regs(stream);
++        return;
++    }
++    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 7) {
++        gqz_bench_icache(stream);
 +        return;
 +    }
 +    if (getenv("GQZ_BENCH") && atoi(getenv("GQZ_BENCH")) == 4) {
@@ -3937,6 +4045,52 @@ index 930f1adc4..cb0bc5c5f 100644
  }
  static void mul_mat_vec_q_switch_type(
          const void * vx, const ggml_type type_x, const void * vy, const int32_t * ids, const ggml_cuda_mm_fusion_args_device fusion, float * dst,
+diff --git a/ggml/src/ggml-cuda/quantize.cu b/ggml/src/ggml-cuda/quantize.cu
+index ea089a8c6..18353882d 100644
+--- a/ggml/src/ggml-cuda/quantize.cu
++++ b/ggml/src/ggml-cuda/quantize.cu
+@@ -51,6 +51,9 @@ static __device__ __forceinline__ float nvfp4_native_scale_error(
+ #endif // defined(BLACKWELL_MMA_AVAILABLE)
+ 
+ __launch_bounds__(CUDA_QUANTIZE_BLOCK_SIZE, 1)
++// 1: one scale per 256 values, as the CPU's Q8_K, for the comparison in RESULTS.md section 38. Needs the block size of 256.
++#define GQZ_Q8_1_SCALE_256 0
++
+ static __global__ void quantize_q8_1(
+         const float * x_ptr, void * vy_ptr,
+         const int64_t ne00, const int64_t s01, const int64_t s02, const int64_t s03,
+@@ -60,6 +63,13 @@ static __global__ void quantize_q8_1(
+     void        * GGML_CUDA_RESTRICT vy = vy_ptr;
+     const int64_t i0 = (int64_t)blockDim.x*blockIdx.x + threadIdx.x;
+ 
++#if GQZ_Q8_1_SCALE_256
++    static_assert(CUDA_QUANTIZE_BLOCK_SIZE == 256, "one scale per 256 values needs a block of 256");
++    __shared__ float s_amax[8];
++    if (threadIdx.x % 32 == 0) {
++        s_amax[threadIdx.x / 32] = 0.0f;
++    }
++#endif
+     if (i0 >= ne0) {
+         return;
+     }
+@@ -87,6 +97,17 @@ static __global__ void quantize_q8_1(
+ 
+     amax = warp_reduce_max<QK8_1>(amax);
+     sum  = warp_reduce_sum<QK8_1>(sum);
++#if GQZ_Q8_1_SCALE_256
++    if (threadIdx.x % 32 == 0) {
++        s_amax[threadIdx.x / 32] = amax;
++    }
++    __syncthreads();
++    amax = 0.0f;
++#pragma unroll
++    for (int w = 0; w < 8; ++w) {
++        amax = fmaxf(amax, s_amax[w]);
++    }
++#endif
+ 
+     const float  d = amax / 127.0f;
+     const int8_t q = amax == 0.0f ? 0 : roundf(xi / d);
 diff --git a/ggml/src/ggml-cuda/vecdotq.cuh b/ggml/src/ggml-cuda/vecdotq.cuh
 index c7acdacaf..043a4dc53 100644
 --- a/ggml/src/ggml-cuda/vecdotq.cuh
@@ -5803,10 +5957,10 @@ index 000000000..7a993580d
 +target_compile_features(${TARGET} PRIVATE cxx_std_17)
 diff --git a/tools/gqz-prof/gqz-prof.cpp b/tools/gqz-prof/gqz-prof.cpp
 new file mode 100644
-index 000000000..97b86bba7
+index 000000000..5517933d3
 --- /dev/null
 +++ b/tools/gqz-prof/gqz-prof.cpp
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,212 @@
 +// Real generation under timers: tokenize, warm up, decode a prompt, generate greedily, turn tokens into text. One line per measure, all on stdout; PROF lines on stderr (LLAMA_PROF, GGML_CUDA_PROF).
 +//   llama-gqz-prof -m FILE -f TEXT [-np N tokens of the prompt, 0 all] [-n N generated] [-c CTX] [-b BATCH] [-ub UBATCH] [-t THREADS] [-ngl N] [-r ROUNDS] [--all-logits] [--no-warmup] [--no-mmap]
 +// Each round starts from an empty memory. The first round is reported like the others; read it apart.
@@ -5827,6 +5981,46 @@ index 000000000..97b86bba7
 +
 +using clk = std::chrono::steady_clock;
 +static double ms(clk::time_point a, clk::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); }
++
++// LLAMA_GQZ_LAYERS=file: writes each pass's layer outputs, for results/generation/layers_compare.py.
++// LLAMA_GQZ_PERTURB=eps: multiplies each value of l_out-0 by 1 +- eps, in a fixed random pattern, before later layers read it.
++struct layer_dump {
++    FILE * f = nullptr;
++    double eps = 0;
++    int pass = -1;
++    unsigned long long rng = 88172645463325252ull;
++};
++
++static bool layer_cb(ggml_tensor * t, bool ask, void * user) {
++    layer_dump & d = *(layer_dump *) user;
++    const char * n = ggml_get_name(t);
++    const bool want = t->type == GGML_TYPE_F32 && (strncmp(n, "l_out-", 6) == 0 || strcmp(n, "result_norm") == 0 || strcmp(n, "result_output") == 0);
++    if (ask) return want;
++    if (!want) return true;
++    const size_t bytes = ggml_nbytes(t);
++    std::vector<float> v(bytes / 4);
++    ggml_backend_tensor_get(t, v.data(), 0, bytes);
++    if (strcmp(n, "l_out-0") == 0) {
++        d.pass++;
++        if (d.eps != 0) {
++            for (float & x : v) {
++                d.rng ^= d.rng << 13; d.rng ^= d.rng >> 7; d.rng ^= d.rng << 17;
++                x = (float) ((double) x * (1.0 + ((d.rng & 1) ? d.eps : -d.eps)));
++            }
++            ggml_backend_tensor_set(t, v.data(), 0, bytes);
++        }
++    }
++    if (d.f && d.pass >= 0 && d.pass < 4) {
++        char name[32] = {0};
++        strncpy(name, n, 31);
++        const uint64_t head[2] = {(uint64_t) d.pass, (uint64_t) v.size()};
++        fwrite(name, 1, 32, d.f);
++        fwrite(head, sizeof(head), 1, d.f);
++        fwrite(v.data(), 4, v.size(), d.f);
++        fflush(d.f);
++    }
++    return true;
++}
 +
 +int main(int argc, char ** argv) {
 +    std::string model, file;
@@ -5865,6 +6059,13 @@ index 000000000..97b86bba7
 +    cp.n_batch = n_batch;
 +    cp.n_ubatch = n_ubatch;
 +    cp.n_threads = cp.n_threads_batch = threads;
++    static layer_dump ldump;
++    if (getenv("LLAMA_GQZ_LAYERS") || getenv("LLAMA_GQZ_PERTURB")) {
++        if (getenv("LLAMA_GQZ_LAYERS")) ldump.f = fopen(getenv("LLAMA_GQZ_LAYERS"), "wb");
++        if (getenv("LLAMA_GQZ_PERTURB")) ldump.eps = atof(getenv("LLAMA_GQZ_PERTURB"));
++        cp.cb_eval = layer_cb;
++        cp.cb_eval_user_data = &ldump;
++    }
 +    llama_context * ctx = llama_init_from_model(m, cp);
 +    if (!ctx) { fprintf(stderr, "context failed\n"); return 1; }
 +    const auto t2 = clk::now();

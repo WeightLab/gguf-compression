@@ -1,0 +1,91 @@
+2026-11-06T10:12:51Z repo commit 8d04221; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build t128occ4: exit 0, 231 s
+restored build exit 0
+== static (S10, S11)
+t128occ4 60
+t128occ4 1039
+x 1040
+gqz_mmv_probe	-	_Z13gqz_mmv_probePKtxiPKfPfiPy	40	5760	0
+mul_mat_q	8	Li16ELb0EL9ggml_prec30E	118	10112	0
+mul_mat_q	8	Li32ELb0EL9ggml_prec30E	126	13312	0
+mul_mat_q	8	Li48ELb0EL9ggml_prec30E	128	27456	0
+mul_mat_q	8	Li64ELb0EL9ggml_prec30E	128	36864	0
+Li16ELb0EL9ggml_prec30E stack 0 instr 948
+Li32ELb0EL9ggml_prec30E stack 0 instr 1248
+Li48ELb0EL9ggml_prec30E stack 6 instr 2574
+Li64ELb0EL9ggml_prec30E stack 30 instr 3456
+== S12 layers against the CPU
+lay_q15_q6_gpu: exit 0
+lay_q15_q6_gpu2: exit 0
+lay_q15_q6_cpu: exit 0
+layers q15_q6: exit 0
+lay_q15_q4km_gpu: exit 0
+lay_q15_q4km_gpu2: exit 0
+lay_q15_q4km_cpu: exit 0
+layers q15_q4km: exit 0
+lay_q15_q8_gpu: exit 0
+lay_q15_q8_gpu2: exit 0
+lay_q15_q8_cpu: exit 0
+layers q15_q8: exit 0
+lay_l1_q4km_gpu: exit 0
+lay_l1_q4km_gpu2: exit 0
+lay_l1_q4km_cpu: exit 0
+layers l1_q4km: exit 0
+lay_l1_q8_gpu: exit 0
+lay_l1_q8_gpu2: exit 0
+lay_l1_q8_cpu: exit 0
+layers l1_q8: exit 0
+== S13 scheduling
+sched q15_q4km: exit 0, 195 lines; CUDA0 lines: 3
+sched q15_q6: exit 0, 194 lines; CUDA0 lines: 3
+sched l1_q8: exit 0, 175 lines; CUDA0 lines: 3
+== S10 speed
+gq_l1_q8_tbl_r1: exit 0
+gq_l1_q8_t128_r1: exit 0
+gq_l1_q8_t128occ4_r1: exit 0
+gq_l1_q8_q8_r1: exit 0
+gq_q15_q8_tbl_r1: exit 0
+gq_q15_q8_t128_r1: exit 0
+gq_q15_q8_t128occ4_r1: exit 0
+gq_q15_q8_q8_r1: exit 0
+gq_q15_q6_tbl_r1: exit 0
+gq_q15_q6_t128_r1: exit 0
+gq_q15_q6_t128occ4_r1: exit 0
+gq_q15_q6_q8_r1: exit 0
+gq_q15_q4km_tbl_r1: exit 0
+gq_q15_q4km_t128_r1: exit 0
+gq_q15_q4km_t128occ4_r1: exit 0
+gq_q15_q4km_q8_r1: exit 0
+gq_l1_q8_tbl_r2: exit 0
+gq_l1_q8_t128_r2: exit 0
+gq_l1_q8_t128occ4_r2: exit 0
+gq_l1_q8_q8_r2: exit 0
+gq_q15_q8_tbl_r2: exit 0
+gq_q15_q8_t128_r2: exit 0
+gq_q15_q8_t128occ4_r2: exit 0
+gq_q15_q8_q8_r2: exit 0
+gq_q15_q6_tbl_r2: exit 0
+gq_q15_q6_t128_r2: exit 0
+gq_q15_q6_t128occ4_r2: exit 0
+gq_q15_q6_q8_r2: exit 0
+gq_q15_q4km_tbl_r2: exit 0
+gq_q15_q4km_t128_r2: exit 0
+gq_q15_q4km_t128occ4_r2: exit 0
+gq_q15_q4km_q8_r2: exit 0
+gq_l1_q8_tbl_r3: exit 0
+gq_l1_q8_t128_r3: exit 0
+gq_l1_q8_t128occ4_r3: exit 0
+gq_l1_q8_q8_r3: exit 0
+gq_q15_q8_tbl_r3: exit 0
+gq_q15_q8_t128_r3: exit 0
+gq_q15_q8_t128occ4_r3: exit 0
+gq_q15_q8_q8_r3: exit 0
+gq_q15_q6_tbl_r3: exit 0
+gq_q15_q6_t128_r3: exit 0
+gq_q15_q6_t128occ4_r3: exit 0
+gq_q15_q6_q8_r3: exit 0
+gq_q15_q4km_tbl_r3: exit 0
+gq_q15_q4km_t128_r3: exit 0
+gq_q15_q4km_t128occ4_r3: exit 0
+gq_q15_q4km_q8_r3: exit 0
+Y_DONE
