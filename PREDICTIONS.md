@@ -1633,7 +1633,7 @@ Hypothesis: on `model-f16n` the slow table has more rows, so at 12 bits fewer bl
 
 Results of X1-X6, added 2026-11-06 (`results/generation/round25/table.txt`, `shape_*.txt`, `run_ab.log`). Measured, one GTX 1050 Ti, 6 processes in turn.
 
-- X1 held. `model-f16n` at 12 bits: 165 of 197 tensors at 25,088-26,624 bytes, the others 23,808-24,832. `model-bf16`: at most 23,808.
+- X1 held. `model-f16n` at 12 bits: 169 of 197 tensors at 25,088-26,624 bytes, the others 23,808-24,832. `model-bf16`: at most 23,808.
 - X2 held: 18 blocks 0.764x 24 blocks, 45.04 against 58.93 ms.
 - X3 missed: 36 blocks 1.239x and 48 blocks 1.103x of 30, at 11 bits. Blocks past what fits cost more than I expected; they are not neutral.
 - X4 held: 36 blocks 1.187x of 30.
