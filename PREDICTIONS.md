@@ -1738,3 +1738,14 @@ At 6 to 8 columns Q5_K gains less than other k-quants, and it has llama.cpp's ha
 - AK1. Q5_K to `mmq` from 4 columns (`ne11 <= 3`, as Q6_K and Q4_K): 0.80-1.00x at 4 to 8 columns, same at 2 and 3.
 - AK2. And threads 128 up to J 32: at most 0.97x of that at 16 and 32 columns, and at 8.
 
+Results of AK1-AK2, added 2026-11-06 (`results/generation/round34/table.txt`, `run_ak.log`, which holds a first attempt that did not build: my `sed` added a duplicate case in 4 other switches). 5 processes in turn.
+
+- AK1 half. `mmq` at threads 256 against one-warp `mmvq`: 1.139x and 1.175x at 4 columns, past the range; 1.00x at 6; 0.83x and 0.82x at 8. 2 and 3 columns about the same.
+- AK2 half. Threads 128 against threads 256: at 8 columns 0.943x and 0.917x, at 16 0.928x and 0.898x, at 32 0.986x and 0.970x; the first of those at 32 misses.
+
+With threads 128 up to J 32, against the list before: 4 columns 1.07-1.08x, 6 columns 0.92-0.94x, 8 columns 0.76-0.79x, 16 columns 0.90-0.93x, 32 columns 0.97-0.99x. So Q5_K goes to `mmq` from 5 columns, and 5 was not measured.
+
+### Q5_K, confirmed (written 2026-11-06, before this run; committed on its own)
+
+- AK3. New default, against `q5on`, 5 processes in turn: 5 columns 0.90-1.05x; other cells as just listed, within 0.03; 4 columns about 1.00x, since it stays on `mmvq`.
+

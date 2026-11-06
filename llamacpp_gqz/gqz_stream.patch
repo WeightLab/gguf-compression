@@ -3723,11 +3723,11 @@ index 000000000..c92ec5c88
 +    return n;
 +}
 diff --git a/ggml/src/ggml-cuda/mmq-config-pascal-dp4a.cuh b/ggml/src/ggml-cuda/mmq-config-pascal-dp4a.cuh
-index 83eb7c146..f286f5dbc 100644
+index 83eb7c146..96712b917 100644
 --- a/ggml/src/ggml-cuda/mmq-config-pascal-dp4a.cuh
 +++ b/ggml/src/ggml-cuda/mmq-config-pascal-dp4a.cuh
 @@ -1,3 +1,4 @@
-+// Q8_0, Q6_K, Q4_K, IQ4_XS, without fallback: 128 threads up to J 32, and I 128 on Q8_0 from J 40. GTX 1050 Ti, RESULTS.md section 37.
++// Q8_0, Q6_K, Q5_K, Q4_K, IQ4_XS, without fallback: 128 threads up to J 32, and I 128 on Q8_0 from J 40. GTX 1050 Ti, RESULTS.md section 37.
  static constexpr __host__ __device__ ggml_cuda_mmq_config ggml_cuda_mmq_get_config_pascal_dp4a(ggml_type type, int J, bool fallback) {
      CASE(GGML_TYPE_Q1_0, 256, 2, 64,   8, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_0, MMQ_ITER_K, false, true);
      CASE(GGML_TYPE_Q1_0, 256, 2, 64,  16, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_0, MMQ_ITER_K, false, true);
@@ -3767,6 +3767,21 @@ index 83eb7c146..f286f5dbc 100644
      CASE(GGML_TYPE_Q4_K, 256, 2, 64,  40, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
      CASE(GGML_TYPE_Q4_K, 256, 2, 64,  48, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
      CASE(GGML_TYPE_Q4_K, 256, 2, 64,  64, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
+@@ -125,10 +126,10 @@ static constexpr __host__ __device__ ggml_cuda_mmq_config ggml_cuda_mmq_get_conf
+     CASE(GGML_TYPE_Q5_K, 256, 2, 64,  16, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, true);
+     CASE(GGML_TYPE_Q5_K, 256, 2, 64,  32, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, true);
+     CASE(GGML_TYPE_Q5_K, 256, 2, 64,  64, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, true);
+-    CASE(GGML_TYPE_Q5_K, 256, 2, 64,   8, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
+-    CASE(GGML_TYPE_Q5_K, 256, 2, 64,  16, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
+-    CASE(GGML_TYPE_Q5_K, 256, 2, 64,  24, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
+-    CASE(GGML_TYPE_Q5_K, 256, 2, 64,  32, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
++    CASE(GGML_TYPE_Q5_K, 128, 2, 64,   8, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
++    CASE(GGML_TYPE_Q5_K, 128, 2, 64,  16, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
++    CASE(GGML_TYPE_Q5_K, 128, 2, 64,  24, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
++    CASE(GGML_TYPE_Q5_K, 128, 2, 64,  32, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
+     CASE(GGML_TYPE_Q5_K, 256, 2, 64,  40, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
+     CASE(GGML_TYPE_Q5_K, 256, 2, 64,  48, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
+     CASE(GGML_TYPE_Q5_K, 256, 2, 64,  64, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_1, MMQ_ITER_K, false, false);
 @@ -137,10 +138,10 @@ static constexpr __host__ __device__ ggml_cuda_mmq_config ggml_cuda_mmq_get_conf
      CASE(GGML_TYPE_Q6_K, 256, 2, 64,  16, GGML_CUDA_MMQ_SRAM_LAYOUT_Q6_K, MMQ_ITER_K, false, true);
      CASE(GGML_TYPE_Q6_K, 256, 2, 64,  32, GGML_CUDA_MMQ_SRAM_LAYOUT_Q6_K, MMQ_ITER_K, false, true);
@@ -3930,7 +3945,7 @@ index 33449f905..7f21a0404 100644
      GGML_ASSERT(args.nsamples_y  % args.nsamples_x  == 0);
      const int channel_ratio = args.nchannels_y / args.nchannels_x;
 diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
-index 930f1adc4..cb0bc5c5f 100644
+index 930f1adc4..ffcde8e2a 100644
 --- a/ggml/src/ggml-cuda/mmvq.cu
 +++ b/ggml/src/ggml-cuda/mmvq.cu
 @@ -4,7 +4,12 @@
@@ -3973,7 +3988,7 @@ index 930f1adc4..cb0bc5c5f 100644
      if (GGML_CUDA_CC_IS_NVIDIA(cc) && ggml_cuda_highest_compiled_arch(cc) >= GGML_CUDA_CC_VOLTA && ggml_cuda_highest_compiled_arch(cc) < GGML_CUDA_CC_AMPERE) {
          return MMVQ_PARAMETERS_TURING;
      }
-@@ -319,6 +330,24 @@ bool ggml_cuda_should_use_mmvq(enum ggml_type type, int cc, int64_t ne11) {
+@@ -319,6 +330,25 @@ bool ggml_cuda_should_use_mmvq(enum ggml_type type, int cc, int64_t ne11) {
      if (!ggml_is_quantized(type)) {
          return false;
      }
@@ -3986,6 +4001,7 @@ index 930f1adc4..cb0bc5c5f 100644
 +    if (get_device_table_id(cc) == MMVQ_PARAMETERS_PASCAL && ggml_cuda_highest_compiled_arch(cc) >= GGML_CUDA_CC_DP4A) {
 +        switch (type) {
 +            case GGML_TYPE_Q8_0:
++            case GGML_TYPE_Q5_K:
 +                return ne11 <= 4;
 +            case GGML_TYPE_Q6_K:
 +            case GGML_TYPE_Q4_K:
@@ -3998,7 +4014,7 @@ index 930f1adc4..cb0bc5c5f 100644
      // k-quants cost more to decode and mvq redoes that per column, so MMQ wins sooner.
      // Only list quant-types MMQ supports, others would fall back to cuBLAS.
      if (GGML_CUDA_CC_IS_NVIDIA(cc) && cc == GGML_CUDA_CC_ADA_LOVELACE) {
-@@ -449,7 +478,25 @@ static constexpr __device__ int get_mmvq_mmid_max_batch_for_device() {
+@@ -449,7 +479,25 @@ static constexpr __device__ int get_mmvq_mmid_max_batch_for_device() {
  #endif
  }
  
@@ -4024,7 +4040,7 @@ index 930f1adc4..cb0bc5c5f 100644
      if (table_id == MMVQ_PARAMETERS_GENERIC) {
          switch (ncols_dst) {
              case 1:
-@@ -593,7 +640,7 @@ static constexpr __host__ __device__ bool mmvq_two_rows_ncols1(ggml_type type) {
+@@ -593,7 +641,7 @@ static constexpr __host__ __device__ bool mmvq_two_rows_ncols1(ggml_type type) {
  }
  
  static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int ncols_dst, int table_id, bool small_k = false, int nwarps = 1) {
@@ -4033,7 +4049,7 @@ index 930f1adc4..cb0bc5c5f 100644
          switch (ncols_dst) {
              case 1:
                  if (small_k) {
-@@ -602,7 +649,7 @@ static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int
+@@ -602,7 +650,7 @@ static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int
                  if (table_id == MMVQ_PARAMETERS_GB10) {
                      return type == GGML_TYPE_IQ2_S || type == GGML_TYPE_IQ3_S ? 2 : 1;
                  }
@@ -4042,7 +4058,7 @@ index 930f1adc4..cb0bc5c5f 100644
              case 2:
              case 3:
              case 4:
-@@ -1225,14 +1272,46 @@ static void mul_mat_vec_q_switch_ncols_dst(
+@@ -1225,14 +1273,46 @@ static void mul_mat_vec_q_switch_ncols_dst(
  
                  const std::pair<dim3, dim3> dims = calc_launch_params<type>(c_ncols_dst, nrows_x, nchannels_dst + (fusion.shared_up != nullptr),
                                                                                nsamples_dst, warp_size, table_id, c_small_k, c_halve_iters);
@@ -4090,7 +4106,7 @@ index 930f1adc4..cb0bc5c5f 100644
                  launch(std::true_type{},  std::false_type{});
              } else if (should_halve_iters()) {
                  launch(std::false_type{}, std::true_type{});
-@@ -1299,6 +1378,27 @@ static void mul_mat_vec_q_switch_ncols_dst(
+@@ -1299,6 +1379,27 @@ static void mul_mat_vec_q_switch_ncols_dst(
          default:
              GGML_ABORT("fatal error");
      }
