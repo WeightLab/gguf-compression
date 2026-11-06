@@ -1690,3 +1690,11 @@ Results of AF1-AF2, added 2026-11-06 (`results/generation/round29/run_af.log`). 
 - AF1 missed: `__builtin_expect` leaves the loops the same size, 1,664 bytes; 0.995x. The compiler ignores it here.
 - AF2 half: a `__noinline__` slow lookup takes the loop to 1,472 bytes, not at most 1,200; time 1.002x, in the range; 40 registers; 0 wrong. No gain, so both are out of the patch; run_af.sh ran on the patch of commit 26c42b6.
 
+### Input copies, and the two levels of one binary (written 2026-11-06, before these runs; committed on its own)
+
+Section 32 has host copies of inputs at 0.68 ms per token. In the scheduler each user input waits on the backend, then `set_tensor` queues it and waits on the stream again, with the GPU idle. Same measure, 8 processes in turn.
+
+- AG1. About 3 to 6 inputs per token at batch 1 (`LLAMA_GQZ_COPYLOG`), each with most of its time in the waits, not in bytes: under 64 KiB each except possibly the attention mask.
+- AG2. `LLAMA_GQZ_INPUT_ASYNC`, queued without those waits: at most 0.985x on `model-bf16.gguf` and on Llama-3.2-1B Q8_0, a gain of 0.3 ms or more per token. Same tokens. Layer dumps `cmp`-equal to the waits' at 2 tokens; a perturbed run differs, so the comparison can fail.
+- AG3. Exploratory, no prediction: `LLAMA_PROF` over 10 processes on `model-bf16.gguf`, to see in which part of a token the slow level of section 39 falls.
+

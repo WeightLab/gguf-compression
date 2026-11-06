@@ -22,10 +22,35 @@ index 7a65d8121..2e69db261 100644
      typedef struct ggml_backend_buffer * ggml_backend_buffer_t;
      typedef struct ggml_backend_event * ggml_backend_event_t;
 diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
-index ffbcba366..208fb303b 100644
+index ffbcba366..f383ee4b5 100644
 --- a/ggml/src/ggml-backend.cpp
 +++ b/ggml/src/ggml-backend.cpp
-@@ -1862,6 +1862,44 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
+@@ -1827,6 +1827,16 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
+     struct ggml_tensor * input_cpy = tensor_copy(input, split_backend_id, sched->cur_copy);
+ 
+     if (input->flags & GGML_TENSOR_FLAG_INPUT) {
++        // LLAMA_GQZ_COPYLOG: each input copied, once per process and name; LLAMA_GQZ_INPUT_ASYNC: queued on the split's stream with no wait. CUDA documents that a copy
++        // from pageable host memory returns once the data is staged, so the user may overwrite it after this call
++        static const bool copylog = getenv("LLAMA_GQZ_COPYLOG") != nullptr;
++        static const bool in_async = getenv("LLAMA_GQZ_INPUT_ASYNC") != nullptr;
++        const int64_t t_copy = copylog ? ggml_time_us() : 0;
++        if (in_async && input_cpy->buffer != NULL && !ggml_backend_buffer_is_host(input_cpy->buffer) && ggml_backend_buffer_is_host(input->buffer) && split_backend->iface.set_tensor_async != NULL) {
++            ggml_backend_tensor_set_async(split_backend, input_cpy, input->data, 0, ggml_nbytes(input));
++            if (copylog) fprintf(stderr, "GQZ_COPY async %s %zu bytes %lld us\n", input->name, ggml_nbytes(input), (long long) (ggml_time_us() - t_copy));
++            return;
++        }
+         // inputs from the user must be copied immediately to prevent the user overwriting the data before the copy is done
+         if (sched->events[split_backend_id][sched->cur_copy] != NULL) {
+             ggml_backend_event_synchronize(sched->events[split_backend_id][sched->cur_copy]);
+@@ -1834,6 +1844,7 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
+             ggml_backend_synchronize(split_backend);
+         }
+         ggml_backend_tensor_copy(input, input_cpy);
++        if (copylog) fprintf(stderr, "GQZ_COPY sync %s %zu bytes %lld us\n", input->name, ggml_nbytes(input), (long long) (ggml_time_us() - t_copy));
+         return;
+     }
+ 
+@@ -1862,6 +1873,44 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
      }
  }
  
@@ -70,7 +95,7 @@ index ffbcba366..208fb303b 100644
  static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t sched) {
      GGML_ASSERT(sched);
      struct ggml_backend_sched_split * splits = sched->splits;
-@@ -1873,6 +1911,9 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+@@ -1873,6 +1922,9 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
          int split_backend_id = split->backend_id;
          ggml_backend_t split_backend = sched->backends[split_backend_id];
  
@@ -80,7 +105,7 @@ index ffbcba366..208fb303b 100644
          // ensure the previous split's async work has completed before we start
          // this split, the allocator may have reused buffer regions across splits
          if (split->n_inputs == 0 && prev_backend_id >= 0 && prev_backend_id != split_backend_id) {
-@@ -1883,6 +1924,7 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+@@ -1883,6 +1935,7 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
              }
          }
  
@@ -88,7 +113,7 @@ index ffbcba366..208fb303b 100644
          // copy the input tensors to the split backend
          // the weights in host memory are copied last, so that the copy callback can read the other inputs of the split
          for (int input_id = 0; input_id < split->n_inputs; input_id++) {
-@@ -1896,11 +1938,13 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+@@ -1896,11 +1949,13 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
              }
          }
  
