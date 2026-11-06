@@ -1513,3 +1513,13 @@ The confirming run gave, at 4-8 columns, a difference from the table of 3-4e-4 o
 - R19. With the quantized sum, on Q4_K_M: KLD against the CPU within 0.001 of the table's at `-b 8`, and lower than the table's at `-b 512`; the first product at 4 and 8 columns within 5e-4 of the table (5-6e-3 without it); on Q8_0 and Q6_K-only files nothing changes.
 - R20. The quantized sum costs at most 1.10x against the default on the 3 Q4_K_M files, at 4, 8, 16 and 32 columns and on prompts of 512.
 
+Note, 2026-11-06, after that run (`results/generation/round18/`): at `-b 512` the base called CPU in `run_v.sh` was not the CPU. llama.cpp's `offload_op` sends any operation of at least 32 rows to the GPU whatever `-ngl` says, which is why the table prints KLD 0.00000 against it on 5 files. At `-b 8` and `-b 1` the base is the CPU. So R18 at `-b 512` and R19 at `-b 512` are not tested by that run; `run_w.sh` repeats them with `CUDA_VISIBLE_DEVICES=` set to nothing.
+
+### The quantized sum only where the path changed (written 2026-11-06 after `round18`, before this run; committed on its own)
+
+The default now uses the quantized sum on Q4_K at J 8 below Volta, the widths it took from `mmvq`, and llama.cpp's sum elsewhere: `GQZ_MMQ_MIN_QSUM` 2. Compared with the table, the previous default (`def`) and the quantized sum at all widths (`qs`).
+
+- R21. On the 3 Q4_K_M files, against the table: at most 0.90x at each of 4-8 columns. Against `def`: at most 1.12x at 4-8 columns, and within 3% at 16 and 32, where the kernel is the same.
+- R22. First product on 2 Q4_K_M files: within 5e-4 of the table at 4 and 8 columns; 0 at 16. KLD against the real CPU at `-b 8` within 0.001 of the table's; at `-b 512` equal to the table's.
+- R23. Against the real CPU at `-b 512`: on the 2 Q4_K_M files `qs` is at least 0.001 below the table; on Llama-3.2-1B Q8_0 and Qwen2.5-1.5B Q6_K the same to every printed digit.
+
