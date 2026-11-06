@@ -14,7 +14,9 @@ BRANCH = re.compile(r"\bBRA\b.*?(0x[0-9a-f]+)")
 
 def main():
     for path in sys.argv[1:]:
-        for sec in re.split(r"(?=\n\s*Fatbin (?:elf|ptx) code:)", open(path).read()):
+        with open(path) as f:
+            text_all = f.read()
+        for sec in re.split(r"(?=\n\s*Fatbin (?:elf|ptx) code:)", text_all):
             arch = re.search(r"arch = (\S+)", sec)
             ins = [
                 (int(m[1], 16), m[2]) for m in map(ADDR.match, sec.splitlines()) if m
