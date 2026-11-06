@@ -10,7 +10,7 @@ FILES="l1_q8 q15_q8 q15_q6 q15_q4km"
 TG="-c 4096 -b 2048 -ub 512 --no-mmap -npp 32 -ntg 64"
 PP="-c 1200 -b 2048 -ub 512 --no-mmap -npp 128,512 -ntg 1 -npl 1"
 build() { # name, then macro=value ...
-  local name=$1; shift; cp $O/mmq.cuh.orig $KQ; cp $O/mmvq.cu.orig $KV
+  local name=$1; shift; [ -d $A/$name ] && { echo "build $name: kept from the first attempt"; return 0; }; cp $O/mmq.cuh.orig $KQ; cp $O/mmvq.cu.orig $KV
   for mv in "$@"; do local m=${mv%%=*} v=${mv##*=} k=$KQ; [[ $m == GQZ_MMVQ* ]] && k=$KV
     grep -q "^#define $m 0" $k || { echo "build $name: FAIL, macro $m"; return 1; }; sed -i "s/^#define $m 0/#define $m $v/" $k; done
   local t0=$(date +%s); cmake --build $SRC/build-cuda --target llama-batched-bench llama-perplexity -j4 > $O/build_$name.log 2>&1; local rc=$?
@@ -56,4 +56,4 @@ run() { # label, lib, env..., -- args...
   done; done
   touch $KQ $KV; cmake --build $SRC/build-cuda --target llama-batched-bench llama-perplexity llama-gqz-prof -j4 > $O/build_restore.log 2>&1; rc=$?; echo "restored build exit $rc"
   echo R_DONE
-} 2>&1 | tee $O/run_r.log
+} 2>&1 | tee -a $O/run_r.log
