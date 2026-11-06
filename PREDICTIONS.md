@@ -1560,3 +1560,12 @@ Hardware counters are not available: `nvprof --metrics` fails under WSL2 with er
 - S7, GPU against CPU on k-quants. The CPU's Q8_K takes one scale per 256 activations, the GPU's Q8_1 one per 32, while on Q8_0 the CPU also uses 32. With `GQZ_Q8_1_SCALE_256` at `-b 1`, against the CPU with the GPU hidden: KLD on Qwen2.5-1.5B Q6_K and Q4_K_M falls from about 0.012 to at most 0.004; on Llama-3.2-1B Q8_0 it rises from 0.00065 to at least 0.003.
 - S8, `-ngl 0` at `-b 8`. `GGML_SCHED_DEBUG=2` shows at least one `MUL_MAT` on the GPU on Qwen2.5-1.5B Q4_K_M, which is why the base moved with the GPU visible.
 - S9, bimodal elapsed time. Over 20 processes on `model-bf16.gguf` and Llama-3.2-1B Q8_0, elapsed of the slow rounds, if there are any, goes with a mean graphics clock at most 0.7x that of the fast rounds, in at least 80% of them. If not, the clock is not the cause.
+
+### Second round on the same questions (written 2026-11-06 after `results/generation/round21/`, before this one; committed on its own)
+
+Read from `round21`, compared with S1-S9 in `RESULTS.md` section 38: blocks at once follow threads x registers at most about 65,536 per SM, which also gives the compiler's register caps, and by that rule threads 128 on Q8_0 runs 16 warps per SM up to J 32 at 126 registers and 12 from J 48 at 134 and 146 registers, where it turned slower than the table's 16.
+
+- S10. Threads 128 with occupancy 4 caps Q8_0 at J 48 and 64 to at most 128 registers, with at most 10 stack accesses at J 48 and 30 at J 64. Against threads 128 at occupancy 2 on the 2 Q8_0 files: at most 0.95x at 48 and 64 columns. At 16 and 32 columns within 3%, since it does not change their blocks. If it is within 3% of the current default at those two widths or better, that is reported, and the default is not changed in this round.
+- S11. Section 33's probe of threads in flight (`gqz_mmv_probe`) reads 33 to 42 registers: that range is what threads 256, 512 and 1,024 at 6, 3 and 1 blocks per SM require under this rule, so 1,536 / T was this limit, for that kernel's registers.
+- S12. Exploratory, no prediction: where the difference from the real CPU starts, layer by layer, on Qwen2.5-1.5B Q6_K, Q4_K_M and Q8_0, and Llama-3.2-1B Q4_K_M and Q8_0.
+- S13. S8 repeated with the log at level 4, since the first run printed no scheduling lines.

@@ -7,7 +7,6 @@ Prints: relative L2 of the activations' scales, share of quantized values that d
 import sys
 
 import numpy as np
-
 from mm_exact import GGML_TYPE_Q8_0, exact_q8_0, load, rel, scales_and_quants
 
 
