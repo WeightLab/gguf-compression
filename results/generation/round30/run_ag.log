@@ -1,0 +1,122 @@
+2026-11-06T17:42:27Z repo commit e0f8b2f, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+== AG1
+sync exit 0
+GQZ_COPY sync attn_inp_v_idxs 8 bytes 41 us
+GQZ_COPY sync attn_inp_kq_mask 512 bytes 45 us
+GQZ_COPY sync out_ids 4 bytes 42 us
+GQZ_COPY sync inp_mixed_embd 4096 bytes 97 us
+GQZ_COPY sync inp_mixed_slots 8 bytes 47 us
+GQZ_COPY sync inp_pos 4 bytes 46 us
+GQZ_COPY sync attn_inp_k_idxs 8 bytes 44 us
+GQZ_COPY sync attn_inp_v_idxs 8 bytes 56 us
+GQZ_COPY sync attn_inp_kq_mask 512 bytes 57 us
+GQZ_COPY sync out_ids 4 bytes 46 us
+GQZ_COPY sync inp_mixed_embd 4096 bytes 109 us
+GQZ_COPY sync inp_mixed_slots 8 bytes 48 us
+GQZ_COPY sync inp_pos 4 bytes 75 us
+GQZ_COPY sync attn_inp_k_idxs 8 bytes 102 us
+GQZ_COPY sync attn_inp_v_idxs 8 bytes 47 us
+GQZ_COPY sync attn_inp_kq_mask 512 bytes 48 us
+GQZ_COPY sync out_ids 4 bytes 46 us
+GQZ_COPY sync inp_mixed_embd 4096 bytes 115 us
+GQZ_COPY sync inp_mixed_slots 8 bytes 93 us
+GQZ_COPY sync inp_pos 4 bytes 57 us
+GQZ_COPY sync attn_inp_k_idxs 8 bytes 50 us
+GQZ_COPY sync attn_inp_v_idxs 8 bytes 51 us
+GQZ_COPY sync attn_inp_kq_mask 512 bytes 49 us
+GQZ_COPY sync out_ids 4 bytes 48 us
+async exit 0
+GQZ_COPY async attn_inp_v_idxs 8 bytes 2 us
+GQZ_COPY async attn_inp_kq_mask 512 bytes 1 us
+GQZ_COPY async out_ids 4 bytes 2 us
+GQZ_COPY async inp_mixed_embd 4096 bytes 26 us
+GQZ_COPY async inp_mixed_slots 8 bytes 2 us
+GQZ_COPY async inp_pos 4 bytes 2 us
+GQZ_COPY async attn_inp_k_idxs 8 bytes 2 us
+GQZ_COPY async attn_inp_v_idxs 8 bytes 2 us
+GQZ_COPY async attn_inp_kq_mask 512 bytes 1 us
+GQZ_COPY async out_ids 4 bytes 1 us
+GQZ_COPY async inp_mixed_embd 4096 bytes 20 us
+GQZ_COPY async inp_mixed_slots 8 bytes 3 us
+GQZ_COPY async inp_pos 4 bytes 2 us
+GQZ_COPY async attn_inp_k_idxs 8 bytes 2 us
+GQZ_COPY async attn_inp_v_idxs 8 bytes 2 us
+GQZ_COPY async attn_inp_kq_mask 512 bytes 1 us
+GQZ_COPY async out_ids 4 bytes 1 us
+GQZ_COPY async inp_mixed_embd 4096 bytes 26 us
+GQZ_COPY async inp_mixed_slots 8 bytes 2 us
+GQZ_COPY async inp_pos 4 bytes 2 us
+GQZ_COPY async attn_inp_k_idxs 8 bytes 2 us
+GQZ_COPY async attn_inp_v_idxs 8 bytes 1 us
+GQZ_COPY async attn_inp_kq_mask 512 bytes 1 us
+GQZ_COPY async out_ids 4 bytes 2 us
+== AG2 layers
+a: exit 0, 6450816 bytes
+b: exit 0, 6450816 bytes
+c: exit 0, 6450816 bytes
+e: exit 0, 6450816 bytes
+sync vs sync: cmp exit 0
+sync vs async: cmp exit 0
+sync vs perturbed: cmp exit 1
+== AG2 speed
+bf16_sync_r1: exit 0, tokens 6388da2c51ce, 0:18.623 1:18.585 2:18.550 
+q8_sync_r1: exit 0, tokens 48738da0028f, 0:15.470 1:15.372 2:15.412 
+idx8_sync_r1: exit 0, tokens 6388da2c51ce, 0:22.449 1:22.222 2:22.162 
+bf16_async_r1: exit 0, tokens 6388da2c51ce, 0:18.516 1:18.453 2:18.517 
+q8_async_r1: exit 0, tokens 48738da0028f, 0:15.282 1:15.187 2:15.182 
+idx8_async_r1: exit 0, tokens 6388da2c51ce, 0:22.152 1:22.089 2:22.077 
+bf16_sync_r2: exit 0, tokens 6388da2c51ce, 0:18.772 1:18.650 2:18.639 
+q8_sync_r2: exit 0, tokens 48738da0028f, 0:15.461 1:15.419 2:15.376 
+idx8_sync_r2: exit 0, tokens 6388da2c51ce, 0:22.680 1:23.057 2:24.254 
+bf16_async_r2: exit 0, tokens 6388da2c51ce, 0:18.616 1:18.467 2:18.494 
+q8_async_r2: exit 0, tokens 48738da0028f, 0:15.249 1:15.210 2:15.196 
+idx8_async_r2: exit 0, tokens 6388da2c51ce, 0:22.161 1:22.183 2:22.140 
+bf16_sync_r3: exit 0, tokens 6388da2c51ce, 0:18.781 1:18.718 2:18.682 
+q8_sync_r3: exit 0, tokens 48738da0028f, 0:15.480 1:15.420 2:15.413 
+idx8_sync_r3: exit 0, tokens 6388da2c51ce, 0:22.304 1:22.310 2:22.303 
+bf16_async_r3: exit 0, tokens 6388da2c51ce, 0:18.745 1:20.183 2:20.259 
+q8_async_r3: exit 0, tokens 48738da0028f, 0:15.252 1:15.184 2:15.193 
+idx8_async_r3: exit 0, tokens 6388da2c51ce, 0:22.155 1:22.082 2:22.090 
+bf16_sync_r4: exit 0, tokens 6388da2c51ce, 0:18.761 1:18.697 2:18.696 
+q8_sync_r4: exit 0, tokens 48738da0028f, 0:15.415 1:15.458 2:15.420 
+idx8_sync_r4: exit 0, tokens 6388da2c51ce, 0:22.279 1:22.282 2:22.318 
+bf16_async_r4: exit 0, tokens 6388da2c51ce, 0:18.638 1:18.515 2:18.520 
+q8_async_r4: exit 0, tokens 48738da0028f, 0:16.241 1:16.168 2:16.162 
+idx8_async_r4: exit 0, tokens 6388da2c51ce, 0:23.023 1:22.943 2:22.308 
+bf16_sync_r5: exit 0, tokens 6388da2c51ce, 0:18.956 1:19.535 2:19.572 
+q8_sync_r5: exit 0, tokens 48738da0028f, 0:16.118 1:15.918 2:15.865 
+idx8_sync_r5: exit 0, tokens 6388da2c51ce, 0:22.575 1:22.301 2:22.290 
+bf16_async_r5: exit 0, tokens 6388da2c51ce, 0:18.522 1:18.484 2:18.471 
+q8_async_r5: exit 0, tokens 48738da0028f, 0:15.199 1:15.198 2:15.243 
+idx8_async_r5: exit 0, tokens 6388da2c51ce, 0:24.002 1:24.062 2:22.111 
+bf16_sync_r6: exit 0, tokens 6388da2c51ce, 0:18.698 1:18.670 2:18.666 
+q8_sync_r6: exit 0, tokens 48738da0028f, 0:15.423 1:15.404 2:15.390 
+idx8_sync_r6: exit 0, tokens 6388da2c51ce, 0:22.387 1:22.315 2:22.318 
+bf16_async_r6: exit 0, tokens 6388da2c51ce, 0:18.535 1:18.484 2:18.473 
+q8_async_r6: exit 0, tokens 48738da0028f, 0:15.196 1:15.198 2:15.197 
+idx8_async_r6: exit 0, tokens 6388da2c51ce, 0:22.190 1:22.432 2:22.502 
+bf16_sync_r7: exit 0, tokens 6388da2c51ce, 0:20.482 1:18.798 2:18.776 
+q8_sync_r7: exit 0, tokens 48738da0028f, 0:15.437 1:15.470 2:15.408 
+idx8_sync_r7: exit 0, tokens 6388da2c51ce, 0:22.398 1:22.294 2:22.356 
+bf16_async_r7: exit 0, tokens 6388da2c51ce, 0:18.501 1:18.480 2:18.510 
+q8_async_r7: exit 0, tokens 48738da0028f, 0:15.245 1:15.184 2:15.237 
+idx8_async_r7: exit 0, tokens 6388da2c51ce, 0:22.202 1:22.214 2:22.210 
+bf16_sync_r8: exit 0, tokens 6388da2c51ce, 0:18.805 1:18.776 2:18.767 
+q8_sync_r8: exit 0, tokens 48738da0028f, 0:16.843 1:15.545 2:15.433 
+idx8_sync_r8: exit 0, tokens 6388da2c51ce, 0:22.391 1:22.363 2:22.434 
+bf16_async_r8: exit 0, tokens 6388da2c51ce, 0:18.681 1:18.734 2:18.646 
+q8_async_r8: exit 0, tokens 48738da0028f, 0:15.264 1:15.231 2:15.231 
+idx8_async_r8: exit 0, tokens 6388da2c51ce, 0:22.178 1:22.216 2:22.182 
+== AG3
+prof_r1: exit 0, tokens 6388da2c51ce, 0:18.872 1:18.772 2:18.792 
+prof_r2: exit 0, tokens 6388da2c51ce, 0:18.766 1:18.683 2:18.715 
+prof_r3: exit 0, tokens 6388da2c51ce, 0:20.411 1:18.674 2:18.719 
+prof_r4: exit 0, tokens 6388da2c51ce, 0:18.797 1:18.696 2:18.664 
+prof_r5: exit 0, tokens 6388da2c51ce, 0:18.786 1:18.675 2:18.661 
+prof_r6: exit 0, tokens 6388da2c51ce, 0:18.765 1:18.668 2:18.685 
+prof_r7: exit 0, tokens 6388da2c51ce, 0:18.794 1:18.672 2:18.714 
+prof_r8: exit 0, tokens 6388da2c51ce, 0:18.764 1:18.705 2:18.678 
+prof_r9: exit 0, tokens 6388da2c51ce, 0:18.703 1:18.703 2:18.692 
+prof_r10: exit 0, tokens 6388da2c51ce, 0:19.008 1:20.270 2:18.668 
+AG_DONE

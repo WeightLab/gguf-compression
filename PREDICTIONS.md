@@ -1698,3 +1698,14 @@ Section 32 has host copies of inputs at 0.68 ms per token. In the scheduler each
 - AG2. `LLAMA_GQZ_INPUT_ASYNC`, queued without those waits: at most 0.985x on `model-bf16.gguf` and on Llama-3.2-1B Q8_0, a gain of 0.3 ms or more per token. Same tokens. Layer dumps `cmp`-equal to the waits' at 2 tokens; a perturbed run differs, so the comparison can fail.
 - AG3. Exploratory, no prediction: `LLAMA_PROF` over 10 processes on `model-bf16.gguf`, to see in which part of a token the slow level of section 39 falls.
 
+Results of AG1-AG3, added 2026-11-06 (`results/generation/round30/table.txt`, `run_ag.log`). Measured, one GTX 1050 Ti, 8 processes in turn.
+
+- AG1 half: 7 inputs per token at batch 1, not 3 to 6. Up to 4,096 bytes, and the waits are the time: 41-115 us each with them, 1-26 us without. Held on where the time is.
+- AG2 half: 0.991x on `model-bf16.gguf`, 0.987x on Llama-3.2-1B Q8_0, 0.993x all coded; 0.18, 0.20, 0.16 ms, not 0.3. Same tokens; layers `cmp`-equal, and the perturbed run differs. On by default now on CUDA.
+- AG3: the slow level did not come as in section 39: last rounds 18.66-18.79 ms on all 10 processes. It showed in 2 single rounds that are not the last, 20.41 and 20.27 ms, with the process's other rounds at 18.7. So it is not fixed per process, which goes against memory placement per process, the hypothesis of section 39. Not located.
+
+### Default with queued inputs, and what is left of the fused kernel (written 2026-11-06, before these runs; committed on its own)
+
+- AH1. With a prompt of 512 tokens at batch 512, where inputs are larger, layers `cmp`-equal with `LLAMA_GQZ_INPUT_ASYNC=0` on `model-bf16.gguf`. Same KLD against llama.cpp at batch 1. Same tokens on 8 quantized files as without.
+- AH2. `LLAMA_IDX8_PHASE` on `blk.1.` tensors at the new default: whole / `mmv_bf16` at most 1.35x on the 1 M weights and above; empty launches at most 12 us, so at most 2.4 ms per token over 197 launches. I expect the empty launch, tables included, to be about half of what is left of the cost above `mmv_bf16`.
+
