@@ -1597,3 +1597,16 @@ Results of S14-S15, added 2026-11-06 (`RESULTS.md` section 39; `results/generati
 - S14 held. The loop over groups is 1,656 bytes, under 4 KiB. Even all that runs per pass is 5,192 bytes.
 - S15 half. Padded to 14,016 bytes: 1.086x over the 5 pairs written, not at most 1.03x; 1.029x in medians over 15 more, with minima 1.063x and 1.069x. Not 1.2x either, so the lead does not stand. What was wrong: it assumed code never run costs nothing. It was run again because the first 5 pairs fell inside the spread of one binary, 18.6-20.2 ms.
 
+
+### Table bits in the fused kernels in groups of 16 (written 2026-11-06, before building them; committed on its own)
+
+The kernels read one table of 2^12 entries, 16 KiB, into shared memory at each launch. A smaller table costs less to load and lets more blocks run at once, and reads fewer symbols per lookup. Estimates from `results/generation/sim_lookups.py` (`round24/sim_*.txt`), warp iterations per weight in groups of 16, on `blk.0.ffn_down.weight` of `model-bf16`: 0.4947, 0.4452, 0.4234, 0.4005, 0.3895 at 9 to 13 bits; on `blk.0.attn_q.weight` of `model-f16n`: 0.9028, 0.8023, 0.7456, 0.6562 at 10 to 13 bits. Blocks at once per SM: min(floor(65,536 / (256 x 48)) = 5, 96 KiB / shared). 14 bits does not fit the 48 KiB per block of this GPU and is not built.
+
+Per token, last round of each process, medians over 8 processes in turn, all weights coded, against 12 bits at 24 blocks.
+
+- W1. BF16: the best of 10 bits at 24 or 30 blocks is 0.96-1.04x; I expect no gain above noise.
+- W2. BF16: 11 bits at 30 blocks is 0.95-1.02x, and the best of the sizes tried.
+- W3. BF16: 9 bits at 30 blocks is slower than 10 bits at 30 blocks.
+- W4. BF16: 13 bits at 12 blocks is at least 1.05x: the 12 blocks cost more than 3% fewer iterations gain.
+- W5. `model-f16n`: 13 bits at 12 blocks is at most 0.95x, against the 3.17x of section 35. It stays at least 2.5x `mmv_f16`, so this is not the main cause of that cost.
+- W6. `LLAMA_IDX8_CHECK=1`: 0 wrong over 197 tensors at each size, all tensors fused. A mutant of the table at another size gives wrong weights.

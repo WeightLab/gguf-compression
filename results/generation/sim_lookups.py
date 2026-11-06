@@ -3,7 +3,7 @@ A code is Huffman over the tensor's own exponent histogram, as gguf idx8 stores 
 Reports, per form: symbols per lookup; share of slow lookups (first code longer than the window); and the warp's cost: per group of `g` weights,
 the most lookups any of the 32 threads needs, which is what a warp pays while its threads diverge.
 
-    python3 sim_lookups.py model-bf16.gguf [warps]
+    python3 sim_lookups.py model-bf16.gguf [warps] [window:symbols,...]
 
 Standard library only. Estimates of a model, not timings.
 """
@@ -143,7 +143,8 @@ def main():
     print(
         f"# {path.split('/')[-1]}; {warps} warps of 32 threads, 64 weights each, per tensor; estimates from a model of the kernel"
     )
-    forms = [
+    custom = [f.split(":") for f in sys.argv[3].split(",")] if len(sys.argv) > 3 else []
+    forms = [(f"window {w}, {m} symbols", int(w), int(m)) for w, m in custom] or [
         ("window 12, 3 symbols (now)", 12, 3),
         ("window 12, 4 symbols", 12, 4),
         ("window 12, 5 symbols", 12, 5),
