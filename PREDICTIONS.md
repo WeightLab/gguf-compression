@@ -1709,3 +1709,8 @@ Results of AG1-AG3, added 2026-11-06 (`results/generation/round30/table.txt`, `r
 - AH1. With a prompt of 512 tokens at batch 512, where inputs are larger, layers `cmp`-equal with `LLAMA_GQZ_INPUT_ASYNC=0` on `model-bf16.gguf`. Same KLD against llama.cpp at batch 1. Same tokens on 8 quantized files as without.
 - AH2. `LLAMA_IDX8_PHASE` on `blk.1.` tensors at the new default: whole / `mmv_bf16` at most 1.35x on the 1 M weights and above; empty launches at most 12 us, so at most 2.4 ms per token over 197 launches. I expect the empty launch, tables included, to be about half of what is left of the cost above `mmv_bf16`.
 
+Results of AH1-AH2, added 2026-11-06 (`results/generation/round31/run_ah.log`, `phase.log`). Measured, one GTX 1050 Ti.
+
+- AH1 held: 512 tokens at batch 512 `cmp`-equal, and a perturbed run differs; KLD -0.00000; same tokens on 8 quantized files with and without.
+- AH2 half. Whole / `mmv_bf16` 1.15-1.29x: held. Empty launches 5.87-13.21 us, one past the 12: missed narrowly. The half: missed. Whole minus `mmv_bf16` is 18.5-19.7 us at 3 M weights, 14.7-16.6 at 2 M and 5.6-7.4 at 1 M, about 6.4 us per million with an intercept near 0, so what is left is per weight, and `mmv_bf16`'s launch is not separated from the empty one. This is decoding, not tables or launches.
+

@@ -1774,7 +1774,7 @@ One GTX 1050 Ti, driver 560.94, CUDA 12.6, `model-bf16.gguf` and `model-idx8.ggu
 
 S15 missed in its first half: at most 1.03x was predicted and the 5 pairs written into it give 1.086x. Its other outcome, 1.2x or more, did not occur. Padded was slower in 12 of the 15 pairs, at the same clock. So code that never runs, placed inside the tile's loop, costs about 1.03-1.09x here, why not located, and this cannot give the fused kernel's 1.39x. Moving the fused kernel's rare paths out of its loops is not tried; at most this size of gain would be expected (estimate from this probe).
 
-**One binary, same clock, two levels.** `mmv_bf16` unpadded gives 18.6-18.7 ms or 19.6-20.4 ms per token from one process to the next, and one at 22.08, at 1,683-1,695 MHz (`s15_table.txt`). Fully coded, in `run_z.log`, 25.9-29.0 ms. Within a process the 3 rounds agree to a median of 1.016x, largest 1.18x, the process at 22.08 (`run_z2.log`). Earlier runs on the same file were tighter, 18.68-18.78 over 5 processes (`round11/run_t.log`, `bf16_mmv`), so this is not always present. Not located. Hypothesis: the placement of memory per process. A difference under about 1.10x needs many processes in turn, and rounds within a process do not sample this.
+**One binary, same clock, two levels.** `mmv_bf16` unpadded gives 18.6-18.7 ms or 19.6-20.4 ms per token from one process to the next, and one at 22.08, at 1,683-1,695 MHz (`s15_table.txt`). Fully coded, in `run_z.log`, 25.9-29.0 ms. Within a process the 3 rounds agree to a median of 1.016x, largest 1.18x, the process at 22.08 (`run_z2.log`). Earlier runs on the same file were tighter, 18.68-18.78 over 5 processes (`round11/run_t.log`, `bf16_mmv`), so this is not always present. Not located. Hypothesis, withdrawn in section 41: the placement of memory per process. A difference under about 1.10x needs many processes in turn, and rounds within a process do not sample this.
 
 **A clean build reproduces the working one.** llama.cpp 8f97d82da plus `llamacpp_gqz/gqz_stream.patch` in an empty tree, built for sm_61, 80, 86, 89 and 90 with CUDA 12.6: exit 0, 3,579 s on 4 cores for `llama-gqz-prof` and `llama-perplexity`. On the GTX 1050 Ti, 3 processes each, the same tokens as the working build on BF16, on all weights coded and on Llama-3.2-1B Q8_0 (`run_z.log`), at 18.6-18.8 against 18.2-18.7, 25.9-26.1 against 26.0-29.0, and 15.4-16.7 against 16.8-18.2 ms per token. This shows the code compiles for those architectures and the patch is complete on Pascal. It runs on none of the others yet.
 
@@ -1818,3 +1818,15 @@ On `model-bf16` at 12 bits, where 4 per SM fit, 30 blocks cost 1.276x against 24
 **What this reading closes in other paths, from the code only.** Decoding per layer launches one tile per block, so no block holds tiles back. `mmv_bf16` launches 4,608 threads, 24 blocks per SM at T of 32, under its limit of 32 there, and fewer at larger T.
 
 The misses are in `PREDICTIONS.md`: I expected no gain from the table alone, and the first reading of 3.17x, that this was not its main cause, was wrong within the same run. No GPU other than this one is covered.
+
+## 41. Input copies, and what is left of the fused kernel (2026-11-06)
+
+One GTX 1050 Ti. Predictions AG1-AG3, AH1-AH2 and AF1-AF2 in `PREDICTIONS.md`. Data `results/generation/round29/`, `round30/`, `round31/`. Measured.
+
+**Inputs queued, by default on CUDA.** At batch 1 llama.cpp copies 7 inputs per token, up to 4,096 bytes, each with two waits on an idle GPU: 41-115 us each with them, 1-26 us queued. Per token, 8 processes in turn: 0.991x on `model-bf16.gguf`, 0.987x on Llama-3.2-1B Q8_0, 0.993x all coded. Layers `cmp`-equal at 32 and 512 tokens of prompt, against a perturbed run that differs; same KLD; same tokens on 8 quantized files. It rests on CUDA's documented behaviour for pageable copies, checked here on one driver under WSL2. `LLAMA_GQZ_INPUT_ASYNC=0` restores the waits.
+
+**What is left of the fused kernel is per weight.** `LLAMA_IDX8_PHASE` on `blk.1.`: whole minus `mmv_bf16` is about 6.4 us per million weights with an intercept near 0. So more work on tables or launches here cannot pay much.
+
+**Rare paths.** `__builtin_expect` does not change the code. A `__noinline__` slow lookup takes the loop over groups from 1,664 to 1,472 bytes, at 1.002x. Neither is in the patch.
+
+**The two levels of section 39 are not per process.** Over 10 processes the last rounds are 18.66-18.79 ms, and 2 single earlier rounds are 20.27 and 20.41 with the rest of their process at 18.7. That goes against memory placement per process, hypothesis withdrawn. Not located.

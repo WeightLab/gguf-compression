@@ -31,10 +31,10 @@ Status: open, unless it says otherwise.
 - **Other Pascal GPUs and other architectures:** the tables for Volta and newer were not checked in this work; the one measurement is a GTX 1050 Ti.
 - **GPU against CPU, KLD 0.012 on Qwen2.5-1.5B Q6_K and Q4_K_M, 0.00065 on Llama-3.2-1B Q8_0** (section 36). Section 38: on Llama-3.2-1B Q8_0 it is the size of rounding alone; on those k-quants it starts inside the first layer. The activation scale per 256 values was tested and is not the cause. Not located.
 - **Rounding at one product grows to 1-3% by the last layer on quantized files** (section 36). Section 38: activations' 8-bit rounding is a first step of 100-1,000x, but a BF16 file also grows, to 2e-3. Equal tokens do not test a speed change on these files.
-- **Input copies: 0.68 ms per token.** Which tensors, and why so long for small ones, not looked at.
+- ~~Input copies: 0.68 ms per token.~~ Done 2026-11-06: 7 inputs with two waits each; queued by default on CUDA, 0.987-0.993x (section 41).
 - **Long prompts: 0.91x at `-ub` 1,024** on 2,048 tokens, at a memory cost.
 - **First pass with all logits: 258 ms more**, cause not located; only `llama-perplexity`-like uses.
 - **84 MiB of device memory not located** with weights coded.
 - ~~Fused idx8 kernel code, a lead (section 38).~~ Not the cause, 2026-11-06: its loop over groups is 1,656 bytes, under the step (section 39). Code never run costs 1.03-1.09x on `mmv_bf16`; moving the fused kernel's rare paths out of its loops is not tried.
-- **Same binary, same clock, two levels from one process to the next:** 18.6-18.7 or 19.6-20.4 ms per token on `mmv_bf16` (section 39). Not located.
+- **Same binary, same clock, two levels:** 18.6-18.7 or 19.6-20.4 ms per token on `mmv_bf16`, seen per process (section 39) and per round (section 41). Not located.
 - **Code size of k-quant `mmq` above J 32:** 25-39 KiB at threads 128 or I 128. Less unrolling, or a kernel per row, not tried.

@@ -1,0 +1,35 @@
+2026-11-06T17:55:41Z repo commit 44eb02a, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+off: exit 0, 59534976 bytes
+on: exit 0, 59534976 bytes
+pert: exit 0, 59534976 bytes
+512 tokens, waits vs queued: cmp exit 0
+waits vs perturbed: cmp exit 1
+base exit 0
+KLD exit 0:    1      99.4625 ±   50.1989       0.05884 ±    0.05881      -0.00000 ±    0.00000     0.004 ±  0.001 %  
+l1_q8 async 0: exit 0, tokens 8b9a44a89157
+l1_q8 async 1: exit 0, tokens 8b9a44a89157
+l1_q4km async 0: exit 0, tokens 37432b776117
+l1_q4km async 1: exit 0, tokens 37432b776117
+q15_q8 async 0: exit 0, tokens 7b332765949f
+q15_q8 async 1: exit 0, tokens 7b332765949f
+q15_q6 async 0: exit 0, tokens 93a27d94bd54
+q15_q6 async 1: exit 0, tokens 93a27d94bd54
+q15_q4km async 0: exit 0, tokens 5a4c620de0c1
+q15_q4km async 1: exit 0, tokens 5a4c620de0c1
+q15_iq4 async 0: exit 0, tokens 2b42bb3b3de5
+q15_iq4 async 1: exit 0, tokens 2b42bb3b3de5
+g2_q8 async 0: exit 0, tokens e93dfcf5eb8f
+g2_q8 async 1: exit 0, tokens e93dfcf5eb8f
+g2_q4km async 0: exit 0, tokens 90e757d4b9c9
+g2_q4km async 1: exit 0, tokens 90e757d4b9c9
+phase exit 0
+21
+IDX8_PHASE blk.1.ffn_gate.weight 1024x3072 variant 16 T 256 grid 36 mmv T 32 grid 144 round 2: whole 101.35 us, empty 13.21 us, mmv_bf16 82.80 us
+IDX8_PHASE blk.1.ffn_down.weight 3072x1024 variant 16 T 192 grid 42 mmv T 96 grid 48 round 2: whole 108.90 us, empty 9.74 us, mmv_bf16 90.35 us
+IDX8_PHASE blk.1.ffn_up.weight 1024x3072 variant 16 T 256 grid 36 mmv T 32 grid 144 round 2: whole 102.12 us, empty 9.38 us, mmv_bf16 82.43 us
+IDX8_PHASE blk.1.attn_q.weight 1024x2048 variant 16 T 256 grid 36 mmv T 32 grid 144 round 2: whole 74.67 us, empty 8.06 us, mmv_bf16 58.06 us
+IDX8_PHASE blk.1.attn_output.weight 2048x1024 variant 16 T 256 grid 36 mmv T 32 grid 144 round 2: whole 73.78 us, empty 11.41 us, mmv_bf16 59.07 us
+IDX8_PHASE blk.1.attn_k.weight 1024x1024 variant 16 T 256 grid 36 mmv T 32 grid 144 round 2: whole 38.58 us, empty 9.76 us, mmv_bf16 32.96 us
+IDX8_PHASE blk.1.attn_v.weight 1024x1024 variant 16 T 256 grid 36 mmv T 32 grid 144 round 2: whole 37.94 us, empty 5.87 us, mmv_bf16 30.56 us
+AH_DONE
