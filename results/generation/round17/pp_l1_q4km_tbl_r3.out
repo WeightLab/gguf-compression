@@ -1,0 +1,8 @@
+
+llama_batched_bench: n_kv_max = 1280, n_batch = 2048, n_ubatch = 512, flash_attn = -1, is_pp_shared = 0, is_tg_separate = 0, n_gpu_layers = -1, n_threads = 4, n_threads_batch = 4
+
+|    PP |     TG |    B |   N_KV |   T_PP s | S_PP t/s |   T_TG s | S_TG t/s |      T s |    S t/s |
+|-------|--------|------|--------|----------|----------|----------|----------|----------|----------|
+|   128 |      1 |    1 |    129 |    0.093 |  1377.13 |    0.013 |    78.67 |    0.106 |  1220.92 |
+|   512 |      1 |    1 |    513 |    0.359 |  1427.87 |    0.013 |    79.31 |    0.371 |  1382.06 |
+

@@ -1,0 +1,487 @@
+2026-11-06T06:58:05Z repo commit e886fed; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build tbl: exit 0, 194 s
+build mutt: exit 0, 185 s
+build def: exit 0, 186 s
+== what each kernel uses under the default
+log_l1_q8: exit 0
+l1_q8 q8_0 cols 5 T128 occ2 I64 J8
+l1_q8 q8_0 cols 8 T128 occ2 I64 J8
+l1_q8 q8_0 cols 16 T128 occ2 I64 J16
+l1_q8 q8_0 cols 24 T128 occ2 I64 J24
+l1_q8 q8_0 cols 32 T128 occ2 I64 J32
+l1_q8 q8_0 cols 40 T256 occ2 I128 J40
+l1_q8 q8_0 cols 64 T256 occ2 I128 J64
+l1_q8 q8_0 mmvq T32 rpb1
+log_l1_q4km: exit 0
+l1_q4km q4_K cols 8 T128 occ2 I64 J8
+l1_q4km q4_K cols 16 T128 occ2 I64 J16
+l1_q4km q4_K cols 24 T128 occ2 I64 J24
+l1_q4km q4_K cols 32 T128 occ2 I64 J32
+l1_q4km q4_K cols 40 T256 occ2 I64 J40
+l1_q4km q4_K cols 64 T256 occ2 I64 J64
+l1_q4km q6_K cols 4 T128 occ2 I64 J8
+l1_q4km q6_K cols 8 T128 occ2 I64 J8
+l1_q4km q6_K cols 16 T128 occ2 I64 J16
+l1_q4km q6_K cols 24 T128 occ2 I64 J24
+l1_q4km q6_K cols 32 T128 occ2 I64 J32
+l1_q4km q6_K cols 40 T256 occ2 I64 J40
+l1_q4km q6_K cols 64 T256 occ2 I64 J64
+l1_q4km q4_K mmvq T32 rpb1
+l1_q4km q6_K mmvq T32 rpb1
+log_q15_q8: exit 0
+q15_q8 q8_0 cols 5 T128 occ2 I64 J8
+q15_q8 q8_0 cols 8 T128 occ2 I64 J8
+q15_q8 q8_0 cols 16 T128 occ2 I64 J16
+q15_q8 q8_0 cols 24 T128 occ2 I64 J24
+q15_q8 q8_0 cols 32 T128 occ2 I64 J32
+q15_q8 q8_0 cols 40 T256 occ2 I128 J40
+q15_q8 q8_0 cols 64 T256 occ2 I128 J64
+q15_q8 q8_0 mmvq T32 rpb1
+log_q15_q6: exit 0
+q15_q6 q6_K cols 4 T128 occ2 I64 J8
+q15_q6 q6_K cols 8 T128 occ2 I64 J8
+q15_q6 q6_K cols 16 T128 occ2 I64 J16
+q15_q6 q6_K cols 24 T128 occ2 I64 J24
+q15_q6 q6_K cols 32 T128 occ2 I64 J32
+q15_q6 q6_K cols 40 T256 occ2 I64 J40
+q15_q6 q6_K cols 64 T256 occ2 I64 J64
+q15_q6 q6_K mmvq T32 rpb1
+log_q15_q4km: exit 0
+q15_q4km q4_K cols 8 T128 occ2 I64 J8
+q15_q4km q4_K cols 16 T128 occ2 I64 J16
+q15_q4km q4_K cols 24 T128 occ2 I64 J24
+q15_q4km q4_K cols 32 T128 occ2 I64 J32
+q15_q4km q4_K cols 40 T256 occ2 I64 J40
+q15_q4km q4_K cols 64 T256 occ2 I64 J64
+q15_q4km q6_K cols 4 T128 occ2 I64 J8
+q15_q4km q6_K cols 8 T128 occ2 I64 J8
+q15_q4km q6_K cols 16 T128 occ2 I64 J16
+q15_q4km q6_K cols 24 T128 occ2 I64 J24
+q15_q4km q6_K cols 32 T128 occ2 I64 J32
+q15_q4km q6_K cols 40 T256 occ2 I64 J40
+q15_q4km q6_K cols 64 T256 occ2 I64 J64
+q15_q4km q4_K mmvq T32 rpb1
+q15_q4km q6_K mmvq T32 rpb1
+log_q15_iq4: exit 0
+q15_iq4 iq4_xs cols 8 T128 occ2 I64 J8
+q15_iq4 iq4_xs cols 16 T128 occ2 I64 J16
+q15_iq4 iq4_xs cols 24 T128 occ2 I64 J24
+q15_iq4 iq4_xs cols 32 T128 occ2 I64 J32
+q15_iq4 iq4_xs cols 40 T256 occ2 I64 J40
+q15_iq4 iq4_xs cols 64 T256 occ2 I64 J64
+q15_iq4 q5_K cols 16 T256 occ2 I64 J16
+q15_iq4 q5_K cols 24 T256 occ2 I64 J24
+q15_iq4 q5_K cols 32 T256 occ2 I64 J32
+q15_iq4 q5_K cols 40 T256 occ2 I64 J40
+q15_iq4 q5_K cols 64 T256 occ2 I64 J64
+q15_iq4 q6_K cols 4 T128 occ2 I64 J8
+q15_iq4 q6_K cols 16 T128 occ2 I64 J16
+q15_iq4 q6_K cols 32 T128 occ2 I64 J32
+q15_iq4 q6_K cols 40 T256 occ2 I64 J40
+q15_iq4 q6_K cols 64 T256 occ2 I64 J64
+q15_iq4 iq4_xs mmvq T32 rpb1
+q15_iq4 q5_K mmvq T32 rpb1
+q15_iq4 q6_K mmvq T32 rpb1
+log_g2_q8: exit 0
+g2_q8 q8_0 cols 5 T128 occ2 I64 J8
+g2_q8 q8_0 cols 8 T128 occ2 I64 J8
+g2_q8 q8_0 cols 16 T128 occ2 I64 J16
+g2_q8 q8_0 cols 24 T128 occ2 I64 J24
+g2_q8 q8_0 cols 32 T128 occ2 I64 J32
+g2_q8 q8_0 cols 40 T256 occ2 I128 J40
+g2_q8 q8_0 cols 64 T256 occ2 I128 J64
+g2_q8 q8_0 mmvq T32 rpb1
+log_g2_q4km: exit 0
+g2_q4km q4_K cols 8 T128 occ2 I64 J8
+g2_q4km q4_K cols 16 T128 occ2 I64 J16
+g2_q4km q4_K cols 24 T128 occ2 I64 J24
+g2_q4km q4_K cols 32 T128 occ2 I64 J32
+g2_q4km q4_K cols 40 T256 occ2 I64 J40
+g2_q4km q4_K cols 64 T256 occ2 I64 J64
+g2_q4km q6_K cols 4 T128 occ2 I64 J8
+g2_q4km q6_K cols 8 T128 occ2 I64 J8
+g2_q4km q6_K cols 16 T128 occ2 I64 J16
+g2_q4km q6_K cols 24 T128 occ2 I64 J24
+g2_q4km q6_K cols 32 T128 occ2 I64 J32
+g2_q4km q6_K cols 40 T256 occ2 I64 J40
+g2_q4km q6_K cols 64 T256 occ2 I64 J64
+g2_q4km q4_K mmvq T32 rpb1
+g2_q4km q6_K mmvq T32 rpb1
+== exact sum (R17)
+d_l1_q8_2_tbl: exit 0
+d_l1_q8_2_def: exit 0
+d_l1_q8_2_mut: exit 0
+kind 1, type 8, 2048 rows, 2048 columns of x, 2 output columns, output norm 68.7843
+l1_q8_2_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.243e-08
+l1_q8_2_def.v: inputs same True, relative L2 to first 6.656e-08, largest |difference| 9.537e-07, relative L2 to exact 5.069e-08
+l1_q8_2_mut.v: inputs same True, relative L2 to first 4.134e-02, largest |difference| 2.957e-01, relative L2 to exact 4.134e-02
+compare l1_q8 2 columns: exit 0
+d_l1_q8_3_tbl: exit 0
+d_l1_q8_3_def: exit 0
+d_l1_q8_3_mut: exit 0
+kind 1, type 8, 2048 rows, 2048 columns of x, 3 output columns, output norm 80.6493
+l1_q8_3_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.355e-08
+l1_q8_3_def.v: inputs same True, relative L2 to first 6.834e-08, largest |difference| 9.537e-07, relative L2 to exact 5.269e-08
+l1_q8_3_mut.v: inputs same True, relative L2 to first 4.319e-02, largest |difference| 2.957e-01, relative L2 to exact 4.319e-02
+compare l1_q8 3 columns: exit 0
+d_l1_q8_5_tbl: exit 0
+d_l1_q8_5_def: exit 0
+d_l1_q8_5_mut: exit 0
+kind 1, type 8, 2048 rows, 2048 columns of x, 5 output columns, output norm 100.098
+l1_q8_5_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.299e-08
+l1_q8_5_def.q: inputs same False, relative L2 to first 4.303e-04, largest |difference| 4.042e-03, relative L2 to exact 1.093e-07
+l1_q8_5_mut.q: inputs same False, relative L2 to first 3.070e-01, largest |difference| 2.540e+00, relative L2 to exact 3.070e-01
+compare l1_q8 5 columns: exit 1
+d_l1_q8_8_tbl: exit 0
+d_l1_q8_8_def: exit 0
+d_l1_q8_8_mut: exit 0
+kind 1, type 8, 2048 rows, 2048 columns of x, 8 output columns, output norm 122.711
+l1_q8_8_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.393e-08
+l1_q8_8_def.q: inputs same False, relative L2 to first 3.560e-04, largest |difference| 4.042e-03, relative L2 to exact 1.108e-07
+l1_q8_8_mut.q: inputs same False, relative L2 to first 2.955e-01, largest |difference| 2.540e+00, relative L2 to exact 2.955e-01
+compare l1_q8 8 columns: exit 1
+d_l1_q8_16_tbl: exit 0
+d_l1_q8_16_def: exit 0
+d_l1_q8_16_mut: exit 0
+kind 2, type 8, 2048 rows, 2048 columns of x, 16 output columns, output norm 212.826
+l1_q8_16_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+l1_q8_16_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+l1_q8_16_mut.q: inputs same True, relative L2 to first 2.349e-01, largest |difference| 3.219e+00, relative L2 to exact 2.349e-01
+compare l1_q8 16 columns: exit 0
+d_l1_q8_32_tbl: exit 0
+d_l1_q8_32_def: exit 0
+d_l1_q8_32_mut: exit 0
+kind 2, type 8, 2048 rows, 2048 columns of x, 32 output columns, output norm 290.544
+l1_q8_32_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.151e-07
+l1_q8_32_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.151e-07
+l1_q8_32_mut.q: inputs same True, relative L2 to first 2.575e-01, largest |difference| 3.797e+00, relative L2 to exact 2.575e-01
+compare l1_q8 32 columns: exit 0
+d_l1_q8_64_tbl: exit 0
+d_l1_q8_64_def: exit 0
+d_l1_q8_64_mut: exit 0
+kind 2, type 8, 2048 rows, 2048 columns of x, 64 output columns, output norm 415.587
+l1_q8_64_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.129e-07
+l1_q8_64_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.129e-07
+l1_q8_64_mut.q: inputs same True, relative L2 to first 2.581e-01, largest |difference| 3.797e+00, relative L2 to exact 2.581e-01
+compare l1_q8 64 columns: exit 0
+d_q15_q8_2_tbl: exit 0
+d_q15_q8_2_def: exit 0
+d_q15_q8_2_mut: exit 0
+kind 1, type 8, 1536 rows, 1536 columns of x, 2 output columns, output norm 106.414
+q15_q8_2_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 4.635e-08
+q15_q8_2_def.v: inputs same True, relative L2 to first 6.032e-08, largest |difference| 1.907e-06, relative L2 to exact 4.881e-08
+q15_q8_2_mut.v: inputs same True, relative L2 to first 7.392e-02, largest |difference| 1.346e+00, relative L2 to exact 7.392e-02
+compare q15_q8 2 columns: exit 0
+d_q15_q8_3_tbl: exit 0
+d_q15_q8_3_def: exit 0
+d_q15_q8_3_mut: exit 0
+kind 1, type 8, 1536 rows, 1536 columns of x, 3 output columns, output norm 179.186
+q15_q8_3_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.036e-08
+q15_q8_3_def.v: inputs same True, relative L2 to first 6.481e-08, largest |difference| 3.815e-06, relative L2 to exact 5.374e-08
+q15_q8_3_mut.v: inputs same True, relative L2 to first 4.669e-02, largest |difference| 1.346e+00, relative L2 to exact 4.669e-02
+compare q15_q8 3 columns: exit 0
+d_q15_q8_5_tbl: exit 0
+d_q15_q8_5_def: exit 0
+d_q15_q8_5_mut: exit 0
+kind 1, type 8, 1536 rows, 1536 columns of x, 5 output columns, output norm 245.856
+q15_q8_5_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 4.469e-08
+q15_q8_5_def.q: inputs same False, relative L2 to first 3.917e-04, largest |difference| 1.127e-02, relative L2 to exact 9.269e-08
+q15_q8_5_mut.q: inputs same False, relative L2 to first 3.286e-01, largest |difference| 1.197e+01, relative L2 to exact 3.285e-01
+compare q15_q8 5 columns: exit 1
+d_q15_q8_8_tbl: exit 0
+d_q15_q8_8_def: exit 0
+d_q15_q8_8_mut: exit 0
+kind 1, type 8, 1536 rows, 1536 columns of x, 8 output columns, output norm 380.795
+q15_q8_8_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 4.301e-08
+q15_q8_8_def.q: inputs same False, relative L2 to first 2.628e-04, largest |difference| 1.127e-02, relative L2 to exact 1.070e-07
+q15_q8_8_mut.q: inputs same False, relative L2 to first 3.213e-01, largest |difference| 1.811e+01, relative L2 to exact 3.213e-01
+compare q15_q8 8 columns: exit 1
+d_q15_q8_16_tbl: exit 0
+d_q15_q8_16_def: exit 0
+d_q15_q8_16_mut: exit 0
+kind 2, type 8, 1536 rows, 1536 columns of x, 16 output columns, output norm 524.475
+q15_q8_16_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q15_q8_16_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q15_q8_16_mut.q: inputs same True, relative L2 to first 3.281e-01, largest |difference| 1.643e+01, relative L2 to exact 3.281e-01
+compare q15_q8 16 columns: exit 0
+d_q15_q8_32_tbl: exit 0
+d_q15_q8_32_def: exit 0
+d_q15_q8_32_mut: exit 0
+kind 2, type 8, 1536 rows, 1536 columns of x, 32 output columns, output norm 689.136
+q15_q8_32_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.063e-07
+q15_q8_32_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.063e-07
+q15_q8_32_mut.q: inputs same True, relative L2 to first 2.829e-01, largest |difference| 1.812e+01, relative L2 to exact 2.829e-01
+compare q15_q8 32 columns: exit 0
+d_q15_q8_64_tbl: exit 0
+d_q15_q8_64_def: exit 0
+d_q15_q8_64_mut: exit 0
+kind 2, type 8, 1536 rows, 1536 columns of x, 64 output columns, output norm 967.303
+q15_q8_64_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.063e-07
+q15_q8_64_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.063e-07
+q15_q8_64_mut.q: inputs same True, relative L2 to first 2.960e-01, largest |difference| 1.812e+01, relative L2 to exact 2.960e-01
+compare q15_q8 64 columns: exit 0
+d_q15_q6_4_tbl: exit 0
+d_q15_q6_4_def: exit 0
+kind 1, type 14, 1536 rows, 1536 columns of x, 4 output columns, output norm 225.649
+SKIP exact sum: only Q8_0 has one here
+q15_q6_4_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q6_4_def.q: inputs same False, relative L2 to first 8.318e-05, largest |difference| 3.494e-03
+compare q15_q6 4 columns: exit 1
+d_q15_q6_8_tbl: exit 0
+d_q15_q6_8_def: exit 0
+kind 1, type 14, 1536 rows, 1536 columns of x, 8 output columns, output norm 382.14
+SKIP exact sum: only Q8_0 has one here
+q15_q6_8_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q6_8_def.q: inputs same False, relative L2 to first 8.536e-05, largest |difference| 5.096e-03
+compare q15_q6 8 columns: exit 1
+d_q15_q6_16_tbl: exit 0
+d_q15_q6_16_def: exit 0
+kind 2, type 14, 1536 rows, 1536 columns of x, 16 output columns, output norm 523.86
+SKIP exact sum: only Q8_0 has one here
+q15_q6_16_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q6_16_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+compare q15_q6 16 columns: exit 0
+d_q15_q6_64_tbl: exit 0
+d_q15_q6_64_def: exit 0
+kind 2, type 14, 1536 rows, 1536 columns of x, 64 output columns, output norm 966.548
+SKIP exact sum: only Q8_0 has one here
+q15_q6_64_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q6_64_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+compare q15_q6 64 columns: exit 0
+d_q15_q4km_4_tbl: exit 0
+d_q15_q4km_4_def: exit 0
+kind 1, type 12, 1536 rows, 1536 columns of x, 4 output columns, output norm 225.43
+SKIP exact sum: only Q8_0 has one here
+q15_q4km_4_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q4km_4_def.q: inputs same False, relative L2 to first 6.235e-03, largest |difference| 1.212e-01
+compare q15_q4km 4 columns: exit 1
+d_q15_q4km_8_tbl: exit 0
+d_q15_q4km_8_def: exit 0
+kind 1, type 12, 1536 rows, 1536 columns of x, 8 output columns, output norm 381.815
+SKIP exact sum: only Q8_0 has one here
+q15_q4km_8_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q4km_8_def.q: inputs same False, relative L2 to first 4.955e-03, largest |difference| 1.479e-01
+compare q15_q4km 8 columns: exit 1
+d_q15_q4km_16_tbl: exit 0
+d_q15_q4km_16_def: exit 0
+kind 2, type 12, 1536 rows, 1536 columns of x, 16 output columns, output norm 523.629
+SKIP exact sum: only Q8_0 has one here
+q15_q4km_16_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q4km_16_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+compare q15_q4km 16 columns: exit 0
+d_q15_q4km_64_tbl: exit 0
+d_q15_q4km_64_def: exit 0
+kind 2, type 12, 1536 rows, 1536 columns of x, 64 output columns, output norm 965.94
+SKIP exact sum: only Q8_0 has one here
+q15_q4km_64_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_q4km_64_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+compare q15_q4km 64 columns: exit 0
+d_q15_iq4_4_tbl: exit 0
+d_q15_iq4_4_def: exit 0
+kind 1, type 23, 1536 rows, 1536 columns of x, 4 output columns, output norm 225.674
+SKIP exact sum: only Q8_0 has one here
+q15_iq4_4_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_iq4_4_def.q: inputs same False, relative L2 to first 8.322e-05, largest |difference| 3.519e-03
+Traceback (most recent call last):
+  File "~/compression/gqz_live/gen20/mm_exact.py", line 115, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "~/compression/gqz_live/gen20/mm_exact.py", line 106, in main
+    line = f"{p.split('/')[-1]}: inputs same {same}, relative L2 to first {rel(d['dst'], ref['dst']):.3e}, largest |difference| {np.abs(d['dst'] - ref['dst']).max():.3e}"
+                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gqz_live/gen20/mm_exact.py", line 88, in rel
+    return float(np.linalg.norm(a - b) / np.linalg.norm(b))
+                                ~~^~~
+ValueError: operands could not be broadcast together with shapes (4,256) (4,1536) 
+compare q15_iq4 4 columns: exit 1
+d_q15_iq4_8_tbl: exit 0
+d_q15_iq4_8_def: exit 0
+kind 1, type 23, 1536 rows, 1536 columns of x, 8 output columns, output norm 381.86
+SKIP exact sum: only Q8_0 has one here
+q15_iq4_8_tbl.v: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_iq4_8_def.q: inputs same False, relative L2 to first 8.549e-05, largest |difference| 5.136e-03
+Traceback (most recent call last):
+  File "~/compression/gqz_live/gen20/mm_exact.py", line 115, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "~/compression/gqz_live/gen20/mm_exact.py", line 106, in main
+    line = f"{p.split('/')[-1]}: inputs same {same}, relative L2 to first {rel(d['dst'], ref['dst']):.3e}, largest |difference| {np.abs(d['dst'] - ref['dst']).max():.3e}"
+                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gqz_live/gen20/mm_exact.py", line 88, in rel
+    return float(np.linalg.norm(a - b) / np.linalg.norm(b))
+                                ~~^~~
+ValueError: operands could not be broadcast together with shapes (8,256) (8,1536) 
+compare q15_iq4 8 columns: exit 1
+d_q15_iq4_16_tbl: exit 0
+d_q15_iq4_16_def: exit 0
+kind 2, type 23, 1536 rows, 1536 columns of x, 16 output columns, output norm 522.948
+SKIP exact sum: only Q8_0 has one here
+q15_iq4_16_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_iq4_16_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+compare q15_iq4 16 columns: exit 0
+d_q15_iq4_64_tbl: exit 0
+d_q15_iq4_64_def: exit 0
+kind 2, type 23, 1536 rows, 1536 columns of x, 64 output columns, output norm 965.215
+SKIP exact sum: only Q8_0 has one here
+q15_iq4_64_tbl.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+q15_iq4_64_def.q: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00
+compare q15_iq4 64 columns: exit 0
+== KLD against the table (R9)
+KLD base l1_q8 -b 512: exit 0
+KLD default against table l1_q8 -b 512, exit 0:    2      16.7390 ±    2.1477       0.00000 ±       -nan       0.00000 ±    0.00000     0.001 ±  0.000 %  
+KLD base l1_q8 -b 8: exit 0
+KLD default against table l1_q8 -b 8, exit 0:    2      16.7322 ±    2.1450      -0.00311 ±    0.00183       0.00068 ±    0.00003     0.568 ±  0.048 %  
+KLD base q15_q6 -b 512: exit 0
+KLD default against table q15_q6 -b 512, exit 0:    2      14.2809 ±    1.7498       0.00000 ±       -nan      -0.00000 ±    0.00000     0.001 ±  0.000 %  
+KLD base q15_q6 -b 8: exit 0
+KLD default against table q15_q6 -b 8, exit 0:    2      14.2481 ±    1.7436       0.00029 ±    0.00317       0.00183 ±    0.00008     0.969 ±  0.077 %  
+KLD base q15_q4km -b 512: exit 0
+KLD default against table q15_q4km -b 512, exit 0:    2      14.9440 ±    1.8302      -0.00000 ±    0.00001       0.00000 ±    0.00000     0.001 ±  0.000 %  
+KLD base q15_q4km -b 8: exit 0
+KLD default against table q15_q4km -b 8, exit 0:    2      14.8461 ±    1.8152       0.00162 ±    0.00569       0.00540 ±    0.00039     1.824 ±  0.215 %  
+== speed
+pp_l1_q8_tbl_r1: exit 0
+gq_l1_q8_tbl_r1: exit 0
+gv_l1_q8_tbl_r1: exit 0
+pp_l1_q8_def_r1: exit 0
+gq_l1_q8_def_r1: exit 0
+gv_l1_q8_def_r1: exit 0
+pp_l1_q4km_tbl_r1: exit 0
+gq_l1_q4km_tbl_r1: exit 0
+gv_l1_q4km_tbl_r1: exit 0
+pp_l1_q4km_def_r1: exit 0
+gq_l1_q4km_def_r1: exit 0
+gv_l1_q4km_def_r1: exit 0
+pp_q15_q8_tbl_r1: exit 0
+gq_q15_q8_tbl_r1: exit 0
+gv_q15_q8_tbl_r1: exit 0
+pp_q15_q8_def_r1: exit 0
+gq_q15_q8_def_r1: exit 0
+gv_q15_q8_def_r1: exit 0
+pp_q15_q6_tbl_r1: exit 0
+gq_q15_q6_tbl_r1: exit 0
+gv_q15_q6_tbl_r1: exit 0
+pp_q15_q6_def_r1: exit 0
+gq_q15_q6_def_r1: exit 0
+gv_q15_q6_def_r1: exit 0
+pp_q15_q4km_tbl_r1: exit 0
+gq_q15_q4km_tbl_r1: exit 0
+gv_q15_q4km_tbl_r1: exit 0
+pp_q15_q4km_def_r1: exit 0
+gq_q15_q4km_def_r1: exit 0
+gv_q15_q4km_def_r1: exit 0
+pp_q15_iq4_tbl_r1: exit 0
+gq_q15_iq4_tbl_r1: exit 0
+gv_q15_iq4_tbl_r1: exit 0
+pp_q15_iq4_def_r1: exit 0
+gq_q15_iq4_def_r1: exit 0
+gv_q15_iq4_def_r1: exit 0
+pp_g2_q8_tbl_r1: exit 0
+gq_g2_q8_tbl_r1: exit 0
+gv_g2_q8_tbl_r1: exit 0
+pp_g2_q8_def_r1: exit 0
+gq_g2_q8_def_r1: exit 0
+gv_g2_q8_def_r1: exit 0
+pp_g2_q4km_tbl_r1: exit 0
+gq_g2_q4km_tbl_r1: exit 0
+gv_g2_q4km_tbl_r1: exit 0
+pp_g2_q4km_def_r1: exit 0
+gq_g2_q4km_def_r1: exit 0
+gv_g2_q4km_def_r1: exit 0
+pp_l1_q8_tbl_r2: exit 0
+gq_l1_q8_tbl_r2: exit 0
+gv_l1_q8_tbl_r2: exit 0
+pp_l1_q8_def_r2: exit 0
+gq_l1_q8_def_r2: exit 0
+gv_l1_q8_def_r2: exit 0
+pp_l1_q4km_tbl_r2: exit 0
+gq_l1_q4km_tbl_r2: exit 0
+gv_l1_q4km_tbl_r2: exit 0
+pp_l1_q4km_def_r2: exit 0
+gq_l1_q4km_def_r2: exit 0
+gv_l1_q4km_def_r2: exit 0
+pp_q15_q8_tbl_r2: exit 0
+gq_q15_q8_tbl_r2: exit 0
+gv_q15_q8_tbl_r2: exit 0
+pp_q15_q8_def_r2: exit 0
+gq_q15_q8_def_r2: exit 0
+gv_q15_q8_def_r2: exit 0
+pp_q15_q6_tbl_r2: exit 0
+gq_q15_q6_tbl_r2: exit 0
+gv_q15_q6_tbl_r2: exit 0
+pp_q15_q6_def_r2: exit 0
+gq_q15_q6_def_r2: exit 0
+gv_q15_q6_def_r2: exit 0
+pp_q15_q4km_tbl_r2: exit 0
+gq_q15_q4km_tbl_r2: exit 0
+gv_q15_q4km_tbl_r2: exit 0
+pp_q15_q4km_def_r2: exit 0
+gq_q15_q4km_def_r2: exit 0
+gv_q15_q4km_def_r2: exit 0
+pp_q15_iq4_tbl_r2: exit 0
+gq_q15_iq4_tbl_r2: exit 0
+gv_q15_iq4_tbl_r2: exit 0
+pp_q15_iq4_def_r2: exit 0
+gq_q15_iq4_def_r2: exit 0
+gv_q15_iq4_def_r2: exit 0
+pp_g2_q8_tbl_r2: exit 0
+gq_g2_q8_tbl_r2: exit 0
+gv_g2_q8_tbl_r2: exit 0
+pp_g2_q8_def_r2: exit 0
+gq_g2_q8_def_r2: exit 0
+gv_g2_q8_def_r2: exit 0
+pp_g2_q4km_tbl_r2: exit 0
+gq_g2_q4km_tbl_r2: exit 0
+gv_g2_q4km_tbl_r2: exit 0
+pp_g2_q4km_def_r2: exit 0
+gq_g2_q4km_def_r2: exit 0
+gv_g2_q4km_def_r2: exit 0
+pp_l1_q8_tbl_r3: exit 0
+gq_l1_q8_tbl_r3: exit 0
+gv_l1_q8_tbl_r3: exit 0
+pp_l1_q8_def_r3: exit 0
+gq_l1_q8_def_r3: exit 0
+gv_l1_q8_def_r3: exit 0
+pp_l1_q4km_tbl_r3: exit 0
+gq_l1_q4km_tbl_r3: exit 0
+gv_l1_q4km_tbl_r3: exit 0
+pp_l1_q4km_def_r3: exit 0
+gq_l1_q4km_def_r3: exit 0
+gv_l1_q4km_def_r3: exit 0
+pp_q15_q8_tbl_r3: exit 0
+gq_q15_q8_tbl_r3: exit 0
+gv_q15_q8_tbl_r3: exit 0
+pp_q15_q8_def_r3: exit 0
+gq_q15_q8_def_r3: exit 0
+gv_q15_q8_def_r3: exit 0
+pp_q15_q6_tbl_r3: exit 0
+gq_q15_q6_tbl_r3: exit 0
+gv_q15_q6_tbl_r3: exit 0
+pp_q15_q6_def_r3: exit 0
+gq_q15_q6_def_r3: exit 0
+gv_q15_q6_def_r3: exit 0
+pp_q15_q4km_tbl_r3: exit 0
+gq_q15_q4km_tbl_r3: exit 0
+gv_q15_q4km_tbl_r3: exit 0
+pp_q15_q4km_def_r3: exit 0
+gq_q15_q4km_def_r3: exit 0
+gv_q15_q4km_def_r3: exit 0
+pp_q15_iq4_tbl_r3: exit 0
+gq_q15_iq4_tbl_r3: exit 0
+gv_q15_iq4_tbl_r3: exit 0
+pp_q15_iq4_def_r3: exit 0
+gq_q15_iq4_def_r3: exit 0
+gv_q15_iq4_def_r3: exit 0
+pp_g2_q8_tbl_r3: exit 0
+gq_g2_q8_tbl_r3: exit 0
+gv_g2_q8_tbl_r3: exit 0
+pp_g2_q8_def_r3: exit 0
+gq_g2_q8_def_r3: exit 0
+gv_g2_q8_def_r3: exit 0
+pp_g2_q4km_tbl_r3: exit 0
+gq_g2_q4km_tbl_r3: exit 0
+gv_g2_q4km_tbl_r3: exit 0
+pp_g2_q4km_def_r3: exit 0
+gq_g2_q4km_def_r3: exit 0
+gv_g2_q4km_def_r3: exit 0
+U_DONE

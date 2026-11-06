@@ -1505,3 +1505,11 @@ Picked from `results/generation/round16/`, on Q8_0, Q6_K, Q4_K and IQ4_XS only: 
 - R16. At 40, 48 and 64 columns: at most 0.95x on the 3 Q8_0 files, within 3% on the 5 others. On prompts of 128, as at 512 in R13.
 - R17. On Q8_0, 2 files, first product of the width, same inputs: bit-identical to the table's output at 16, 32 and 64 columns; within 2e-7 of the table at 2 and 3; at 5 and 8, where one uses `mmq` and the other `mmvq`, within 5e-7 of the table and of the sum in double. The kernel mutant is at least 1e-3 from the sum in double at each width. On Q6_K, Q4_K_M and IQ4_XS, with no exact sum: 0 at 16 and 64 columns, within 5e-7 at 4 and 8.
 
+### The handover and the min term (written 2026-11-06 after the confirming run, `results/generation/round17/`, before this one; committed on its own)
+
+The confirming run gave, at 4-8 columns, a difference from the table of 3-4e-4 on Q8_0 and 5-6e-3 on Q4_K_M, each path within 1.1e-7 of the sum in double on Q8_0 for its own inputs, and KLD against the table at `-b 8` of 0.00068, 0.00183 and 0.00540. Reading the code: on Q4_K and Q5_K `mmvq` uses the sum of the quantized activations for the min term and `mmq` the sum of the unquantized ones, the entry at the top of `LLAMACPP_MARGINS.md`. `GQZ_MMQ_MIN_QSUM` puts the quantized sum in `mmq`, as `mixed-precision-quantization` did on 2026-10-26. Against the CPU, at `-b 8` and `-b 512`, 5 files; timed on the 3 Q4_K_M files.
+
+- R18. At `-b 8`, KLD against the CPU: the default is at least 0.002 above the table on the 2 Q4_K_M files tested, and within 0.0005 of it on Llama-3.2-1B Q8_0 and Qwen2.5-1.5B Q6_K, which have no min term. At `-b 512` the default equals the table.
+- R19. With the quantized sum, on Q4_K_M: KLD against the CPU within 0.001 of the table's at `-b 8`, and lower than the table's at `-b 512`; the first product at 4 and 8 columns within 5e-4 of the table (5-6e-3 without it); on Q8_0 and Q6_K-only files nothing changes.
+- R20. The quantized sum costs at most 1.10x against the default on the 3 Q4_K_M files, at 4, 8, 16 and 32 columns and on prompts of 512.
+
