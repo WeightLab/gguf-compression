@@ -3798,17 +3798,10 @@ index 83eb7c146..f286f5dbc 100644
      CASE(GGML_TYPE_IQ4_XS, 256, 2, 64,  48, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_0, MMQ_ITER_K, false, false);
      CASE(GGML_TYPE_IQ4_XS, 256, 2, 64,  64, GGML_CUDA_MMQ_SRAM_LAYOUT_Q8_0, MMQ_ITER_K, false, false);
 diff --git a/ggml/src/ggml-cuda/mmq-vec-dot.cuh b/ggml/src/ggml-cuda/mmq-vec-dot.cuh
-index a75dd046e..c712b2858 100644
+index a75dd046e..a6127494c 100644
 --- a/ggml/src/ggml-cuda/mmq-vec-dot.cuh
 +++ b/ggml/src/ggml-cuda/mmq-vec-dot.cuh
-@@ -902,12 +902,18 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
-     }
- }
- 
-+#define GQZ_MMQ_HOIST 0
- template <ggml_type type, int J, bool fallback> static __device__ __forceinline__ void ggml_cuda_mmq_vec_dot_q4_K_q8_1_dp4a(
-         const int * __restrict__ x, const int * __restrict__ y, float * __restrict__ sum, const int k00) {
-     constexpr int warp_size = ggml_cuda_get_physical_warp_size();
+@@ -908,6 +908,11 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
      constexpr int nwarps    = ggml_cuda_mmq_get_nthreads(type, J, fallback, GGML_PREC_Q8) / warp_size;
      constexpr int I         = ggml_cuda_mmq_get_I(type, J, fallback, GGML_PREC_Q8);
  
@@ -3820,70 +3813,15 @@ index a75dd046e..c712b2858 100644
      constexpr tile_x_sizes txs = mmq_get_dp4a_tile_x_sizes(GGML_TYPE_Q4_K, I);
      const int   * x_qs = (const int   *) x;
      const half2 * x_dm = (const half2 *) x_qs + txs.qs;
-@@ -915,6 +921,15 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
-     const int   * y_qs = (const int   *) y + 4;
-     const half2 * y_ds = (const half2 *) y;
- 
-+#if GQZ_MMQ_HOIST
-+    // the row's scale and minimum do not change with k: read once, not once per product (RESULTS.md section 42)
-+    half2 dm4[I/warp_size];
-+#pragma unroll
-+    for (int i0 = 0; i0 < I; i0 += warp_size) {
-+        dm4[i0/warp_size] = x_dm[i0 + threadIdx.x];
-+    }
-+#endif
-+
- // #pragma unroll
-     for (int k01 = 0; k01 < MMQ_TILE_NE_K; k01 += QR4_K*VDR_Q4_K_Q8_1_MMQ) {
-         const int k0 = k00 + k01;
-@@ -929,9 +944,14 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
+@@ -929,7 +934,7 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
  
                  const uint8_t * sc = (const uint8_t *) &x_sc[i * (MMQ_TILE_NE_K/8) + i/8 + k0/32] + 2*(k01/16);
  
 -                sum[j0/nwarps*I/warp_size + i0/warp_size] += vec_dot_q4_K_q8_1_impl_mmq(
 +                sum[j0/nwarps*I/warp_size + i0/warp_size] += vec_dot_q4_K_q8_1_impl_mmq<qsum>(
                      &x_qs[i*(MMQ_TILE_NE_K + 1) + k0/2], &y_qs[j*MMQ_TILE_Y_K + k01], sc, sc+8,
--                    x_dm[i], &y_ds[j*MMQ_TILE_Y_K + k01/QI8_1]);
-+#if GQZ_MMQ_HOIST
-+                    dm4[i0/warp_size],
-+#else
-+                    x_dm[i],
-+#endif
-+                    &y_ds[j*MMQ_TILE_Y_K + k01/QI8_1]);
+                     x_dm[i], &y_ds[j*MMQ_TILE_Y_K + k01/QI8_1]);
              }
-         }
-     }
-@@ -985,6 +1005,16 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
-     const int   * y_qs = (const int   *) y + 4;
-     const float * y_df = (const float *) y;
- 
-+#if GQZ_MMQ_HOIST
-+    // the row's scale does not change with k: read once, not once per product (RESULTS.md section 42)
-+    float d6[I/warp_size];
-+#pragma unroll
-+    for (int i0 = 0; i0 < I; i0 += warp_size) {
-+        const int i = i0 + threadIdx.x;
-+        d6[i0/warp_size] = x_df[i*(MMQ_TILE_NE_K/QI6_K) + i/QI6_K];
-+    }
-+#endif
-+
- // #pragma unroll
-     for (int k01 = 0; k01 < MMQ_TILE_NE_K; k01 += QR6_K*VDR_Q6_K_Q8_1_MMQ) {
-         const int k0 = k00 + k01;
-@@ -1001,7 +1031,12 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
- 
-                 sum[j0/nwarps*I/warp_size + i0/warp_size] += vec_dot_q6_K_q8_1_impl_mmq(
-                     &x_qs[i*(QR6_K*MMQ_TILE_NE_K + 1) + k0], &y_qs[j*MMQ_TILE_Y_K + k01], sc,
--                    x_df[i*(MMQ_TILE_NE_K/QI6_K) + i/QI6_K], &y_df[j*MMQ_TILE_Y_K + k01/QI8_1]);
-+#if GQZ_MMQ_HOIST
-+                    d6[i0/warp_size],
-+#else
-+                    x_df[i*(MMQ_TILE_NE_K/QI6_K) + i/QI6_K],
-+#endif
-+                    &y_df[j*MMQ_TILE_Y_K + k01/QI8_1]);
-             }
-         }
-     }
 diff --git a/ggml/src/ggml-cuda/mmq.cu b/ggml/src/ggml-cuda/mmq.cu
 index 46efdfe0f..2a9c115e2 100644
 --- a/ggml/src/ggml-cuda/mmq.cu

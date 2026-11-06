@@ -1,0 +1,104 @@
+2026-11-06T18:01:45Z repo commit 7423a60, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build h0: exit 0
+build h1: exit 0
+restored build exit 0
+== static (type regs bytes), by J
+h0 12 Li16ELb0EL9ggml_prec30E 113 14592
+h0 12 Li32ELb0EL9ggml_prec30E 115 21440
+h0 12 Li48ELb0EL9ggml_prec30E 107 16512
+h0 12 Li64ELb0EL9ggml_prec30E 113 19904
+h0 12 Li8ELb0EL9ggml_prec30E 100 12096
+h0 14 Li16ELb0EL9ggml_prec30E 114 18752
+h0 14 Li32ELb0EL9ggml_prec30E 122 25664
+h0 14 Li48ELb0EL9ggml_prec30E 112 18240
+h0 14 Li64ELb0EL9ggml_prec30E 115 21696
+h0 14 Li8ELb0EL9ggml_prec30E 112 15424
+h1 12 Li16ELb0EL9ggml_prec30E 114 14592
+h1 12 Li32ELb0EL9ggml_prec30E 117 21504
+h1 12 Li48ELb0EL9ggml_prec30E 107 16448
+h1 12 Li64ELb0EL9ggml_prec30E 114 19840
+h1 12 Li8ELb0EL9ggml_prec30E 108 12160
+h1 14 Li16ELb0EL9ggml_prec30E 114 18752
+h1 14 Li32ELb0EL9ggml_prec30E 125 25856
+h1 14 Li48ELb0EL9ggml_prec30E 111 18304
+h1 14 Li64ELb0EL9ggml_prec30E 115 21696
+h1 14 Li8ELb0EL9ggml_prec30E 117 15616
+== AI1
+run_ai.sh: line 15: f_: unbound variable
+q15_q6 h0a: exit 1
+run_ai.sh: line 15: f_: unbound variable
+q15_q6 h0b: exit 1
+run_ai.sh: line 15: f_: unbound variable
+q15_q6 h1: exit 1
+run_ai.sh: line 15: f_: unbound variable
+q15_q6 pert: exit 1
+cmp: ~/compression/gqz_live/gen34/dump/h0a: No such file or directory
+q15_q6 base vs base: cmp exit 2
+cmp: ~/compression/gqz_live/gen34/dump/h0a: No such file or directory
+q15_q6 base vs hoisted: cmp exit 2
+cmp: ~/compression/gqz_live/gen34/dump/h0a: No such file or directory
+q15_q6 base vs perturbed: cmp exit 2
+run_ai.sh: line 15: f_: unbound variable
+q15_q4km h0a: exit 1
+run_ai.sh: line 15: f_: unbound variable
+q15_q4km h0b: exit 1
+run_ai.sh: line 15: f_: unbound variable
+q15_q4km h1: exit 1
+run_ai.sh: line 15: f_: unbound variable
+q15_q4km pert: exit 1
+cmp: ~/compression/gqz_live/gen34/dump/h0a: No such file or directory
+q15_q4km base vs base: cmp exit 2
+cmp: ~/compression/gqz_live/gen34/dump/h0a: No such file or directory
+q15_q4km base vs hoisted: cmp exit 2
+cmp: ~/compression/gqz_live/gen34/dump/h0a: No such file or directory
+q15_q4km base vs perturbed: cmp exit 2
+== AI2
+gq_q15_q6_h0_r1: exit 0
+pr_q15_q6_h0_r1: exit 0, round 2 prompt_ms 514.776 (n=512, in llama_decode 6.892)
+gq_q15_q6_h1_r1: exit 0
+pr_q15_q6_h1_r1: exit 0, round 2 prompt_ms 511.520 (n=512, in llama_decode 6.778)
+gq_q15_q4km_h0_r1: exit 0
+pr_q15_q4km_h0_r1: exit 0, round 2 prompt_ms 481.944 (n=512, in llama_decode 7.353)
+gq_q15_q4km_h1_r1: exit 0
+pr_q15_q4km_h1_r1: exit 0, round 2 prompt_ms 483.799 (n=512, in llama_decode 7.537)
+gq_q15_q6_h0_r2: exit 0
+pr_q15_q6_h0_r2: exit 0, round 2 prompt_ms 508.397 (n=512, in llama_decode 6.848)
+gq_q15_q6_h1_r2: exit 0
+pr_q15_q6_h1_r2: exit 0, round 2 prompt_ms 509.355 (n=512, in llama_decode 7.488)
+gq_q15_q4km_h0_r2: exit 0
+pr_q15_q4km_h0_r2: exit 0, round 2 prompt_ms 494.892 (n=512, in llama_decode 7.369)
+gq_q15_q4km_h1_r2: exit 0
+pr_q15_q4km_h1_r2: exit 0, round 2 prompt_ms 478.538 (n=512, in llama_decode 7.132)
+gq_q15_q6_h0_r3: exit 0
+pr_q15_q6_h0_r3: exit 0, round 2 prompt_ms 513.602 (n=512, in llama_decode 7.353)
+gq_q15_q6_h1_r3: exit 0
+pr_q15_q6_h1_r3: exit 0, round 2 prompt_ms 513.918 (n=512, in llama_decode 7.618)
+gq_q15_q4km_h0_r3: exit 0
+pr_q15_q4km_h0_r3: exit 0, round 2 prompt_ms 484.417 (n=512, in llama_decode 9.210)
+gq_q15_q4km_h1_r3: exit 0
+pr_q15_q4km_h1_r3: exit 0, round 2 prompt_ms 478.545 (n=512, in llama_decode 9.176)
+gq_q15_q6_h0_r4: exit 0
+pr_q15_q6_h0_r4: exit 0, round 2 prompt_ms 512.185 (n=512, in llama_decode 7.427)
+gq_q15_q6_h1_r4: exit 0
+pr_q15_q6_h1_r4: exit 0, round 2 prompt_ms 515.793 (n=512, in llama_decode 6.860)
+gq_q15_q4km_h0_r4: exit 0
+pr_q15_q4km_h0_r4: exit 0, round 2 prompt_ms 482.069 (n=512, in llama_decode 7.651)
+gq_q15_q4km_h1_r4: exit 0
+pr_q15_q4km_h1_r4: exit 0, round 2 prompt_ms 480.178 (n=512, in llama_decode 9.500)
+gq_q15_q6_h0_r5: exit 0
+pr_q15_q6_h0_r5: exit 0, round 2 prompt_ms 513.772 (n=512, in llama_decode 8.464)
+gq_q15_q6_h1_r5: exit 0
+pr_q15_q6_h1_r5: exit 0, round 2 prompt_ms 560.646 (n=512, in llama_decode 47.636)
+gq_q15_q4km_h0_r5: exit 0
+pr_q15_q4km_h0_r5: exit 0, round 2 prompt_ms 484.879 (n=512, in llama_decode 8.660)
+gq_q15_q4km_h1_r5: exit 0
+pr_q15_q4km_h1_r5: exit 0, round 2 prompt_ms 482.194 (n=512, in llama_decode 9.066)
+gq_q15_q6_h0_r6: exit 0
+pr_q15_q6_h0_r6: exit 0, round 2 prompt_ms 513.354 (n=512, in llama_decode 6.941)
+gq_q15_q6_h1_r6: exit 0
+pr_q15_q6_h1_r6: exit 0, round 2 prompt_ms 515.766 (n=512, in llama_decode 7.194)
+gq_q15_q4km_h0_r6: exit 0
+pr_q15_q4km_h0_r6: exit 0, round 2 prompt_ms 482.545 (n=512, in llama_decode 6.850)
+gq_q15_q4km_h1_r6: exit 0
+pr_q15_q4km_h1_r6: exit 0, round 2 prompt_ms 479.033 (n=512, in llama_decode 6.804)
+AI_DONE

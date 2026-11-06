@@ -1721,3 +1721,11 @@ Q6_K and Q4_K `mmq` kernels on DP4A read each row's scale inside the loop over K
 - AI1. Layers `cmp`-equal at a prompt of 512 on both files, against a perturbed run that differs. If the base is not `cmp`-equal with itself on these files, the test says nothing, and I report that.
 - AI2. Code at J 64 falls by at least 3%; registers stay, or the kernel loses blocks. Time at most 0.99x on prompts of 512 and at 48-64 columns, at most 1.01x elsewhere.
 
+Results of AI1-AI2, added 2026-11-06 (`results/generation/round32/run_ai.log`). AI1 did not run: my script used `$f_` for `$f` and the commands failed with exit 1, shown in the log; since the change is dropped, I did not repeat it. AI2 missed: code at J 64 moves by at most 64 bytes, not 3%: the compiler already holds these values. Time 0.991-1.011x at 16-64 columns and about 1.00x on prompts of 512. Out of the patch; run_ai.sh ran on the patch of commit 7423a60.
+
+### Q5_K at one warp (written 2026-11-06, before this run; committed on its own)
+
+Section 37 left Q5_K in the list of one warp without measuring it alone. Two files quantized here from `model-f32.gguf`, Q5_K_M and Q5_K_S, with and without Q5_K in that list, 6 processes in turn.
+
+- AJ1. One column: 0.70-0.95x. Columns 2 to 8: 0.70-1.00x. Same tokens at one column. If a cell at 2 to 8 columns is past 1.03x, Q5_K leaves the list above that width.
+
