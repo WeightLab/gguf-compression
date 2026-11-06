@@ -17,7 +17,7 @@ p, o, n = sys.argv[1:]
 s = open(p).read(); assert s.count(o) == 1, o
 open(p, "w").write(s.replace(o, n))
 PY
-}
+[ $? = 0 ] || { echo "FAIL: edit of $1"; exit 1; }; }
 to_table() { cp $O/mmq-config.tbl $KC; cp $O/mmvq.cu.def $KV
   edit $KV "if (ncols_dst <= MMVQ_MAX_BATCH_SIZE && (type == GGML_TYPE_Q8_0" "if (ncols_dst == 1 && (type == GGML_TYPE_Q8_0"
   edit $KV "ggml_cuda_highest_compiled_arch(cc) >= GGML_CUDA_CC_DP4A) {
@@ -54,7 +54,7 @@ run() { local l=$1 v=$2; shift 2; env LD_LIBRARY_PATH=$A/$v:$LD_LIBRARY_PATH "$@
   echo "== KLD against the table (R9)"
   for f in l1_q8 q15_q6 q15_q4km; do for b in 512 8; do a=(-f C1p.txt -c 512 -b $b -t 4 --chunks 2 -lv 4 --load-mode none -ngl 99)
     env LD_LIBRARY_PATH=$A/tbl:$LD_LIBRARY_PATH $LC/llama-perplexity -m ${F[$f]} "${a[@]}" --kl-divergence-base $O/k_$f.kld > $O/kl_${f}_b${b}_base.log 2>&1; rc=$?; echo "KLD base $f -b $b: exit $rc"
-    env LD_LIBRARY_PATH=$A/def:$LD_LIBRARY_PATH $LC/llama-perplexity -m ${F[$f]} "${a[@]}" --kl-divergence-base $O/k_$f.kld --kl-divergence > $O/kl_${f}_b${b}_def.log 2>&1; rc=$?; echo "KLD default against table $f -b $b, exit $rc: $(grep -A99 'KL Divergence' $O/kl_${f}_b${b}_def.log | tail -2 | head -1 | cut -c1-110)"
+    env LD_LIBRARY_PATH=$A/def:$LD_LIBRARY_PATH $LC/llama-perplexity -m ${F[$f]} "${a[@]}" --kl-divergence-base $O/k_$f.kld --kl-divergence > $O/kl_${f}_b${b}_def.log 2>&1; rc=$?; echo "KLD default against table $f -b $b, exit $rc: $(grep -A99 'KL Divergence' $O/kl_${f}_b${b}_def.log | grep -E '^ +[0-9]+ ' | tail -1 | cut -c1-110)"
     rm -f $O/k_$f.kld; done; done
   echo "== speed"
   for r in 1 2 3; do for f in $ALL; do for v in tbl def; do
