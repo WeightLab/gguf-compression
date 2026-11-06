@@ -1,0 +1,801 @@
+2026-11-06T03:53:45Z repo commit 54df754; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build base (): exit 0, 307 s
+build nwc1 (GQZ_MMVQ_NWARPS_C=1): exit 0, 178 s
+build nwc2 (GQZ_MMVQ_NWARPS_C=2): exit 0, 178 s
+build nwc4 (GQZ_MMVQ_NWARPS_C=4): exit 0, 182 s
+build t128 (GQZ_MMQ_T=128): exit 0, 203 s
+build t512 (GQZ_MMQ_T=512): exit 2, 66 s
+2026-11-06T04:13:49Z repo commit 75d7399; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build base: kept from the first attempt
+build nwc1: kept from the first attempt
+build nwc2: kept from the first attempt
+build nwc4: kept from the first attempt
+build t128: kept from the first attempt
+build t512 (GQZ_MMQ_T=512): exit 0, 296 s
+build i128 (GQZ_MMQ_I=128): exit 0, 197 s
+build t512i128 (GQZ_MMQ_T=512 GQZ_MMQ_I=128): exit 0, 181 s
+build occ1 (GQZ_MMQ_OCC=1): exit 0, 182 s
+build occ4 (GQZ_MMQ_OCC=4): exit 0, 178 s
+build sk (GQZ_MMQ_SK=1): exit 0, 209 s
+build mut: exit 0
+== what each kernel uses, base (R1)
+log_l1_q8: exit 1
+log_q15_q8: exit 1
+log_q15_q6: exit 1
+log_q15_q4km: exit 1
+== exact sum (R8)
+dq_l1_q8_base: exit 1
+dq_l1_q8_t128: exit 1
+dq_l1_q8_t512: exit 1
+dq_l1_q8_i128: exit 1
+dq_l1_q8_t512i128: exit 1
+dq_l1_q8_occ1: exit 1
+dq_l1_q8_occ4: exit 1
+dq_l1_q8_sk: exit 1
+dq_l1_q8_mut: exit 1
+Traceback (most recent call last):
+  File "~/compression/gqz_live/mm_exact.py", line 115, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 95, in main
+    ds = [load(p) for p in paths]
+          ^^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 20, in load
+    with open(path, "rb") as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/compression/gqz_live/gen18/dump/q_l1_q8_base.bin'
+compare mmq l1_q8: exit 1
+dv_l1_q8_2_base: exit 1
+dv_l1_q8_2_nwc1: exit 1
+dv_l1_q8_2_nwc2: exit 1
+dv_l1_q8_2_nwc4: exit 1
+dv_l1_q8_2_mut: exit 1
+Traceback (most recent call last):
+  File "~/compression/gqz_live/mm_exact.py", line 115, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 95, in main
+    ds = [load(p) for p in paths]
+          ^^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 20, in load
+    with open(path, "rb") as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/compression/gqz_live/gen18/dump/v_l1_q8_2_base.bin'
+compare mmvq l1_q8 2 columns: exit 1
+dv_l1_q8_8_base: exit 1
+dv_l1_q8_8_nwc1: exit 1
+dv_l1_q8_8_nwc2: exit 1
+dv_l1_q8_8_nwc4: exit 1
+dv_l1_q8_8_mut: exit 1
+Traceback (most recent call last):
+  File "~/compression/gqz_live/mm_exact.py", line 115, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 95, in main
+    ds = [load(p) for p in paths]
+          ^^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 20, in load
+    with open(path, "rb") as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/compression/gqz_live/gen18/dump/v_l1_q8_8_base.bin'
+compare mmvq l1_q8 8 columns: exit 1
+dq_q15_q8_base: exit 1
+dq_q15_q8_t128: exit 1
+dq_q15_q8_t512: exit 1
+dq_q15_q8_i128: exit 1
+dq_q15_q8_t512i128: exit 1
+dq_q15_q8_occ1: exit 1
+dq_q15_q8_occ4: exit 1
+dq_q15_q8_sk: exit 1
+dq_q15_q8_mut: exit 1
+Traceback (most recent call last):
+  File "~/compression/gqz_live/mm_exact.py", line 115, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 95, in main
+    ds = [load(p) for p in paths]
+          ^^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 20, in load
+    with open(path, "rb") as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/compression/gqz_live/gen18/dump/q_q15_q8_base.bin'
+compare mmq q15_q8: exit 1
+dv_q15_q8_2_base: exit 1
+dv_q15_q8_2_nwc1: exit 1
+dv_q15_q8_2_nwc2: exit 1
+dv_q15_q8_2_nwc4: exit 1
+dv_q15_q8_2_mut: exit 1
+Traceback (most recent call last):
+  File "~/compression/gqz_live/mm_exact.py", line 115, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 95, in main
+    ds = [load(p) for p in paths]
+          ^^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 20, in load
+    with open(path, "rb") as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/compression/gqz_live/gen18/dump/v_q15_q8_2_base.bin'
+compare mmvq q15_q8 2 columns: exit 1
+dv_q15_q8_8_base: exit 1
+dv_q15_q8_8_nwc1: exit 1
+dv_q15_q8_8_nwc2: exit 1
+dv_q15_q8_8_nwc4: exit 1
+dv_q15_q8_8_mut: exit 1
+Traceback (most recent call last):
+  File "~/compression/gqz_live/mm_exact.py", line 115, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 95, in main
+    ds = [load(p) for p in paths]
+          ^^^^^^^
+  File "~/compression/gqz_live/mm_exact.py", line 20, in load
+    with open(path, "rb") as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/compression/gqz_live/gen18/dump/v_q15_q8_8_base.bin'
+compare mmvq q15_q8 8 columns: exit 1
+== speed
+pp_l1_q8_base_r1: exit 1
+gq_l1_q8_base_r1: exit 1
+pp_l1_q8_t128_r1: exit 1
+gq_l1_q8_t128_r1: exit 1
+pp_l1_q8_t512_r1: exit 1
+gq_l1_q8_t512_r1: exit 1
+pp_l1_q8_i128_r1: exit 1
+gq_l1_q8_i128_r1: exit 1
+pp_l1_q8_t512i128_r1: exit 1
+gq_l1_q8_t512i128_r1: exit 1
+pp_l1_q8_occ1_r1: exit 1
+gq_l1_q8_occ1_r1: exit 1
+pp_l1_q8_occ4_r1: exit 1
+gq_l1_q8_occ4_r1: exit 1
+pp_l1_q8_sk_r1: exit 1
+gq_l1_q8_sk_r1: exit 1
+pp_l1_q8_cublas_r1: exit 1
+gq_l1_q8_cublas_r1: exit 1
+gv_l1_q8_base_r1: exit 1
+gv_l1_q8_nwc1_r1: exit 1
+gv_l1_q8_nwc2_r1: exit 1
+gv_l1_q8_nwc4_r1: exit 1
+gv_l1_q8_mmq_r1: exit 1
+pp_q15_q8_base_r1: exit 1
+gq_q15_q8_base_r1: exit 1
+pp_q15_q8_t128_r1: exit 1
+gq_q15_q8_t128_r1: exit 1
+pp_q15_q8_t512_r1: exit 1
+gq_q15_q8_t512_r1: exit 1
+pp_q15_q8_i128_r1: exit 1
+gq_q15_q8_i128_r1: exit 1
+pp_q15_q8_t512i128_r1: exit 1
+gq_q15_q8_t512i128_r1: exit 1
+pp_q15_q8_occ1_r1: exit 1
+gq_q15_q8_occ1_r1: exit 1
+pp_q15_q8_occ4_r1: exit 1
+gq_q15_q8_occ4_r1: exit 1
+pp_q15_q8_sk_r1: exit 1
+gq_q15_q8_sk_r1: exit 1
+pp_q15_q8_cublas_r1: exit 1
+gq_q15_q8_cublas_r1: exit 1
+gv_q15_q8_base_r1: exit 1
+gv_q15_q8_nwc1_r1: exit 1
+gv_q15_q8_nwc2_r1: exit 1
+gv_q15_q8_nwc4_r1: exit 1
+gv_q15_q8_mmq_r1: exit 1
+pp_q15_q6_base_r1: exit 1
+gq_q15_q6_base_r1: exit 1
+pp_q15_q6_t128_r1: exit 1
+gq_q15_q6_t128_r1: exit 1
+pp_q15_q6_t512_r1: exit 1
+gq_q15_q6_t512_r1: exit 1
+pp_q15_q6_i128_r1: exit 1
+gq_q15_q6_i128_r1: exit 1
+pp_q15_q6_t512i128_r1: exit 1
+gq_q15_q6_t512i128_r1: exit 1
+pp_q15_q6_occ1_r1: exit 1
+gq_q15_q6_occ1_r1: exit 1
+pp_q15_q6_occ4_r1: exit 1
+gq_q15_q6_occ4_r1: exit 1
+pp_q15_q6_sk_r1: exit 1
+gq_q15_q6_sk_r1: exit 1
+pp_q15_q6_cublas_r1: exit 1
+gq_q15_q6_cublas_r1: exit 1
+gv_q15_q6_base_r1: exit 1
+gv_q15_q6_nwc1_r1: exit 1
+gv_q15_q6_nwc2_r1: exit 1
+gv_q15_q6_nwc4_r1: exit 1
+gv_q15_q6_mmq_r1: exit 1
+pp_q15_q4km_base_r1: exit 1
+gq_q15_q4km_base_r1: exit 1
+pp_q15_q4km_t128_r1: exit 1
+gq_q15_q4km_t128_r1: exit 1
+pp_q15_q4km_t512_r1: exit 1
+gq_q15_q4km_t512_r1: exit 1
+pp_q15_q4km_i128_r1: exit 1
+gq_q15_q4km_i128_r1: exit 1
+pp_q15_q4km_t512i128_r1: exit 1
+gq_q15_q4km_t512i128_r1: exit 1
+pp_q15_q4km_occ1_r1: exit 1
+gq_q15_q4km_occ1_r1: exit 1
+pp_q15_q4km_occ4_r1: exit 1
+gq_q15_q4km_occ4_r1: exit 1
+pp_q15_q4km_sk_r1: exit 1
+gq_q15_q4km_sk_r1: exit 1
+pp_q15_q4km_cublas_r1: exit 1
+gq_q15_q4km_cublas_r1: exit 1
+gv_q15_q4km_base_r1: exit 1
+gv_q15_q4km_nwc1_r1: exit 1
+gv_q15_q4km_nwc2_r1: exit 1
+gv_q15_q4km_nwc4_r1: exit 1
+gv_q15_q4km_mmq_r1: exit 1
+pp_l1_q8_base_r2: exit 1
+gq_l1_q8_base_r2: exit 1
+pp_l1_q8_t128_r2: exit 1
+gq_l1_q8_t128_r2: exit 1
+pp_l1_q8_t512_r2: exit 1
+gq_l1_q8_t512_r2: exit 1
+pp_l1_q8_i128_r2: exit 1
+gq_l1_q8_i128_r2: exit 1
+pp_l1_q8_t512i128_r2: exit 1
+gq_l1_q8_t512i128_r2: exit 1
+pp_l1_q8_occ1_r2: exit 1
+gq_l1_q8_occ1_r2: exit 1
+pp_l1_q8_occ4_r2: exit 1
+gq_l1_q8_occ4_r2: exit 1
+pp_l1_q8_sk_r2: exit 1
+gq_l1_q8_sk_r2: exit 1
+pp_l1_q8_cublas_r2: exit 1
+gq_l1_q8_cublas_r2: exit 1
+gv_l1_q8_base_r2: exit 1
+gv_l1_q8_nwc1_r2: exit 1
+gv_l1_q8_nwc2_r2: exit 1
+gv_l1_q8_nwc4_r2: exit 1
+gv_l1_q8_mmq_r2: exit 1
+pp_q15_q8_base_r2: exit 1
+gq_q15_q8_base_r2: exit 1
+pp_q15_q8_t128_r2: exit 1
+gq_q15_q8_t128_r2: exit 1
+pp_q15_q8_t512_r2: exit 1
+gq_q15_q8_t512_r2: exit 1
+pp_q15_q8_i128_r2: exit 1
+gq_q15_q8_i128_r2: exit 1
+pp_q15_q8_t512i128_r2: exit 1
+gq_q15_q8_t512i128_r2: exit 1
+pp_q15_q8_occ1_r2: exit 1
+gq_q15_q8_occ1_r2: exit 1
+pp_q15_q8_occ4_r2: exit 1
+gq_q15_q8_occ4_r2: exit 1
+pp_q15_q8_sk_r2: exit 1
+gq_q15_q8_sk_r2: exit 1
+pp_q15_q8_cublas_r2: exit 1
+gq_q15_q8_cublas_r2: exit 1
+gv_q15_q8_base_r2: exit 1
+gv_q15_q8_nwc1_r2: exit 1
+gv_q15_q8_nwc2_r2: exit 1
+gv_q15_q8_nwc4_r2: exit 1
+gv_q15_q8_mmq_r2: exit 1
+pp_q15_q6_base_r2: exit 1
+gq_q15_q6_base_r2: exit 1
+pp_q15_q6_t128_r2: exit 1
+gq_q15_q6_t128_r2: exit 1
+pp_q15_q6_t512_r2: exit 1
+gq_q15_q6_t512_r2: exit 1
+pp_q15_q6_i128_r2: exit 1
+gq_q15_q6_i128_r2: exit 1
+pp_q15_q6_t512i128_r2: exit 1
+gq_q15_q6_t512i128_r2: exit 1
+pp_q15_q6_occ1_r2: exit 1
+gq_q15_q6_occ1_r2: exit 1
+pp_q15_q6_occ4_r2: exit 1
+gq_q15_q6_occ4_r2: exit 1
+pp_q15_q6_sk_r2: exit 1
+gq_q15_q6_sk_r2: exit 1
+pp_q15_q6_cublas_r2: exit 1
+gq_q15_q6_cublas_r2: exit 1
+gv_q15_q6_base_r2: exit 1
+gv_q15_q6_nwc1_r2: exit 1
+gv_q15_q6_nwc2_r2: exit 1
+gv_q15_q6_nwc4_r2: exit 1
+gv_q15_q6_mmq_r2: exit 1
+pp_q15_q4km_base_r2: exit 1
+gq_q15_q4km_base_r2: exit 1
+pp_q15_q4km_t128_r2: exit 1
+gq_q15_q4km_t128_r2: exit 1
+pp_q15_q4km_t512_r2: exit 1
+gq_q15_q4km_t512_r2: exit 1
+pp_q15_q4km_i128_r2: exit 1
+gq_q15_q4km_i128_r2: exit 1
+pp_q15_q4km_t512i128_r2: exit 1
+gq_q15_q4km_t512i128_r2: exit 1
+pp_q15_q4km_occ1_r2: exit 1
+gq_q15_q4km_occ1_r2: exit 1
+pp_q15_q4km_occ4_r2: exit 1
+gq_q15_q4km_occ4_r2: exit 1
+pp_q15_q4km_sk_r2: exit 1
+gq_q15_q4km_sk_r2: exit 1
+pp_q15_q4km_cublas_r2: exit 1
+gq_q15_q4km_cublas_r2: exit 1
+gv_q15_q4km_base_r2: exit 1
+gv_q15_q4km_nwc1_r2: exit 1
+gv_q15_q4km_nwc2_r2: exit 1
+gv_q15_q4km_nwc4_r2: exit 1
+gv_q15_q4km_mmq_r2: exit 1
+pp_l1_q8_base_r3: exit 1
+gq_l1_q8_base_r3: exit 1
+pp_l1_q8_t128_r3: exit 1
+gq_l1_q8_t128_r3: exit 1
+pp_l1_q8_t512_r3: exit 1
+gq_l1_q8_t512_r3: exit 1
+pp_l1_q8_i128_r3: exit 1
+gq_l1_q8_i128_r3: exit 1
+pp_l1_q8_t512i128_r3: exit 1
+gq_l1_q8_t512i128_r3: exit 1
+pp_l1_q8_occ1_r3: exit 1
+gq_l1_q8_occ1_r3: exit 1
+pp_l1_q8_occ4_r3: exit 1
+gq_l1_q8_occ4_r3: exit 1
+pp_l1_q8_sk_r3: exit 1
+gq_l1_q8_sk_r3: exit 1
+pp_l1_q8_cublas_r3: exit 1
+gq_l1_q8_cublas_r3: exit 1
+gv_l1_q8_base_r3: exit 1
+gv_l1_q8_nwc1_r3: exit 1
+gv_l1_q8_nwc2_r3: exit 1
+gv_l1_q8_nwc4_r3: exit 1
+gv_l1_q8_mmq_r3: exit 1
+pp_q15_q8_base_r3: exit 1
+gq_q15_q8_base_r3: exit 1
+pp_q15_q8_t128_r3: exit 1
+gq_q15_q8_t128_r3: exit 1
+pp_q15_q8_t512_r3: exit 1
+gq_q15_q8_t512_r3: exit 1
+pp_q15_q8_i128_r3: exit 1
+gq_q15_q8_i128_r3: exit 1
+pp_q15_q8_t512i128_r3: exit 1
+gq_q15_q8_t512i128_r3: exit 1
+pp_q15_q8_occ1_r3: exit 1
+gq_q15_q8_occ1_r3: exit 1
+pp_q15_q8_occ4_r3: exit 1
+gq_q15_q8_occ4_r3: exit 1
+pp_q15_q8_sk_r3: exit 1
+gq_q15_q8_sk_r3: exit 1
+pp_q15_q8_cublas_r3: exit 1
+gq_q15_q8_cublas_r3: exit 1
+gv_q15_q8_base_r3: exit 1
+gv_q15_q8_nwc1_r3: exit 1
+gv_q15_q8_nwc2_r3: exit 1
+gv_q15_q8_nwc4_r3: exit 1
+gv_q15_q8_mmq_r3: exit 1
+pp_q15_q6_base_r3: exit 1
+gq_q15_q6_base_r3: exit 1
+pp_q15_q6_t128_r3: exit 1
+gq_q15_q6_t128_r3: exit 1
+pp_q15_q6_t512_r3: exit 1
+gq_q15_q6_t512_r3: exit 1
+pp_q15_q6_i128_r3: exit 1
+gq_q15_q6_i128_r3: exit 1
+pp_q15_q6_t512i128_r3: exit 1
+gq_q15_q6_t512i128_r3: exit 1
+pp_q15_q6_occ1_r3: exit 1
+gq_q15_q6_occ1_r3: exit 1
+pp_q15_q6_occ4_r3: exit 1
+gq_q15_q6_occ4_r3: exit 1
+pp_q15_q6_sk_r3: exit 1
+gq_q15_q6_sk_r3: exit 1
+pp_q15_q6_cublas_r3: exit 1
+gq_q15_q6_cublas_r3: exit 1
+gv_q15_q6_base_r3: exit 1
+gv_q15_q6_nwc1_r3: exit 1
+gv_q15_q6_nwc2_r3: exit 1
+gv_q15_q6_nwc4_r3: exit 1
+gv_q15_q6_mmq_r3: exit 1
+pp_q15_q4km_base_r3: exit 1
+gq_q15_q4km_base_r3: exit 1
+pp_q15_q4km_t128_r3: exit 1
+gq_q15_q4km_t128_r3: exit 1
+pp_q15_q4km_t512_r3: exit 1
+gq_q15_q4km_t512_r3: exit 1
+pp_q15_q4km_i128_r3: exit 1
+gq_q15_q4km_i128_r3: exit 1
+pp_q15_q4km_t512i128_r3: exit 1
+gq_q15_q4km_t512i128_r3: exit 1
+pp_q15_q4km_occ1_r3: exit 1
+gq_q15_q4km_occ1_r3: exit 1
+pp_q15_q4km_occ4_r3: exit 1
+gq_q15_q4km_occ4_r3: exit 1
+pp_q15_q4km_sk_r3: exit 1
+gq_q15_q4km_sk_r3: exit 1
+pp_q15_q4km_cublas_r3: exit 1
+gq_q15_q4km_cublas_r3: exit 1
+gv_q15_q4km_base_r3: exit 1
+gv_q15_q4km_nwc1_r3: exit 1
+gv_q15_q4km_nwc2_r3: exit 1
+gv_q15_q4km_nwc4_r3: exit 1
+gv_q15_q4km_mmq_r3: exit 1
+restored build exit 0
+R_DONE
+== attempt 3, 2026-11-06: earlier lines of this log with exit 1 are --no-mmap, which llama-batched-bench rejects
+2026-11-06T04:41:16Z repo commit 5b1b778; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build base: kept from the first attempt
+build nwc1: kept from the first attempt
+build nwc2: kept from the first attempt
+build nwc4: kept from the first attempt
+build t128: kept from the first attempt
+build t512: kept from the first attempt
+build i128: kept from the first attempt
+build t512i128: kept from the first attempt
+build occ1: kept from the first attempt
+build occ4: kept from the first attempt
+build sk: kept from the first attempt
+== what each kernel uses, base (R1)
+log_l1_q8: exit 0
+log_q15_q8: exit 0
+log_q15_q6: exit 0
+log_q15_q4km: exit 0
+== exact sum (R8)
+dq_l1_q8_base: exit 0
+dq_l1_q8_t128: exit 0
+dq_l1_q8_t512: exit 0
+dq_l1_q8_i128: exit 0
+dq_l1_q8_t512i128: exit 0
+dq_l1_q8_occ1: exit 0
+dq_l1_q8_occ4: exit 0
+dq_l1_q8_sk: exit 0
+dq_l1_q8_mut: exit 0
+kind 2, type 8, 2048 rows, 2048 columns of x, 16 output columns, output norm 212.826
+q_l1_q8_base.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+q_l1_q8_t128.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+q_l1_q8_t512.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+q_l1_q8_i128.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+q_l1_q8_t512i128.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+q_l1_q8_occ1.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+q_l1_q8_occ4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.168e-07
+q_l1_q8_sk.bin: inputs same True, relative L2 to first 3.442e-08, largest |difference| 1.907e-06, relative L2 to exact 1.139e-07
+q_l1_q8_mut.bin: inputs same True, relative L2 to first 2.349e-01, largest |difference| 3.219e+00, relative L2 to exact 2.349e-01
+compare mmq l1_q8: exit 0
+dv_l1_q8_2_base: exit 0
+dv_l1_q8_2_nwc1: exit 0
+dv_l1_q8_2_nwc2: exit 0
+dv_l1_q8_2_nwc4: exit 0
+dv_l1_q8_2_mut: exit 0
+kind 1, type 8, 8192 rows, 2048 columns of x, 2 output columns, output norm 89.4246
+v_l1_q8_2_base.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.744e-08
+v_l1_q8_2_nwc1.bin: inputs same True, relative L2 to first 8.069e-08, largest |difference| 1.907e-06, relative L2 to exact 6.103e-08
+v_l1_q8_2_nwc2.bin: inputs same True, relative L2 to first 7.158e-08, largest |difference| 9.537e-07, relative L2 to exact 5.757e-08
+v_l1_q8_2_nwc4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.744e-08
+v_l1_q8_2_mut.bin: inputs same False, relative L2 to first 8.878e-01, largest |difference| 1.161e+01, relative L2 to exact 1.054e-01
+compare mmvq l1_q8 2 columns: exit 1
+dv_l1_q8_8_base: exit 0
+dv_l1_q8_8_nwc1: exit 0
+dv_l1_q8_8_nwc2: exit 0
+dv_l1_q8_8_nwc4: exit 0
+dv_l1_q8_8_mut: exit 0
+kind 1, type 8, 8192 rows, 2048 columns of x, 8 output columns, output norm 184.909
+v_l1_q8_8_base.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.518e-08
+v_l1_q8_8_nwc1.bin: inputs same True, relative L2 to first 7.374e-08, largest |difference| 1.907e-06, relative L2 to exact 5.836e-08
+v_l1_q8_8_nwc2.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.518e-08
+v_l1_q8_8_nwc4.bin: inputs same True, relative L2 to first 6.958e-08, largest |difference| 9.537e-07, relative L2 to exact 5.622e-08
+v_l1_q8_8_mut.bin: inputs same False, relative L2 to first 9.055e-01, largest |difference| 1.330e+01, relative L2 to exact 8.150e-02
+compare mmvq l1_q8 8 columns: exit 1
+dq_q15_q8_base: exit 0
+dq_q15_q8_t128: exit 0
+dq_q15_q8_t512: exit 0
+dq_q15_q8_i128: exit 0
+dq_q15_q8_t512i128: exit 0
+dq_q15_q8_occ1: exit 0
+dq_q15_q8_occ4: exit 0
+dq_q15_q8_sk: exit 0
+dq_q15_q8_mut: exit 0
+kind 2, type 8, 1536 rows, 1536 columns of x, 16 output columns, output norm 524.475
+q_q15_q8_base.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q_q15_q8_t128.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q_q15_q8_t512.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q_q15_q8_i128.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q_q15_q8_t512i128.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q_q15_q8_occ1.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q_q15_q8_occ4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q_q15_q8_sk.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 1.008e-07
+q_q15_q8_mut.bin: inputs same True, relative L2 to first 3.281e-01, largest |difference| 1.643e+01, relative L2 to exact 3.281e-01
+compare mmq q15_q8: exit 0
+dv_q15_q8_2_base: exit 0
+dv_q15_q8_2_nwc1: exit 0
+dv_q15_q8_2_nwc2: exit 0
+dv_q15_q8_2_nwc4: exit 0
+dv_q15_q8_2_mut: exit 0
+kind 1, type 8, 8960 rows, 1536 columns of x, 2 output columns, output norm 204.56
+v_q15_q8_2_base.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.686e-08
+v_q15_q8_2_nwc1.bin: inputs same True, relative L2 to first 7.188e-08, largest |difference| 9.537e-07, relative L2 to exact 5.588e-08
+v_q15_q8_2_nwc2.bin: inputs same True, relative L2 to first 6.956e-08, largest |difference| 9.537e-07, relative L2 to exact 5.547e-08
+v_q15_q8_2_nwc4.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.686e-08
+v_q15_q8_2_mut.bin: inputs same False, relative L2 to first 8.599e-01, largest |difference| 8.202e+00, relative L2 to exact 5.809e-02
+compare mmvq q15_q8 2 columns: exit 1
+dv_q15_q8_8_base: exit 0
+dv_q15_q8_8_nwc1: exit 0
+dv_q15_q8_8_nwc2: exit 0
+dv_q15_q8_8_nwc4: exit 0
+dv_q15_q8_8_mut: exit 0
+kind 1, type 8, 8960 rows, 1536 columns of x, 8 output columns, output norm 435.959
+v_q15_q8_8_base.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.810e-08
+v_q15_q8_8_nwc1.bin: inputs same True, relative L2 to first 7.230e-08, largest |difference| 1.907e-06, relative L2 to exact 5.841e-08
+v_q15_q8_8_nwc2.bin: inputs same True, relative L2 to first 0.000e+00, largest |difference| 0.000e+00, relative L2 to exact 5.810e-08
+v_q15_q8_8_nwc4.bin: inputs same True, relative L2 to first 7.344e-08, largest |difference| 1.907e-06, relative L2 to exact 6.013e-08
+v_q15_q8_8_mut.bin: inputs same False, relative L2 to first 8.968e-01, largest |difference| 1.219e+01, relative L2 to exact 6.020e-02
+compare mmvq q15_q8 8 columns: exit 1
+== speed
+pp_l1_q8_base_r1: exit 0
+gq_l1_q8_base_r1: exit 0
+pp_l1_q8_t128_r1: exit 0
+gq_l1_q8_t128_r1: exit 0
+pp_l1_q8_t512_r1: exit 0
+gq_l1_q8_t512_r1: exit 0
+pp_l1_q8_i128_r1: exit 0
+gq_l1_q8_i128_r1: exit 0
+pp_l1_q8_t512i128_r1: exit 0
+gq_l1_q8_t512i128_r1: exit 0
+pp_l1_q8_occ1_r1: exit 0
+gq_l1_q8_occ1_r1: exit 0
+pp_l1_q8_occ4_r1: exit 0
+gq_l1_q8_occ4_r1: exit 0
+pp_l1_q8_sk_r1: exit 0
+gq_l1_q8_sk_r1: exit 0
+pp_l1_q8_cublas_r1: exit 0
+gq_l1_q8_cublas_r1: exit 0
+gv_l1_q8_base_r1: exit 0
+gv_l1_q8_nwc1_r1: exit 0
+gv_l1_q8_nwc2_r1: exit 0
+gv_l1_q8_nwc4_r1: exit 0
+gv_l1_q8_mmq_r1: exit 0
+pp_q15_q8_base_r1: exit 0
+gq_q15_q8_base_r1: exit 0
+pp_q15_q8_t128_r1: exit 0
+gq_q15_q8_t128_r1: exit 0
+pp_q15_q8_t512_r1: exit 0
+gq_q15_q8_t512_r1: exit 0
+pp_q15_q8_i128_r1: exit 0
+gq_q15_q8_i128_r1: exit 0
+pp_q15_q8_t512i128_r1: exit 0
+gq_q15_q8_t512i128_r1: exit 0
+pp_q15_q8_occ1_r1: exit 0
+gq_q15_q8_occ1_r1: exit 0
+pp_q15_q8_occ4_r1: exit 0
+gq_q15_q8_occ4_r1: exit 0
+pp_q15_q8_sk_r1: exit 0
+gq_q15_q8_sk_r1: exit 0
+pp_q15_q8_cublas_r1: exit 0
+gq_q15_q8_cublas_r1: exit 0
+gv_q15_q8_base_r1: exit 0
+gv_q15_q8_nwc1_r1: exit 0
+gv_q15_q8_nwc2_r1: exit 0
+gv_q15_q8_nwc4_r1: exit 0
+gv_q15_q8_mmq_r1: exit 0
+pp_q15_q6_base_r1: exit 0
+gq_q15_q6_base_r1: exit 0
+pp_q15_q6_t128_r1: exit 0
+gq_q15_q6_t128_r1: exit 0
+pp_q15_q6_t512_r1: exit 0
+gq_q15_q6_t512_r1: exit 0
+pp_q15_q6_i128_r1: exit 0
+gq_q15_q6_i128_r1: exit 0
+pp_q15_q6_t512i128_r1: exit 0
+gq_q15_q6_t512i128_r1: exit 0
+pp_q15_q6_occ1_r1: exit 0
+gq_q15_q6_occ1_r1: exit 0
+pp_q15_q6_occ4_r1: exit 0
+gq_q15_q6_occ4_r1: exit 0
+pp_q15_q6_sk_r1: exit 0
+gq_q15_q6_sk_r1: exit 0
+pp_q15_q6_cublas_r1: exit 0
+gq_q15_q6_cublas_r1: exit 0
+gv_q15_q6_base_r1: exit 0
+gv_q15_q6_nwc1_r1: exit 0
+gv_q15_q6_nwc2_r1: exit 0
+gv_q15_q6_nwc4_r1: exit 0
+gv_q15_q6_mmq_r1: exit 0
+pp_q15_q4km_base_r1: exit 0
+gq_q15_q4km_base_r1: exit 0
+pp_q15_q4km_t128_r1: exit 0
+gq_q15_q4km_t128_r1: exit 0
+pp_q15_q4km_t512_r1: exit 0
+gq_q15_q4km_t512_r1: exit 0
+pp_q15_q4km_i128_r1: exit 0
+gq_q15_q4km_i128_r1: exit 0
+pp_q15_q4km_t512i128_r1: exit 0
+gq_q15_q4km_t512i128_r1: exit 0
+pp_q15_q4km_occ1_r1: exit 0
+gq_q15_q4km_occ1_r1: exit 0
+pp_q15_q4km_occ4_r1: exit 0
+gq_q15_q4km_occ4_r1: exit 0
+pp_q15_q4km_sk_r1: exit 0
+gq_q15_q4km_sk_r1: exit 0
+pp_q15_q4km_cublas_r1: exit 0
+gq_q15_q4km_cublas_r1: exit 0
+gv_q15_q4km_base_r1: exit 0
+gv_q15_q4km_nwc1_r1: exit 0
+gv_q15_q4km_nwc2_r1: exit 0
+gv_q15_q4km_nwc4_r1: exit 0
+gv_q15_q4km_mmq_r1: exit 0
+pp_l1_q8_base_r2: exit 0
+gq_l1_q8_base_r2: exit 0
+pp_l1_q8_t128_r2: exit 0
+gq_l1_q8_t128_r2: exit 0
+pp_l1_q8_t512_r2: exit 0
+gq_l1_q8_t512_r2: exit 0
+pp_l1_q8_i128_r2: exit 0
+gq_l1_q8_i128_r2: exit 0
+pp_l1_q8_t512i128_r2: exit 0
+gq_l1_q8_t512i128_r2: exit 0
+pp_l1_q8_occ1_r2: exit 0
+gq_l1_q8_occ1_r2: exit 0
+pp_l1_q8_occ4_r2: exit 0
+gq_l1_q8_occ4_r2: exit 0
+pp_l1_q8_sk_r2: exit 0
+gq_l1_q8_sk_r2: exit 0
+pp_l1_q8_cublas_r2: exit 0
+gq_l1_q8_cublas_r2: exit 0
+gv_l1_q8_base_r2: exit 0
+gv_l1_q8_nwc1_r2: exit 0
+gv_l1_q8_nwc2_r2: exit 0
+gv_l1_q8_nwc4_r2: exit 0
+gv_l1_q8_mmq_r2: exit 0
+pp_q15_q8_base_r2: exit 0
+gq_q15_q8_base_r2: exit 0
+pp_q15_q8_t128_r2: exit 0
+gq_q15_q8_t128_r2: exit 0
+pp_q15_q8_t512_r2: exit 0
+gq_q15_q8_t512_r2: exit 0
+pp_q15_q8_i128_r2: exit 0
+gq_q15_q8_i128_r2: exit 0
+pp_q15_q8_t512i128_r2: exit 0
+gq_q15_q8_t512i128_r2: exit 0
+pp_q15_q8_occ1_r2: exit 0
+gq_q15_q8_occ1_r2: exit 0
+pp_q15_q8_occ4_r2: exit 0
+gq_q15_q8_occ4_r2: exit 0
+pp_q15_q8_sk_r2: exit 0
+gq_q15_q8_sk_r2: exit 0
+pp_q15_q8_cublas_r2: exit 0
+gq_q15_q8_cublas_r2: exit 0
+gv_q15_q8_base_r2: exit 0
+gv_q15_q8_nwc1_r2: exit 0
+gv_q15_q8_nwc2_r2: exit 0
+gv_q15_q8_nwc4_r2: exit 0
+gv_q15_q8_mmq_r2: exit 0
+pp_q15_q6_base_r2: exit 0
+gq_q15_q6_base_r2: exit 0
+pp_q15_q6_t128_r2: exit 0
+gq_q15_q6_t128_r2: exit 0
+pp_q15_q6_t512_r2: exit 0
+gq_q15_q6_t512_r2: exit 0
+pp_q15_q6_i128_r2: exit 0
+gq_q15_q6_i128_r2: exit 0
+pp_q15_q6_t512i128_r2: exit 0
+gq_q15_q6_t512i128_r2: exit 0
+pp_q15_q6_occ1_r2: exit 0
+gq_q15_q6_occ1_r2: exit 0
+pp_q15_q6_occ4_r2: exit 0
+gq_q15_q6_occ4_r2: exit 0
+pp_q15_q6_sk_r2: exit 0
+gq_q15_q6_sk_r2: exit 0
+pp_q15_q6_cublas_r2: exit 0
+gq_q15_q6_cublas_r2: exit 0
+gv_q15_q6_base_r2: exit 0
+gv_q15_q6_nwc1_r2: exit 0
+gv_q15_q6_nwc2_r2: exit 0
+gv_q15_q6_nwc4_r2: exit 0
+gv_q15_q6_mmq_r2: exit 0
+pp_q15_q4km_base_r2: exit 0
+gq_q15_q4km_base_r2: exit 0
+pp_q15_q4km_t128_r2: exit 0
+gq_q15_q4km_t128_r2: exit 0
+pp_q15_q4km_t512_r2: exit 0
+gq_q15_q4km_t512_r2: exit 0
+pp_q15_q4km_i128_r2: exit 0
+gq_q15_q4km_i128_r2: exit 0
+pp_q15_q4km_t512i128_r2: exit 0
+gq_q15_q4km_t512i128_r2: exit 0
+pp_q15_q4km_occ1_r2: exit 0
+gq_q15_q4km_occ1_r2: exit 0
+pp_q15_q4km_occ4_r2: exit 0
+gq_q15_q4km_occ4_r2: exit 0
+pp_q15_q4km_sk_r2: exit 0
+gq_q15_q4km_sk_r2: exit 0
+pp_q15_q4km_cublas_r2: exit 0
+gq_q15_q4km_cublas_r2: exit 0
+gv_q15_q4km_base_r2: exit 0
+gv_q15_q4km_nwc1_r2: exit 0
+gv_q15_q4km_nwc2_r2: exit 0
+gv_q15_q4km_nwc4_r2: exit 0
+gv_q15_q4km_mmq_r2: exit 0
+pp_l1_q8_base_r3: exit 0
+gq_l1_q8_base_r3: exit 0
+pp_l1_q8_t128_r3: exit 0
+gq_l1_q8_t128_r3: exit 0
+pp_l1_q8_t512_r3: exit 0
+gq_l1_q8_t512_r3: exit 0
+pp_l1_q8_i128_r3: exit 0
+gq_l1_q8_i128_r3: exit 0
+pp_l1_q8_t512i128_r3: exit 0
+gq_l1_q8_t512i128_r3: exit 0
+pp_l1_q8_occ1_r3: exit 0
+gq_l1_q8_occ1_r3: exit 0
+pp_l1_q8_occ4_r3: exit 0
+gq_l1_q8_occ4_r3: exit 0
+pp_l1_q8_sk_r3: exit 0
+gq_l1_q8_sk_r3: exit 0
+pp_l1_q8_cublas_r3: exit 0
+gq_l1_q8_cublas_r3: exit 0
+gv_l1_q8_base_r3: exit 0
+gv_l1_q8_nwc1_r3: exit 0
+gv_l1_q8_nwc2_r3: exit 0
+gv_l1_q8_nwc4_r3: exit 0
+gv_l1_q8_mmq_r3: exit 0
+pp_q15_q8_base_r3: exit 0
+gq_q15_q8_base_r3: exit 0
+pp_q15_q8_t128_r3: exit 0
+gq_q15_q8_t128_r3: exit 0
+pp_q15_q8_t512_r3: exit 0
+gq_q15_q8_t512_r3: exit 0
+pp_q15_q8_i128_r3: exit 0
+gq_q15_q8_i128_r3: exit 0
+pp_q15_q8_t512i128_r3: exit 0
+gq_q15_q8_t512i128_r3: exit 0
+pp_q15_q8_occ1_r3: exit 0
+gq_q15_q8_occ1_r3: exit 0
+pp_q15_q8_occ4_r3: exit 0
+gq_q15_q8_occ4_r3: exit 0
+pp_q15_q8_sk_r3: exit 0
+gq_q15_q8_sk_r3: exit 0
+pp_q15_q8_cublas_r3: exit 0
+gq_q15_q8_cublas_r3: exit 0
+gv_q15_q8_base_r3: exit 0
+gv_q15_q8_nwc1_r3: exit 0
+gv_q15_q8_nwc2_r3: exit 0
+gv_q15_q8_nwc4_r3: exit 0
+gv_q15_q8_mmq_r3: exit 0
+pp_q15_q6_base_r3: exit 0
+gq_q15_q6_base_r3: exit 0
+pp_q15_q6_t128_r3: exit 0
+gq_q15_q6_t128_r3: exit 0
+pp_q15_q6_t512_r3: exit 0
+gq_q15_q6_t512_r3: exit 0
+pp_q15_q6_i128_r3: exit 0
+gq_q15_q6_i128_r3: exit 0
+pp_q15_q6_t512i128_r3: exit 0
+gq_q15_q6_t512i128_r3: exit 0
+pp_q15_q6_occ1_r3: exit 0
+gq_q15_q6_occ1_r3: exit 0
+pp_q15_q6_occ4_r3: exit 0
+gq_q15_q6_occ4_r3: exit 0
+pp_q15_q6_sk_r3: exit 0
+gq_q15_q6_sk_r3: exit 0
+pp_q15_q6_cublas_r3: exit 0
+gq_q15_q6_cublas_r3: exit 0
+gv_q15_q6_base_r3: exit 0
+gv_q15_q6_nwc1_r3: exit 0
+gv_q15_q6_nwc2_r3: exit 0
+gv_q15_q6_nwc4_r3: exit 0
+gv_q15_q6_mmq_r3: exit 0
+pp_q15_q4km_base_r3: exit 0
+gq_q15_q4km_base_r3: exit 0
+pp_q15_q4km_t128_r3: exit 0
+gq_q15_q4km_t128_r3: exit 0
+pp_q15_q4km_t512_r3: exit 0
+gq_q15_q4km_t512_r3: exit 0
+pp_q15_q4km_i128_r3: exit 0
+gq_q15_q4km_i128_r3: exit 0
+pp_q15_q4km_t512i128_r3: exit 0
+gq_q15_q4km_t512i128_r3: exit 0
+pp_q15_q4km_occ1_r3: exit 0
+gq_q15_q4km_occ1_r3: exit 0
+pp_q15_q4km_occ4_r3: exit 0
+gq_q15_q4km_occ4_r3: exit 0
+pp_q15_q4km_sk_r3: exit 0
+gq_q15_q4km_sk_r3: exit 0
+pp_q15_q4km_cublas_r3: exit 0
+gq_q15_q4km_cublas_r3: exit 0
+gv_q15_q4km_base_r3: exit 0
+gv_q15_q4km_nwc1_r3: exit 0
+gv_q15_q4km_nwc2_r3: exit 0
+gv_q15_q4km_nwc4_r3: exit 0
+gv_q15_q4km_mmq_r3: exit 0
+restored build exit 0
+R_DONE
