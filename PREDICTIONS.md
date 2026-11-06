@@ -1729,3 +1729,12 @@ Section 37 left Q5_K in the list of one warp without measuring it alone. Two fil
 
 - AJ1. One column: 0.70-0.95x. Columns 2 to 8: 0.70-1.00x. Same tokens at one column. If a cell at 2 to 8 columns is past 1.03x, Q5_K leaves the list above that width.
 
+Result of AJ1, added 2026-11-06 (`results/generation/round33/table.txt`). Half. One column 0.715x and 0.709x; columns 2 to 8: 0.786-0.929x; 16 columns 0.999x and 1.002x. In range. Tokens are not the same: each variant has its own, stable, as on other quantized files (section 36); I should not have predicted equal tokens. Q5_K stays in the list.
+
+### Q5_K handover and threads (written 2026-11-06, after that table, before this run; committed on its own)
+
+At 6 to 8 columns Q5_K gains less than other k-quants, and it has llama.cpp's handover. Against the list as it is (q5on), 5 processes in turn.
+
+- AK1. Q5_K to `mmq` from 4 columns (`ne11 <= 3`, as Q6_K and Q4_K): 0.80-1.00x at 4 to 8 columns, same at 2 and 3.
+- AK2. And threads 128 up to J 32: at most 0.97x of that at 16 and 32 columns, and at 8.
+
