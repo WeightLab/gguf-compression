@@ -1648,3 +1648,18 @@ Below Volta the kernels in groups of 16 now read a table of 11 bits and launch m
 - Z2. In a build for several architectures the sm_61 kernel uses 2,048 entries and the sm_80 kernel 4,096.
 - Z3. `__launch_bounds__(256, 6)` caps the kernels at 42 registers or fewer, and at 11 bits and 36 blocks: at most 0.97x of the default on `model-bf16`, if stack accesses stay at 0. If there is stack, it is slower than the default.
 
+Results of Z1-Z3, added 2026-11-06 (`results/generation/round26/table.txt`, `run_ac.log`). Measured, one GTX 1050 Ti, 6 processes in turn.
+
+- Z1 half. `model-f16n` 0.631x, slightly past the range on the good side. `model-bf16` 0.971x and `model-f16` 0.976x, not 0.92-0.96x; on `model-bf16` 30 blocks on every tensor gave 0.931x the same day. The 28 tensors at T of 192 get 36-42 blocks by the rule, and I read this as the rule overshooting there; not shown yet. 0 wrong on all files; 2 of them also in the build for 5 architectures. Same tokens.
+- Z2 held, read from immediates: sm_61 has 0x7ff or 0x800, sm_80-90 have 0xfff or 0x1000.
+- Z3: registers and stack not read, as the tool filters by kernel name and missed these. At 36 blocks 0.861x, 22.51 ms, 1.198x `mmv_bf16`, well past the at most 0.97x predicted. At 30 blocks with the same kernel 0.932x. On `model-f16n` at 30 blocks 0.627x, against the default's 0.631x.
+
+### Fewer registers, more blocks (written 2026-11-06, after that table, before these runs; committed on its own)
+
+Same measure, 6 processes in turn. Occupancy n means `__launch_bounds__(256, n)`.
+
+- Y1. Occupancy 6 at 11 bits: registers at most 42 and 0 stack accesses on both kernels.
+- Y2. `model-bf16`, occupancy 7 and 10 bits at 42 blocks: 0.97-1.05x occupancy 6, 11 bits, 36 blocks. Occupancy 8 at 48 blocks is slower than that, with stack accesses.
+- Y3. Capping at 6 per SM, so the tensors at T of 192 run 36 blocks and not 42, gains at least 1% over the rule at occupancy 6 and 11 bits on `model-bf16`.
+- Y4. `model-f16n` at occupancy 6 and 10 bits, 36 blocks: 0.95-1.05x occupancy 6, 11 bits, 30 blocks.
+
