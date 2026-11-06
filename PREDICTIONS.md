@@ -1466,3 +1466,20 @@ Results of Q1-Q11, added 2026-11-05 (`results/generation/round12/`, `round13/`; 
 - Q12. On the 8 files the new default gives the same tokens as the sweep's 1-warp library, its log shows 32 threads for those types, and time per token is within 2% of that library's. Qwen3-0.6B BF16, which runs no quantized product, keeps its token hash 6388da2c51ce.
 
 Result of Q12, added 2026-11-05 (`results/generation/round14/`): held. Same tokens on 8 of 8, 0.998-1.003 of the library's time, 32 threads in the log for all five types, BF16 hash 6388da2c51ce.
+
+## llama.cpp's quantized product on Pascal, batches: 2-8 columns and `mmq.cu` (written 2026-11-06 before any of this ran or compiled; committed on their own)
+
+From the code, on a GTX 1050 Ti built for arch 61: up to 8 output columns go to `mmvq` (table: 4 warps at 2-4 columns, 2 at 5-8, 2 rows per block); more go to `mmq`, one Pascal table with 256 threads, occupancy 2, I 64 for all the types here and one block per tile. Tiles do not reduce across warps as `mmvq` does; each (row, column) accumulates its K blocks in one order, whatever the tile (estimate from the code).
+
+Workload: `llama-batched-bench`, per process. Prompts: 1 sequence, `-npp` 128 and 512, `-ub` 512. Generation: `-ntg` 64, `-npl` 2, 3, 4, 6, 8, 16, 32. Files for the sweep: Qwen2.5-1.5B Q8_0, Q6_K, Q4_K_M; Llama-3.2-1B Q8_0. Compile-time variants of `mmq`: threads 128, 512; I 128; threads 512 with I 128; occupancy 1, 4; `stream_k` on. Of `mmvq` at 2-8 columns: 1, 2, 4 warps. At run time: `mmvq` off so `mmq` takes every batch; `mmq` off so cuBLAS takes them after dequantizing. A picked default is then run in turn against the table on 8 files.
+
+- R1. At a prompt of 512 tokens, `mmq` takes the weights' products with 512 columns, and at `-npl` 2-8 `mmvq` takes them (logged).
+- R2. At 2 columns, 1 warp is at most 0.95x the table's generation time on at least 3 of the 4 files. At 8 columns, where the table already has 2, 1 warp is at most 0.98x on at least 2 of the 4.
+- R3. In `mmq`, threads 128 are at least 1.05x the table on prompts of 512 on at least 3 of the 4 files; threads 512 are at most 0.95x on at least 2. Reason: threads in flight per SM, min(1,536 / T, 96 KiB / shared).
+- R4. Occupancy 1 and 4 stay within 3% of the table on every file: a bound on registers, which these kernels are not short of on this GPU (hypothesis).
+- R5. `stream_k` on stays within 5% of the table on prompts of 512.
+- R6. Against dequantize + cuBLAS: `mmq` is faster at 16 and 32 columns on all 4 files, and at most 1.0x at 512 on at least 3 of the 4.
+- R7. Where `mmvq` hands over: with the warps of R2, `mmvq` is faster than `mmq` at 2 and 4 columns on all 4 files. At 8 columns `mmq` is faster on Q6_K and Q4_K_M and within 5% on Q8_0.
+- R8. Exactness on Q8_0, 2 files, same inputs. Every `mmq` variant gives output bit-identical to the table's (relative L2 0), since it does not change the order of each sum. 1 and 2 warps at 8 columns differ from the table by at most 2e-7 and from the sum in double by at most 5e-7, as at one column. A kernel mutant that skips K blocks is at least 1e-3 from the exact sum in each of `mmq` and `mmvq`.
+- R9. A picked default gives KLD against the table under 0.003 with `llama-perplexity` on 3 files; where R8 predicts identical output on Q8_0, KLD is 0 on Llama-3.2-1B Q8_0.
+
