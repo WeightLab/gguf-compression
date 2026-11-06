@@ -1676,3 +1676,12 @@ Results of Y1-Y4, added 2026-11-06 (`results/generation/round27/table.txt`, `run
 
 - Y5. Time / old: `model-bf16` and `model-f16` 0.84-0.88x, `model-f16n` 0.60-0.65x. Time / `.gguf`: 1.15-1.25x on the first two, 1.85-2.05x on `model-f16n`. Same tokens. 0 wrong on all three in the build for sm_61 and in the build for 5 architectures. A mutant reading one table bit fewer gives wrong weights. KLD against llama.cpp on `model-f16` and `model-bf16` at the level of section 35's: -0.00000 mean difference at this printing.
 
+Result of Y5, added 2026-11-06 (`results/generation/round28/table.txt`). Held on all parts: 0.853x, 0.852x, 0.624x; 1.192x, 1.198x, 1.957x; same tokens; 0 wrong in both builds; the mutant 452,414,750 wrong; KLD -0.00000.
+
+### The fused kernel's rare paths (written 2026-11-06, before these builds; committed on its own)
+
+Section 39: code that never runs, inside a tile's loop, cost `mmv_bf16` 1.03-1.09x. The fused kernel keeps its slow lookup inside the loop over groups, taken on about 0.2% of lookups, estimate. Against the default of section 40, 8 processes in turn, `model-bf16`.
+
+- AF1. `__builtin_expect` on the fast path shortens the loop over groups below 1,656 bytes by at least 300 bytes in the disassembly; if not, the compiler ignores it here.
+- AF2. Slow lookup in a `__noinline__` function: loop over groups at most 1,200 bytes; 0.97-1.01x, exact. Registers stay at 40 or the kernel drops a block per SM and is slower.
+

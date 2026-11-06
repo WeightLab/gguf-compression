@@ -1788,3 +1788,33 @@ Per architecture, static (`sass_clean_*.txt`, `run_z.log`): the fused kernel is 
 - Hardware counters in a RunPod container may be closed by the host (`bf16-exponent-compression/RENT_A_GPU.md`, section 4); no Pascal is offered (`runpod_gpus_2026-11-06.tsv`, prices of that day).
 
 No default changed.
+
+## 40. Blocks that do not fit, and the fused kernel's table (2026-11-06)
+
+One GTX 1050 Ti, driver 560.94, Qwen3-0.6B, all weights coded, greedy, 128 tokens, median over processes in turn of each process's last round. Predictions W1-W6 (second series), X1-X6, Z1-Z3, Y1-Y5, results below them in `PREDICTIONS.md`. Data `results/generation/round24/` to `round28/`, scripts `run_aa.sh` to `run_ae.sh`. Measured.
+
+**Default below Volta now: table of 11 bits, occupancy 6, blocks by the rule.** `round28/table.txt`, 8 processes in turn:
+
+| per token | before: 12 bits, 24 blocks | now | now / before | now / same file's `.gguf` |
+|---|---|---|---|---|
+| `model-bf16` | 26.21 ms | 22.37 ms | 0.853 | 1.192 |
+| `model-f16` | 26.38 ms | 22.47 ms | 0.852 | 1.198 |
+| `model-f16n` | 58.62 ms | 36.60 ms | 0.624 | 1.957 |
+
+Same tokens on all. `LLAMA_IDX8_CHECK=1` 0 wrong of 595,984,384 weights on the 3 files, in the build for sm_61 and in one for sm_61, 80, 86, 89, 90; a mutant reading one table bit fewer gives 452,414,750 wrong. KLD against llama.cpp -0.00000 on `model-bf16` and `model-f16` at batch 1 (`round28/run_ae.log`). Above Pascal nothing changes: sm_80-90 keep 2^12 entries (read from immediates, `round26/run_ac.log`) and 4 blocks per SM, and run on no GPU here.
+
+**Located: a block launched past what fits costs far more than its share.** Tiles are assigned to blocks in advance (`tile += gridDim.x`), so a block that waits holds its tiles back and the launch ends late. This is the reading that fits; I did not instrument a launch. `model-f16n` has more slow tables, 25,088-26,624 bytes of shared memory on 169 of 197 tensors at 12 bits (`round25/shape_*.txt`), so 3 per SM fit and 24 blocks is 6 too many:
+
+| `model-f16n`, 12 bits, blocks | 12 | 18 | 24 | 30 |
+|---|---|---|---|---|
+| ms per token | 59.51 | 45.04 | 58.93 | 51.13 |
+
+On `model-bf16` at 12 bits, where 4 per SM fit, 30 blocks cost 1.276x against 24. So most of what section 35 could not locate in 3.17x was this: 58.93 falls to 45.04 with no change of kernel, and the model of lookups was not wrong about lookups, it had nothing on blocks. It remains 1.96x, where symbols of 5.6 bits against 2.6 are the obvious cost, not tested separately.
+
+**Table size.** 12 to 11 bits takes 8 KiB per block off shared memory. Against 12 bits at 24 blocks on `model-bf16` (`round24/table.txt`, at 48 registers): 11 bits at 30 blocks 0.945, at 24 blocks 1.021; 10 bits at 30 blocks 0.967; 9 bits at 30 blocks 1.020; 13 bits at 12 blocks 1.420. So 11 bits costs lookups and gains through blocks. 14 bits does not fit the 48 KiB per block of this GPU.
+
+**Registers.** `__launch_bounds__(256, 6)` gives 40 registers and no stack, so 6 blocks of 256 threads per SM: 22.32 ms against 25.38 at 48 registers with the rule. Occupancy 7 falls to 32 registers with 21 stack accesses: 25.41 ms at 42 blocks (`round27`). Registers come in steps here, 48, 40, 32. Unexplained: on `model-bf16` at 48 registers, the rule's 42 blocks on the 24 tensors at T of 192 was slower than 30 on all, 25.38 against 24.69 ms; at 40 registers 42 is the better of the two.
+
+**What this reading closes in other paths, from the code only.** Decoding per layer launches one tile per block, so no block holds tiles back. `mmv_bf16` launches 4,608 threads, 24 blocks per SM at T of 32, under its limit of 32 there, and fewer at larger T.
+
+The misses are in `PREDICTIONS.md`: I expected no gain from the table alone, and the first reading of 3.17x, that this was not its main cause, was wrong within the same run. No GPU other than this one is covered.

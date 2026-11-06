@@ -17,8 +17,8 @@ Status: open, unless it says otherwise.
 
 - ~~mul_mat_vec itself: 0.89x.~~ Done 2026-11-05: `mmv_bf16` by default, 0.87-0.91x (`RESULTS.md` section 33); `mmv_f16` 0.881x (section 35). One block per row in llama.cpp is what it replaces.
 - ~~Blocks per launch not understood.~~ Understood 2026-11-05: threads in flight, min(1,536 / T, 96 KiB / shared) blocks per SM on Pascal, section 33. Corrected 2026-11-06: the limit is registers, min(32, floor(65,536 / (T x registers)), 96 KiB / shared), section 38. Open within it: why generation jumps from 18.73 to 22.21 ms between 4,608 and 6,144 threads with the smallest T; 6,144 is the cap of 32 blocks per SM for T of 32.
-- **Decoding inside the product: 26.18 against 18.85 ms, 1.39x** (section 34, groups of 16). Entries of 5 symbols with no store to shared memory were tried and are slower. Table loads about 1-1.7 ms per token, estimate; a 10-bit table not tried.
-- **F16 with low mantissa bits in use: 3.17x, decoding 5.24x that of F16 with them zero** (section 35). A proxy file, and our kernel, not llama.cpp's. The model of lookups explains under half; not located. A larger table or a separate path for these low bits not tried.
+- **Decoding inside the product: 22.37 against 18.77 ms, 1.192x** on `model-bf16` (section 40), was 1.39x (section 34). Entries of 5 symbols with no store to shared memory were tried and are slower. 32 registers with no stack would allow 8 blocks per SM; not tried.
+- **F16 with low mantissa bits in use: 1.957x** (section 40), was 3.17x, most of it blocks that did not fit. A proxy file, and our kernel, not llama.cpp's. What is left is not separated from longer symbols. A separate path for these low bits not tried.
 - **F16 per layer: 1.31x BF16 per layer** (section 35). Not located.
 - **Launching: 1.5-3.7 ms per token, estimate.** About 370 kernels. Fusing more nodes, or a per-layer kernel. CUDA graphs would cover it on Volta and newer; not on Pascal.
 - ~~llama.cpp's warps per block for quantized products on Pascal.~~ Done 2026-11-05 at one column: 1 warp, 0.69-0.89x (`RESULTS.md` section 36). Why it gains is not located; a cost per warp fits 1 to 4 warps, section 38.
