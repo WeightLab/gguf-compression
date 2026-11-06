@@ -1494,3 +1494,14 @@ Threads 128 gave 0.84-0.93x at 16 and 32 columns, tiles J 16 and 32, but 1.42x o
 - R12. On the 8 files, comparing 1 warp `mmvq` with the faster of the two `mmq`: Q4_K_M and Q6_K hand over at 5 or 6 columns, Q8_0 and IQ4_XS at 7 or 8. `mmq` at threads 128 is faster than the table's `mmq` at each of 2-8 columns on at least 6 of the 8 files.
 - R13. The picked default against the table, 8 files, in turn: at most 0.90x at 8 and at 32 columns on each file; on prompts of 512 at most 0.90x on Q8_0 and within 3% of the table on Q6_K and Q4_K_M.
 
+Note, 2026-11-06, after the second sweep (`results/generation/round16/`) and before the confirming run: threads 128 gave 0.94x on Llama-3.2-1B Q8_0 at 32 columns, so R13 at 32 columns is expected to miss on that file. R13 stands as written. R9 is run at `-b 512` and also at `-b 8`, where the default swaps `mmvq` for `mmq`.
+
+### The picked default for Pascal (written 2026-11-06 after the second sweep, before the confirming run; committed on its own)
+
+Picked from `results/generation/round16/`, on Q8_0, Q6_K, Q4_K and IQ4_XS only: `mmvq` at 1 warp at 2-8 columns; `mmvq` up to 4 columns on Q8_0 and 3 on the others, then `mmq`; `mmq` tiles without fallback at threads 128 up to J 32; on Q8_0 I 128 from J 40. Other types, and the fallback tiles, keep the table. J 40 and IQ4_XS above J 8 were not measured when picked. The comparison is against the table's build at the same source, 8 files, in turn. Also run at 1, 5, 7 and 40 columns.
+
+- R14. Default / table at each of 2-8 columns on each of the 8 files: at most 1.02x (56 cells). At 1 column, where nothing changed: within 2% on each file.
+- R15. At 16, 24 and 32 columns: at most 0.95x on IQ4_XS and on the Gemma 2 Q8_0 and Q4_K_M files, none measured with these values above J 8.
+- R16. At 40, 48 and 64 columns: at most 0.95x on the 3 Q8_0 files, within 3% on the 5 others. On prompts of 128, as at 512 in R13.
+- R17. On Q8_0, 2 files, first product of the width, same inputs: bit-identical to the table's output at 16, 32 and 64 columns; within 2e-7 of the table at 2 and 3; at 5 and 8, where one uses `mmq` and the other `mmvq`, within 5e-7 of the table and of the sum in double. The kernel mutant is at least 1e-3 from the sum in double at each width. On Q6_K, Q4_K_M and IQ4_XS, with no exact sum: 0 at 16 and 64 columns, within 5e-7 at 4 and 8.
+
