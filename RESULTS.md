@@ -1753,6 +1753,38 @@ Predictions S1-S13, compared one by one in `PREDICTIONS.md`. Data `results/gener
 
 **Failures kept:** S7's cause, S10's speed gain, S9's clock, S6's limit on BF16, S4's test.
 
-**A lead, untested:** the fused idx8 kernels are 9.3-10.6 KiB at 48-56 registers, past the 5.6-8.3 KiB step, and `mmv_bf16` is 5.3 KiB at 40. That step is 1.39x and the fused kernel costs 1.39x (section 34). The match may be chance. The kernels also decode, so the test is to shrink the fused kernel under the step, with a known cost for what decoding adds.
+~~**A lead, untested:** the fused idx8 kernels are 9.3-10.6 KiB at 48-56 registers, past the 5.6-8.3 KiB step, and `mmv_bf16` is 5.3 KiB at 40. That step is 1.39x and the fused kernel costs 1.39x (section 34). The match may be chance. The kernels also decode, so the test is to shrink the fused kernel under the step, with a known cost for what decoding adds.~~
+*Corrected 2026-11-06, section 39: the step belongs to a loop's size in the probe, and the fused kernel's loop over groups is 1,656 bytes. The match was chance as far as these tests show. Its sizes are also wrong by the unit: 9,280-10,560 bytes are 9.1-10.3 KiB and 5,312 bytes 5.2 KiB, divided by 1,000 there.*
 
 No default changed in this section. Tools: `GQZ_BENCH=6` (registers), `GQZ_BENCH=7` (code), `LLAMA_GQZ_LAYERS` and `LLAMA_GQZ_PERTURB` in `llama-gqz-prof`, `GQZ_Q8_1_SCALE_256` in `quantize.cu`, `results/generation/mm_scales.py`, `layers_compare.py`, `round20/kernel_resources.py`, `kernel_frames.py`.
+
+## 39. The fused kernel's code size, and a check before renting (2026-11-06)
+
+One GTX 1050 Ti, driver 560.94, CUDA 12.6, `model-bf16.gguf` and `model-idx8.gguf` (Qwen3-0.6B). Predictions S14-S15 in commit c7cea1b. Scripts `results/generation/run_z.sh`, `run_z2.sh`; data in `results/generation/round23/`. Measured unless labelled.
+
+**The lead of section 38 does not hold.** It compared the size of a whole kernel with a step measured on a probe that is one loop.
+
+- Static, `run_z.log`: `fused_mmvf_idx8_v3g16` is 9,728 bytes on sm_61. Its loop over groups of 16 weights is 1,656 bytes, with the slow lookup inside, its loop over one thread's block 3,352, and all it runs per pass 5,192. All are under the step at 5.6-8.3 KiB. `mmv_bf16` is 5,312 bytes, with a loop of 312 and 2,728 per tile. S14 held.
+- `mmv_bf16` with 800 multiply-adds behind a branch never taken (`GQZ_MMV_PAD`, 0 by default) is 14,016 bytes; its inner loop stays 312 bytes and the tile's loop becomes 11,360. Same tokens. Time padded / not padded, median_token_ms of the last round per process, `s15_table.txt`:
+
+| processes | minima | medians |
+|---|---|---|
+| first 5 pairs | 1.063 | 1.086 |
+| next 15 pairs | 1.069 | 1.029 |
+
+S15 missed in its first half: at most 1.03x was predicted and the 5 pairs written into it give 1.086x. Its other outcome, 1.2x or more, did not occur. Padded was slower in 12 of the 15 pairs, at the same clock. So code that never runs, placed inside the tile's loop, costs about 1.03-1.09x here, why not located, and this cannot give the fused kernel's 1.39x. Moving the fused kernel's rare paths out of its loops is not tried; at most this size of gain would be expected (estimate from this probe).
+
+**One binary, same clock, two levels.** `mmv_bf16` unpadded gives 18.6-18.7 ms or 19.6-20.4 ms per token from one process to the next, and one at 22.08, at 1,683-1,695 MHz (`s15_table.txt`). Fully coded, in `run_z.log`, 25.9-29.0 ms. Within a process the 3 rounds agree to a median of 1.016x, largest 1.18x, the process at 22.08 (`run_z2.log`). Earlier runs on the same file were tighter, 18.68-18.78 over 5 processes (`round11/run_t.log`, `bf16_mmv`), so this is not always present. Not located. Hypothesis: the placement of memory per process. A difference under about 1.10x needs many processes in turn, and rounds within a process do not sample this.
+
+**A clean build reproduces the working one.** llama.cpp 8f97d82da plus `llamacpp_gqz/gqz_stream.patch` in an empty tree, built for sm_61, 80, 86, 89 and 90 with CUDA 12.6: exit 0, 3,579 s on 4 cores for `llama-gqz-prof` and `llama-perplexity`. On the GTX 1050 Ti, 3 processes each, the same tokens as the working build on BF16, on all weights coded and on Llama-3.2-1B Q8_0 (`run_z.log`), at 18.6-18.8 against 18.2-18.7, 25.9-26.1 against 26.0-29.0, and 15.4-16.7 against 16.8-18.2 ms per token. This shows the code compiles for those architectures and the patch is complete on Pascal. It runs on none of the others yet.
+
+Per architecture, static (`sass_clean_*.txt`, `run_z.log`): the fused kernel is 11,384-11,896 bytes on sm_80-90 with a loop over groups of 2,440-2,552 bytes; `mmv_bf16` 5,496-5,752 bytes. Their cost on those GPUs is unmeasured, and the probe's step is known only for Pascal.
+
+**What is left to check on a rented GPU, not here.**
+
+- sm_100 and later (RTX 5090, RTX PRO 6000, B200) need a newer CUDA than the 12.6 used here; a build for them is not tried.
+- Thread and block counts in the patch were tuned on one GTX 1050 Ti (sections 32-37). The tables for `mmvq` and `mmq` above Pascal are llama.cpp's own. Each needs a sweep on that architecture.
+- Run scripts hold this machine's folders; `C1p.txt` and `model-bf16.gguf` are not in this repo as files. Quantized models have revisions and SHA-256 in `results/model_sha256.txt`.
+- Hardware counters in a RunPod container may be closed by the host (`bf16-exponent-compression/RENT_A_GPU.md`, section 4); no Pascal is offered (`runpod_gpus_2026-11-06.tsv`, prices of that day).
+
+No default changed.

@@ -1591,3 +1591,9 @@ Results of S1-S13, added 2026-11-06 (`RESULTS.md` section 38; `results/generatio
 
 - S14. In the disassembly for sm_61 of `fused_mmvf_idx8_v3g16`, the loop over groups of 16 weights, with its fast path and without the slow lookup, takes at most 4 KiB. If so, the kernel's size does not place it past the step, and the lead as written is wrong.
 - S15. `mmv_bf16` with at least 5 KiB of code added behind a branch never taken, so past 8.3 KiB in all, takes at most 1.03x the time of `mmv_bf16` as it is, per token over 5 processes in turn on `model-bf16.gguf`. If it takes 1.2x or more, the size of a kernel costs on its own and the lead stands.
+
+Results of S14-S15, added 2026-11-06 (`RESULTS.md` section 39; `results/generation/round23/`). Measured, one GTX 1050 Ti.
+
+- S14 held. The loop over groups is 1,656 bytes, under 4 KiB. Even all that runs per pass is 5,192 bytes.
+- S15 half. Padded to 14,016 bytes: 1.086x over the 5 pairs written, not at most 1.03x; 1.029x in medians over 15 more, with minima 1.063x and 1.069x. Not 1.2x either, so the lead does not stand. What was wrong: it assumed code never run costs nothing. It was run again because the first 5 pairs fell inside the spread of one binary, 18.6-20.2 ms.
+

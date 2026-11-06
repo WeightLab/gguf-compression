@@ -1,0 +1,185 @@
+2026-11-06T12:16:30Z repo commit fcc5201; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+== S15 builds
+build pad 0: exit 0
+build pad 800: exit 0
+restored build exit 0
+== static
+sass_pad0_fused_mmvf_idx8_v3g16.txt sm_61: 912 instructions, 9728 bytes
+  loop 0x200-0x258 96 bytes
+  loop 0x290-0x3b0 296 bytes
+  loop 0x580-0x5e8 112 bytes
+  loop 0x620-0x748 304 bytes
+  loop 0x9f8-0x1e38 5192 bytes
+  loop 0xac0-0x17d0 3352 bytes
+  loop 0xc80-0xcf0 120 bytes
+  loop 0x10f8-0x1768 1656 bytes
+  loop 0x1118-0x13a8 664 bytes
+  loop 0x1298-0x1310 128 bytes
+  loop 0x1a38-0x1bc8 408 bytes
+  loop 0x1cd8-0x1d68 152 bytes
+  loop 0x25c0-0x25c8 16 bytes
+sass_pad0_mmv_bf16.txt sm_61: 498 instructions, 5312 bytes
+  loop 0x290-0xd30 2728 bytes
+  loop 0x580-0x6b0 312 bytes
+  loop 0x930-0xab8 400 bytes
+  loop 0xbd0-0xc58 144 bytes
+  loop 0x14b8-0x14b8 8 bytes
+sass_pad_fused_mmvf_idx8_v3g16.txt sm_61: 912 instructions, 9728 bytes
+  loop 0x200-0x258 96 bytes
+  loop 0x290-0x3b0 296 bytes
+  loop 0x580-0x5e8 112 bytes
+  loop 0x620-0x748 304 bytes
+  loop 0x9f8-0x1e38 5192 bytes
+  loop 0xac0-0x17d0 3352 bytes
+  loop 0xc80-0xcf0 120 bytes
+  loop 0x10f8-0x1768 1656 bytes
+  loop 0x1118-0x13a8 664 bytes
+  loop 0x1298-0x1310 128 bytes
+  loop 0x1a38-0x1bc8 408 bytes
+  loop 0x1cd8-0x1d68 152 bytes
+  loop 0x25c0-0x25c8 16 bytes
+sass_pad_mmv_bf16.txt sm_61: 1314 instructions, 14016 bytes
+  loop 0x2c0-0x2f18 11360 bytes
+  loop 0x5b8-0x6e8 312 bytes
+  loop 0x2b18-0x2ca8 408 bytes
+  loop 0x2db8-0x2e48 152 bytes
+  loop 0x36b0-0x36b0 8 bytes
+== S15 speed
+s15_pad0_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2600.871 median_token_ms 20.187 llama_decod
+s15_pad_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2630.009 median_token_ms 20.458 llama_decod
+s15_pad0_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2397.162 median_token_ms 18.670 llama_decod
+s15_pad_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2628.132 median_token_ms 20.481 llama_decod
+s15_pad0_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2391.030 median_token_ms 18.604 llama_decod
+s15_pad_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2543.503 median_token_ms 19.783 llama_decod
+s15_pad0_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2508.830 median_token_ms 20.153 llama_decod
+s15_pad_r4: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2667.221 median_token_ms 20.312 llama_decod
+s15_pad0_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2405.096 median_token_ms 18.711 llama_decod
+s15_pad_r5: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2562.045 median_token_ms 19.999 llama_decod
+== clean tree
+archive exit 0
+~/compression/gqz_live/gen25/gqz_stream.patch:1128: new blank line at EOF.
++
+warning: 1 line adds whitespace errors.
+patch exit 0
+configure exit 0
+clean build exit 0, 3579 s
+sass_clean_fused_mmvf_idx8_v3g16.txt sm_61: 912 instructions, 9728 bytes
+  loop 0x200-0x258 96 bytes
+  loop 0x290-0x3b0 296 bytes
+  loop 0x580-0x5e8 112 bytes
+  loop 0x620-0x748 304 bytes
+  loop 0x9f8-0x1e38 5192 bytes
+  loop 0xac0-0x17d0 3352 bytes
+  loop 0xc80-0xcf0 120 bytes
+  loop 0x10f8-0x1768 1656 bytes
+  loop 0x1118-0x13a8 664 bytes
+  loop 0x1298-0x1310 128 bytes
+  loop 0x1a38-0x1bc8 408 bytes
+  loop 0x1cd8-0x1d68 152 bytes
+  loop 0x25c0-0x25c8 16 bytes
+sass_clean_fused_mmvf_idx8_v3g16.txt sm_80: 712 instructions, 11384 bytes
+  loop 0x230-0x2a0 120 bytes
+  loop 0x300-0x490 408 bytes
+  loop 0x680-0x6f0 120 bytes
+  loop 0x730-0x8a0 376 bytes
+  loop 0xc10-0x26b0 6824 bytes
+  loop 0xca0-0x1e50 4536 bytes
+  loop 0xe70-0xf00 152 bytes
+  loop 0x1420-0x1da0 2440 bytes
+  loop 0x1450-0x1820 984 bytes
+  loop 0x16a0-0x1750 184 bytes
+  loop 0x2090-0x22d0 584 bytes
+  loop 0x2460-0x2520 200 bytes
+  loop 0x2bf0-0x2bf0 8 bytes
+sass_clean_fused_mmvf_idx8_v3g16.txt sm_86: 720 instructions, 11512 bytes
+  loop 0x230-0x2a0 120 bytes
+  loop 0x300-0x490 408 bytes
+  loop 0x680-0x6f0 120 bytes
+  loop 0x730-0x8a0 376 bytes
+  loop 0xba0-0x26b0 6936 bytes
+  loop 0xc30-0x1e00 4568 bytes
+  loop 0xe00-0xe90 152 bytes
+  loop 0x13c0-0x1d50 2456 bytes
+  loop 0x13f0-0x17d0 1000 bytes
+  loop 0x1650-0x1700 184 bytes
+  loop 0x20b0-0x22f0 584 bytes
+  loop 0x2480-0x2540 200 bytes
+  loop 0x2c00-0x2c00 8 bytes
+sass_clean_fused_mmvf_idx8_v3g16.txt sm_89: 720 instructions, 11512 bytes
+  loop 0x230-0x2a0 120 bytes
+  loop 0x300-0x490 408 bytes
+  loop 0x680-0x6f0 120 bytes
+  loop 0x730-0x8a0 376 bytes
+  loop 0xba0-0x26b0 6936 bytes
+  loop 0xc30-0x1e00 4568 bytes
+  loop 0xe00-0xe90 152 bytes
+  loop 0x13c0-0x1d50 2456 bytes
+  loop 0x13f0-0x17d0 1000 bytes
+  loop 0x1650-0x1700 184 bytes
+  loop 0x20b0-0x22f0 584 bytes
+  loop 0x2480-0x2540 200 bytes
+  loop 0x2c00-0x2c00 8 bytes
+sass_clean_fused_mmvf_idx8_v3g16.txt sm_90: 744 instructions, 11896 bytes
+  loop 0x290-0x310 136 bytes
+  loop 0x3a0-0x510 376 bytes
+  loop 0x750-0x7c0 120 bytes
+  loop 0x820-0x960 328 bytes
+  loop 0xc50-0x2890 7240 bytes
+  loop 0xce0-0x1f70 4760 bytes
+  loop 0xf10-0xf90 136 bytes
+  loop 0x14d0-0x1ec0 2552 bytes
+  loop 0x1500-0x1920 1064 bytes
+  loop 0x1790-0x1840 184 bytes
+  loop 0x2240-0x2490 600 bytes
+  loop 0x2630-0x2700 216 bytes
+  loop 0x2de0-0x2de0 8 bytes
+sass_clean_mmv_bf16.txt sm_61: 498 instructions, 5312 bytes
+  loop 0x290-0xd30 2728 bytes
+  loop 0x580-0x6b0 312 bytes
+  loop 0x930-0xab8 400 bytes
+  loop 0xbd0-0xc58 144 bytes
+  loop 0x14b8-0x14b8 8 bytes
+sass_clean_mmv_bf16.txt sm_80: 352 instructions, 5624 bytes
+  loop 0x330-0x1020 3320 bytes
+  loop 0x620-0x7c0 424 bytes
+  loop 0xa20-0xc60 584 bytes
+  loop 0xdf0-0xeb0 200 bytes
+  loop 0x1520-0x1520 8 bytes
+sass_clean_mmv_bf16.txt sm_86: 344 instructions, 5496 bytes
+  loop 0x320-0xff0 3288 bytes
+  loop 0x620-0x7c0 424 bytes
+  loop 0xa10-0xc50 584 bytes
+  loop 0xde0-0xea0 200 bytes
+  loop 0x14e0-0x14e0 8 bytes
+sass_clean_mmv_bf16.txt sm_89: 344 instructions, 5496 bytes
+  loop 0x320-0xff0 3288 bytes
+  loop 0x620-0x7c0 424 bytes
+  loop 0xa10-0xc50 584 bytes
+  loop 0xde0-0xea0 200 bytes
+  loop 0x14e0-0x14e0 8 bytes
+sass_clean_mmv_bf16.txt sm_90: 360 instructions, 5752 bytes
+  loop 0x330-0x10a0 3448 bytes
+  loop 0x640-0x7e0 424 bytes
+  loop 0xa80-0xcd0 600 bytes
+  loop 0xe70-0xf40 216 bytes
+  loop 0x15a0-0x15a0 8 bytes
+== clean against the working build, same GTX 1050 Ti
+cl_work_mmv_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2344.502 median_token_ms 18.232 llama_decod
+cl_work_all_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3553.498 median_token_ms 27.688 llama_decod
+cl_work_q8_r1: exit 0, tokens 48738da0028f, round 2 gen n=128 total_ms 2335.950 median_token_ms 18.199 llama_decod
+cl_clean_mmv_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2402.339 median_token_ms 18.639 llama_decod
+cl_clean_all_r1: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3323.432 median_token_ms 25.882 llama_decod
+cl_clean_q8_r1: exit 0, tokens 48738da0028f, round 2 gen n=128 total_ms 1974.898 median_token_ms 15.356 llama_decod
+cl_work_mmv_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2406.564 median_token_ms 18.629 llama_decod
+cl_work_all_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3719.763 median_token_ms 28.988 llama_decod
+cl_work_q8_r2: exit 0, tokens 48738da0028f, round 2 gen n=128 total_ms 2166.577 median_token_ms 16.830 llama_decod
+cl_clean_mmv_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2421.829 median_token_ms 18.722 llama_decod
+cl_clean_all_r2: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3337.479 median_token_ms 26.003 llama_decod
+cl_clean_q8_r2: exit 0, tokens 48738da0028f, round 2 gen n=128 total_ms 2151.581 median_token_ms 16.736 llama_decod
+cl_work_mmv_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2406.515 median_token_ms 18.701 llama_decod
+cl_work_all_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3343.313 median_token_ms 26.018 llama_decod
+cl_work_q8_r3: exit 0, tokens 48738da0028f, round 2 gen n=128 total_ms 2169.900 median_token_ms 16.825 llama_decod
+cl_clean_mmv_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 2414.529 median_token_ms 18.768 llama_decod
+cl_clean_all_r3: exit 0, tokens 6388da2c51ce, round 2 gen n=128 total_ms 3350.621 median_token_ms 26.054 llama_decod
+cl_clean_q8_r3: exit 0, tokens 48738da0028f, round 2 gen n=128 total_ms 2014.607 median_token_ms 15.500 llama_decod
+Z_DONE

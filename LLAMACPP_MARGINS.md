@@ -35,5 +35,6 @@ Status: open, unless it says otherwise.
 - **Long prompts: 0.91x at `-ub` 1,024** on 2,048 tokens, at a memory cost.
 - **First pass with all logits: 258 ms more**, cause not located; only `llama-perplexity`-like uses.
 - **84 MiB of device memory not located** with weights coded.
-- **Fused idx8 kernel code, a lead** (section 38): 9.3-10.6 KiB, past the step at 5.6-8.3 KiB, which costs 1.39x in a probe. Shrinking it under the step is not tried.
+- ~~Fused idx8 kernel code, a lead (section 38).~~ Not the cause, 2026-11-06: its loop over groups is 1,656 bytes, under the step (section 39). Code never run costs 1.03-1.09x on `mmv_bf16`; moving the fused kernel's rare paths out of its loops is not tried.
+- **Same binary, same clock, two levels from one process to the next:** 18.6-18.7 or 19.6-20.4 ms per token on `mmv_bf16` (section 39). Not located.
 - **Code size of k-quant `mmq` above J 32:** 25-39 KiB at threads 128 or I 128. Less unrolling, or a kernel per row, not tried.
