@@ -1,0 +1,380 @@
+2026-11-06T05:25:34Z repo commit 266ebeb; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build logged (): exit 0, 302 s
+build t128i128 (GQZ_MMQ_T=128 GQZ_MMQ_I=128): exit 0, 248 s
+build t128occ1 (GQZ_MMQ_T=128 GQZ_MMQ_OCC=1): exit 0, 213 s
+build i128occ1 (GQZ_MMQ_I=128 GQZ_MMQ_OCC=1): exit 0, 199 s
+== what each kernel uses (R1), table's values
+log_l1_q8: exit 0
+l1_q8 MMQ q8_0 ncols 2048 nrows 2048 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 32 x 2
+l1_q8 MMQ q8_0 ncols 2048 nrows 2048 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 32 x 1
+l1_q8 MMQ q8_0 ncols 2048 nrows 512 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 8 x 2
+l1_q8 MMQ q8_0 ncols 2048 nrows 512 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 8 x 1
+l1_q8 MMQ q8_0 ncols 2048 nrows 8192 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 128 x 2
+l1_q8 MMQ q8_0 ncols 2048 nrows 8192 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 128 x 1
+l1_q8 MMVQ q8_0 ncols 2048 nrows 128256: threads 32, rows per block 1, small_k 0, blocks 128256
+l1_q8 MMVQ q8_0 ncols 2048 nrows 2048: threads 32, rows per block 1, small_k 0, blocks 2048
+l1_q8 MMVQ q8_0 ncols 2048 nrows 512: threads 32, rows per block 1, small_k 0, blocks 512
+l1_q8 MMVQ q8_0 ncols 2048 nrows 8192: threads 32, rows per block 1, small_k 0, blocks 8192
+l1_q8 MMVQ q8_0 ncols 8192 nrows 2048: threads 32, rows per block 1, small_k 0, blocks 2048
+log_l1_q4km: exit 0
+l1_q4km MMQ q4_K ncols 2048 nrows 2048 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 32 x 2
+l1_q4km MMQ q4_K ncols 2048 nrows 2048 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 32 x 1
+l1_q4km MMQ q4_K ncols 2048 nrows 512 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 8 x 2
+l1_q4km MMQ q4_K ncols 2048 nrows 512 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 8 x 1
+l1_q4km MMQ q4_K ncols 2048 nrows 8192 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 128 x 2
+l1_q4km MMQ q4_K ncols 2048 nrows 8192 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 128 x 1
+l1_q4km MMQ q6_K ncols 2048 nrows 512 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 8 x 2
+l1_q4km MMQ q6_K ncols 2048 nrows 512 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 8 x 1
+l1_q4km MMQ q6_K ncols 8192 nrows 2048 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 32 x 2
+l1_q4km MMQ q6_K ncols 8192 nrows 2048 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 32 x 1
+l1_q4km MMVQ q4_K ncols 2048 nrows 2048: threads 32, rows per block 1, small_k 0, blocks 2048
+l1_q4km MMVQ q4_K ncols 2048 nrows 512: threads 32, rows per block 1, small_k 0, blocks 512
+l1_q4km MMVQ q4_K ncols 2048 nrows 8192: threads 32, rows per block 1, small_k 0, blocks 8192
+l1_q4km MMVQ q4_K ncols 8192 nrows 2048: threads 32, rows per block 1, small_k 0, blocks 2048
+log_q15_q8: exit 0
+q15_q8 MMQ q8_0 ncols 1536 nrows 1536 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 24 x 2
+q15_q8 MMQ q8_0 ncols 1536 nrows 1536 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 24 x 1
+q15_q8 MMQ q8_0 ncols 1536 nrows 256 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 4 x 2
+q15_q8 MMQ q8_0 ncols 1536 nrows 256 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 4 x 1
+q15_q8 MMQ q8_0 ncols 1536 nrows 8960 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 140 x 2
+q15_q8 MMQ q8_0 ncols 1536 nrows 8960 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 140 x 1
+q15_q8 MMVQ q8_0 ncols 1536 nrows 151936: threads 32, rows per block 1, small_k 0, blocks 151936
+q15_q8 MMVQ q8_0 ncols 1536 nrows 1536: threads 32, rows per block 1, small_k 0, blocks 1536
+q15_q8 MMVQ q8_0 ncols 1536 nrows 256: threads 32, rows per block 1, small_k 0, blocks 256
+q15_q8 MMVQ q8_0 ncols 1536 nrows 8960: threads 32, rows per block 1, small_k 0, blocks 8960
+q15_q8 MMVQ q8_0 ncols 8960 nrows 1536: threads 32, rows per block 1, small_k 0, blocks 1536
+log_q15_q6: exit 0
+q15_q6 MMQ q6_K ncols 1536 nrows 1536 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 24 x 2
+q15_q6 MMQ q6_K ncols 1536 nrows 1536 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 24 x 1
+q15_q6 MMQ q6_K ncols 1536 nrows 256 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 4 x 2
+q15_q6 MMQ q6_K ncols 1536 nrows 256 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 4 x 1
+q15_q6 MMQ q6_K ncols 1536 nrows 8960 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 140 x 2
+q15_q6 MMQ q6_K ncols 1536 nrows 8960 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 140 x 1
+q15_q6 MMVQ q6_K ncols 1536 nrows 151936: threads 32, rows per block 1, small_k 0, blocks 151936
+q15_q6 MMVQ q6_K ncols 1536 nrows 1536: threads 32, rows per block 1, small_k 0, blocks 1536
+q15_q6 MMVQ q6_K ncols 1536 nrows 256: threads 32, rows per block 1, small_k 0, blocks 256
+q15_q6 MMVQ q6_K ncols 1536 nrows 8960: threads 32, rows per block 1, small_k 0, blocks 8960
+q15_q6 MMVQ q6_K ncols 8960 nrows 1536: threads 32, rows per block 1, small_k 0, blocks 1536
+log_q15_q4km: exit 0
+q15_q4km MMQ q4_K ncols 1536 nrows 1536 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 24 x 2
+q15_q4km MMQ q4_K ncols 1536 nrows 1536 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 24 x 1
+q15_q4km MMQ q4_K ncols 1536 nrows 256 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 4 x 2
+q15_q4km MMQ q4_K ncols 1536 nrows 256 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 4 x 1
+q15_q4km MMQ q4_K ncols 1536 nrows 8960 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 140 x 2
+q15_q4km MMQ q4_K ncols 1536 nrows 8960 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 140 x 1
+q15_q4km MMQ q6_K ncols 1536 nrows 256 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 4 x 2
+q15_q4km MMQ q6_K ncols 1536 nrows 256 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 4 x 1
+q15_q4km MMQ q6_K ncols 8960 nrows 1536 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 24 x 2
+q15_q4km MMQ q6_K ncols 8960 nrows 1536 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 24 x 1
+q15_q4km MMVQ q4_K ncols 1536 nrows 1536: threads 32, rows per block 1, small_k 0, blocks 1536
+q15_q4km MMVQ q4_K ncols 1536 nrows 256: threads 32, rows per block 1, small_k 0, blocks 256
+q15_q4km MMVQ q4_K ncols 1536 nrows 8960: threads 32, rows per block 1, small_k 0, blocks 8960
+q15_q4km MMVQ q4_K ncols 8960 nrows 1536: threads 32, rows per block 1, small_k 0, blocks 1536
+log_q15_iq4: exit 0
+q15_iq4 MMQ iq4_xs ncols 1536 nrows 1536 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 24 x 2
+q15_iq4 MMQ iq4_xs ncols 1536 nrows 1536 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 24 x 1
+q15_iq4 MMQ iq4_xs ncols 1536 nrows 256 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 4 x 2
+q15_iq4 MMQ iq4_xs ncols 1536 nrows 256 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 4 x 1
+q15_iq4 MMQ iq4_xs ncols 1536 nrows 8960 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 140 x 2
+q15_iq4 MMQ iq4_xs ncols 1536 nrows 8960 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 140 x 1
+q15_iq4 MMQ q5_K ncols 1536 nrows 256 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 4 x 2
+q15_iq4 MMQ q5_K ncols 1536 nrows 256 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 4 x 1
+q15_iq4 MMVQ iq4_xs ncols 1536 nrows 1536: threads 32, rows per block 1, small_k 0, blocks 1536
+q15_iq4 MMVQ iq4_xs ncols 1536 nrows 256: threads 32, rows per block 1, small_k 0, blocks 256
+q15_iq4 MMVQ iq4_xs ncols 1536 nrows 8960: threads 32, rows per block 1, small_k 0, blocks 8960
+q15_iq4 MMVQ iq4_xs ncols 8960 nrows 1536: threads 32, rows per block 1, small_k 0, blocks 1536
+q15_iq4 MMVQ q5_K ncols 1536 nrows 256: threads 32, rows per block 1, small_k 0, blocks 256
+q15_iq4 MMVQ q6_K ncols 1536 nrows 151936: threads 32, rows per block 1, small_k 0, blocks 151936
+log_g2_q8: exit 0
+g2_q8 MMQ q8_0 ncols 2048 nrows 2304 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 36 x 2
+g2_q8 MMQ q8_0 ncols 2048 nrows 2304 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 36 x 1
+g2_q8 MMQ q8_0 ncols 2304 nrows 1024 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 16 x 2
+g2_q8 MMQ q8_0 ncols 2304 nrows 1024 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 16 x 1
+g2_q8 MMQ q8_0 ncols 2304 nrows 2048 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 32 x 2
+g2_q8 MMQ q8_0 ncols 2304 nrows 2048 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 32 x 1
+g2_q8 MMQ q8_0 ncols 2304 nrows 9216 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 144 x 2
+g2_q8 MMQ q8_0 ncols 2304 nrows 9216 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 144 x 1
+g2_q8 MMVQ q8_0 ncols 2048 nrows 2304: threads 32, rows per block 1, small_k 0, blocks 2304
+g2_q8 MMVQ q8_0 ncols 2304 nrows 1024: threads 32, rows per block 1, small_k 0, blocks 1024
+g2_q8 MMVQ q8_0 ncols 2304 nrows 2048: threads 32, rows per block 1, small_k 0, blocks 2048
+g2_q8 MMVQ q8_0 ncols 2304 nrows 256000: threads 32, rows per block 1, small_k 0, blocks 256000
+g2_q8 MMVQ q8_0 ncols 2304 nrows 9216: threads 32, rows per block 1, small_k 0, blocks 9216
+g2_q8 MMVQ q8_0 ncols 9216 nrows 2304: threads 32, rows per block 1, small_k 0, blocks 2304
+log_g2_q4km: exit 0
+g2_q4km MMQ q4_K ncols 2048 nrows 2304 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 36 x 2
+g2_q4km MMQ q4_K ncols 2048 nrows 2304 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 36 x 1
+g2_q4km MMQ q4_K ncols 2304 nrows 1024 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 16 x 2
+g2_q4km MMQ q4_K ncols 2304 nrows 1024 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 16 x 1
+g2_q4km MMQ q4_K ncols 2304 nrows 2048 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 32 x 2
+g2_q4km MMQ q4_K ncols 2304 nrows 2048 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 32 x 1
+g2_q4km MMQ q4_K ncols 2304 nrows 9216 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 19232, tiles 144 x 2
+g2_q4km MMQ q4_K ncols 2304 nrows 9216 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 12896, tiles 144 x 1
+g2_q4km MMQ q6_K ncols 2304 nrows 1024 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 16 x 2
+g2_q4km MMQ q6_K ncols 2304 nrows 1024 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 16 x 1
+g2_q4km MMQ q6_K ncols 9216 nrows 2304 ncols_dst 128: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 27432, tiles 36 x 2
+g2_q4km MMQ q6_K ncols 9216 nrows 2304 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21096, tiles 36 x 1
+g2_q4km MMVQ q4_K ncols 2048 nrows 2304: threads 32, rows per block 1, small_k 0, blocks 2304
+g2_q4km MMVQ q4_K ncols 2304 nrows 1024: threads 32, rows per block 1, small_k 0, blocks 1024
+log_l1_q8_gen: exit 0
+MMQ q8_0 ncols 2048 nrows 128256 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 2004 x 1
+MMQ q8_0 ncols 2048 nrows 128256 ncols_dst 32: threads 256, occupancy 2, I 64, J 32, stream_k 0, shared 24000, tiles 2004 x 1
+MMQ q8_0 ncols 2048 nrows 128256 ncols_dst 64: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 2004 x 1
+MMQ q8_0 ncols 2048 nrows 2048 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 32 x 1
+MMQ q8_0 ncols 2048 nrows 2048 ncols_dst 64: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 32 x 1
+MMQ q8_0 ncols 2048 nrows 512 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 8 x 1
+MMQ q8_0 ncols 2048 nrows 512 ncols_dst 32: threads 256, occupancy 2, I 64, J 32, stream_k 0, shared 24000, tiles 8 x 1
+MMQ q8_0 ncols 2048 nrows 512 ncols_dst 64: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 8 x 1
+MMQ q8_0 ncols 2048 nrows 8192 ncols_dst 16: threads 256, occupancy 2, I 64, J 16, stream_k 0, shared 21888, tiles 128 x 1
+MMQ q8_0 ncols 2048 nrows 8192 ncols_dst 32: threads 256, occupancy 2, I 64, J 32, stream_k 0, shared 24000, tiles 128 x 1
+MMQ q8_0 ncols 2048 nrows 8192 ncols_dst 64: threads 256, occupancy 2, I 64, J 64, stream_k 0, shared 28224, tiles 128 x 1
+MMQ q8_0 ncols 8192 nrows 2048 ncols_dst 32: threads 256, occupancy 2, I 64, J 32, stream_k 0, shared 24000, tiles 32 x 1
+log_i128: exit 0
+MMQ q6_K ncols 1536 nrows 1536 ncols_dst 128: threads 256, occupancy 1, I 128, J 64, stream_k 0, shared 45392, tiles 12 x 2
+MMQ q6_K ncols 1536 nrows 1536 ncols_dst 16: threads 256, occupancy 1, I 128, J 16, stream_k 0, shared 39056, tiles 12 x 1
+MMQ q6_K ncols 1536 nrows 256 ncols_dst 128: threads 256, occupancy 1, I 128, J 64, stream_k 0, shared 45392, tiles 2 x 2
+MMQ q6_K ncols 1536 nrows 256 ncols_dst 16: threads 256, occupancy 1, I 128, J 16, stream_k 0, shared 39056, tiles 2 x 1
+MMQ q6_K ncols 1536 nrows 8960 ncols_dst 128: threads 256, occupancy 1, I 128, J 64, stream_k 0, shared 45392, tiles 70 x 2
+MMQ q6_K ncols 1536 nrows 8960 ncols_dst 16: threads 256, occupancy 1, I 128, J 16, stream_k 0, shared 39056, tiles 70 x 1
+== speed
+pp_l1_q8_base_r1: exit 0
+gq_l1_q8_base_r1: exit 0
+pp_l1_q8_t128_r1: exit 0
+gq_l1_q8_t128_r1: exit 0
+pp_l1_q8_i128_r1: exit 0
+gq_l1_q8_i128_r1: exit 0
+pp_l1_q8_t128i128_r1: exit 0
+gq_l1_q8_t128i128_r1: exit 0
+pp_l1_q8_t128occ1_r1: exit 0
+gq_l1_q8_t128occ1_r1: exit 0
+pp_l1_q8_i128occ1_r1: exit 0
+gq_l1_q8_i128occ1_r1: exit 0
+pp_q15_q8_base_r1: exit 0
+gq_q15_q8_base_r1: exit 0
+pp_q15_q8_t128_r1: exit 0
+gq_q15_q8_t128_r1: exit 0
+pp_q15_q8_i128_r1: exit 0
+gq_q15_q8_i128_r1: exit 0
+pp_q15_q8_t128i128_r1: exit 0
+gq_q15_q8_t128i128_r1: exit 0
+pp_q15_q8_t128occ1_r1: exit 0
+gq_q15_q8_t128occ1_r1: exit 0
+pp_q15_q8_i128occ1_r1: exit 0
+gq_q15_q8_i128occ1_r1: exit 0
+pp_q15_q6_base_r1: exit 0
+gq_q15_q6_base_r1: exit 0
+pp_q15_q6_t128_r1: exit 0
+gq_q15_q6_t128_r1: exit 0
+pp_q15_q6_i128_r1: exit 0
+gq_q15_q6_i128_r1: exit 0
+pp_q15_q6_t128i128_r1: exit 0
+gq_q15_q6_t128i128_r1: exit 0
+pp_q15_q6_t128occ1_r1: exit 0
+gq_q15_q6_t128occ1_r1: exit 0
+pp_q15_q6_i128occ1_r1: exit 0
+gq_q15_q6_i128occ1_r1: exit 0
+pp_q15_q4km_base_r1: exit 0
+gq_q15_q4km_base_r1: exit 0
+pp_q15_q4km_t128_r1: exit 0
+gq_q15_q4km_t128_r1: exit 0
+pp_q15_q4km_i128_r1: exit 0
+gq_q15_q4km_i128_r1: exit 0
+pp_q15_q4km_t128i128_r1: exit 0
+gq_q15_q4km_t128i128_r1: exit 0
+pp_q15_q4km_t128occ1_r1: exit 0
+gq_q15_q4km_t128occ1_r1: exit 0
+pp_q15_q4km_i128occ1_r1: exit 0
+gq_q15_q4km_i128occ1_r1: exit 0
+gv_l1_q8_table_r1: exit 0
+gv_l1_q8_nwc1_r1: exit 0
+gv_l1_q8_mmq_r1: exit 0
+gv_l1_q8_mmqt128_r1: exit 0
+gv_l1_q4km_table_r1: exit 0
+gv_l1_q4km_nwc1_r1: exit 0
+gv_l1_q4km_mmq_r1: exit 0
+gv_l1_q4km_mmqt128_r1: exit 0
+gv_q15_q8_table_r1: exit 0
+gv_q15_q8_nwc1_r1: exit 0
+gv_q15_q8_mmq_r1: exit 0
+gv_q15_q8_mmqt128_r1: exit 0
+gv_q15_q6_table_r1: exit 0
+gv_q15_q6_nwc1_r1: exit 0
+gv_q15_q6_mmq_r1: exit 0
+gv_q15_q6_mmqt128_r1: exit 0
+gv_q15_q4km_table_r1: exit 0
+gv_q15_q4km_nwc1_r1: exit 0
+gv_q15_q4km_mmq_r1: exit 0
+gv_q15_q4km_mmqt128_r1: exit 0
+gv_q15_iq4_table_r1: exit 0
+gv_q15_iq4_nwc1_r1: exit 0
+gv_q15_iq4_mmq_r1: exit 0
+gv_q15_iq4_mmqt128_r1: exit 0
+gv_g2_q8_table_r1: exit 0
+gv_g2_q8_nwc1_r1: exit 0
+gv_g2_q8_mmq_r1: exit 0
+gv_g2_q8_mmqt128_r1: exit 0
+gv_g2_q4km_table_r1: exit 0
+gv_g2_q4km_nwc1_r1: exit 0
+gv_g2_q4km_mmq_r1: exit 0
+gv_g2_q4km_mmqt128_r1: exit 0
+pp_l1_q8_base_r2: exit 0
+gq_l1_q8_base_r2: exit 0
+pp_l1_q8_t128_r2: exit 0
+gq_l1_q8_t128_r2: exit 0
+pp_l1_q8_i128_r2: exit 0
+gq_l1_q8_i128_r2: exit 0
+pp_l1_q8_t128i128_r2: exit 0
+gq_l1_q8_t128i128_r2: exit 0
+pp_l1_q8_t128occ1_r2: exit 0
+gq_l1_q8_t128occ1_r2: exit 0
+pp_l1_q8_i128occ1_r2: exit 0
+gq_l1_q8_i128occ1_r2: exit 0
+pp_q15_q8_base_r2: exit 0
+gq_q15_q8_base_r2: exit 0
+pp_q15_q8_t128_r2: exit 0
+gq_q15_q8_t128_r2: exit 0
+pp_q15_q8_i128_r2: exit 0
+gq_q15_q8_i128_r2: exit 0
+pp_q15_q8_t128i128_r2: exit 0
+gq_q15_q8_t128i128_r2: exit 0
+pp_q15_q8_t128occ1_r2: exit 0
+gq_q15_q8_t128occ1_r2: exit 0
+pp_q15_q8_i128occ1_r2: exit 0
+gq_q15_q8_i128occ1_r2: exit 0
+pp_q15_q6_base_r2: exit 0
+gq_q15_q6_base_r2: exit 0
+pp_q15_q6_t128_r2: exit 0
+gq_q15_q6_t128_r2: exit 0
+pp_q15_q6_i128_r2: exit 0
+gq_q15_q6_i128_r2: exit 0
+pp_q15_q6_t128i128_r2: exit 0
+gq_q15_q6_t128i128_r2: exit 0
+pp_q15_q6_t128occ1_r2: exit 0
+gq_q15_q6_t128occ1_r2: exit 0
+pp_q15_q6_i128occ1_r2: exit 0
+gq_q15_q6_i128occ1_r2: exit 0
+pp_q15_q4km_base_r2: exit 0
+gq_q15_q4km_base_r2: exit 0
+pp_q15_q4km_t128_r2: exit 0
+gq_q15_q4km_t128_r2: exit 0
+pp_q15_q4km_i128_r2: exit 0
+gq_q15_q4km_i128_r2: exit 0
+pp_q15_q4km_t128i128_r2: exit 0
+gq_q15_q4km_t128i128_r2: exit 0
+pp_q15_q4km_t128occ1_r2: exit 0
+gq_q15_q4km_t128occ1_r2: exit 0
+pp_q15_q4km_i128occ1_r2: exit 0
+gq_q15_q4km_i128occ1_r2: exit 0
+gv_l1_q8_table_r2: exit 0
+gv_l1_q8_nwc1_r2: exit 0
+gv_l1_q8_mmq_r2: exit 0
+gv_l1_q8_mmqt128_r2: exit 0
+gv_l1_q4km_table_r2: exit 0
+gv_l1_q4km_nwc1_r2: exit 0
+gv_l1_q4km_mmq_r2: exit 0
+gv_l1_q4km_mmqt128_r2: exit 0
+gv_q15_q8_table_r2: exit 0
+gv_q15_q8_nwc1_r2: exit 0
+gv_q15_q8_mmq_r2: exit 0
+gv_q15_q8_mmqt128_r2: exit 0
+gv_q15_q6_table_r2: exit 0
+gv_q15_q6_nwc1_r2: exit 0
+gv_q15_q6_mmq_r2: exit 0
+gv_q15_q6_mmqt128_r2: exit 0
+gv_q15_q4km_table_r2: exit 0
+gv_q15_q4km_nwc1_r2: exit 0
+gv_q15_q4km_mmq_r2: exit 0
+gv_q15_q4km_mmqt128_r2: exit 0
+gv_q15_iq4_table_r2: exit 0
+gv_q15_iq4_nwc1_r2: exit 0
+gv_q15_iq4_mmq_r2: exit 0
+gv_q15_iq4_mmqt128_r2: exit 0
+gv_g2_q8_table_r2: exit 0
+gv_g2_q8_nwc1_r2: exit 0
+gv_g2_q8_mmq_r2: exit 0
+gv_g2_q8_mmqt128_r2: exit 0
+gv_g2_q4km_table_r2: exit 0
+gv_g2_q4km_nwc1_r2: exit 0
+gv_g2_q4km_mmq_r2: exit 0
+gv_g2_q4km_mmqt128_r2: exit 0
+pp_l1_q8_base_r3: exit 0
+gq_l1_q8_base_r3: exit 0
+pp_l1_q8_t128_r3: exit 0
+gq_l1_q8_t128_r3: exit 0
+pp_l1_q8_i128_r3: exit 0
+gq_l1_q8_i128_r3: exit 0
+pp_l1_q8_t128i128_r3: exit 0
+gq_l1_q8_t128i128_r3: exit 0
+pp_l1_q8_t128occ1_r3: exit 0
+gq_l1_q8_t128occ1_r3: exit 0
+pp_l1_q8_i128occ1_r3: exit 0
+gq_l1_q8_i128occ1_r3: exit 0
+pp_q15_q8_base_r3: exit 0
+gq_q15_q8_base_r3: exit 0
+pp_q15_q8_t128_r3: exit 0
+gq_q15_q8_t128_r3: exit 0
+pp_q15_q8_i128_r3: exit 0
+gq_q15_q8_i128_r3: exit 0
+pp_q15_q8_t128i128_r3: exit 0
+gq_q15_q8_t128i128_r3: exit 0
+pp_q15_q8_t128occ1_r3: exit 0
+gq_q15_q8_t128occ1_r3: exit 0
+pp_q15_q8_i128occ1_r3: exit 0
+gq_q15_q8_i128occ1_r3: exit 0
+pp_q15_q6_base_r3: exit 0
+gq_q15_q6_base_r3: exit 0
+pp_q15_q6_t128_r3: exit 0
+gq_q15_q6_t128_r3: exit 0
+pp_q15_q6_i128_r3: exit 0
+gq_q15_q6_i128_r3: exit 0
+pp_q15_q6_t128i128_r3: exit 0
+gq_q15_q6_t128i128_r3: exit 0
+pp_q15_q6_t128occ1_r3: exit 0
+gq_q15_q6_t128occ1_r3: exit 0
+pp_q15_q6_i128occ1_r3: exit 0
+gq_q15_q6_i128occ1_r3: exit 0
+pp_q15_q4km_base_r3: exit 0
+gq_q15_q4km_base_r3: exit 0
+pp_q15_q4km_t128_r3: exit 0
+gq_q15_q4km_t128_r3: exit 0
+pp_q15_q4km_i128_r3: exit 0
+gq_q15_q4km_i128_r3: exit 0
+pp_q15_q4km_t128i128_r3: exit 0
+gq_q15_q4km_t128i128_r3: exit 0
+pp_q15_q4km_t128occ1_r3: exit 0
+gq_q15_q4km_t128occ1_r3: exit 0
+pp_q15_q4km_i128occ1_r3: exit 0
+gq_q15_q4km_i128occ1_r3: exit 0
+gv_l1_q8_table_r3: exit 0
+gv_l1_q8_nwc1_r3: exit 0
+gv_l1_q8_mmq_r3: exit 0
+gv_l1_q8_mmqt128_r3: exit 0
+gv_l1_q4km_table_r3: exit 0
+gv_l1_q4km_nwc1_r3: exit 0
+gv_l1_q4km_mmq_r3: exit 0
+gv_l1_q4km_mmqt128_r3: exit 0
+gv_q15_q8_table_r3: exit 0
+gv_q15_q8_nwc1_r3: exit 0
+gv_q15_q8_mmq_r3: exit 0
+gv_q15_q8_mmqt128_r3: exit 0
+gv_q15_q6_table_r3: exit 0
+gv_q15_q6_nwc1_r3: exit 0
+gv_q15_q6_mmq_r3: exit 0
+gv_q15_q6_mmqt128_r3: exit 0
+gv_q15_q4km_table_r3: exit 0
+gv_q15_q4km_nwc1_r3: exit 0
+gv_q15_q4km_mmq_r3: exit 0
+gv_q15_q4km_mmqt128_r3: exit 0
+gv_q15_iq4_table_r3: exit 0
+gv_q15_iq4_nwc1_r3: exit 0
+gv_q15_iq4_mmq_r3: exit 0
+gv_q15_iq4_mmqt128_r3: exit 0
+gv_g2_q8_table_r3: exit 0
+gv_g2_q8_nwc1_r3: exit 0
+gv_g2_q8_mmq_r3: exit 0
+gv_g2_q8_mmqt128_r3: exit 0
+gv_g2_q4km_table_r3: exit 0
+gv_g2_q4km_nwc1_r3: exit 0
+gv_g2_q4km_mmq_r3: exit 0
+gv_g2_q4km_mmqt128_r3: exit 0
+restored build exit 0
+S_DONE
