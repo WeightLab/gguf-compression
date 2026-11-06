@@ -1663,3 +1663,16 @@ Same measure, 6 processes in turn. Occupancy n means `__launch_bounds__(256, n)`
 - Y3. Capping at 6 per SM, so the tensors at T of 192 run 36 blocks and not 42, gains at least 1% over the rule at occupancy 6 and 11 bits on `model-bf16`.
 - Y4. `model-f16n` at occupancy 6 and 10 bits, 36 blocks: 0.95-1.05x occupancy 6, 11 bits, 30 blocks.
 
+Results of Y1-Y4, added 2026-11-06 (`results/generation/round27/table.txt`, `run_ad.log`). Measured, one GTX 1050 Ti, 6 processes in turn.
+
+- Y1 held: 40 registers, 0 stack accesses on both kernels.
+- Y2 half. Occupancy 7 falls to 32 registers with 21 stack accesses, so 7 and 8 are the same kernel: at 42 blocks 1.130x, not 0.97-1.05x of the 22.49 ms of occupancy 6 at 36 blocks. At 48 blocks 1.119x, slower with stack: held.
+- Y3 missed, and the reading under Z1 goes with it: at occupancy 6 the rule, with 42 blocks on most tensors at T of 192, is 22.32 ms, and capped at 6 per SM 22.49. Why 48 registers at the same 42 blocks did worse is not located.
+- Y4 held: 37.12 against 36.61 ms, 1.014x.
+
+### Final default below Volta (written 2026-11-06, before this run; committed on its own)
+
+11 bits, occupancy 6, blocks by the rule at 40 registers. Against 12 bits at 24 blocks and against each file's plain `.gguf`, 8 processes in turn.
+
+- Y5. Time / old: `model-bf16` and `model-f16` 0.84-0.88x, `model-f16n` 0.60-0.65x. Time / `.gguf`: 1.15-1.25x on the first two, 1.85-2.05x on `model-f16n`. Same tokens. 0 wrong on all three in the build for sm_61 and in the build for 5 architectures. A mutant reading one table bit fewer gives wrong weights. KLD against llama.cpp on `model-f16` and `model-bf16` at the level of section 35's: -0.00000 mean difference at this printing.
+
