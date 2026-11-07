@@ -1869,3 +1869,18 @@ Source, licence and what was taken: `ATTRIBUTION.md`. Their numbers are on other
 - AM4. Global table at 12 bits, which costs no shared memory: at most the 11-bit global one, 0 wrong. Shuffles on top are the best of the five on BF16 and on `model-f16n`.
 - AM5. Prompts by size, F16 against F32, 128 to 4,000 tokens, in llama.cpp's own path: the ratio moves by at least 1.2x between sizes, if this GPU and cuBLAS 12.6 have the choice of kernel Strata measured on a P40 with 12.4. If it stays within 1.1x, this does not apply here.
 
+Results of AM1-AM5, added 2026-11-07 (`results/generation/round36/table.txt`, `run_am.log`). Measured, one GTX 1050 Ti, 6 processes in turn.
+
+- AM1 missed: shuffles slow the floor kernels, `mmv_bf16` 1.040x, `mmv_f16` 1.050x. At threads 32 a block is one warp, so its barrier does little, and the kernels' code grows. Dropped there.
+- AM2 held: fused on BF16 0.952x, 21.35 against 22.42 ms; 0 wrong on all 197 tensors.
+- AM3 missed: the table from global memory at 11 bits 1.196x, not 0.95-1.05x. Strata's finding on a P100 does not carry over to this GTX 1050 Ti and this kernel.
+- AM4 missed: global at 12 bits 1.202x; with shuffles 1.191x on BF16, 1.138x on `model-f16n`. The best of the five is shuffles alone. Shuffles alone were not run on `model-f16n`.
+- AM5 missed: F16 / F32 by prompt size 1.153x at 128 tokens, falling to 1.007-1.015x at 3,072-4,000, no two levels over the 14 sizes tried, against the many Strata sampled. Conversion's cost, by the look of it. So at these sizes that choice of kernels does not show here. Not asked but in the same table: all three files are slower per token at 896 than at 1,024, 0.77-0.79 against 0.65-0.68 ms, not located.
+
+### Shuffles in the fused kernels, as the default below Volta (written 2026-11-07, before this run; committed on its own)
+
+Sums by shuffle in the kernels in groups of 16, on rows of up to 32 blocks, power of 2, one pass; the rest of `run_am.sh`'s variants out of the patch. Their shared memory falls by 4 bytes per thread, so some tensors of `model-f16n` may take another block per SM by the rule. 8 processes in turn.
+
+- AN1. Against the build before: BF16 and F16 0.93-0.97x; `model-f16n` 0.92-0.98x. Same tokens.
+- AN2. 0 wrong on all 197 tensors of the 3 files. A mutant that stops the reduction one step early gives wrong weights. KLD against llama.cpp at batch 1 -0.00000.
+

@@ -1,0 +1,99 @@
+2026-11-07T17:50:20Z repo commit 0d37d69, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build am0: exit 0
+am0 fused_mmvf_idx8_v3g16: registers 40, code 9792 bytes, stack accesses 0
+am0 fused_mmvf_idx8_f16: registers 40, code 10176 bytes, stack accesses 0
+build amsh: exit 0
+amsh fused_mmvf_idx8_v3g16: registers 40, code 11072 bytes, stack accesses 0
+amsh fused_mmvf_idx8_f16: registers 40, code 11520 bytes, stack accesses 0
+build amgt: exit 0
+amgt fused_mmvf_idx8_v3g16: registers 40, code 8960 bytes, stack accesses 0
+amgt fused_mmvf_idx8_f16: registers 40, code 9216 bytes, stack accesses 0
+build amg12: exit 0
+amg12 fused_mmvf_idx8_v3g16: registers 40, code 8960 bytes, stack accesses 0
+amg12 fused_mmvf_idx8_f16: registers 40, code 9216 bytes, stack accesses 0
+build amsg12: exit 0
+amsg12 fused_mmvf_idx8_v3g16: registers 40, code 10112 bytes, stack accesses 0
+amsg12 fused_mmvf_idx8_f16: registers 40, code 10560 bytes, stack accesses 0
+restored build exit 0
+== exact
+check amsh: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check amg12: exit 0, 197 tensors, 595984384 weights, 0 wrong
+check amsg12: exit 0, 197 tensors, 595984384 weights, 0 wrong
+== speed
+bf16_am0_r1: exit 0, tokens 6388da2c51ce, 0:18.487 1:18.481 2:18.487 
+f16_am0_r1: exit 0, tokens 6388da2c51ce, 0:18.477 1:18.423 2:18.411 
+bf16_amsh_r1: exit 0, tokens 6388da2c51ce, 0:19.302 1:19.249 2:19.291 
+f16_amsh_r1: exit 0, tokens 6388da2c51ce, 0:19.379 1:19.359 2:19.369 
+idx8_am0_r1: exit 0, tokens 6388da2c51ce, 0:22.081 1:22.042 2:22.069 
+idx8_amsh_r1: exit 0, tokens 6388da2c51ce, 0:21.405 1:21.331 2:21.462 
+idx8_amgt_r1: exit 0, tokens 6388da2c51ce, 0:28.129 1:26.930 2:26.978 
+idx8_amg12_r1: exit 0, tokens 6388da2c51ce, 0:27.067 1:27.142 2:27.504 
+idx8_amsg12_r1: exit 0, tokens 6388da2c51ce, 0:27.205 1:27.175 2:27.602 
+f16n_am0_r1: exit 0, tokens 6388da2c51ce, 0:36.677 1:36.885 2:36.916 
+f16n_amsg12_r1: exit 0, tokens 6388da2c51ce, 0:42.501 1:42.424 2:41.376 
+bf16_am0_r2: exit 0, tokens 6388da2c51ce, 0:18.812 1:18.763 2:18.742 
+f16_am0_r2: exit 0, tokens 6388da2c51ce, 0:18.788 1:18.809 2:18.956 
+bf16_amsh_r2: exit 0, tokens 6388da2c51ce, 0:19.898 1:19.901 2:19.297 
+f16_amsh_r2: exit 0, tokens 6388da2c51ce, 0:19.567 1:19.517 2:19.557 
+idx8_am0_r2: exit 0, tokens 6388da2c51ce, 0:22.486 1:22.449 2:22.468 
+idx8_amsh_r2: exit 0, tokens 6388da2c51ce, 0:21.908 1:21.830 2:21.207 
+idx8_amgt_r2: exit 0, tokens 6388da2c51ce, 0:26.785 1:26.854 2:26.890 
+idx8_amg12_r2: exit 0, tokens 6388da2c51ce, 0:27.495 1:27.833 2:27.831 
+idx8_amsg12_r2: exit 0, tokens 6388da2c51ce, 0:26.907 1:26.942 2:27.010 
+f16n_am0_r2: exit 0, tokens 6388da2c51ce, 0:36.894 1:37.006 2:37.445 
+f16n_amsg12_r2: exit 0, tokens 6388da2c51ce, 0:41.524 1:41.726 2:41.911 
+bf16_am0_r3: exit 0, tokens 6388da2c51ce, 0:18.918 1:18.951 2:19.083 
+f16_am0_r3: exit 0, tokens 6388da2c51ce, 0:19.056 1:18.617 2:18.502 
+bf16_amsh_r3: exit 0, tokens 6388da2c51ce, 0:19.379 1:19.379 2:19.386 
+f16_amsh_r3: exit 0, tokens 6388da2c51ce, 0:19.721 1:19.691 2:19.659 
+idx8_am0_r3: exit 0, tokens 6388da2c51ce, 0:22.871 1:22.767 2:22.143 
+idx8_amsh_r3: exit 0, tokens 6388da2c51ce, 0:21.317 1:21.464 2:21.449 
+idx8_amgt_r3: exit 0, tokens 6388da2c51ce, 0:27.071 1:27.025 2:27.513 
+idx8_amg12_r3: exit 0, tokens 6388da2c51ce, 0:27.258 1:27.126 2:27.189 
+idx8_amsg12_r3: exit 0, tokens 6388da2c51ce, 0:26.992 1:27.175 2:27.170 
+f16n_am0_r3: exit 0, tokens 6388da2c51ce, 0:37.576 1:36.429 2:36.454 
+f16n_amsg12_r3: exit 0, tokens 6388da2c51ce, 0:41.787 1:41.976 2:42.726 
+bf16_am0_r4: exit 0, tokens 6388da2c51ce, 0:19.125 1:18.589 2:18.570 
+f16_am0_r4: exit 0, tokens 6388da2c51ce, 0:18.607 1:18.588 2:18.598 
+bf16_amsh_r4: exit 0, tokens 6388da2c51ce, 0:19.693 1:19.598 2:19.568 
+f16_amsh_r4: exit 0, tokens 6388da2c51ce, 0:20.092 1:20.053 2:19.983 
+idx8_am0_r4: exit 0, tokens 6388da2c51ce, 0:22.159 1:22.512 2:22.601 
+idx8_amsh_r4: exit 0, tokens 6388da2c51ce, 0:22.566 1:22.455 2:22.414 
+idx8_amgt_r4: exit 0, tokens 6388da2c51ce, 0:27.789 1:26.896 2:26.765 
+idx8_amg12_r4: exit 0, tokens 6388da2c51ce, 0:27.227 1:27.097 2:26.702 
+idx8_amsg12_r4: exit 0, tokens 6388da2c51ce, 0:26.436 1:26.355 2:26.395 
+f16n_am0_r4: exit 0, tokens 6388da2c51ce, 0:35.798 1:35.788 2:35.830 
+f16n_amsg12_r4: exit 0, tokens 6388da2c51ce, 0:41.854 1:41.885 2:41.725 
+bf16_am0_r5: exit 0, tokens 6388da2c51ce, 0:18.752 1:18.678 2:18.640 
+f16_am0_r5: exit 0, tokens 6388da2c51ce, 0:18.763 1:18.754 2:18.724 
+bf16_amsh_r5: exit 0, tokens 6388da2c51ce, 0:19.631 1:19.518 2:19.396 
+f16_amsh_r5: exit 0, tokens 6388da2c51ce, 0:19.340 1:19.307 2:19.474 
+idx8_am0_r5: exit 0, tokens 6388da2c51ce, 0:22.268 1:22.324 2:22.379 
+idx8_amsh_r5: exit 0, tokens 6388da2c51ce, 0:21.629 1:21.577 2:21.243 
+idx8_amgt_r5: exit 0, tokens 6388da2c51ce, 0:26.657 1:26.687 2:26.657 
+idx8_amg12_r5: exit 0, tokens 6388da2c51ce, 0:26.726 1:26.717 2:26.691 
+idx8_amsg12_r5: exit 0, tokens 6388da2c51ce, 0:26.451 1:26.391 2:26.419 
+f16n_am0_r5: exit 0, tokens 6388da2c51ce, 0:36.209 1:36.294 2:36.552 
+f16n_amsg12_r5: exit 0, tokens 6388da2c51ce, 0:40.745 1:40.704 2:40.700 
+bf16_am0_r6: exit 0, tokens 6388da2c51ce, 0:18.439 1:18.304 2:18.294 
+f16_am0_r6: exit 0, tokens 6388da2c51ce, 0:18.747 1:18.707 2:18.564 
+bf16_amsh_r6: exit 0, tokens 6388da2c51ce, 0:19.111 1:19.008 2:19.064 
+f16_amsh_r6: exit 0, tokens 6388da2c51ce, 0:19.130 1:19.120 2:19.248 
+idx8_am0_r6: exit 0, tokens 6388da2c51ce, 0:21.823 1:22.388 2:22.465 
+idx8_amsh_r6: exit 0, tokens 6388da2c51ce, 0:20.870 1:20.827 2:20.811 
+idx8_amgt_r6: exit 0, tokens 6388da2c51ce, 0:26.327 1:26.239 2:26.269 
+idx8_amg12_r6: exit 0, tokens 6388da2c51ce, 0:27.219 1:27.134 2:26.637 
+idx8_amsg12_r6: exit 0, tokens 6388da2c51ce, 0:26.341 1:26.391 2:26.359 
+f16n_am0_r6: exit 0, tokens 6388da2c51ce, 0:35.872 1:36.448 2:36.482 
+f16n_amsg12_r6: exit 0, tokens 6388da2c51ce, 0:40.796 1:40.715 2:40.712 
+== prompts by size
+pp_model-f16_r1: exit 0
+pp_model-f32_r1: exit 0
+pp_model-bf16_r1: exit 0
+pp_model-f16_r2: exit 0
+pp_model-f32_r2: exit 0
+pp_model-bf16_r2: exit 0
+pp_model-f16_r3: exit 0
+pp_model-f32_r3: exit 0
+pp_model-bf16_r3: exit 0
+AM_DONE
