@@ -1889,3 +1889,10 @@ Results of AN1-AN2, added 2026-11-07 (`results/generation/round37/table.txt`, `r
 - AN1 held: BF16 0.957x, F16 0.961x, `model-f16n` 0.923x. Same tokens.
 - AN2 held: 0 wrong on all 197 tensors of the 3 files, and on `model-f16n` in the build for 5 architectures; the mutant 253,951,905 wrong; KLD -0.00000 on BF16 and F16.
 
+### What dequantizing takes on the cuBLAS path (written 2026-11-07, before this run; committed on its own)
+
+Section 37 has dequantizing and cuBLAS at 1.5-5.2x `mmq`, not separated. Strata (`ATTRIBUTION.md`) has its dequantization at 10 GB/s on Q6_K on a P40, and 227 GB/s with a wider kernel, not reproduced. `LLAMA_MMQ_OFF=1`, prompts of 512 tokens, one GTX 1050 Ti, 3 files, with a wait around each part. Estimates: Qwen2.5-1.5B has about 1.5 G weights.
+
+- AP1. Dequantizing is at least 25% of the prompt's time on Q6_K, and less on Q4_K_M and Q8_0.
+- AP2. Taking dequantizing away entirely, cuBLAS is within 1.05x of `mmq` on Q6_K at prompts of 512, and so the wider kernel is worth porting. If the prompt without dequantizing stays above 1.15x `mmq`, it is not, at this size.
+
