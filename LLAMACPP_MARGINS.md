@@ -46,3 +46,16 @@ Status: open, unless it says otherwise.
 - **Memory bandwidth as the limit of the plain product:** a hypothesis, not measured.
 - **Lookups in the coded kernel:** tables in local memory need a work-group of many rows, not tried; a table of other sizes not tried here.
 
+## Leads from Strata, read 2026-11-07 (not tried here)
+
+Niko1221/Strata at 146df3c, MIT, `bench/results/2026-10-12-p40-sm61-kernels/README.md` and `docs/OLDER_GPUS.md`. Their numbers, on a Tesla P40 or a GP100 die, not reproduced here; nothing here was run from that code.
+
+- **Reduction without shared memory or a barrier per row** (`q8_sm60.cuh`, GP100): a shuffle over the row's lanes in place of `__syncthreads` and shared memory, because "the reduction costs more than the row". `mmv_bf16` and the fused kernels have 2 barriers per tile, and `mmv_bf16` 31 shared loads (our disassembly, sm_61). Rows of up to 32 blocks fit a warp.
+- **Activations copied once per block into shared memory** (same file), read with 16-byte shared loads. Their rate on that kernel: 220-270 against about 137-160 GB/s. Costs shared memory, which limits blocks at once (section 40).
+- **Dequantization, one thread per 8 values, 16-bit loads, one 16-byte store,** against one per 32 with byte loads: Q6_K 22.3x, Q4_K 5.2x, Q5_K 3.8x, IQ4_XS 3.6x, bitwise. Here dequantizing and cuBLAS is 1.5-5.2x `mmq` (section 37), not separated into its parts; a faster dequantization could move that on prompts, where k-quants gain nothing yet.
+- **cuBLAS with FP16 operands picks by chunk size:** on 12.4.5.8, 7.6 TFLOPS at some sizes and 4.3-4.6 at most others, with `cublasSgemm` on FP32 copies steadier. llama.cpp's `cublasGemmEx` path is the same call. Here cuBLAS is 12.6, and a sweep by prompt size has not been done. It would also read as noise between prompt sizes.
+- **An interleaved small-batch product with a table by shape** (`native_mmvq_il_kernel`): Q6_K 4 columns 189.3 to 127.4 us, IQ4_XS 2 columns 111.8 to 65.0, and one Q6_K column slower, so kept out.
+- **Tables in global memory:** staged in shared memory they showed no end-to-end change on a P100. Our fused kernel holds its table in shared memory on Pascal, at a cost in blocks at once; global not tried since section 40.
+
+Checked here, nothing to do: `mmv_bf16` and the fused kernel in groups of 16 already load through the read-only path, `LDG.E.CI` (`round23/sass_clean_*.txt`), whose loss cost Strata half its speed on the P40. MoE routing, expert caches and draft heads do not apply to our path. Their warning that a card past its thermal limit loses clock does not fit our two levels, whose clock is constant (section 39).
+
