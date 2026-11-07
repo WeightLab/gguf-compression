@@ -4237,6 +4237,93 @@ index c7acdacaf..043a4dc53 100644
      }
  
      const float2 dm4f = __half22float2(dm4);
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index de93b0134..0c3a4870c 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -2348,8 +2348,11 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
+ #else
+         const std::string kernel_src = read_file("mul_mv_f16_f32_1row.cl");
+ #endif
++        // GQZ_CL_1ROW=0 leaves llama.cpp's scattered loads on Intel
++        const char * gqz_1row_env = getenv("GQZ_CL_1ROW");
++        const bool gqz_1row = backend_ctx->gpu_family == INTEL && gqz_1row_env != nullptr && atoi(gqz_1row_env) != 0;
+         backend_ctx->program_mul_mv_f16_f32_1row =
+-            build_program_from_source(backend_ctx, kernel_src.c_str(), compile_opts);
++            build_program_from_source(backend_ctx, kernel_src.c_str(), gqz_1row ? compile_opts + " -D GQZ_1ROW_BLOCK" : compile_opts);
+ 
+         CL_CHECK((backend_ctx->kernel_mul_mat_f16_f32_1row = clCreateKernel(backend_ctx->program_mul_mv_f16_f32_1row, "kernel_mul_mat_f16_f32_1row", &err), err));
+         GGML_LOG_CONT(".");
+@@ -5523,6 +5526,11 @@ static std::string ggml_opencl_fa_compile_opts(ggml_backend_opencl_context * bac
+ 
+     if (backend_ctx->gpu_family == INTEL) {
+         opts += " -D FA_SG=32";
++        // GQZ_CL_FA: bit 0, sub-group reductions at the end of q1; bit 1, Q in registers
++        const char * gqz_fa_env = getenv("GQZ_CL_FA");
++        const int gqz_fa = gqz_fa_env ? atoi(gqz_fa_env) : 0;
++        if (gqz_fa & 1) opts += " -D GQZ_FA_REDUCE";
++        if (gqz_fa & 2) opts += " -D GQZ_FA_Q_PRIVATE";
+     }
+ 
+     const bool is_split = variant == FA_VARIANT_F32_F16_SPLIT ||
+diff --git a/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl b/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl
+index d1cc14801..4425785f0 100644
+--- a/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl
++++ b/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl
+@@ -720,13 +720,22 @@ __kernel void flash_attn_f32_f16_q1(
+     // Q is uniform across WG threads (n_q=1). Share via local memory to
+     // avoid per-thread q_priv[DK_VEC] dynamic-indexed private array that
+     // spills to DDR on Adreno.
+-    __local ACC_TYPE4 q_shared[DK_VEC];
+     const ulong q_row_offset = batch_idx * q_nb3 + head_idx * q_nb2;
+     const global Q_DATA_TYPE4* q_ptr = (const global Q_DATA_TYPE4*)(q_base + q_row_offset);
++#ifdef GQZ_FA_Q_PRIVATE
++    // Intel: uniform over the sub-group, so kept once in registers, not read from local memory per use
++    ACC_TYPE4 q_shared[DK_VEC];
++    FA_UNROLL
++    for (int i = 0; i < DK_VEC; i++) {
++        q_shared[i] = CONVERT_Q_ACC4(q_ptr[i]);
++    }
++#else
++    __local ACC_TYPE4 q_shared[DK_VEC];
+     for (int i = tid; i < DK_VEC; i += Q1_WG_SIZE) {
+         q_shared[i] = CONVERT_Q_ACC4(q_ptr[i]);
+     }
+     sub_group_barrier(CLK_LOCAL_MEM_FENCE);
++#endif
+ 
+     float slope = get_alibi_slope(max_bias, head_idx, n_head_log2, m0, m1);
+ 
+@@ -788,7 +797,9 @@ __kernel void flash_attn_f32_f16_q1(
+         }
+     }
+ 
++#ifndef GQZ_FA_REDUCE
+     __local ACC_TYPE4 local_o_comp[Q1_WG_SIZE];
++#endif
+     const ACC_TYPE l_red = sub_group_reduce_add(l_i);
+ 
+     const ulong o_row_offset = batch_idx * o_nb3 + head_idx * o_nb1;
+@@ -801,6 +812,19 @@ __kernel void flash_attn_f32_f16_q1(
+ 
+     if (l_final > 0.0f) {
+         const ACC_TYPE l_inv = 1.0f / l_final;
++#ifdef GQZ_FA_REDUCE
++        // Intel: a sub-group reduction per component, not 6 barriers on local memory per vector
++        FA_UNROLL
++        for (int i = 0; i < DV_VEC; i++) {
++            ACC_TYPE4 red;
++            red.s0 = sub_group_reduce_add(o_acc[i].s0);
++            red.s1 = sub_group_reduce_add(o_acc[i].s1);
++            red.s2 = sub_group_reduce_add(o_acc[i].s2);
++            red.s3 = sub_group_reduce_add(o_acc[i].s3);
++            if (tid == 0) o_row[i] = CONVERT_O_DATA4(red * l_inv);
++        }
++        return;
++#endif
+         for (int i = 0; i < DV_VEC; i++) {
+             local_o_comp[tid] = o_acc[i];
+             sub_group_barrier(CLK_LOCAL_MEM_FENCE);
 diff --git a/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl b/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
 index a9c649a52..13f2d9029 100644
 --- a/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
@@ -4250,6 +4337,51 @@ index a9c649a52..13f2d9029 100644
  
                  int scidx0 = (is < 4) ? is : (is + 4);
                  int scidx1 = (is < 4) ? is : (is - 4);
+diff --git a/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl b/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
+index eca45615e..de8068150 100644
+--- a/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
++++ b/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
+@@ -21,6 +21,10 @@
+ #ifdef ADRENO_GPU
+ REQD_SUBGROUP_SIZE_64
+ #endif
++#ifdef GQZ_1ROW_BLOCK
++#pragma OPENCL EXTENSION cl_intel_subgroups_short : enable
++REQD_SUBGROUP_SIZE_32
++#endif
+ kernel void kernel_mul_mat_f16_f32_1row(
+         global char * src0,
+         ulong offset0,
+@@ -72,6 +76,29 @@ kernel void kernel_mul_mat_f16_f32_1row(
+     const bool row_aligned = (((ulong) x) & 7) == 0 && (((ulong) y) & 15) == 0;
+ 
+     float sumf = 0;
++#ifdef GQZ_1ROW_BLOCK
++    // Gen9: a block read of 128 consecutive values per hardware thread, not one scattered load per lane (results/intel in gguf-compression)
++    if (ne00 >= 128 && ((((ulong) x) & 3) == 0) && (((ulong) y) & 3) == 0) {
++        const int nb = ne00 / 128;
++        for (int b = 0; b < nb; b++) {
++            const ushort4 a4 = intel_sub_group_block_read_us4((const global ushort *) (x + b * 128));
++            const float4 y4 = as_float4(intel_sub_group_block_read4((const global uint *) (y + b * 128)));
++            const float4 x4 = convert_float4(as_half4(a4));
++            sumf = mad(x4.s0, y4.s0, sumf);
++            sumf = mad(x4.s1, y4.s1, sumf);
++            sumf = mad(x4.s2, y4.s2, sumf);
++            sumf = mad(x4.s3, y4.s3, sumf);
++        }
++        float all_sum = sub_group_reduce_add(sumf);
++        if (get_sub_group_local_id() == 0) {
++            for (int i = nb * 128; i < ne00; ++i) {
++                all_sum += (float) x[i] * y[i];
++            }
++            dst[im*ne1*ne0 + r1*ne0 + r0] = all_sum;
++        }
++        return;
++    }
++#endif
+     if (ne00 < 128 || !row_aligned) {
+         for (int i = get_sub_group_local_id(); i < ne00; i += get_max_sub_group_size()) {
+             sumf += (float) x[i] * (float) y[i];
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
 index 97250c2e8..d7514a588 100644
 --- a/src/CMakeLists.txt

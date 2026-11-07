@@ -1,0 +1,16 @@
+10 graphs in the file
+last graph: 536 kernels, 241.9 ms in kernels, output size of first row 1024x1x1x1
+kernel_mul_mat_f16_f32_1row: 127.11 ms, 52.6%, 197 launches
+flash_attn_f32_f16_q1: 109.25 ms, 45.2%, 28 launches
+kernel_rms_norm_mul: 2.41 ms, 1.0%, 113 launches
+kernel_rope_neox_f32: 1.01 ms, 0.4%, 56 launches
+kernel_set_rows_f16_i64: 0.91 ms, 0.4%, 56 launches
+kernel_add_row: 0.60 ms, 0.2%, 56 launches
+kernel_swiglu: 0.54 ms, 0.2%, 28 launches
+kernel_get_rows_f32: 0.03 ms, 0.0%, 2 launches
+result_output kernel_mul_mat_f16_f32_1row 31.725260 global 4861952x1x1 local 32x1x1 out 151936x1x1x1
+ffn_gate-26 kernel_mul_mat_f16_f32_1row 0.847760 global 98304x1x1 local 32x1x1 out 3072x1x1x1
+ffn_out-26 kernel_mul_mat_f16_f32_1row 0.833958 global 32768x1x1 local 32x1x1 out 1024x1x1x1
+ffn_up-26 kernel_mul_mat_f16_f32_1row 0.828333 global 98304x1x1 local 32x1x1 out 3072x1x1x1
+ffn_gate-7 kernel_mul_mat_f16_f32_1row 0.728385 global 98304x1x1 local 32x1x1 out 3072x1x1x1
+ffn_gate-3 kernel_mul_mat_f16_f32_1row 0.706145 global 98304x1x1 local 32x1x1 out 3072x1x1x1

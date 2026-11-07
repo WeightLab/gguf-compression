@@ -1759,3 +1759,19 @@ The author asked for the port of the path to Intel. Machine: Celeron J3455, HD G
 - IN1. The backend runs this GPU at `-ngl 99`, with all layers placed, and generates tokens; greedy tokens may differ from the GTX 1050 Ti's.
 - IN2. 150-600 ms per token at `-ngl 99`, against 400-1,500 ms on 4 CPU threads with the GPU hidden; the GPU is at least 1.5x faster.
 - IN3. MUL_MAT is above half of GPU time, as on the GTX 1050 Ti (71%).
+
+Results of IN1-IN3, added 2026-11-07 (`results/intel/out_in1/run_in1.log`, `in1_first_run/transcribed.txt`, `in3/kernels.txt`). Measured, one HD Graphics 500, shared machine.
+
+- IN1 missed at first: `kernels/mul_mm_q4_k_f32_l4_lm.cl` does not compile on NEO under OpenCL 3.0, an address space error in a line that the Q5_K kernel next to it has right, and the backend stops at load. So this llama.cpp commit does not start on this GPU. Fixed in our patch; of 183 kernels this is the one real failure (`cl_compile_all.py`; 34 others need defines that the backend passes, and I did not check each). After that it runs, all layers placed.
+- IN2 held: 250-256 ms per token against 811-824 ms on 4 CPU threads, 3.2x. Same tokens on both.
+- IN3 held, narrowly, and the rest is the finding: MUL_MAT 52.6%, flash attention 45.2%, of 241.9 ms in kernels at one token.
+
+### Kernels for Gen9 (written 2026-11-07, after that table, before these runs; committed on its own)
+
+Same measure, 3 processes in turn, `model-f16.gguf`, ms per token at the last round, with kernel times from a profiling build. Two findings from reading the kernels: the product does one scattered load per lane per value; attention ends each head with 6 barriers on local memory per vector, and reads Q from local memory per use.
+
+- IN4. `GQZ_CL_1ROW=1`, block reads of 128 values per hardware thread: MUL_MAT from 127 ms to at most 90.
+- IN5. `GQZ_CL_FA=1`, sub-group reductions: attention from 109 ms to at most 70.
+- IN6. `GQZ_CL_FA=3`, also Q in registers: at most 90% of `GQZ_CL_FA=1`, if the compiler keeps it uniform; else it spills and is slower.
+- IN7. Together, at most 170 ms per token. Tokens as before or differing only by rounding: KLD against the plain build at batch 1 below 0.0001.
+
