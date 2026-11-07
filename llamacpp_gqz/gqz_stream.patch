@@ -149,7 +149,7 @@ index ffbcba366..ef265f64e 100644
              // similar to ggml_backend_compare_graph_backend
              for (int j0 = 0; j0 < split->graph.n_nodes; j0++) {
 diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
-index 2eb5e203e..60ac4d703 100644
+index 2eb5e203e..0855e04d3 100644
 --- a/ggml/src/ggml-cuda/ggml-cuda.cu
 +++ b/ggml/src/ggml-cuda/ggml-cuda.cu
 @@ -4,6 +4,7 @@
@@ -160,7 +160,15 @@ index 2eb5e203e..60ac4d703 100644
  #include "ggml-cuda/acc.cuh"
  #include "ggml-cuda/add-id.cuh"
  #include "ggml-cuda/arange.cuh"
-@@ -830,6 +831,7 @@ static void ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
+@@ -75,6 +76,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <atomic>
++#include <thread>
+ #include <charconv>
+ #include <cinttypes>
+ #include <condition_variable>
+@@ -830,6 +832,7 @@ static void ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
  }
  
  static void ggml_backend_cuda_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
@@ -168,7 +176,7 @@ index 2eb5e203e..60ac4d703 100644
      ggml_backend_cuda_buffer_context * ctx = (ggml_backend_cuda_buffer_context *) buffer->context;
  
      ggml_cuda_set_device(ctx->device);
-@@ -858,6 +860,7 @@ static void ggml_backend_cuda_buffer_get_tensor_2d(ggml_backend_buffer_t buffer,
+@@ -858,6 +861,7 @@ static void ggml_backend_cuda_buffer_get_tensor_2d(ggml_backend_buffer_t buffer,
  }
  
  static bool ggml_backend_cuda_buffer_cpy_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * src, ggml_tensor * dst) {
@@ -176,7 +184,7 @@ index 2eb5e203e..60ac4d703 100644
      if (ggml_backend_buffer_is_cuda(src->buffer)) {
          ggml_backend_cuda_buffer_context * src_ctx = (ggml_backend_cuda_buffer_context *)src->buffer->context;
          ggml_backend_cuda_buffer_context * dst_ctx = (ggml_backend_cuda_buffer_context *)dst->buffer->context;
-@@ -1494,6 +1497,16 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
+@@ -1494,6 +1498,16 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
      bool is_src0_cont_2 = ggml_is_contiguous_2(src0);
      bool is_src1_cont_2 = ggml_is_contiguous_2(src1);
  
@@ -193,7 +201,7 @@ index 2eb5e203e..60ac4d703 100644
      if (src0->type == compute_type) {
          src0_ptr = (const cuda_t *) src0->data;
      } else {
-@@ -1587,6 +1600,8 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
+@@ -1587,6 +1601,8 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
      const int64_t r2 = ne12/ne02;
      const int64_t r3 = ne13/ne03;
  
@@ -202,7 +210,7 @@ index 2eb5e203e..60ac4d703 100644
      // Theoretically cublasGemmStridedBatchedEx would always work, even for a single matrix.
      // However, for some old NVIDIA and AMD GPUs the strided/Ex GEMM is much slower,
      //     probably because the internal kernel selection logic is suboptimal.
-@@ -1662,6 +1677,8 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
+@@ -1662,6 +1678,8 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
                  CUBLAS_GEMM_DEFAULT_TENSOR_OP));
      }
  
@@ -211,7 +219,7 @@ index 2eb5e203e..60ac4d703 100644
      // Convert output back to F32 if needed
      if (cu_data_type != CUDA_R_32F) {
          const to_fp32_cuda_t to_fp32_cuda = ggml_get_to_fp32_cuda(traits::ggml_type_val);
-@@ -1845,6 +1862,9 @@ static bool ggml_cuda_should_fuse_mul_mat(const ggml_tensor * ffn_up,
+@@ -1845,6 +1863,9 @@ static bool ggml_cuda_should_fuse_mul_mat(const ggml_tensor * ffn_up,
  }
  
  static bool ggml_cuda_should_fuse_mul_mat_vec_f(const ggml_tensor * tensor) {
@@ -221,7 +229,7 @@ index 2eb5e203e..60ac4d703 100644
      ggml_tensor *       src0 = tensor->src[0];
      ggml_tensor *       src1 = tensor->src[1];
      const ggml_tensor * dst  = tensor;
-@@ -1956,6 +1976,13 @@ static bool ggml_cuda_match_shared_expert(const ggml_cgraph * graph, int routed_
+@@ -1956,6 +1977,13 @@ static bool ggml_cuda_match_shared_expert(const ggml_cgraph * graph, int routed_
  static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
      GGML_TENSOR_BINARY_OP_LOCALS
  
@@ -235,7 +243,7 @@ index 2eb5e203e..60ac4d703 100644
      if (ggml_cuda_op_mul_mat_use_fwht(dst) && ggml_cuda_op_fwht(ctx, src1, dst)) {
          return;
      }
-@@ -2588,6 +2615,7 @@ static void ggml_backend_cuda_set_tensor_async(ggml_backend_t backend, ggml_tens
+@@ -2588,6 +2616,7 @@ static void ggml_backend_cuda_set_tensor_async(ggml_backend_t backend, ggml_tens
  }
  
  static void ggml_backend_cuda_get_tensor_async(ggml_backend_t backend, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
@@ -243,7 +251,7 @@ index 2eb5e203e..60ac4d703 100644
      ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
      ggml_backend_buffer_t buf = tensor->view_src ? tensor->view_src->buffer : tensor->buffer;
  
-@@ -2619,6 +2647,7 @@ static void ggml_backend_cuda_get_tensor_2d_async(ggml_backend_t backend, const
+@@ -2619,6 +2648,7 @@ static void ggml_backend_cuda_get_tensor_2d_async(ggml_backend_t backend, const
  }
  
  static bool ggml_backend_cuda_cpy_tensor_async(ggml_backend_t backend_src, ggml_backend_t backend_dst, const ggml_tensor * src, ggml_tensor * dst) {
@@ -251,7 +259,7 @@ index 2eb5e203e..60ac4d703 100644
      ggml_backend_buffer_t buf_src = src->view_src ? src->view_src->buffer : src->buffer;
      ggml_backend_buffer_t buf_dst = dst->view_src ? dst->view_src->buffer : dst->buffer;
  
-@@ -2699,6 +2728,10 @@ static bool ggml_cuda_graph_debug_enabled() {
+@@ -2699,6 +2729,10 @@ static bool ggml_cuda_graph_debug_enabled() {
  static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
  
      bool use_cuda_graph = true;
@@ -262,7 +270,7 @@ index 2eb5e203e..60ac4d703 100644
      // Loop over nodes in GGML graph to obtain info needed for CUDA graph
  
      for (int i = 0; i < cgraph->n_nodes; i++) {
-@@ -4686,8 +4719,41 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+@@ -4686,8 +4720,41 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                      continue;
                  }
  
@@ -304,7 +312,7 @@ index 2eb5e203e..60ac4d703 100644
                  if (nodes_to_skip != 0) {
  #ifdef GGML_CUDA_DEBUG
                      const int last_fused = i + nodes_to_skip;
-@@ -4720,6 +4786,10 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+@@ -4720,6 +4787,10 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                      GGML_LOG_ERROR("%s: op not supported %s (%s)\n", __func__, node->name, ggml_op_name(node->op));
                  }
                  GGML_ASSERT(ok);
@@ -315,10 +323,66 @@ index 2eb5e203e..60ac4d703 100644
  
                  if (!is_concurrent_event_active) {
                      try_launch_concurrent_event(node);
-@@ -4786,6 +4856,12 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+@@ -4781,11 +4852,68 @@ static bool ggml_cuda_graph_set_enabled(ggml_backend_cuda_context * cuda_ctx, co
+ }
+ #endif // USE_CUDA_GRAPH
+ 
++// LLAMA_GQZ_KEEPALIVE=1: one block of one thread at a time, on a stream of the lowest priority, so that the driver counts the GPU as busy between graphs. It also reads the SM clock over each
++// 50 ms. The idea is Miner Llama's ggml-cuda/keepalive.cu (Cinderella-Man/miner-llama, MIT), written again here; ATTRIBUTION.md, RESULTS.md section 47.
++static __global__ void gqz_keepalive_kernel(unsigned int * mhz) {
++    unsigned long long t0, t1;
++    asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t0));
++    const long long c0 = clock64();
++    do {
++        asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t1));
++    } while (t1 - t0 < 50000000ull);
++    *mhz = (unsigned int) ((unsigned long long) (clock64() - c0) * 1000ull / (t1 - t0));
++}
++
++static void gqz_keepalive_start(int device) {
++    static std::atomic<bool> stop{false};
++    static std::thread th;
++    static struct joiner {
++        ~joiner() {
++            stop = true;
++            if (th.joinable()) th.join();
++        }
++    } join_at_exit;
++    th = std::thread([device] {
++        if (cudaSetDevice(device) != cudaSuccess) return;
++        int low = 0, high = 0;
++        if (cudaDeviceGetStreamPriorityRange(&low, &high) != cudaSuccess) return;
++        cudaStream_t st;
++        if (cudaStreamCreateWithPriority(&st, cudaStreamDefault, low) != cudaSuccess) return;
++        unsigned int * d = nullptr;
++        if (cudaMalloc(&d, sizeof(*d)) != cudaSuccess) return;
++        long long n = 0, sum = 0;
++        unsigned int lo = 0xffffffffu, hi = 0, v = 0;
++        while (!stop) {
++            gqz_keepalive_kernel<<<1, 1, 0, st>>>(d);
++            if (cudaMemcpyAsync(&v, d, sizeof(v), cudaMemcpyDeviceToHost, st) != cudaSuccess || cudaStreamSynchronize(st) != cudaSuccess) break;
++            n++;
++            sum += v;
++            lo = std::min(lo, v);
++            hi = std::max(hi, v);
++        }
++        if (n) fprintf(stderr, "GQZ_KEEPALIVE: %lld samples of 50 ms, SM clock mean %.0f, lowest %u, highest %u MHz; lowest stream priority %d of %d to %d\n", n, (double) sum / n, lo, hi, low, low, high);
++        cudaFree(d);
++        cudaStreamDestroy(st);
++    });
++}
++
+ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, ggml_cgraph * cgraph) {
+     ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
  
      ggml_cuda_set_device(cuda_ctx->device);
  
++    static bool gqz_keepalive_done = false;
++    if (!gqz_keepalive_done) {
++        gqz_keepalive_done = true;
++        if (getenv("LLAMA_GQZ_KEEPALIVE") && atoi(getenv("LLAMA_GQZ_KEEPALIVE")) != 0) gqz_keepalive_start(cuda_ctx->device);
++    }
++
 +    static bool bench_done = false;
 +    if (!bench_done && getenv("GQZ_BENCH")) {
 +        bench_done = true;

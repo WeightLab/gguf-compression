@@ -1901,3 +1901,12 @@ Results of AP1-AP2, added 2026-11-07 (`results/generation/round38/table.txt`, `r
 - AP1 half: Q6_K at 512 tokens 10.4%, not at least 25%; at 128 tokens 25.6%. Less on Q4_K_M and Q8_0: missed, they are higher, 14.5% and 13.4% at 512. IQ4_XS 19.0%.
 - AP2, second branch: without dequantizing at all, cuBLAS would still be 1.39x `mmq` on Q6_K at 512 tokens (estimate, its time without that share), 1.46-1.84x on the others. So the wider kernel is not worth porting for this.
 
+### Keeping the GPU busy, and what attention takes in prompts (written 2026-11-07, before this run; committed on its own)
+
+Miner Llama reports higher clocks and less time per token with a low-priority thread on P106 cards, on one lane of PCIe 1.0 (`ATTRIBUTION.md`). Section 39 logged 1,683-1,695 MHz here under load, at 1 Hz. One GTX 1050 Ti, 6 processes in turn.
+
+- AQ1. All layers on the GPU, generation at batch 1: 0.98-1.01x on `model-bf16.gguf`, Llama-3.2-1B Q8_0, Gemma-2 Q4_K_M; the clock is already high. The two levels of section 39 stay.
+- AQ2. All coded: 1.00-1.03x, as one thread takes room in an SM where blocks already fill what fits.
+- AQ3. Llama-3.1-8B Q4_K_M with 10 layers on the GPU, where the GPU waits on the CPU most of a token: at most 0.97x.
+- AQ4. At a prompt of 512 tokens, attention is under 30% of the node time on Q6_K, Q4_K_M and BF16 (a wait after each node, so read shares only). Above 30% a kernel for our shapes is worth writing. Miner Llama's takes heads of 128 or 256 and 8 query heads per KV head, which these models do not have (from `fattn-tile-pascal.cuh`), and stock already limits keys by the mask (`KV_max`).
+

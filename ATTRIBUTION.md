@@ -10,11 +10,12 @@ What this work builds on or took ideas from. Licences are as read in each projec
 
 - **Strata** ([Niko1221/Strata](https://github.com/Niko1221/Strata)), read at commit 146df3c468739147f520ac3816de806f71232571, MIT, "Copyright (c) 2026 Niko1221 and the Strata contributors", read 2026-11-07. From `src/kernels/cuda/q8_sm60.cuh`: a reduction by shuffle in place of shared memory and a barrier per row, in our fused kernels, written again (`RESULTS.md` section 45). From `docs/OLDER_GPUS.md` and `bench/results/2026-10-12-p40-sm61-kernels/README.md`: three more were tested or sized and are not in the patch: tables left in global memory, cuBLAS's choice of kernel with FP16 operands, and a wider dequantization kernel (`RESULTS.md` sections 45, 46). Their numbers are theirs, on other GPUs, and were not reproduced. If code is ever copied, the file keeps its notice and this line changes.
 
+- **Miner Llama** ([Cinderella-Man/miner-llama](https://github.com/Cinderella-Man/miner-llama)), read at commit 9e86eaf0289fcb04198b8d2918abab2aa9f0a0bf, MIT, "Copyright (c) 2023-2026 The ggml authors" (the licence of llama.cpp, which it forks; the fork adds no holder of its own there), read 2026-11-07. From `ggml/src/ggml-cuda/keepalive.cu`: one low-priority thread that keeps the GPU counted as busy, written again in `RESULTS.md` section 47's test. Their numbers are theirs, on P106 cards.
+
 ## Read for comparison, nothing taken
 
 - **Strata Qwen3.6 Pascal Optimized** ([SirDebugALot/Strata-Qwen3.6-35B-A3B-Pascal-Optimized](https://github.com/SirDebugALot/Strata-Qwen3.6-35B-A3B-Pascal-Optimized)), commit 2c6c8d5, MIT, "Copyright (c) 2026 Niko1221 and the Strata contributors" in its `LICENSE`; a fork of ansonsi/Strata-Qwen3.6-35B-A3B, itself from Niko1221/Strata.
 - **pascallama.cpp** ([madsteph74/pascallama.cpp](https://github.com/madsteph74/pascallama.cpp)). Its README says MIT; its licence file was not read.
-- **Miner Llama** ([Cinderella-Man/miner-llama](https://github.com/Cinderella-Man/miner-llama)), a fork of llama.cpp. Licence not read. Release notes only.
 
 ## Tools
 
