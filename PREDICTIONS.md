@@ -1804,3 +1804,18 @@ Compile options by `GQZ_CL_IDX8_OPTS`. Hypothesis from the device's class, not c
 - IO2. `GQZ_SM32`, sign and mantissa by 2 aligned 32-bit reads and not `vload8` of bytes: at most 0.97x.
 - IO3. `GQZ_X4`, weights' vector by 2 aligned `float4` and not `vload8`: at most 0.99x.
 
+Results of IO1-IO3, added 2026-11-07 (`results/intel/out_io/run_io.log`). Measured, one HD Graphics 500, 3 processes in turn, last rounds, against 619.3-621.8 ms.
+
+- IO1 missed: 32-bit buffers 605-607 ms, 0.977x, not at most 0.85x. So 64-bit integers are not what costs here. 0 wrong on 3 tensors.
+- IO2 held, past the mark: 2 reads of 32 bits and not `vload8` of bytes: 545-546 ms, 0.88x.
+- IO3 about 1.00x: 618-622 ms; at most 0.99x missed.
+- All three 530-531 ms, 0.855x, 0 wrong on 3 tensors, same tokens.
+
+### One read per group (written 2026-11-07, after that table, before these builds; committed on its own)
+
+A read message per lane seems to be the cost. Against all three of IO1-IO3, at 530 ms, 3 processes in turn.
+
+- IP1. `GQZ_SM64`, sign and mantissa by one aligned 64-bit read: at most 0.97x.
+- IP2. `GQZ_X8`, the vector by one aligned `float8` read: at most 0.98x. Requires the row aligned to 32 bytes, which a graph tensor is expected to be.
+- IP3. Groups of 16 weights instead of 8, `GQZ_G16`, halving the reads of sign, mantissa and vector: at most 0.95x. 0 wrong.
+
