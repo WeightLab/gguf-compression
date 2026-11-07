@@ -21,6 +21,26 @@ index 7a65d8121..2e69db261 100644
      typedef struct ggml_backend_buffer_type * ggml_backend_buffer_type_t;
      typedef struct ggml_backend_buffer * ggml_backend_buffer_t;
      typedef struct ggml_backend_event * ggml_backend_event_t;
+diff --git a/ggml/include/ggml-opencl.h b/ggml/include/ggml-opencl.h
+index 6b6177135..36f62e9de 100644
+--- a/ggml/include/ggml-opencl.h
++++ b/ggml/include/ggml-opencl.h
+@@ -19,6 +19,15 @@ GGML_BACKEND_API ggml_backend_buffer_type_t ggml_backend_opencl_host_buffer_type
+ 
+ GGML_BACKEND_API ggml_backend_reg_t ggml_backend_opencl_reg(void);
+ 
++// idx8 weights kept coded on the device: a product by a vector decodes as it goes (idx8_fused.cl). Returns an error, or NULL.
++// t needs no buffer of its own; arrays as in llama_idx8_view. out_bytes: device memory used.
++GGML_BACKEND_API const char * ggml_backend_opencl_idx8_add(ggml_backend_buffer_type_t buft, const struct ggml_tensor * t,
++        const uint8_t * luts, uint32_t luts_rows, const uint8_t * exponent, size_t n_exponent, const uint8_t * sm, size_t n_sm,
++        const uint8_t * lengths, size_t n_lengths, const uint32_t * superblocks, const uint32_t * esc_blocks, const uint32_t * esc_lengths, size_t n_esc,
++        uint32_t minlen, size_t * out_bytes);
++// LLAMA_IDX8_CHECK: multiplies t by each basis vector and compares each output with the decoded weight (truth, F16 or BF16 values). Returns an error, or NULL; prints a summary.
++GGML_BACKEND_API const char * ggml_backend_opencl_idx8_check(ggml_backend_buffer_type_t buft, const struct ggml_tensor * t, const uint16_t * truth, bool f16);
++
+ #ifdef  __cplusplus
+ }
+ #endif
 diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
 index ffbcba366..ef265f64e 100644
 --- a/ggml/src/ggml-backend.cpp
@@ -4237,11 +4257,31 @@ index c7acdacaf..043a4dc53 100644
      }
  
      const float2 dm4f = __half22float2(dm4);
+diff --git a/ggml/src/ggml-opencl/CMakeLists.txt b/ggml/src/ggml-opencl/CMakeLists.txt
+index 5ba63dade..05378b7f2 100644
+--- a/ggml/src/ggml-opencl/CMakeLists.txt
++++ b/ggml/src/ggml-opencl/CMakeLists.txt
+@@ -83,6 +83,7 @@ set(GGML_OPENCL_KERNELS
+     mean
+     mul_mv_f16_f16
+     mul_mv_f16_f32_1row
++    idx8_fused
+     mul_mv_f16_f32_l4
+     mul_mv_f16_f32
+     mul_mv_f16_f32_mrow
 diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
-index de93b0134..d3f8ed798 100644
+index de93b0134..711a68972 100644
 --- a/ggml/src/ggml-opencl/ggml-opencl.cpp
 +++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
-@@ -882,6 +882,7 @@ struct ggml_backend_opencl_context {
+@@ -49,6 +49,7 @@ typedef const void * (*get_adreno_bin_kernel_func_t)(
+ #include <regex>
+ #include <set>
+ #include <tuple>
++#include <unordered_map>
+ #include <unordered_set>
+ 
+ #undef MIN
+@@ -882,6 +883,7 @@ struct ggml_backend_opencl_context {
      cl_kernel kernel_mul_mat_f32_f32;
      cl_kernel kernel_mul_mat_f16_f16;
      cl_kernel kernel_mul_mat_f16_f32_1row;
@@ -4249,13 +4289,13 @@ index de93b0134..d3f8ed798 100644
      cl_program program_mul_mv_f16_f32_mrow;
      cl_kernel kernel_mul_mat_f16_f32_mrow      = nullptr;  // multi-row decode GEMV (attn proj + lm_head)
      cl_kernel kernel_mul_mat_f16_f32_mrow_r2   = nullptr;
-@@ -2348,8 +2349,12 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
+@@ -2348,8 +2350,12 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
  #else
          const std::string kernel_src = read_file("mul_mv_f16_f32_1row.cl");
  #endif
 +        // GQZ_CL_1ROW=0 leaves llama.cpp's scattered loads on Intel
 +        const char * gqz_1row_env = getenv("GQZ_CL_1ROW");
-+        const bool gqz_1row = backend_ctx->gpu_family == INTEL && gqz_1row_env != nullptr && atoi(gqz_1row_env) != 0;
++        const bool gqz_1row = backend_ctx->gpu_family == INTEL && (gqz_1row_env == nullptr || atoi(gqz_1row_env) != 0);
 +        backend_ctx->gqz_1row_simd16 = gqz_1row;
          backend_ctx->program_mul_mv_f16_f32_1row =
 -            build_program_from_source(backend_ctx, kernel_src.c_str(), compile_opts);
@@ -4263,19 +4303,221 @@ index de93b0134..d3f8ed798 100644
  
          CL_CHECK((backend_ctx->kernel_mul_mat_f16_f32_1row = clCreateKernel(backend_ctx->program_mul_mv_f16_f32_1row, "kernel_mul_mat_f16_f32_1row", &err), err));
          GGML_LOG_CONT(".");
-@@ -5523,6 +5528,11 @@ static std::string ggml_opencl_fa_compile_opts(ggml_backend_opencl_context * bac
+@@ -5523,6 +5529,11 @@ static std::string ggml_opencl_fa_compile_opts(ggml_backend_opencl_context * bac
  
      if (backend_ctx->gpu_family == INTEL) {
          opts += " -D FA_SG=32";
-+        // GQZ_CL_FA: bit 0, sub-group reductions at the end of q1; bit 1, Q in registers
++        // GQZ_CL_FA: bit 0, sub-group reductions at the end of q1, on by default (0.36x attention, RESULTS.md section 43); bit 1, Q in registers, slower
 +        const char * gqz_fa_env = getenv("GQZ_CL_FA");
-+        const int gqz_fa = gqz_fa_env ? atoi(gqz_fa_env) : 0;
++        const int gqz_fa = gqz_fa_env ? atoi(gqz_fa_env) : 1;
 +        if (gqz_fa & 1) opts += " -D GQZ_FA_REDUCE";
 +        if (gqz_fa & 2) opts += " -D GQZ_FA_Q_PRIVATE";
      }
  
      const bool is_split = variant == FA_VARIANT_F32_F16_SPLIT ||
-@@ -25016,6 +25026,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+@@ -23727,8 +23738,201 @@ static cl_mem ggml_cl_img_pool_get_or_create(
+     return img;
+ }
+ 
++// ---- idx8 weights kept coded on the device (idx8_fused.cl) ----
++struct gqz_idx8_cl_unit {
++    cl_mem luts, words, sm, starts, mlut;
++    cl_kernel kernel;
++    int n_luts, ne0, ne1, bpr;
++};
++static std::unordered_map<const ggml_tensor *, gqz_idx8_cl_unit> g_gqz_idx8_cl;
++static cl_program g_gqz_idx8_program[2] = {nullptr, nullptr};
++
++// units.multi_lut of idx8-kernels/cuda, 12 bits: symbols from bit 0, total length at bit 24, count at bit 28
++static std::vector<uint32_t> gqz_idx8_multi_lut(const uint8_t * luts, uint32_t rows) {
++    constexpr int BITS = 12;
++    const uint8_t * lens = luts + (size_t) (rows - 1) * 256;
++    std::vector<int32_t> one(1 << BITS);
++    for (uint32_t x = 0; x < one.size(); x++) {
++        int agreed = -1;
++        bool ok = true;
++        for (uint32_t c = 0; c < (1u << (16 - BITS)); c++) {
++            const uint32_t w = ((x << (16 - BITS)) | c) << 16;
++            const int v = luts[(w >> 24) & 0xFF];
++            int sym = v;
++            if (v >= 240) {
++                const uint32_t table = 256 - v;
++                if (table >= rows) { ok = false; continue; }
++                sym = luts[(size_t) table * 256 + ((w >> 16) & 0xFF)];
++            }
++            ok = ok && sym < 240 && (agreed < 0 || agreed == sym);
++            if (agreed < 0) agreed = sym;
++        }
++        const int sv = agreed < 0 ? 0 : (agreed > 255 ? 255 : agreed);
++        const int length = ok ? lens[sv] : 99;
++        one[x] = (ok && length <= BITS) ? (length << 8) | sv : 0;
++    }
++    std::vector<uint32_t> table(one.size());
++    for (uint32_t x = 0; x < one.size(); x++) {
++        uint32_t rest = x, used = 0, count = 0, syms = 0;
++        for (int k = 0; k < 3; k++) {
++            const int32_t e = one[rest];
++            const uint32_t ln = (uint32_t) e >> 8;
++            if (e == 0 || used + ln > (uint32_t) BITS) break;
++            syms |= ((uint32_t) e & 0xFF) << (8 * k);
++            used += ln;
++            count++;
++            rest = (rest << ln) & ((1u << BITS) - 1);
++        }
++        table[x] = syms | (used << 24) | (count << 28);
++    }
++    return table;
++}
++
++const char * ggml_backend_opencl_idx8_add(ggml_backend_buffer_type_t buft, const struct ggml_tensor * t,
++        const uint8_t * luts, uint32_t luts_rows, const uint8_t * exponent, size_t n_exponent, const uint8_t * sm, size_t n_sm,
++        const uint8_t * lengths, size_t n_lengths, const uint32_t * superblocks, const uint32_t * esc_blocks, const uint32_t * esc_lengths, size_t n_esc,
++        uint32_t minlen, size_t * out_bytes) {
++    ggml_backend_opencl_context * backend_ctx = ggml_cl_init(buft->device);
++    if (backend_ctx->gpu_family != INTEL) return "only Intel";
++    const int bpr = (int) (t->ne[0] / 64);
++    if (t->ne[0] % 64 != 0 || bpr % 16 != 0 || t->ne[2] != 1 || t->ne[3] != 1) return "shape not supported";
++    const int which = bpr == 16 ? 0 : 1;
++    if (!g_gqz_idx8_program[which]) {
++#ifdef GGML_OPENCL_EMBED_KERNELS
++        const std::string kernel_src {
++            #include "idx8_fused.cl.h"
++        };
++#else
++        const std::string kernel_src = read_file("idx8_fused.cl");
++#endif
++        g_gqz_idx8_program[which] = build_program_from_source(backend_ctx, kernel_src.c_str(), backend_ctx->kernel_compile_opts + (which == 0 ? " -D GQZ_BPR_16=1" : " -D GQZ_BPR_16=0"));
++    }
++    // units.words_be
++    const size_t pad = (4 - n_exponent % 4) % 4 + 8;
++    std::vector<uint32_t> words((n_exponent + pad) / 4, 0);
++    for (size_t i = 0; i < n_exponent; i++) words[i >> 2] |= (uint32_t) exponent[i] << (24 - 8 * (i & 3));
++    // first bit of each block, from the superblocks and lengths
++    std::vector<uint32_t> starts(n_lengths);
++    uint32_t bit = 0;
++    size_t esc = 0;
++    for (size_t b = 0; b < n_lengths; b++) {
++        if ((b & 31) == 0) bit = superblocks[b >> 5];
++        starts[b] = bit;
++        uint32_t len = (uint32_t) lengths[b] + minlen;
++        if (lengths[b] == 255) {
++            while (esc < n_esc && esc_blocks[esc] < (uint32_t) b) esc++;
++            if (esc >= n_esc || esc_blocks[esc] != (uint32_t) b) return "escape not found";
++            len = esc_lengths[esc];
++        }
++        bit += len;
++    }
++    const std::vector<uint32_t> table = gqz_idx8_multi_lut(luts, luts_rows);
++    cl_int err;
++    gqz_idx8_cl_unit u = {};
++    const auto up = [&](const void * p, size_t n) {
++        cl_mem m = clCreateBuffer(backend_ctx->context, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, n, const_cast<void *>(p), &err);
++        CL_CHECK(err);
++        return m;
++    };
++    u.luts = up(luts, (size_t) luts_rows * 256);
++    u.words = up(words.data(), words.size() * 4);
++    u.sm = up(sm, n_sm);
++    u.starts = up(starts.data(), starts.size() * 4);
++    u.mlut = up(table.data(), table.size() * 4);
++    CL_CHECK((u.kernel = clCreateKernel(g_gqz_idx8_program[which], "gqz_fused_idx8", &err), err));
++    u.n_luts = (int) luts_rows;
++    u.ne0 = (int) t->ne[0];
++    u.ne1 = (int) t->ne[1];
++    u.bpr = bpr;
++    g_gqz_idx8_cl[t] = u;
++    if (out_bytes) *out_bytes = (size_t) luts_rows * 256 + words.size() * 4 + n_sm + starts.size() * 4 + table.size() * 4;
++    return nullptr;
++}
++
++const char * ggml_backend_opencl_idx8_check(ggml_backend_buffer_type_t buft, const struct ggml_tensor * t, const uint16_t * truth, bool f16) {
++    ggml_backend_opencl_context * backend_ctx = ggml_cl_init(buft->device);
++    const gqz_idx8_cl_unit & u = g_gqz_idx8_cl.at(t);
++    if (!f16) return "this check is for F16";
++    cl_int err;
++    std::vector<float> x(u.ne0, 0.0f), y(u.ne1, 0.0f);
++    cl_mem bx = clCreateBuffer(backend_ctx->context, CL_MEM_READ_WRITE, x.size() * 4, nullptr, &err);
++    CL_CHECK(err);
++    cl_mem by = clCreateBuffer(backend_ctx->context, CL_MEM_READ_WRITE, y.size() * 4, nullptr, &err);
++    CL_CHECK(err);
++    cl_kernel k = u.kernel;
++    CL_CHECK(clSetKernelArg(k, 0, sizeof(cl_mem), &u.luts));
++    CL_CHECK(clSetKernelArg(k, 1, sizeof(int), &u.n_luts));
++    CL_CHECK(clSetKernelArg(k, 2, sizeof(cl_mem), &u.words));
++    CL_CHECK(clSetKernelArg(k, 3, sizeof(cl_mem), &u.sm));
++    CL_CHECK(clSetKernelArg(k, 4, sizeof(cl_mem), &u.starts));
++    CL_CHECK(clSetKernelArg(k, 5, sizeof(cl_mem), &u.mlut));
++    CL_CHECK(clSetKernelArg(k, 6, sizeof(cl_mem), &bx));
++    cl_ulong zero = 0;
++    CL_CHECK(clSetKernelArg(k, 7, sizeof(cl_ulong), &zero));
++    CL_CHECK(clSetKernelArg(k, 8, sizeof(cl_mem), &by));
++    CL_CHECK(clSetKernelArg(k, 9, sizeof(cl_ulong), &zero));
++    CL_CHECK(clSetKernelArg(k, 10, sizeof(int), &u.bpr));
++    long long wrong = 0, zeros = 0, flushed = 0, total = 0;
++    int first_r = -1, first_c = -1;
++    size_t global[] = { (size_t) u.ne1 * u.bpr }, local[] = { (size_t) u.bpr };
++    for (int c = 0; c < u.ne0; c++) {
++        x[c] = 1.0f;
++        CL_CHECK(clEnqueueWriteBuffer(backend_ctx->queue, bx, CL_TRUE, 0, x.size() * 4, x.data(), 0, nullptr, nullptr));
++        CL_CHECK(clEnqueueNDRangeKernel(backend_ctx->queue, k, 1, nullptr, global, local, 0, nullptr, nullptr));
++        CL_CHECK(clEnqueueReadBuffer(backend_ctx->queue, by, CL_TRUE, 0, y.size() * 4, y.data(), 0, nullptr, nullptr));
++        x[c] = 0.0f;
++        for (int r = 0; r < u.ne1; r++) {
++            const uint16_t h = truth[(size_t) r * u.ne0 + c];
++            const float want = ggml_fp16_to_fp32((ggml_fp16_t) h);
++            uint32_t a, b;
++            memcpy(&a, &y[r], 4);
++            memcpy(&b, &want, 4);
++            total++;
++            if (a == b) continue;
++            if ((b & 0x7FFFFFFFu) == 0 && (a & 0x7FFFFFFFu) == 0) { zeros++; continue; }
++            if ((b & 0x7F800000u) == 0 && (a & 0x7FFFFFFFu) == 0) { flushed++; continue; }
++            if (wrong == 0) { first_r = r; first_c = c; }
++            wrong++;
++        }
++    }
++    clReleaseMemObject(bx);
++    clReleaseMemObject(by);
++    fprintf(stderr, "IDX8_CHECK %s: %lld weights, %lld wrong, %lld zero signs, %lld flushed; first wrong row %d col %d\n", t->name, total, wrong, zeros, flushed, first_r, first_c);
++    return nullptr;
++}
++
++static bool gqz_idx8_cl_mul_mat(ggml_backend_opencl_context * backend_ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
++    const auto it = g_gqz_idx8_cl.find(src0);
++    if (it == g_gqz_idx8_cl.end()) return false;
++    const gqz_idx8_cl_unit & u = it->second;
++    GGML_ASSERT(src1->ne[2] == 1 && src1->ne[3] == 1);
++    const ggml_tensor_extra_cl * ex = (const ggml_tensor_extra_cl *) src1->extra;
++    const ggml_tensor_extra_cl * ed = (const ggml_tensor_extra_cl *) dst->extra;
++    cl_kernel k = u.kernel;
++    CL_CHECK(clSetKernelArg(k, 0, sizeof(cl_mem), &u.luts));
++    CL_CHECK(clSetKernelArg(k, 1, sizeof(int), &u.n_luts));
++    CL_CHECK(clSetKernelArg(k, 2, sizeof(cl_mem), &u.words));
++    CL_CHECK(clSetKernelArg(k, 3, sizeof(cl_mem), &u.sm));
++    CL_CHECK(clSetKernelArg(k, 4, sizeof(cl_mem), &u.starts));
++    CL_CHECK(clSetKernelArg(k, 5, sizeof(cl_mem), &u.mlut));
++    CL_CHECK(clSetKernelArg(k, 6, sizeof(cl_mem), &ex->data_device));
++    CL_CHECK(clSetKernelArg(k, 8, sizeof(cl_mem), &ed->data_device));
++    CL_CHECK(clSetKernelArg(k, 10, sizeof(int), &u.bpr));
++    size_t global[] = { (size_t) u.ne1 * u.bpr }, local[] = { (size_t) u.bpr };
++    // one launch per column
++    for (int64_t c = 0; c < src1->ne[1]; c++) {
++        const cl_ulong xo = ex->offset + src1->view_offs + (cl_ulong) c * src1->nb[1];
++        const cl_ulong yo = ed->offset + dst->view_offs + (cl_ulong) c * dst->nb[1];
++        CL_CHECK(clSetKernelArg(k, 7, sizeof(cl_ulong), &xo));
++        CL_CHECK(clSetKernelArg(k, 9, sizeof(cl_ulong), &yo));
++        backend_ctx->enqueue_ndrange_kernel(k, 1, global, local, dst);
++    }
++    return true;
++}
++
+ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+     GGML_ASSERT(src0);
++    if (!g_gqz_idx8_cl.empty() && gqz_idx8_cl_mul_mat((ggml_backend_opencl_context *) backend->context, src0, src1, dst)) return;
+     GGML_ASSERT(src0->extra);
+     GGML_ASSERT(src1);
+     GGML_ASSERT(src1->extra);
+@@ -25016,6 +25220,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
                          use_f16_mrow = true;
                      } else {
                          kernel = backend_ctx->kernel_mul_mat_f16_f32_1row;
@@ -4348,6 +4590,104 @@ index d1cc14801..55bb7536e 100644
      } else if (tid == 0) {
          FA_UNROLL
          for (int i = 0; i < DV_VEC; ++i) o_row[i] = (O_DATA_TYPE4)(0.0f);
+diff --git a/ggml/src/ggml-opencl/kernels/idx8_fused.cl b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
+new file mode 100644
+index 000000000..849e2ef2f
+--- /dev/null
++++ b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
+@@ -0,0 +1,92 @@
++// idx8 weights decoded while multiplying by one vector, for Intel Gen9 in SIMD16: one block of 64 weights per lane, one row per work-group.
++// Port of fused_mmvf_idx8_f16 (ggml-cuda/idx8-kernels.inc). No prefix sum over the sub-group: a block's first bit comes from a table, since the sub-groups here do not line up
++// with idx8's groups of 32 blocks.
++#pragma OPENCL EXTENSION cl_khr_fp16 : enable
++#pragma OPENCL EXTENSION cl_intel_subgroups : enable
++#pragma OPENCL EXTENSION cl_intel_required_subgroup_size : enable
++
++__attribute__((intel_reqd_sub_group_size(16)))
++kernel void gqz_fused_idx8(
++        global const uchar * luts, int n_luts,
++        global const uint * words,
++        global const uchar * sign_mantissa,
++        global const uint * starts,
++        global const uint * mlut,
++        global const char * xin, ulong x_offset,
++        global char * out, ulong y_offset,
++        int bpr) {
++    const int tid = get_local_id(0);
++    const int row = get_group_id(0);
++    const int lb = row * bpr + tid;
++    const uint p = starts[lb];
++    uint wi = p >> 5;
++    const int sh = p & 31;
++    ulong buf = ((((ulong) words[wi]) << 32) | (ulong) words[wi + 1]) << sh;
++    int nb = 64 - sh;
++    wi += 2;
++    global const float * x = (global const float *) (xin + x_offset) + tid * 64;
++    global const uchar * smb = sign_mantissa + (ulong) lb * 64;
++    global const uchar * lens = luts + (n_luts - 1) * 256;
++    ulong e_lo = 0;
++    uint e_hi = 0;
++    int have = 0;
++    float acc = 0.0f;
++    for (int k = 0; k < 64; k += 8) {
++        while (have < 8) {
++            if (nb < 32) {
++                buf |= ((ulong) words[wi++]) << (32 - nb);
++                nb += 32;
++            }
++            const uint m = mlut[(uint) (buf >> 52)];
++            const int kk = (int) (m >> 28);
++            uint syms;
++            int taken, l;
++            if (kk != 0) {
++                syms = m & 0xFFFFFFu;
++                taken = kk;
++                l = (int) (m >> 24) & 15;
++            } else {
++                const uint w = (uint) (buf >> 32);
++                int shift = 24;
++                uchar v = luts[(w >> 24) & 0xFF];
++                while (v >= 240 && shift > 0) {
++                    const int table_i = 256 - v;
++                    shift -= 8;
++                    v = luts[table_i * 256 + ((w >> shift) & 0xFF)];
++                }
++                syms = v;
++                taken = 1;
++                l = lens[v];
++            }
++            e_lo |= ((ulong) syms) << (8 * have);
++            if (have + taken > 8) e_hi |= syms >> (8 * (8 - have));
++            buf <<= l;
++            nb -= l;
++            have += taken;
++        }
++        const ushort8 e16 = convert_ushort8(as_uchar8(e_lo));
++        const ushort8 sm16 = convert_ushort8(vload8(0, smb + k));
++        const float8 xs = vload8(0, x + k);
++        // sign, exponent, 3 low mantissa bits, 7 high mantissa bits, as idx8 stores F16; then F16's order
++        const ushort8 w = ((sm16 & (ushort) 0x80) << 8) | ((e16 >> 1) << 8) | ((e16 & (ushort) 1) << 7) | (sm16 & (ushort) 0x7F);
++        const ushort8 v = (w & (ushort) 0xFC00) | ((w & (ushort) 0x7F) << 3) | ((w >> 7) & (ushort) 7);
++        const float8 f = convert_float8(as_half8(v));
++        acc = mad(f.s0, xs.s0, acc);
++        acc = mad(f.s1, xs.s1, acc);
++        acc = mad(f.s2, xs.s2, acc);
++        acc = mad(f.s3, xs.s3, acc);
++        acc = mad(f.s4, xs.s4, acc);
++        acc = mad(f.s5, xs.s5, acc);
++        acc = mad(f.s6, xs.s6, acc);
++        acc = mad(f.s7, xs.s7, acc);
++        e_lo = (ulong) e_hi;
++        e_hi = 0;
++        have -= 8;
++    }
++#if GQZ_BPR_16
++    const float y = sub_group_reduce_add(acc);
++#else
++    const float y = work_group_reduce_add(acc);
++#endif
++    if (tid == 0) *((global float *) (out + y_offset) + row) = y;
++}
 diff --git a/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl b/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
 index a9c649a52..13f2d9029 100644
 --- a/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
@@ -5701,17 +6041,20 @@ index 000000000..6864c157e
 +// decode into dst (llama_idx8_nelements(v) BF16 values) with n_threads threads; returns an empty string on success
 +std::string llama_idx8_decode(const llama_idx8_view & v, uint16_t * dst, int n_threads);
 diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
-index bc93c6f9e..b18f27197 100644
+index bc93c6f9e..fab053122 100644
 --- a/src/llama-model-loader.cpp
 +++ b/src/llama-model-loader.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,9 @@
  #include "llama-model-loader.h"
 +#include "llama-gqz.h"
 +#include "llama-idx8.h"
++#ifdef GGML_USE_OPENCL
++#include "ggml-opencl.h"
++#endif
  
  #include "ggml-alloc.h"
  #include "ggml.h"
-@@ -10,8 +12,12 @@
+@@ -10,8 +15,12 @@
  #include <array>
  #include <cinttypes>
  #include <cstdint>
@@ -5724,7 +6067,7 @@ index bc93c6f9e..b18f27197 100644
  #include <regex>
  #include <unordered_set>
  
-@@ -534,7 +540,7 @@ llama_model_loader::llama_model_loader(
+@@ -534,7 +543,7 @@ llama_model_loader::llama_model_loader(
          struct gguf_context * meta,
          llama_model_set_tensor_data_t set_tensor_data,
          void * set_tensor_data_ud,
@@ -5733,7 +6076,7 @@ index bc93c6f9e..b18f27197 100644
          std::vector<std::string> & splits,
          FILE * file,
          llama_load_mode load_mode,
-@@ -544,6 +550,38 @@ llama_model_loader::llama_model_loader(
+@@ -544,6 +553,38 @@ llama_model_loader::llama_model_loader(
          const llama_model_kv_override * param_overrides_p,
          const llama_model_tensor_buft_override * param_tensor_buft_overrides_p)
          : metadata(meta), set_tensor_data(set_tensor_data), set_tensor_data_ud(set_tensor_data_ud) {
@@ -5772,7 +6115,7 @@ index bc93c6f9e..b18f27197 100644
      int trace = 0;
      if (getenv("LLAMA_TRACE")) {
          trace = atoi(getenv("LLAMA_TRACE"));
-@@ -715,6 +753,8 @@ llama_model_loader::llama_model_loader(
+@@ -715,6 +756,8 @@ llama_model_loader::llama_model_loader(
          llm_kv = LLM_KV(llm_arch_from_string(arch_name));
      }
  
@@ -5781,7 +6124,7 @@ index bc93c6f9e..b18f27197 100644
      n_kv      = gguf_get_n_kv(metadata);
      n_tensors = weights_map.size();
  
-@@ -831,10 +871,66 @@ llama_model_loader::llama_model_loader(
+@@ -831,10 +874,66 @@ llama_model_loader::llama_model_loader(
          LLAMA_LOG_WARN("%s: mmap is not supported on this platform\n", __func__);
          this->use_mmap = false;
      }
@@ -5848,7 +6191,7 @@ index bc93c6f9e..b18f27197 100644
  }
  
  std::string llama_model_loader::get_arch_name() const {
-@@ -1340,7 +1436,7 @@ struct ggml_tensor * llama_model_loader::create_tensor(
+@@ -1340,7 +1439,7 @@ struct ggml_tensor * llama_model_loader::create_tensor(
          return NULL;
      }
  
@@ -5857,7 +6200,7 @@ index bc93c6f9e..b18f27197 100644
          // the decision must not depend on the load mode, or the memory-fit pass (no_alloc, no mmap)
          is_lazy = lazy.add(tn.str(), cur, no_alloc ? nullptr : &require_weight(tn.str().c_str()));
      }
-@@ -1535,6 +1631,12 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
+@@ -1535,6 +1634,12 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
  
      if (use_mmap) {
          data = (const uint8_t *) mappings.at(w.idx)->addr() + w.offs + offs;
@@ -5870,11 +6213,34 @@ index bc93c6f9e..b18f27197 100644
      } else {
          GGML_ASSERT(buf != nullptr);
          GGML_ASSERT(w.idx < files.size());
-@@ -1550,6 +1652,78 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
+@@ -1550,6 +1655,101 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
      return data;
  }
  
 +ggml_backend_buffer_t llama_model_loader::gqz_live_assign(ggml_context * ctx, ggml_backend_buffer_type_t buft) {
++#ifdef GGML_USE_OPENCL
++    // LLAMA_IDX8_CL: idx8 tensors of layers and the output matrix stay coded on the OpenCL device. They take no room in a buffer of their own: only idx8_fused.cl reads them
++    if (idx8_n > 0 && getenv("LLAMA_IDX8_CL") && !no_alloc && !ggml_backend_buft_is_host(buft)) {
++        std::vector<ggml_tensor *> coded;
++        for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != nullptr; t = ggml_get_next_tensor(ctx, t)) {
++            const auto * w = get_weight(ggml_get_name(t));
++            if (!w || w->idx8_size == 0 || ggml_n_dims(t) != 2 || t->ne[0] % 1024 != 0) continue;
++            if (strncmp(ggml_get_name(t), "blk.", 4) != 0 && strcmp(ggml_get_name(t), "output.weight") != 0 && strcmp(ggml_get_name(t), "token_embd.weight") != 0) continue;
++            coded.push_back(t);
++        }
++        if (coded.empty()) return nullptr;
++        ggml_backend_buffer_t buf = ggml_backend_buft_alloc_buffer(buft, 64);
++        if (!buf) throw std::runtime_error("LLAMA_IDX8_CL: no buffer");
++        char * base = (char *) ggml_backend_buffer_get_base(buf);
++        for (ggml_tensor * t : coded) {
++            t->buffer = buf;
++            t->data = base;
++            idx8_cl[t] = buft;
++        }
++        LLAMA_LOG_INFO("%s: LLAMA_IDX8_CL: %zu tensors stay coded\n", __func__, coded.size());
++        return buf;
++    }
++#endif
 +    const char * mode = getenv("LLAMA_GQZ_LIVE");
 +    int device = -1;
 +    if ((!gqz && idx8_n == 0) || !mode || no_alloc || getenv("LLAMA_GQZ_NOGPU") || ggml_backend_buft_is_host(buft) || sscanf(ggml_backend_buft_name(buft), "CUDA%d", &device) != 1) {
@@ -5949,7 +6315,7 @@ index bc93c6f9e..b18f27197 100644
  bool llama_model_loader::load_all_data(
          struct ggml_context * ctx,
          std::vector<ggml_backend_buffer_t> & bufs,
-@@ -1696,9 +1870,123 @@ bool llama_model_loader::load_all_data(
+@@ -1696,9 +1896,144 @@ bool llama_model_loader::load_all_data(
  
          size_t n_size = ggml_nbytes(cur);
  
@@ -5964,6 +6330,27 @@ index bc93c6f9e..b18f27197 100644
 +            if (err.empty() && llama_idx8_nelements(v) != ggml_nelements(cur)) {
 +                err = "element count differs from the tensor's";
 +            }
++#ifdef GGML_USE_OPENCL
++            if (err.empty() && idx8_cl.count(cur)) {
++                size_t used = 0;
++                const char * cl_err = ggml_backend_opencl_idx8_add(idx8_cl.at(cur), cur, v.luts, v.luts_rows, v.exponent, v.n_exponent, v.sm, v.n_sm, v.lengths, v.n_lengths, v.superblocks, v.esc_blocks, v.esc_lengths, v.n_esc, v.minlen, &used);
++                if (cl_err) throw std::runtime_error(format("tensor '%s': idx8 on OpenCL: %s", ggml_get_name(cur), cl_err));
++                idx8_cl_bytes += used;
++                static int cl_checked = 0;
++                if (getenv("LLAMA_IDX8_CHECK") && (!getenv("LLAMA_IDX8_CHECK_MAX") || cl_checked++ < atoi(getenv("LLAMA_IDX8_CHECK_MAX")))) {
++                    std::vector<uint16_t> truth(ggml_nelements(cur));
++                    err = llama_idx8_decode(v, truth.data(), (int) std::thread::hardware_concurrency());
++                    if (err.empty()) {
++                        const char * why = ggml_backend_opencl_idx8_check(idx8_cl.at(cur), cur, truth.data(), v.f16 != 0);
++                        if (why) err = why;
++                    }
++                    if (!err.empty()) throw std::runtime_error(format("tensor '%s': %s", ggml_get_name(cur), err.c_str()));
++                }
++                idx8_ms += (ggml_time_us() - t0) / 1000.0;
++                size_done += n_size;
++                continue;
++            }
++#endif
 +            if (err.empty() && gqz_live.count(cur)) {
 +                const auto & [live_group, live_device] = gqz_live.at(cur);
 +                err = llama_gqz_live_add_idx8(v, live_device, cur, live_group, cur == gqz_live_lazy ? nullptr : cur->data, n_size);
@@ -6074,7 +6461,7 @@ index bc93c6f9e..b18f27197 100644
              const auto & mapping = mappings.at(weight->idx);
              uint8_t * data = (uint8_t *) mapping->addr() + weight->offs;
  
-@@ -1840,6 +2128,32 @@ bool llama_model_loader::load_all_data(
+@@ -1840,6 +2175,32 @@ bool llama_model_loader::load_all_data(
  
      // check if this is the last call and do final cleanup
      if (size_done >= size_data) {
@@ -6108,7 +6495,7 @@ index bc93c6f9e..b18f27197 100644
          if (use_mmap) {
              for (uint32_t idx = 0; idx < mappings.size(); idx++) {
 diff --git a/src/llama-model-loader.h b/src/llama-model-loader.h
-index ed59079a4..fcd7b5537 100644
+index ed59079a4..b4c9f1793 100644
 --- a/src/llama-model-loader.h
 +++ b/src/llama-model-loader.h
 @@ -6,6 +6,7 @@
@@ -6131,7 +6518,7 @@ index ed59079a4..fcd7b5537 100644
          llama_tensor_weight(const llama_file * file, uint16_t idx, const struct gguf_context * gguf_ctx, ggml_tensor * tensor) : idx(idx), tensor(tensor) {
              const int tensor_idx = gguf_find_tensor(gguf_ctx,  ggml_get_name(tensor));
              if (tensor_idx < 0) {
-@@ -115,6 +121,15 @@ struct llama_model_loader {
+@@ -115,6 +121,17 @@ struct llama_model_loader {
          std::set<std::string>                  tensors;
      } lazy;
  
@@ -6140,6 +6527,8 @@ index ed59079a4..fcd7b5537 100644
 +    int gqz_checked = 0; // tensors compared with the CPU decoder (LLAMA_GQZ_GPU_CHECK)
 +    // tensors kept coded in device memory and decoded when their layer runs (LLAMA_GQZ_LIVE), with their group
 +    std::unordered_map<const ggml_tensor *, std::pair<int, int>> gqz_live; // group, device
++    std::unordered_map<const ggml_tensor *, ggml_backend_buffer_type_t> idx8_cl; // kept coded on an OpenCL device (LLAMA_IDX8_CL)
++    size_t idx8_cl_bytes = 0;
 +    const ggml_tensor * gqz_live_lazy = nullptr; // an output matrix kept coded with no decoded form yet (idx8, LLAMA_IDX8_FUSED)
 +    // gives the context's live tensors their addresses, all layers overlapping in one new buffer, returned (nullptr when none)
 +    ggml_backend_buffer_t gqz_live_assign(ggml_context * ctx, ggml_backend_buffer_type_t buft);
@@ -6147,7 +6536,7 @@ index ed59079a4..fcd7b5537 100644
      llama_files files;
      llama_ftype ftype;
      llama_fver  fver;
-@@ -238,6 +253,13 @@ struct llama_model_loader {
+@@ -238,6 +255,13 @@ struct llama_model_loader {
  
      void done_getting_tensors(bool partial = false) const;
  

@@ -1775,3 +1775,18 @@ Same measure, 3 processes in turn, `model-f16.gguf`, ms per token at the last ro
 - IN6. `GQZ_CL_FA=3`, also Q in registers: at most 90% of `GQZ_CL_FA=1`, if the compiler keeps it uniform; else it spills and is slower.
 - IN7. Together, at most 170 ms per token. Tokens as before or differing only by rounding: KLD against the plain build at batch 1 below 0.0001.
 
+Results of IN4-IN7, added 2026-11-07 (`results/intel/out_in2/run_in2.log`, `out_in2/p_*`; `out_in2_failed_compile/` holds the first attempt: Gen9 has no block reads in SIMD32, and I left out an `#else`). Measured, one HD Graphics 500, 3 processes in turn.
+
+- IN4 missed: block reads, in SIMD16, take MUL_MAT from 134 to 129 ms in the same run, not to at most 90. 1.19 GB of weights in 127 ms is 9.4 GB/s, so I read this as memory bandwidth, a hypothesis not tested directly.
+- IN5 held, past the mark: attention 110 to 40.5 ms; 250.5 to 180.4 ms per token. Same tokens.
+- IN6 missed: Q in registers takes attention back to 88 ms, so the compiler does not keep it uniform, or it spills. Left off.
+- IN7 half: 180 ms per token with `GQZ_CL_FA=1` alone, under 170 not reached, and the "together" I wrote included the slower setting. KLD did not run: my script passed `--no-mmap`, which that tool rejects.
+
+### idx8 kept coded on the HD 500 (written 2026-11-07, before building it; committed on its own)
+
+Attention reductions and block reads are now the default on Intel. `idx8_fused.cl`, F16, SIMD16, one block of 64 weights per lane, tables in global memory, and a table of each block's first bit, which costs 4 bytes per 64 weights. On `model-f16-idx8.gguf`, `LLAMA_IDX8_CL=1`. Estimates: the earlier OpenCL decoder reached 867 M weights per second here (`idx8-kernels/intel`), against about 4.7 G for this product.
+
+- IN8. `LLAMA_IDX8_CHECK=1`: each weight through products by basis vectors, 0 wrong over all coded tensors, zero signs and flushed values counted apart. A mutant kernel gives wrong weights.
+- IN9. 350-900 ms per token, 2-5x plain F16 at about 176 ms. Peak RSS at least 300 MiB lower. Decoding is what costs: this path is for memory, not speed, on this GPU.
+- IN10. Tokens equal or differing only by rounding: KLD against plain F16 at batch 1 below 0.0001.
+
