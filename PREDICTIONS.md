@@ -1819,3 +1819,18 @@ A read message per lane seems to be the cost. Against all three of IO1-IO3, at 5
 - IP2. `GQZ_X8`, the vector by one aligned `float8` read: at most 0.98x. Requires the row aligned to 32 bytes, which a graph tensor is expected to be.
 - IP3. Groups of 16 weights instead of 8, `GQZ_G16`, halving the reads of sign, mantissa and vector: at most 0.95x. 0 wrong.
 
+Results of IP1-IP3, added 2026-11-07 (`results/intel/out_ip/run_ip.log`). Measured, one HD Graphics 500, 3 processes in turn, last rounds, against 531.6-533.2 ms.
+
+- IP1 missed: one 64-bit read 529.9-550.7 ms, no gain.
+- IP2 missed: one `float8` read 529.8-533.7 ms, no gain.
+- IP3 held, narrowly: groups of 16, 505-507 ms, 0.95x. 0 wrong on 3 tensors. The kernel is now this variant alone; the other branches are out, and `run_ip.sh` ran on the patch of commit efe2782.
+
+### The final state on the HD 500 (written 2026-11-07, before this run; committed on its own)
+
+Against llama.cpp's kernels of the same commit (`GQZ_CL_FA=0 GQZ_CL_1ROW=0`), `model-f16.gguf`, 5 processes in turn.
+
+- IQ1. New kernels on plain F16: 0.70-0.74x. All weights coded: 1.9-2.2x llama.cpp's, 2.7-2.9x new kernels, peak RSS about 335 MiB below F16 with new kernels.
+- IQ2. 0 wrong over all 197 tensors; the mutant gives wrong weights. KLD -0.00000 for both at batch 1, against llama.cpp's kernels.
+- IQ3. A Q5_K_M file runs at 0.75-0.90x with the attention change: its product is not touched, and attention is a smaller share... of a smaller product is not known here, so this one is a guess.
+- IQ4. Prompt of 128 tokens, one launch per column on the coded path: at most 8x plain F16, since batches of columns have no kernel here.
+

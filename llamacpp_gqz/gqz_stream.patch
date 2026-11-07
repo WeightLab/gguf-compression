@@ -4594,13 +4594,13 @@ index d1cc14801..55bb7536e 100644
          for (int i = 0; i < DV_VEC; ++i) o_row[i] = (O_DATA_TYPE4)(0.0f);
 diff --git a/ggml/src/ggml-opencl/kernels/idx8_fused.cl b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
 new file mode 100644
-index 000000000..afe6108e4
+index 000000000..2fdbdb2cb
 --- /dev/null
 +++ b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,117 @@
 +// idx8 weights decoded while multiplying by one vector, for Intel Gen9 in SIMD16: one block of 64 weights per lane, one row per work-group.
 +// Port of fused_mmvf_idx8_f16 (ggml-cuda/idx8-kernels.inc). No prefix sum over the sub-group: a block's first bit comes from a table, since the sub-groups here do not line up
-+// with idx8's groups of 32 blocks.
++// with idx8's groups of 32 blocks. Groups of 16 weights, and aligned reads of whole vectors: RESULTS.md section 43 for what each choice gave on one HD Graphics 500.
 +#pragma OPENCL EXTENSION cl_khr_fp16 : enable
 +#pragma OPENCL EXTENSION cl_intel_subgroups : enable
 +
@@ -4620,53 +4620,28 @@ index 000000000..afe6108e4
 +    const uint p = starts[lb];
 +    uint wi = p >> 5;
 +    const int sh = p & 31;
-+#ifdef GQZ_U32
-+    // no 64-bit integers: b0 holds the next 32 bits of the stream, b1 the 32 after them, nb how many of the 64 are valid
++    // b0 holds the next 32 bits of the stream, b1 the 32 after them, nb how many of the 64 are valid
 +    const uint w0 = words[wi], w1 = words[wi + 1];
 +    uint b0 = sh ? (w0 << sh) | (w1 >> (32 - sh)) : w0;
 +    uint b1 = sh ? w1 << sh : w1;
-+#else
-+    ulong buf = ((((ulong) words[wi]) << 32) | (ulong) words[wi + 1]) << sh;
-+#endif
 +    int nb = 64 - sh;
 +    wi += 2;
 +    global const float * x = (global const float *) (xin + x_offset) + tid * 64;
 +    global const uchar * smb = sign_mantissa + (ulong) lb * 64;
 +    global const uchar * lens = luts + (n_luts - 1) * 256;
-+#ifdef GQZ_U32
-+    uint e0 = 0, e1 = 0, e2 = 0;
-+#ifdef GQZ_G16
-+    uint e3 = 0, e4 = 0;
-+#endif
-+#else
-+    ulong e_lo = 0;
-+    uint e_hi = 0;
-+#endif
++    uint e0 = 0, e1 = 0, e2 = 0, e3 = 0, e4 = 0;  // symbols decoded and not yet used: up to 18 bytes
 +    int have = 0;
 +    float acc = 0.0f;
-+#ifdef GQZ_G16
-+#define GQZ_GROUP 16
-+#else
-+#define GQZ_GROUP 8
-+#endif
-+    for (int k = 0; k < 64; k += GQZ_GROUP) {
-+        while (have < GQZ_GROUP) {
++    for (int k = 0; k < 64; k += 16) {
++        while (have < 16) {
 +            if (nb < 32) {
 +                const uint word = words[wi++];
-+#ifdef GQZ_U32
 +                // nb < 32: every valid bit is in b0, and b1 is empty
 +                b0 |= nb ? word >> nb : word;
 +                b1 = nb ? word << (32 - nb) : 0;
-+#else
-+                buf |= ((ulong) word) << (32 - nb);
-+#endif
 +                nb += 32;
 +            }
-+#ifdef GQZ_U32
 +            const uint m = mlut[b0 >> 20];
-+#else
-+            const uint m = mlut[(uint) (buf >> 52)];
-+#endif
 +            const int kk = (int) (m >> 28);
 +            uint syms;
 +            int taken, l;
@@ -4675,11 +4650,7 @@ index 000000000..afe6108e4
 +                taken = kk;
 +                l = (int) (m >> 24) & 15;
 +            } else {
-+#ifdef GQZ_U32
 +                const uint w = b0;
-+#else
-+                const uint w = (uint) (buf >> 32);
-+#endif
 +                int shift = 24;
 +                uchar v = luts[(w >> 24) & 0xFF];
 +                while (v >= 240 && shift > 0) {
@@ -4691,29 +4662,19 @@ index 000000000..afe6108e4
 +                taken = 1;
 +                l = lens[v];
 +            }
-+#ifdef GQZ_U32
 +            const int bs = 8 * (have & 3);
 +            const uint low = syms << bs, high = bs ? syms >> (32 - bs) : 0;
-+#ifdef GQZ_G16
 +            if (have < 4) { e0 |= low; e1 |= high; } else if (have < 8) { e1 |= low; e2 |= high; } else if (have < 12) { e2 |= low; e3 |= high; } else { e3 |= low; e4 |= high; }
-+#else
-+            if (have < 4) { e0 |= low; e1 |= high; } else { e1 |= low; e2 |= high; }
-+#endif
 +            b0 = l ? (b0 << l) | (b1 >> (32 - l)) : b0;
 +            b1 = l ? b1 << l : b1;
-+#else
-+            e_lo |= ((ulong) syms) << (8 * have);
-+            if (have + taken > 8) e_hi |= syms >> (8 * (8 - have));
-+            buf <<= l;
-+#endif
 +            nb -= l;
 +            have += taken;
 +        }
-+#ifdef GQZ_G16
 +        const ushort16 e16 = convert_ushort16(as_uchar16((uint4) (e0, e1, e2, e3)));
 +        const ushort16 sm16 = convert_ushort16(as_uchar16(*(global const uint4 *) (smb + k)));
 +        global const float8 * xv = (global const float8 *) (x + k);
 +        const float16 xs = (float16) (xv[0], xv[1]);
++        // sign, exponent, 3 low mantissa bits, 7 high mantissa bits, as idx8 stores F16; then F16's order
 +        const ushort16 w = ((sm16 & (ushort) 0x80) << 8) | ((e16 >> 1) << 8) | ((e16 & (ushort) 1) << 7) | (sm16 & (ushort) 0x7F);
 +        const ushort16 v = (w & (ushort) 0xFC00) | ((w & (ushort) 0x7F) << 3) | ((w >> 7) & (ushort) 7);
 +        const float16 f = convert_float16(as_half16(v));
@@ -4738,50 +4699,7 @@ index 000000000..afe6108e4
 +        e2 = 0;
 +        e3 = 0;
 +        e4 = 0;
-+#else
-+#ifdef GQZ_U32
-+        const ushort8 e16 = convert_ushort8((uchar8) (as_uchar4(e0), as_uchar4(e1)));
-+#else
-+        const ushort8 e16 = convert_ushort8(as_uchar8(e_lo));
-+#endif
-+#if defined(GQZ_SM64)
-+        const ushort8 sm16 = convert_ushort8(as_uchar8(*(global const ulong *) (smb + k)));
-+#elif defined(GQZ_SM32)
-+        global const uint * smw = (global const uint *) (smb + k);
-+        const ushort8 sm16 = convert_ushort8((uchar8) (as_uchar4(smw[0]), as_uchar4(smw[1])));
-+#else
-+        const ushort8 sm16 = convert_ushort8(vload8(0, smb + k));
-+#endif
-+#if defined(GQZ_X8)
-+        const float8 xs = *(global const float8 *) (x + k);
-+#elif defined(GQZ_X4)
-+        global const float4 * xv = (global const float4 *) (x + k);
-+        const float8 xs = (float8) (xv[0], xv[1]);
-+#else
-+        const float8 xs = vload8(0, x + k);
-+#endif
-+        // sign, exponent, 3 low mantissa bits, 7 high mantissa bits, as idx8 stores F16; then F16's order
-+        const ushort8 w = ((sm16 & (ushort) 0x80) << 8) | ((e16 >> 1) << 8) | ((e16 & (ushort) 1) << 7) | (sm16 & (ushort) 0x7F);
-+        const ushort8 v = (w & (ushort) 0xFC00) | ((w & (ushort) 0x7F) << 3) | ((w >> 7) & (ushort) 7);
-+        const float8 f = convert_float8(as_half8(v));
-+        acc = mad(f.s0, xs.s0, acc);
-+        acc = mad(f.s1, xs.s1, acc);
-+        acc = mad(f.s2, xs.s2, acc);
-+        acc = mad(f.s3, xs.s3, acc);
-+        acc = mad(f.s4, xs.s4, acc);
-+        acc = mad(f.s5, xs.s5, acc);
-+        acc = mad(f.s6, xs.s6, acc);
-+        acc = mad(f.s7, xs.s7, acc);
-+#ifdef GQZ_U32
-+        e0 = e2;
-+        e1 = 0;
-+        e2 = 0;
-+#else
-+        e_lo = (ulong) e_hi;
-+        e_hi = 0;
-+#endif
-+#endif
-+        have -= GQZ_GROUP;
++        have -= 16;
 +    }
 +    float y = sub_group_reduce_add(acc);
 +#if !GQZ_BPR_16
