@@ -1949,3 +1949,29 @@ One GTX 1050 Ti, Qwen2.5-1.5B, `LLAMA_MMQ_OFF=1`, `-ub 512`, a wait around each 
 | Q8_0 | 382.9 | 811.3 | 2.119 | 13.4% | 1.835 |
 
 At 128 tokens the shares are 25.6-40.1% and the estimates 1.63-2.15x. So on this GPU the cuBLAS path loses in the product, not in dequantizing, and a faster dequantization, as Strata has on a P40 (`ATTRIBUTION.md`), would not change the choice of `mmq`. Not ported. Here Q6_K dequantizes 3.8 G values of 2 bytes in about 221 ms, 34 GB/s (estimate from those totals), against their 10 GB/s before their change, another kernel on another GPU.
+
+## 47. Keeping the GPU awake; attention's share of prompts (2026-11-07)
+
+One GTX 1050 Ti (driver 560.94, WSL2), repo commit 9d87f7b. Predictions AQ1-AQ4. Data in `results/generation/round39/` (`run_aq.sh`, `run_aq4.sh`, `run_aq.log`, `run_aq4.log`, `clock.csv`). The idea comes from Miner Llama (`ATTRIBUTION.md`); the code is ours: `LLAMA_GQZ_KEEPALIVE=1` starts a thread that launches a one-thread kernel spinning 50 ms on `%globaltimer`, again and again, on a stream of the lowest priority, and reports the clock it saw.
+
+**Keep-alive.** Generation of 128 tokens, median ms per token in the first timed round (round 0) of the first process of each; the run was stopped there, as each keep-alive process took 20-45 minutes.
+
+| file | off | on | on / off |
+|---|---|---|---|
+| `model-bf16.gguf` (Qwen3-0.6B) | 18.382 | 8,740.918 | 475.5 |
+| Llama-3.2-1B Q8_0 | 15.173 | 7,553.321 | 497.8 |
+| Gemma-2-2B Q4_K_M | 27.082 | 9,860.244 | 364.1 |
+
+Gemma "on" finished only round 0. Same tokens on and off for the two finished files. With it on, the SM clock read by the kernel was 1,682-1,683 MHz in every sample; `nvidia-smi` read 1,708 MHz in 7,565 of its 7,634 one-second samples over the whole run. So the clock stays up, but the model's kernels wait behind the spinning one. Hypothesis, not tested: under WSL2 (WDDM) kernels of two streams of one process do not run at once here, and stream priority does not reorder launches already queued; a 50 ms kernel then delays each node. A shorter spin or a pause between launches was not tried. Off by default.
+
+Without keep-alive (round 0): all coded `model-idx8.gguf` 21.047 ms, Llama-3.1-8B Q4_K_M with 10 layers on the GPU 117.791 ms; the same as the previous rounds.
+
+**Prompt of 512 tokens, share of node time** (`LLAMA_PROF=1 GGML_CUDA_PROF=1`, a wait after each node, so read shares only; round 1, `prof_*.err`, `PROF prompt1 node` lines):
+
+| file | MUL_MAT | FLASH_ATTN_EXT | RMS_NORM | ADD | GLU | others |
+|---|---|---|---|---|---|---|
+| Qwen2.5-1.5B Q6_K | 80.7% | 9.7% | 1.3% | 3.6% | 3.1% | 1.5% |
+| Qwen2.5-1.5B Q4_K_M | 79.6% | 10.4% | 1.4% | 3.6% | 3.4% | 1.5% |
+| Qwen3-0.6B BF16 | 65.6% | 20.0% | 8.7% | 2.4% | 2.1% | 1.1% |
+
+Attention is under the 30% we set as the threshold for writing a kernel, so none was written. On the BF16 file normalization (Qwen3 normalizes Q and K per head) is 8.7%.

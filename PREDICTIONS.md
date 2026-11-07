@@ -1910,3 +1910,9 @@ Miner Llama reports higher clocks and less time per token with a low-priority th
 - AQ3. Llama-3.1-8B Q4_K_M with 10 layers on the GPU, where the GPU waits on the CPU most of a token: at most 0.97x.
 - AQ4. At a prompt of 512 tokens, attention is under 30% of the node time on Q6_K, Q4_K_M and BF16 (a wait after each node, so read shares only). Above 30% a kernel for our shapes is worth writing. Miner Llama's takes heads of 128 or 256 and 8 query heads per KV head, which these models do not have (from `fattn-tile-pascal.cuh`), and stock already limits keys by the mask (`KV_max`).
 
+
+Results AQ (2026-11-07, RESULTS.md section 47). The run was stopped after round 1.
+- AQ1: missed. 364-498x slower with keep-alive, not 0.98-1.01x. The assumption that a low-priority one-thread kernel shares the GPU with the model was wrong here.
+- AQ2: not measured (stopped before the all-coded run with keep-alive); by AQ1, not expected to hold.
+- AQ3: not measured (same reason).
+- AQ4: held. Attention 9.7%, 10.4% and 20.0% of the prompt node time.

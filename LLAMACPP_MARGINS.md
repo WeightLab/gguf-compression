@@ -56,6 +56,8 @@ Niko1221/Strata at 146df3c, MIT, `bench/results/2026-10-12-p40-sm61-kernels/READ
 - ~~cuBLAS with FP16 operands picks by chunk size.~~ Not seen here over 14 sizes with cuBLAS 12.6 (section 45). Open from that table: 896 tokens slower per token than 1,024 on F16, F32 and BF16.
 - **An interleaved small-batch product with a table by shape** (`native_mmvq_il_kernel`): Q6_K 4 columns 189.3 to 127.4 us, IQ4_XS 2 columns 111.8 to 65.0, and one Q6_K column slower, so kept out.
 - ~~Tables in global memory.~~ 1.2x slower here (section 45).
+- ~~Keeping the GPU busy with a low-priority spinning kernel~~ (Miner Llama's `keepalive.cu`, `ATTRIBUTION.md`). The clock stays at 1,683 MHz, but generation is about 475x slower on this GTX 1050 Ti under WSL2 (section 47). Off by default (`LLAMA_GQZ_KEEPALIVE`).
+- **An attention kernel for prompts.** Attention is 9.7-10.4% of the node time of a 512-token prompt on Qwen2.5-1.5B Q6_K and Q4_K_M, and 20.0% on BF16 Qwen3-0.6B (section 47). That caps any gain from attention well below the product's share. Not written.
 
 Checked here, nothing to do: `mmv_bf16` and the fused kernel in groups of 16 already load through the read-only path, `LDG.E.CI` (`round23/sass_clean_*.txt`), whose loss cost Strata half its speed on the P40. MoE routing, expert caches and draft heads do not apply to our path. Their warning that a card past its thermal limit loses clock does not fit our two levels, whose clock is constant (section 39).
 
