@@ -1859,3 +1859,13 @@ Results of BF1-BF4, added 2026-11-07 (`results/intel/out_bf/table.txt`, `run_bf.
 
 The plain kernels were not covered by that mutant: a further one, values one bit off in place, gives tokens all 0 at both prompt sizes, against the real tokens. As it gains nothing measurable and costs 1.017x, keeping BF16 is off by default after this run (`GQZ_CL_BF16=1`); `run_bf.sh` ran with it on by default, on the patch of commit before this one.
 
+### Ideas from Strata on the GTX 1050 Ti (written 2026-11-07, before building them; committed on its own)
+
+Source, licence and what was taken: `ATTRIBUTION.md`. Their numbers are on other Pascal GPUs. 6 processes in turn, median of the last round per process, Qwen3-0.6B, on the patch as it stands (`mmv_bf16` about 18.5 ms, all coded about 22.2).
+
+- AM1. A row's sum by shuffles, no shared memory and no barrier per tile, when a row fits a warp (`GQZ_SHFL`): `mmv_bf16` and `mmv_f16` at most 0.97x. The sum's order changes, so tokens may differ by rounding on other files; on this one I expect the same.
+- AM2. The same in the fused kernels: at most 0.97x on BF16 all coded. 0 wrong.
+- AM3. The fused table read from global memory (`GQZ_FUSED_GLOBAL_TABLE`) at 11 bits: 0.95-1.05x. This frees 8 KiB per block, which registers then limit, not shared memory: no more blocks on BF16.
+- AM4. Global table at 12 bits, which costs no shared memory: at most the 11-bit global one, 0 wrong. Shuffles on top are the best of the five on BF16 and on `model-f16n`.
+- AM5. Prompts by size, F16 against F32, 128 to 4,000 tokens, in llama.cpp's own path: the ratio moves by at least 1.2x between sizes, if this GPU and cuBLAS 12.6 have the choice of kernel Strata measured on a P40 with 12.4. If it stays within 1.1x, this does not apply here.
+
