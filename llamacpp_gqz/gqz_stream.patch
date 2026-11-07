@@ -4238,23 +4238,32 @@ index c7acdacaf..043a4dc53 100644
  
      const float2 dm4f = __half22float2(dm4);
 diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
-index de93b0134..0c3a4870c 100644
+index de93b0134..d3f8ed798 100644
 --- a/ggml/src/ggml-opencl/ggml-opencl.cpp
 +++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
-@@ -2348,8 +2348,11 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
+@@ -882,6 +882,7 @@ struct ggml_backend_opencl_context {
+     cl_kernel kernel_mul_mat_f32_f32;
+     cl_kernel kernel_mul_mat_f16_f16;
+     cl_kernel kernel_mul_mat_f16_f32_1row;
++    bool gqz_1row_simd16 = false;  // that kernel in SIMD16: launched with 16 work-items per row
+     cl_program program_mul_mv_f16_f32_mrow;
+     cl_kernel kernel_mul_mat_f16_f32_mrow      = nullptr;  // multi-row decode GEMV (attn proj + lm_head)
+     cl_kernel kernel_mul_mat_f16_f32_mrow_r2   = nullptr;
+@@ -2348,8 +2349,12 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
  #else
          const std::string kernel_src = read_file("mul_mv_f16_f32_1row.cl");
  #endif
 +        // GQZ_CL_1ROW=0 leaves llama.cpp's scattered loads on Intel
 +        const char * gqz_1row_env = getenv("GQZ_CL_1ROW");
 +        const bool gqz_1row = backend_ctx->gpu_family == INTEL && gqz_1row_env != nullptr && atoi(gqz_1row_env) != 0;
++        backend_ctx->gqz_1row_simd16 = gqz_1row;
          backend_ctx->program_mul_mv_f16_f32_1row =
 -            build_program_from_source(backend_ctx, kernel_src.c_str(), compile_opts);
 +            build_program_from_source(backend_ctx, kernel_src.c_str(), gqz_1row ? compile_opts + " -D GQZ_1ROW_BLOCK" : compile_opts);
  
          CL_CHECK((backend_ctx->kernel_mul_mat_f16_f32_1row = clCreateKernel(backend_ctx->program_mul_mv_f16_f32_1row, "kernel_mul_mat_f16_f32_1row", &err), err));
          GGML_LOG_CONT(".");
-@@ -5523,6 +5526,11 @@ static std::string ggml_opencl_fa_compile_opts(ggml_backend_opencl_context * bac
+@@ -5523,6 +5528,11 @@ static std::string ggml_opencl_fa_compile_opts(ggml_backend_opencl_context * bac
  
      if (backend_ctx->gpu_family == INTEL) {
          opts += " -D FA_SG=32";
@@ -4266,8 +4275,16 @@ index de93b0134..0c3a4870c 100644
      }
  
      const bool is_split = variant == FA_VARIANT_F32_F16_SPLIT ||
+@@ -25016,6 +25026,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+                         use_f16_mrow = true;
+                     } else {
+                         kernel = backend_ctx->kernel_mul_mat_f16_f32_1row;
++                        if (backend_ctx->gqz_1row_simd16) nth0 = 16;
+                     }
+                 } else if (adreno_use_lane_split && ne00 >= 64 && ne00 <= 128) {
+                     kernel = backend_ctx->kernel_mul_mat_f16_f32_l4_dr_lq;
 diff --git a/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl b/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl
-index d1cc14801..4425785f0 100644
+index d1cc14801..55bb7536e 100644
 --- a/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl
 +++ b/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl
 @@ -720,13 +720,22 @@ __kernel void flash_attn_f32_f16_q1(
@@ -4304,7 +4321,7 @@ index d1cc14801..4425785f0 100644
      const ACC_TYPE l_red = sub_group_reduce_add(l_i);
  
      const ulong o_row_offset = batch_idx * o_nb3 + head_idx * o_nb1;
-@@ -801,6 +812,19 @@ __kernel void flash_attn_f32_f16_q1(
+@@ -801,6 +812,18 @@ __kernel void flash_attn_f32_f16_q1(
  
      if (l_final > 0.0f) {
          const ACC_TYPE l_inv = 1.0f / l_final;
@@ -4319,11 +4336,18 @@ index d1cc14801..4425785f0 100644
 +            red.s3 = sub_group_reduce_add(o_acc[i].s3);
 +            if (tid == 0) o_row[i] = CONVERT_O_DATA4(red * l_inv);
 +        }
-+        return;
-+#endif
++#else
          for (int i = 0; i < DV_VEC; i++) {
              local_o_comp[tid] = o_acc[i];
              sub_group_barrier(CLK_LOCAL_MEM_FENCE);
+@@ -813,6 +836,7 @@ __kernel void flash_attn_f32_f16_q1(
+                 o_row[i] = CONVERT_O_DATA4(local_o_comp[0] * l_inv);
+             }
+         }
++#endif
+     } else if (tid == 0) {
+         FA_UNROLL
+         for (int i = 0; i < DV_VEC; ++i) o_row[i] = (O_DATA_TYPE4)(0.0f);
 diff --git a/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl b/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
 index a9c649a52..13f2d9029 100644
 --- a/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
@@ -4338,7 +4362,7 @@ index a9c649a52..13f2d9029 100644
                  int scidx0 = (is < 4) ? is : (is + 4);
                  int scidx1 = (is < 4) ? is : (is - 4);
 diff --git a/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl b/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
-index eca45615e..de8068150 100644
+index eca45615e..188b413a3 100644
 --- a/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
 +++ b/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
 @@ -21,6 +21,10 @@
@@ -4347,27 +4371,31 @@ index eca45615e..de8068150 100644
  #endif
 +#ifdef GQZ_1ROW_BLOCK
 +#pragma OPENCL EXTENSION cl_intel_subgroups_short : enable
-+REQD_SUBGROUP_SIZE_32
++REQD_SUBGROUP_SIZE_16
 +#endif
  kernel void kernel_mul_mat_f16_f32_1row(
          global char * src0,
          ulong offset0,
-@@ -72,6 +76,29 @@ kernel void kernel_mul_mat_f16_f32_1row(
+@@ -72,6 +76,33 @@ kernel void kernel_mul_mat_f16_f32_1row(
      const bool row_aligned = (((ulong) x) & 7) == 0 && (((ulong) y) & 15) == 0;
  
      float sumf = 0;
 +#ifdef GQZ_1ROW_BLOCK
-+    // Gen9: a block read of 128 consecutive values per hardware thread, not one scattered load per lane (results/intel in gguf-compression)
++    // Gen9: a block read of 128 consecutive values per hardware thread, not one scattered load per lane. In SIMD16, as this GPU has no block reads in SIMD32
 +    if (ne00 >= 128 && ((((ulong) x) & 3) == 0) && (((ulong) y) & 3) == 0) {
 +        const int nb = ne00 / 128;
 +        for (int b = 0; b < nb; b++) {
-+            const ushort4 a4 = intel_sub_group_block_read_us4((const global ushort *) (x + b * 128));
-+            const float4 y4 = as_float4(intel_sub_group_block_read4((const global uint *) (y + b * 128)));
-+            const float4 x4 = convert_float4(as_half4(a4));
-+            sumf = mad(x4.s0, y4.s0, sumf);
-+            sumf = mad(x4.s1, y4.s1, sumf);
-+            sumf = mad(x4.s2, y4.s2, sumf);
-+            sumf = mad(x4.s3, y4.s3, sumf);
++            const ushort8 a8 = intel_sub_group_block_read_us8((const global ushort *) (x + b * 128));
++            const float8 y8 = as_float8(intel_sub_group_block_read8((const global uint *) (y + b * 128)));
++            const float8 x8 = convert_float8(as_half8(a8));
++            sumf = mad(x8.s0, y8.s0, sumf);
++            sumf = mad(x8.s1, y8.s1, sumf);
++            sumf = mad(x8.s2, y8.s2, sumf);
++            sumf = mad(x8.s3, y8.s3, sumf);
++            sumf = mad(x8.s4, y8.s4, sumf);
++            sumf = mad(x8.s5, y8.s5, sumf);
++            sumf = mad(x8.s6, y8.s6, sumf);
++            sumf = mad(x8.s7, y8.s7, sumf);
 +        }
 +        float all_sum = sub_group_reduce_add(sumf);
 +        if (get_sub_group_local_id() == 0) {
