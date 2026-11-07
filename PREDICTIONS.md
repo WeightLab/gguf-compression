@@ -1841,3 +1841,12 @@ Results of IQ1-IQ4, added 2026-11-07 (`results/intel/out_iq/table.txt`, `run_iq.
 - IQ3 held: Q5_K_M 0.844x, 2 processes only, and I had called this a guess.
 - IQ4 missed narrowly: a prompt of 128 tokens 45.39 s against 5.45 s, 8.32x, not at most 8x.
 
+### BF16 kept as BF16 on the HD 500 (written 2026-11-07, before building it; committed on its own)
+
+The author asked for a kernel so that BF16 works on Intel. Correction to `RESULTS.md` section 43: `ggml-opencl` does accept BF16 files, by converting weights to F16 at load, not as written there. F16 has 5 exponent bits and BF16 8, so conversion changes weights. New: 2-D BF16 weights stay as they are, with a BF16 form of the one-row and the tiled kernels, and of `idx8_fused.cl`. `model-bf16.gguf` and `model-idx8.gguf`, 5 processes in turn; the reference for values is the same file on 4 CPU threads, which has no conversion.
+
+- BF1. Plain, kept as BF16: 0.95-1.03x the conversion to F16, which ran at about 180 ms.
+- BF2. KLD against the CPU at batch 1: conversion above kept as BF16 by at least 3x, if conversion has a measurable effect at all at this printing. Tokens may differ.
+- BF3. All coded: 470-540 ms per token; 0 wrong over 197 tensors with BF16's values; a mutant gives wrong weights.
+- BF4. A prompt of 128 tokens, kept as BF16: within 1.10x of the conversion, with the tiled kernel.
+

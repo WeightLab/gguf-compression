@@ -1882,7 +1882,7 @@ I expected the 64-bit buffers to be the cost, 0.85x or better, and they are not.
 **What this path is for here.** It costs 2.8x in time and saves 331 MiB of 2,042 on a machine with 3.4 GB of RAM, so memory, not speed. Plain F16 stays the choice when memory allows. Coded and CUDA differ in why: on the GTX 1050 Ti decoding adds 1.19x; here 2.8x. Hypothesis: the plain product is already bound by memory, and decoding is not.
 
 **Limits.**
-- F16 only: `ggml-opencl` has no BF16 product. Shapes of 16, 32 or 48 blocks per row, as this model has.
+- ~~F16 only: `ggml-opencl` has no BF16 product.~~ *Corrected 2026-11-07: it takes BF16 files by converting weights to F16 at load, which changes them; section 44.* Shapes of 16, 32 or 48 blocks per row, as this model has.
 - A batch of columns is one launch per column: a prompt of 128 tokens takes 45.39 s against 5.45 s, 8.32x. Nothing is decoded once for several columns, as `LLAMA_GQZ_LIVE=1` does on CUDA.
 - The peak RSS includes the embedding decoded on the host, about 297 MiB (estimate: 155,582,464 weights of 2 bytes), not separated further.
 - Q5_K_M runs at 0.844x with the attention change, 387 against 459 ms, 2 processes. Its total is 2.16x F16's; its product is untouched and not looked at.
