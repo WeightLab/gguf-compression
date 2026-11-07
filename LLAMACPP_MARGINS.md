@@ -17,8 +17,8 @@ Status: open, unless it says otherwise.
 
 - ~~mul_mat_vec itself: 0.89x.~~ Done 2026-11-05: `mmv_bf16` by default, 0.87-0.91x (`RESULTS.md` section 33); `mmv_f16` 0.881x (section 35). One block per row in llama.cpp is what it replaces.
 - ~~Blocks per launch not understood.~~ Understood 2026-11-05: threads in flight, min(1,536 / T, 96 KiB / shared) blocks per SM on Pascal, section 33. Corrected 2026-11-06: the limit is registers, min(32, floor(65,536 / (T x registers)), 96 KiB / shared), section 38. Open within it: why generation jumps from 18.73 to 22.21 ms between 4,608 and 6,144 threads with the smallest T; 6,144 is the cap of 32 blocks per SM for T of 32.
-- **Decoding inside the product: 22.37 against 18.77 ms, 1.192x** on `model-bf16` (section 40), was 1.39x (section 34). Entries of 5 symbols with no store to shared memory were tried and are slower. 32 registers with no stack would allow 8 blocks per SM; not tried.
-- **F16 with low mantissa bits in use: 1.957x** (section 40), was 3.17x, most of it blocks that did not fit. A proxy file, and our kernel, not llama.cpp's. What is left is not separated from longer symbols. A separate path for these low bits not tried.
+- **Decoding inside the product: 21.27 against 18.59 ms, 1.145x** on `model-bf16` (section 45), was 1.39x (section 34). Entries of 5 symbols with no store to shared memory were tried and are slower. 32 registers with no stack would allow 8 blocks per SM; not tried.
+- **F16 with low mantissa bits in use: 1.820x** (section 45), was 3.17x, most of it blocks that did not fit. A proxy file, and our kernel, not llama.cpp's. What is left is not separated from longer symbols. A separate path for these low bits not tried.
 - **F16 per layer: 1.31x BF16 per layer** (section 35). Not located.
 - **Launching: 1.5-3.7 ms per token, estimate.** About 370 kernels. Fusing more nodes, or a per-layer kernel. CUDA graphs would cover it on Volta and newer; not on Pascal.
 - ~~llama.cpp's warps per block for quantized products on Pascal.~~ Done 2026-11-05 at one column: 1 warp, 0.69-0.89x (`RESULTS.md` section 36). Why it gains is not located; a cost per warp fits 1 to 4 warps, section 38.
@@ -50,12 +50,12 @@ Status: open, unless it says otherwise.
 
 Niko1221/Strata at 146df3c, MIT, `bench/results/2026-10-12-p40-sm61-kernels/README.md` and `docs/OLDER_GPUS.md`. Their numbers, on a Tesla P40 or a GP100 die, not reproduced here; nothing here was run from that code.
 
-- **Reduction without shared memory or a barrier per row** (`q8_sm60.cuh`, GP100): a shuffle over the row's lanes in place of `__syncthreads` and shared memory, because "the reduction costs more than the row". `mmv_bf16` and the fused kernels have 2 barriers per tile, and `mmv_bf16` 31 shared loads (our disassembly, sm_61). Rows of up to 32 blocks fit a warp.
+- ~~Reduction without shared memory or a barrier per row.~~ Done 2026-11-07 on the fused kernels, 0.92-0.96x; slower on `mmv_bf16`, `mmv_f16` (section 45).
 - **Activations copied once per block into shared memory** (same file), read with 16-byte shared loads. Their rate on that kernel: 220-270 against about 137-160 GB/s. Costs shared memory, which limits blocks at once (section 40).
 - **Dequantization, one thread per 8 values, 16-bit loads, one 16-byte store,** against one per 32 with byte loads: Q6_K 22.3x, Q4_K 5.2x, Q5_K 3.8x, IQ4_XS 3.6x, bitwise. Here dequantizing and cuBLAS is 1.5-5.2x `mmq` (section 37), not separated into its parts; a faster dequantization could move that on prompts, where k-quants gain nothing yet.
-- **cuBLAS with FP16 operands picks by chunk size:** on 12.4.5.8, 7.6 TFLOPS at some sizes and 4.3-4.6 at most others, with `cublasSgemm` on FP32 copies steadier. llama.cpp's `cublasGemmEx` path is the same call. Here cuBLAS is 12.6, and a sweep by prompt size has not been done. It would also read as noise between prompt sizes.
+- ~~cuBLAS with FP16 operands picks by chunk size.~~ Not seen here over 14 sizes with cuBLAS 12.6 (section 45). Open from that table: 896 tokens slower per token than 1,024 on F16, F32 and BF16.
 - **An interleaved small-batch product with a table by shape** (`native_mmvq_il_kernel`): Q6_K 4 columns 189.3 to 127.4 us, IQ4_XS 2 columns 111.8 to 65.0, and one Q6_K column slower, so kept out.
-- **Tables in global memory:** staged in shared memory they showed no end-to-end change on a P100. Our fused kernel holds its table in shared memory on Pascal, at a cost in blocks at once; global not tried since section 40.
+- ~~Tables in global memory.~~ 1.2x slower here (section 45).
 
 Checked here, nothing to do: `mmv_bf16` and the fused kernel in groups of 16 already load through the read-only path, `LDG.E.CI` (`round23/sass_clean_*.txt`), whose loss cost Strata half its speed on the P40. MoE routing, expert caches and draft heads do not apply to our path. Their warning that a card past its thermal limit loses clock does not fit our two levels, whose clock is constant (section 39).
 

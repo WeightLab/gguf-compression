@@ -1907,3 +1907,32 @@ Same tokens on all, and as the F16 file. All weights through basis vectors on th
 **What this does give is the coded path for BF16 files,** at the same cost as F16 and with 331 MiB less than plain. It decodes to BF16's exact values, and F16's only where they are the same.
 
 A prompt of 128 tokens: 5.40 s converted, 5.60 s kept as BF16, 46.15 s coded, one launch per column.
+
+## 45. Ideas from Strata on the GTX 1050 Ti (2026-11-07)
+
+One GTX 1050 Ti, Qwen3-0.6B. Predictions AM1-AM5, AN1-AN2 in `PREDICTIONS.md`; data `results/generation/round36/`, `round37/`. Sources and licences: `ATTRIBUTION.md`; Strata's own numbers are on other Pascal GPUs and were not reproduced. Ideas, written again here, no code copied. Measured.
+
+**Now the default below Volta: a row's sum by shuffles in the fused kernels,** when a row fits a warp, with no partial sums in shared memory and no barrier per tile. `round37/table.txt`, 8 processes in turn:
+
+| per token, all weights coded | before | now | now / before | now / same file's `.gguf` |
+|---|---|---|---|---|
+| `model-bf16` | 22.23 ms | 21.27 ms | 0.957 | 1.145 |
+| `model-f16` | 22.38 ms | 21.51 ms | 0.961 | 1.161 |
+| `model-f16n` | 36.54 ms | 33.71 ms | 0.923 | 1.820 |
+
+Same tokens. 0 wrong of 595,984,384 weights on all 3 files; a mutant that stops the reduction a step early gives 253,951,905 wrong. KLD against llama.cpp -0.00000 on 2 files at batch 1. Less shared memory also takes 97 tensors of `model-f16n` from 30 to 36 blocks by the rule of section 40. Code grows from 9,792 to 11,072 bytes, against section 39's view that this size alone costs little. In the build for 5 architectures only sm_61's kernel changes: sm_80-90 have the instruction counts of section 39.
+
+**Tried, slower, out of the patch** (`round36/table.txt`, 6 processes in turn):
+
+| change | result |
+|---|---|
+| shuffles in `mmv_bf16`, `mmv_f16` | 1.040x, 1.050x |
+| fused table from global memory, 11 bits | 1.196x |
+| the same, 12 bits | 1.202x |
+| the same, 12 bits, with shuffles | 1.191x on BF16, 1.138x on `model-f16n` |
+
+Tables in global memory gave no change on a P100 according to Strata, and cost 1.2x here, with this kernel on this GPU.
+
+**cuBLAS's choice of kernel with FP16 operands, on a P40 with cuBLAS 12.4, does not show here** over 14 prompt sizes of 128 to 4,000 tokens with cuBLAS 12.6: F16 / F32 falls from 1.153x to 1.007-1.015x, with no two levels. Strata sampled 76 sizes, so one between ours is not excluded. In the same table all three files take 0.77-0.79 ms per token at 896 tokens and 0.65-0.68 at 1,024. Not located.
+
+Not tried: their dequantization with one thread per 8 values, and the interleaved product by shape (`LLAMACPP_MARGINS.md`).

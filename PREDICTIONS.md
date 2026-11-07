@@ -1884,3 +1884,8 @@ Sums by shuffle in the kernels in groups of 16, on rows of up to 32 blocks, powe
 - AN1. Against the build before: BF16 and F16 0.93-0.97x; `model-f16n` 0.92-0.98x. Same tokens.
 - AN2. 0 wrong on all 197 tensors of the 3 files. A mutant that stops the reduction one step early gives wrong weights. KLD against llama.cpp at batch 1 -0.00000.
 
+Results of AN1-AN2, added 2026-11-07 (`results/generation/round37/table.txt`, `run_an.log`, `run_ao.log`). Measured, one GTX 1050 Ti, 8 processes in turn.
+
+- AN1 held: BF16 0.957x, F16 0.961x, `model-f16n` 0.923x. Same tokens.
+- AN2 held: 0 wrong on all 197 tensors of the 3 files, and on `model-f16n` in the build for 5 architectures; the mutant 253,951,905 wrong; KLD -0.00000 on BF16 and F16.
+

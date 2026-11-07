@@ -1,0 +1,89 @@
+2026-11-07T18:15:22Z repo commit 46aa00a, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+fused_mmvf_idx8_v3g16: registers 40, code 11072 bytes, stack accesses 0
+fused_mmvf_idx8_f16: registers 40, code 11520 bytes, stack accesses 0
+mutant build exit 0
+restored build exit 0
+mutant: exit 0, 197 tensors, 595984384 weights, 253951905 wrong; 
+check model-idx8.gguf: exit 0, 197 tensors, 595984384 weights, 0 wrong; 36 blocks: 173 tensors; 42 blocks: 24 tensors; 
+check model-f16-idx8.gguf: exit 0, 197 tensors, 595984384 weights, 0 wrong; 36 blocks: 169 tensors; 42 blocks: 28 tensors; 
+check model-f16n-idx8.gguf: exit 0, 197 tensors, 595984384 weights, 0 wrong; 30 blocks: 100 tensors; 36 blocks: 97 tensors; 
+== KLD
+bf16 base exit 0
+bf16 KLD exit 0:    1      99.4529 ±   50.1923       0.05875 ±    0.05881      -0.00000 ±    0.00000     0.005 ±  0.001 %  
+f16 base exit 0
+f16 KLD exit 0:    1      99.4428 ±   50.1863       0.05861 ±    0.05878      -0.00000 ±    0.00000     0.006 ±  0.001 %  
+== speed
+bf16_old_r1: exit 0, tokens 6388da2c51ce, 0:22.183 1:22.121 2:22.129 
+bf16_an_r1: exit 0, tokens 6388da2c51ce, 0:21.315 1:21.152 2:21.210 
+bf16_gguf_r1: exit 0, tokens 6388da2c51ce, 0:18.572 1:18.516 2:18.654 
+f16_old_r1: exit 0, tokens 6388da2c51ce, 0:22.423 1:22.275 2:22.301 
+f16_an_r1: exit 0, tokens 6388da2c51ce, 0:21.527 1:21.687 2:21.502 
+f16_gguf_r1: exit 0, tokens 6388da2c51ce, 0:18.496 1:18.580 2:18.481 
+f16n_old_r1: exit 0, tokens 6388da2c51ce, 0:36.398 1:36.453 2:36.357 
+f16n_an_r1: exit 0, tokens 6388da2c51ce, 0:33.760 1:33.699 2:33.719 
+f16n_gguf_r1: exit 0, tokens 6388da2c51ce, 0:18.545 1:18.397 2:18.451 
+bf16_old_r2: exit 0, tokens 6388da2c51ce, 0:22.215 1:22.105 2:22.102 
+bf16_an_r2: exit 0, tokens 6388da2c51ce, 0:21.350 1:21.145 2:21.162 
+bf16_gguf_r2: exit 0, tokens 6388da2c51ce, 0:18.506 1:18.498 2:18.490 
+f16_old_r2: exit 0, tokens 6388da2c51ce, 0:22.267 1:22.208 2:22.225 
+f16_an_r2: exit 0, tokens 6388da2c51ce, 0:21.473 1:21.441 2:21.457 
+f16_gguf_r2: exit 0, tokens 6388da2c51ce, 0:18.502 1:18.413 2:18.428 
+f16n_old_r2: exit 0, tokens 6388da2c51ce, 0:36.401 1:36.311 2:36.311 
+f16n_an_r2: exit 0, tokens 6388da2c51ce, 0:33.713 1:33.659 2:33.708 
+f16n_gguf_r2: exit 0, tokens 6388da2c51ce, 0:18.553 1:18.451 2:18.478 
+bf16_old_r3: exit 0, tokens 6388da2c51ce, 0:22.209 1:22.115 2:22.181 
+bf16_an_r3: exit 0, tokens 6388da2c51ce, 0:21.331 1:21.249 2:21.292 
+bf16_gguf_r3: exit 0, tokens 6388da2c51ce, 0:18.553 1:18.521 2:18.525 
+f16_old_r3: exit 0, tokens 6388da2c51ce, 0:22.343 1:22.337 2:22.359 
+f16_an_r3: exit 0, tokens 6388da2c51ce, 0:21.587 1:21.510 2:21.511 
+f16_gguf_r3: exit 0, tokens 6388da2c51ce, 0:18.564 1:18.490 2:18.565 
+f16n_old_r3: exit 0, tokens 6388da2c51ce, 0:36.485 1:36.460 2:36.479 
+f16n_an_r3: exit 0, tokens 6388da2c51ce, 0:33.715 1:33.810 2:33.703 
+f16n_gguf_r3: exit 0, tokens 6388da2c51ce, 0:18.608 1:18.613 2:18.496 
+bf16_old_r4: exit 0, tokens 6388da2c51ce, 0:22.352 1:22.181 2:22.272 
+bf16_an_r4: exit 0, tokens 6388da2c51ce, 0:21.361 1:21.278 2:21.253 
+bf16_gguf_r4: exit 0, tokens 6388da2c51ce, 0:18.604 1:18.589 2:18.590 
+f16_old_r4: exit 0, tokens 6388da2c51ce, 0:22.439 1:22.393 2:22.364 
+f16_an_r4: exit 0, tokens 6388da2c51ce, 0:21.587 1:21.637 2:21.578 
+f16_gguf_r4: exit 0, tokens 6388da2c51ce, 0:18.612 1:18.545 2:18.554 
+f16n_old_r4: exit 0, tokens 6388da2c51ce, 0:36.569 1:38.481 2:38.610 
+f16n_an_r4: exit 0, tokens 6388da2c51ce, 0:33.816 1:33.813 2:33.750 
+f16n_gguf_r4: exit 0, tokens 6388da2c51ce, 0:18.630 1:18.604 2:18.561 
+bf16_old_r5: exit 0, tokens 6388da2c51ce, 0:22.374 1:22.224 2:22.196 
+bf16_an_r5: exit 0, tokens 6388da2c51ce, 0:21.401 1:21.297 2:21.281 
+bf16_gguf_r5: exit 0, tokens 6388da2c51ce, 0:18.636 1:18.588 2:18.769 
+f16_old_r5: exit 0, tokens 6388da2c51ce, 0:24.203 1:22.473 2:22.423 
+f16_an_r5: exit 0, tokens 6388da2c51ce, 0:21.612 1:21.555 2:21.487 
+f16_gguf_r5: exit 0, tokens 6388da2c51ce, 0:18.618 1:18.560 2:18.501 
+f16n_old_r5: exit 0, tokens 6388da2c51ce, 0:36.505 1:36.505 2:36.542 
+f16n_an_r5: exit 0, tokens 6388da2c51ce, 0:33.687 1:33.668 2:33.926 
+f16n_gguf_r5: exit 0, tokens 6388da2c51ce, 0:20.392 1:18.586 2:18.547 
+bf16_old_r6: exit 0, tokens 6388da2c51ce, 0:22.310 1:22.229 2:22.300 
+bf16_an_r6: exit 0, tokens 6388da2c51ce, 0:21.389 1:21.314 2:21.295 
+bf16_gguf_r6: exit 0, tokens 6388da2c51ce, 0:18.695 1:18.585 2:18.580 
+f16_old_r6: exit 0, tokens 6388da2c51ce, 0:22.403 1:22.437 2:22.424 
+f16_an_r6: exit 0, tokens 6388da2c51ce, 0:21.545 1:21.503 2:21.482 
+f16_gguf_r6: exit 0, tokens 6388da2c51ce, 0:20.324 1:20.449 2:20.471 
+f16n_old_r6: exit 0, tokens 6388da2c51ce, 0:43.187 1:36.616 2:36.531 
+f16n_an_r6: exit 0, tokens 6388da2c51ce, 0:33.784 1:33.810 2:33.704 
+f16n_gguf_r6: exit 0, tokens 6388da2c51ce, 0:18.672 1:18.498 2:18.502 
+bf16_old_r7: exit 0, tokens 6388da2c51ce, 0:22.346 1:22.231 2:22.277 
+bf16_an_r7: exit 0, tokens 6388da2c51ce, 0:21.397 1:21.309 2:22.562 
+bf16_gguf_r7: exit 0, tokens 6388da2c51ce, 0:19.873 1:19.820 2:18.566 
+f16_old_r7: exit 0, tokens 6388da2c51ce, 0:22.444 1:22.367 2:22.386 
+f16_an_r7: exit 0, tokens 6388da2c51ce, 0:21.539 1:21.539 2:21.601 
+f16_gguf_r7: exit 0, tokens 6388da2c51ce, 0:18.602 1:18.697 2:18.528 
+f16n_old_r7: exit 0, tokens 6388da2c51ce, 0:36.587 1:36.544 2:36.542 
+f16n_an_r7: exit 0, tokens 6388da2c51ce, 0:36.754 1:36.669 2:33.668 
+f16n_gguf_r7: exit 0, tokens 6388da2c51ce, 0:18.670 1:18.561 2:18.548 
+bf16_old_r8: exit 0, tokens 6388da2c51ce, 0:22.339 1:22.236 2:22.275 
+bf16_an_r8: exit 0, tokens 6388da2c51ce, 0:23.277 1:21.269 2:21.264 
+bf16_gguf_r8: exit 0, tokens 6388da2c51ce, 0:18.601 1:18.734 2:18.632 
+f16_old_r8: exit 0, tokens 6388da2c51ce, 0:22.455 1:22.411 2:23.116 
+f16_an_r8: exit 0, tokens 6388da2c51ce, 0:23.452 1:21.584 2:21.664 
+f16_gguf_r8: exit 0, tokens 6388da2c51ce, 0:18.648 1:18.528 2:18.531 
+f16n_old_r8: exit 0, tokens 6388da2c51ce, 0:36.598 1:39.684 2:39.737 
+f16n_an_r8: exit 0, tokens 6388da2c51ce, 0:33.790 1:33.666 2:33.641 
+f16n_gguf_r8: exit 0, tokens 6388da2c51ce, 0:18.616 1:18.598 2:18.683 
+AN_DONE
