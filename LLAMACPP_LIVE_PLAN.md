@@ -58,3 +58,5 @@ Later on 2026-11-05: section 36, the first step of that review: 1 warp at one co
 Later on 2026-11-06: section 40, 11-bit table, occupancy 6 and blocks by the rule below Volta: all weights coded 1.192x `.gguf` on BF16 and 1.957x on `model-f16n`, on one GPU. Next by the author's list of 2026-11-06 (only the desktop, this machine and the Intel box): the fused kernel's rare paths, then the rest of `LLAMACPP_MARGINS.md`.
 
 Later on 2026-11-06: sections 41 and 42, inputs queued (0.987-0.993x) and Q5_K measured and tuned. What is left of the fused kernel is per weight.
+
+2026-11-07: section 43, the path on an Intel HD Graphics 500: new kernels 0.716x llama.cpp's; all weights coded 2.018x, 331 MiB less, exact.

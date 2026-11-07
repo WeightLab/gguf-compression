@@ -1,0 +1,41 @@
+2026-11-07T15:35:56Z repo commit 1d182f4, llama.cpp 8f97d82da + gqz_stream.patch, OpenCL, SSE 4.2
+  Device Name                                     Intel(R) HD Graphics 500
+  Driver Version                                  24.35.030872
+ 15:35:57 up 6 days,  4:25,  1 user,  load average: 2,82, 1,38, 1,03
+Mem:            3439        1534         250           7        1922        1904
+Swap:           3757        1196        2561
+--lv   54G   50G  1,3G  98% /
+== mutant, 3 tensors
+mutant exit 0: 3 tensors, 161873920 weights, 160465351 wrong, 39 zero signs, 0 flushed
+== speed
+orig_r1: exit 0, 15:39:48, tokens 6f9c19a43f7c, 0:254.008 1:251.562  peak RSS 1911120 KiB
+f16_r1: exit 0, 15:40:19, tokens 6f9c19a43f7c, 0:188.842 1:179.405  peak RSS 2073152 KiB
+idx8_r1: exit 0, 15:41:27, tokens 6f9c19a43f7c, 0:506.521 1:507.308  peak RSS 1827544 KiB
+orig_r2: exit 0, 15:42:02, tokens 6f9c19a43f7c, 0:250.077 1:250.847  peak RSS 2079112 KiB
+f16_r2: exit 0, 15:42:32, tokens 6f9c19a43f7c, 0:179.913 1:179.362  peak RSS 2090752 KiB
+idx8_r2: exit 0, 15:43:36, tokens 6f9c19a43f7c, 0:505.293 1:505.634  peak RSS 1751480 KiB
+orig_r3: exit 0, 15:44:08, tokens 6f9c19a43f7c, 0:250.012 1:250.592  peak RSS 2088832 KiB
+f16_r3: exit 0, 15:44:37, tokens 6f9c19a43f7c, 0:178.454 1:179.404  peak RSS 2090724 KiB
+idx8_r3: exit 0, 15:45:41, tokens 6f9c19a43f7c, 0:505.690 1:505.314  peak RSS 1751712 KiB
+orig_r4: exit 0, 15:46:14, tokens 6f9c19a43f7c, 0:250.890 1:249.744  peak RSS 2090612 KiB
+f16_r4: exit 0, 15:46:42, tokens 6f9c19a43f7c, 0:178.080 1:178.347  peak RSS 2091300 KiB
+idx8_r4: exit 0, 15:47:46, tokens 6f9c19a43f7c, 0:506.597 1:503.779  peak RSS 1751524 KiB
+orig_r5: exit 0, 15:48:19, tokens 6f9c19a43f7c, 0:249.974 1:249.441  peak RSS 2090020 KiB
+f16_r5: exit 0, 15:48:56, tokens 6f9c19a43f7c, 0:183.179 1:179.481  peak RSS 2010404 KiB
+idx8_r5: exit 0, 15:50:00, tokens 6f9c19a43f7c, 0:506.663 1:505.672  peak RSS 1751484 KiB
+== quantized, plain path
+q5_orig_r1: exit 0, 15:50:42, tokens bb4dcb691e20, 0:447.558 1:451.212  peak RSS 1181116 KiB
+q5_r1: exit 0, 15:51:19, tokens bb4dcb691e20, 0:389.497 1:386.246  peak RSS 1181288 KiB
+q5_orig_r2: exit 0, 15:52:01, tokens bb4dcb691e20, 0:462.973 1:466.154  peak RSS 1181156 KiB
+q5_r2: exit 0, 15:52:38, tokens bb4dcb691e20, 0:387.021 1:387.814  peak RSS 1181140 KiB
+== KLD at batch 1
+base exit 0
+KLD new kernels against llama.cpp's, exit 0:    1      99.4639 ±   50.1988       0.05884 ±    0.05879      -0.00000 ±    0.00000     0.006 ±  0.001 %  
+KLD coded against llama.cpp's, exit 0:    1      99.4578 ±   50.1966       0.05878 ±    0.05880      -0.00000 ±    0.00000     0.005 ±  0.002 %  
+== prompt of 128 tokens, one launch per column
+f16 exit 0: round 1 prompt_ms 5454.773 (n=128, in llama_decode 5454.660) round 1 gen n=1 total_ms 179.763 median_token_ms 179.763 llama_decode_median 178.840 get_l 
+idx8 exit 0: round 1 prompt_ms 45389.381 (n=128, in llama_decode 45389.301) round 1 gen n=1 total_ms 505.928 median_token_ms 505.928 llama_decode_median 504.996 get_l 
+== every weight
+check exit 0, 895 s: 197 tensors, 595984384 weights, 0 wrong, 206 zero signs, 0 flushed
+--lv   54G   50G  1,3G  98% /
+IQ_DONE

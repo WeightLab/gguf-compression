@@ -27,3 +27,8 @@ Since 2026-11-05 it also includes `llamacpp_idx8/idx8.patch`'s loader, and `LLAM
 `LLAMA_IDX8_VARIANT`: the fused kernel for BF16, groups of 16 by default (`RESULTS.md` section 34); F16 tensors always use `fused_mmvf_idx8_f16` (section 35). `LLAMA_BF16_MMV=0` turns off `mmv_bf16` and `mmv_f16`. Below Volta, `mmvq.cu` uses 1 warp at one column on Q8_0, Q6_K, Q5_K, Q4_K, IQ4_XS (section 36); `GQZ_MMVQ_NWARPS` in that file overrides it at compile time, `LLAMA_MMVQ_SMALL_K=0` turns off `small_k`, `LLAMA_MMVQ_LOG=1` prints what each shape uses, `LLAMA_MMVQ_DUMP=file` writes the first plain product for `results/generation/mmvq_exact.py`. `LLAMA_IDX8_CHECK=1` compares each weight through products by basis vectors; `LLAMA_IDX8_PHASE=1` times launches on the tensors of `blk.1`.
 
 Below Volta with DP4A, on Q8_0, Q6_K, Q4_K and IQ4_XS (section 37): `mmvq` at 1 warp, up to 4 columns on Q8_0 and 3 on the others; `mmq` above that, at threads 128 up to J 32, and I 128 on Q8_0 from J 40 (`mmq-config-pascal-dp4a.cuh`). `GQZ_MMQ_MIN_QSUM` in `vecdotq.cuh` is 2: the quantized activation sum on Q4_K at J 8; 1 at all widths, 0 as llama.cpp. `LLAMA_MMVQ_MAX=n` sets the handover at run time.
+
+## OpenCL on Intel Gen9 (`RESULTS.md` section 43)
+
+Build with `-DGGML_OPENCL=ON -DGGML_OPENCL_USE_ADRENO_KERNELS=OFF`; `results/intel/build_cl.sh` has the whole line. On Intel the attention reductions and the block reads are on by default: `GQZ_CL_FA=0 GQZ_CL_1ROW=0` gives llama.cpp's kernels. `LLAMA_IDX8_CL=1` with an F16 idx8 file keeps weights coded on the device; `LLAMA_IDX8_CHECK=1` compares each weight through basis vectors.
+

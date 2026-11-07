@@ -1834,3 +1834,10 @@ Against llama.cpp's kernels of the same commit (`GQZ_CL_FA=0 GQZ_CL_1ROW=0`), `m
 - IQ3. A Q5_K_M file runs at 0.75-0.90x with the attention change: its product is not touched, and attention is a smaller share... of a smaller product is not known here, so this one is a guess.
 - IQ4. Prompt of 128 tokens, one launch per column on the coded path: at most 8x plain F16, since batches of columns have no kernel here.
 
+Results of IQ1-IQ4, added 2026-11-07 (`results/intel/out_iq/table.txt`, `run_iq.log`). Measured, one HD Graphics 500, shared machine.
+
+- IQ1 held: new kernels 0.716x, 179.40 against 250.59 ms; all coded 2.018x llama.cpp's and 2.818x new kernels, 505.63 ms; peak RSS 331 MiB below F16. Same tokens.
+- IQ2 held: 197 tensors, 595,984,384 weights, 0 wrong, 206 zero signs, 0 flushed, on the final kernel; the mutant 160,465,351 of 161,873,920 wrong on 3 tensors; KLD -0.00000 for both.
+- IQ3 held: Q5_K_M 0.844x, 2 processes only, and I had called this a guess.
+- IQ4 missed narrowly: a prompt of 128 tokens 45.39 s against 5.45 s, 8.32x, not at most 8x.
+

@@ -1845,3 +1845,45 @@ Tokens differ between one warp and the others, stable within each, as on other q
 **Tried, no gain, not in the patch:** row scales read once in the k-quant `mmq` kernels. Code at J 64 moves by at most 64 bytes, as the compiler already holds them; time 0.991-1.011x (`round32/`). The layer comparison of that test did not run, because of an error in my script, and I did not repeat it since the change was dropped.
 
 Types left at llama.cpp's table on Pascal, not measured: Q2_K, Q3_K, Q4_0, Q5_0 and others not named here.
+
+## 43. The path on an Intel GPU (2026-11-07)
+
+Celeron J3455 with HD Graphics 500 (Gen9, 12 EUs, 750 MHz), NEO 24.35, a machine shared with other services, one unit. llama.cpp 8f97d82da plus our patch, OpenCL backend, built elsewhere for SSE 4.2 with the OpenCL headers of the CUDA toolkit. Qwen3-0.6B, greedy, median over processes in turn of each process's last round. Predictions IN1-IN10, IO1-IO3, IP1-IP3, IQ1-IQ4 in `PREDICTIONS.md`; data and scripts in `results/intel/`. Measured unless labelled.
+
+`results/intel/out_iq/table.txt`, 5 processes in turn:
+
+| per token, one token at a time | ms | / llama.cpp's kernels | peak RSS, MiB |
+|---|---|---|---|
+| llama.cpp's kernels, `model-f16.gguf` | 250.59 | 1 | 2,040 |
+| new kernels, same file (now the default on Intel) | 179.40 | 0.716 | 2,042 |
+| all weights coded (`LLAMA_IDX8_CL=1`, `model-f16-idx8.gguf`) | 505.63 | 2.018 | 1,710 |
+
+Same tokens on all three, and on 4 CPU threads, at 811-824 ms (`out_in1/run_in1.log`). KLD against llama.cpp's kernels -0.00000 for both at batch 1, at this printing. All weights through products by basis vectors, on the final kernel: 595,984,384 weights over 197 tensors, 0 wrong, 206 zero signs, 0 flushed; a mutant gives 160,465,351 of 161,873,920 wrong on 3 tensors.
+
+**llama.cpp at this commit does not start on this GPU.** `kernels/mul_mm_q4_k_f32_l4_lm.cl` has an address space error under OpenCL 3.0, and the backend stops at load. The Q5_K kernel next to it has the line right. Fixed in our patch. This is the one compile failure we found over 183 kernels with the backend's options; 34 more need defines the backend passes, and were not compiled with them.
+
+**Attention was 45% of GPU time here, against 6% on the GTX 1050 Ti** (`in3/kernels.txt`). Each head ended with 6 barriers on local memory per output vector. A sub-group reduction per component takes it from 110 to 40.5 ms per token. Keeping Q in registers, tried on top, takes it back to 88 ms.
+
+**The product looks bound by memory.** Block reads, in SIMD16 since this GPU has none in SIMD32, take it from 134 to 129 ms. 1.19 GB of weights in 127 ms is 9.4 GB/s. A hypothesis: we did not measure this machine's bandwidth.
+
+**The coded path is bound by reads per lane and lookups.** `gqz_fused_idx8`, SIMD16, one block of 64 weights per lane, tables in global memory, and a table of each block's first bit, 4 bytes per 64 weights, in place of a prefix sum over the sub-group. From 619 ms:
+
+| change | ms, against the one before |
+|---|---|
+| sign and mantissa by 2 aligned reads, not `vload8` of bytes | 545, 0.88x |
+| 32-bit bit buffers, not 64-bit | 605, 0.977x, taken alone |
+| vector by 2 aligned `float4` | about 1.00x, taken alone |
+| all three | 530, 0.855x of 619 |
+| one 64-bit read, or one `float8` read | no gain |
+| groups of 16 weights, not 8 | 506, 0.95x |
+
+I expected the 64-bit buffers to be the cost, 0.85x or better, and they are not. The kernel is 92.6% of GPU time on the coded path before these changes.
+
+**What this path is for here.** It costs 2.8x in time and saves 331 MiB of 2,042 on a machine with 3.4 GB of RAM, so memory, not speed. Plain F16 stays the choice when memory allows. Coded and CUDA differ in why: on the GTX 1050 Ti decoding adds 1.19x; here 2.8x, as the plain product is already bound by memory and decoding is not.
+
+**Limits.**
+- F16 only: `ggml-opencl` has no BF16 product. Shapes of 16, 32 or 48 blocks per row, as this model has.
+- A batch of columns is one launch per column: a prompt of 128 tokens takes 45.39 s against 5.45 s, 8.32x. Nothing is decoded once for several columns, as `LLAMA_GQZ_LIVE=1` does on CUDA.
+- The peak RSS includes the embedding decoded on the host, 297 MiB, and not separated further.
+- Q5_K_M runs at 0.844x with the attention change, 387 against 459 ms, 2 processes. Its product is untouched and is 2.2x F16's total; not looked at.
+- Containers (GQZ2) and the other quantized kernels on this GPU are not ported or measured. Times from other sessions on this machine are not comparable with these.

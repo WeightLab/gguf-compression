@@ -38,3 +38,11 @@ Status: open, unless it says otherwise.
 - ~~Fused idx8 kernel code, a lead (section 38).~~ Not the cause, 2026-11-06: its loop over groups is 1,656 bytes, under the step (section 39). Code never run costs 1.03-1.09x on `mmv_bf16`; moving the fused kernel's rare paths out of its loops is not tried.
 - **Same binary, same clock, two levels:** 18.6-18.7 or 19.6-20.4 ms per token on `mmv_bf16`, seen per process (section 39) and per round (section 41). Not located.
 - **Code size of k-quant `mmq` above J 32:** 25-39 KiB at threads 128 or I 128. Less unrolling, or a kernel per row, not tried.
+
+## Open on Intel, from `RESULTS.md` section 43 (2026-11-07, HD Graphics 500)
+
+- **A prompt on the coded path: 8.32x.** One launch per column. A kernel over several columns, or a decode once per batch, not tried.
+- **Q5_K_M: 387 ms against 179 for F16 on the same model.** The product of quantized files on this GPU is not looked at.
+- **Memory bandwidth as the limit of the plain product:** a hypothesis, not measured.
+- **Lookups in the coded kernel:** tables in local memory need a work-group of many rows, not tried; a table of other sizes not tried here.
+
