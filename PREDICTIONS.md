@@ -1751,3 +1751,11 @@ With threads 128 up to J 32, against the list before: 4 columns 1.07-1.08x, 6 co
 
 Result of AK3, added 2026-11-06 (`results/generation/round35/table.txt`). Held: 5 columns 0.999x and 1.009x; 4 columns 1.005x and 1.013x; the others within 0.03 of the list.
 
+
+### llama.cpp on the Intel HD Graphics 500, baseline (written 2026-11-07, before building it; committed on its own)
+
+The author asked for the port of the path to Intel. Machine: Celeron J3455, HD Graphics 500 (Gen9, 12 EUs, 750 MHz, 64 KiB local memory), NEO 24.35, shared with other services. llama.cpp's OpenCL backend, built elsewhere for SSE 4.2. Qwen3-0.6B F16, since `ggml-opencl` has no BF16 product: the path starts from `model-f16.gguf`. Estimates, from the earlier decoder speeds on this GPU.
+
+- IN1. The backend runs this GPU at `-ngl 99`, with all layers placed, and generates tokens; greedy tokens may differ from the GTX 1050 Ti's.
+- IN2. 150-600 ms per token at `-ngl 99`, against 400-1,500 ms on 4 CPU threads with the GPU hidden; the GPU is at least 1.5x faster.
+- IN3. MUL_MAT is above half of GPU time, as on the GTX 1050 Ti (71%).
