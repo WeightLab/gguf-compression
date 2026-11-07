@@ -4270,7 +4270,7 @@ index 5ba63dade..05378b7f2 100644
      mul_mv_f16_f32
      mul_mv_f16_f32_mrow
 diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
-index de93b0134..711a68972 100644
+index de93b0134..5969a7faa 100644
 --- a/ggml/src/ggml-opencl/ggml-opencl.cpp
 +++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
 @@ -49,6 +49,7 @@ typedef const void * (*get_adreno_bin_kernel_func_t)(
@@ -4315,7 +4315,7 @@ index de93b0134..711a68972 100644
      }
  
      const bool is_split = variant == FA_VARIANT_F32_F16_SPLIT ||
-@@ -23727,8 +23738,201 @@ static cl_mem ggml_cl_img_pool_get_or_create(
+@@ -23727,8 +23738,203 @@ static cl_mem ggml_cl_img_pool_get_or_create(
      return img;
  }
  
@@ -4386,7 +4386,9 @@ index de93b0134..711a68972 100644
 +#else
 +        const std::string kernel_src = read_file("idx8_fused.cl");
 +#endif
-+        g_gqz_idx8_program[which] = build_program_from_source(backend_ctx, kernel_src.c_str(), backend_ctx->kernel_compile_opts + (which == 0 ? " -D GQZ_BPR_16=1" : " -D GQZ_BPR_16=0"));
++        // GQZ_CL_IDX8_OPTS: more build options, for the sweeps
++        const char * gqz_opts = getenv("GQZ_CL_IDX8_OPTS");
++        g_gqz_idx8_program[which] = build_program_from_source(backend_ctx, kernel_src.c_str(), backend_ctx->kernel_compile_opts + (which == 0 ? " -D GQZ_BPR_16=1" : " -D GQZ_BPR_16=0") + " " + (gqz_opts ? gqz_opts : ""));
 +    }
 +    // units.words_be
 +    const size_t pad = (4 - n_exponent % 4) % 4 + 8;
@@ -4517,7 +4519,7 @@ index de93b0134..711a68972 100644
      GGML_ASSERT(src0->extra);
      GGML_ASSERT(src1);
      GGML_ASSERT(src1->extra);
-@@ -25016,6 +25220,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+@@ -25016,6 +25222,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
                          use_f16_mrow = true;
                      } else {
                          kernel = backend_ctx->kernel_mul_mat_f16_f32_1row;
@@ -4592,10 +4594,10 @@ index d1cc14801..55bb7536e 100644
          for (int i = 0; i < DV_VEC; ++i) o_row[i] = (O_DATA_TYPE4)(0.0f);
 diff --git a/ggml/src/ggml-opencl/kernels/idx8_fused.cl b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
 new file mode 100644
-index 000000000..1f372ca1a
+index 000000000..1d16ea82f
 --- /dev/null
 +++ b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,152 @@
 +// idx8 weights decoded while multiplying by one vector, for Intel Gen9 in SIMD16: one block of 64 weights per lane, one row per work-group.
 +// Port of fused_mmvf_idx8_f16 (ggml-cuda/idx8-kernels.inc). No prefix sum over the sub-group: a block's first bit comes from a table, since the sub-groups here do not line up
 +// with idx8's groups of 32 blocks.
@@ -4618,23 +4620,45 @@ index 000000000..1f372ca1a
 +    const uint p = starts[lb];
 +    uint wi = p >> 5;
 +    const int sh = p & 31;
++#ifdef GQZ_U32
++    // no 64-bit integers: b0 holds the next 32 bits of the stream, b1 the 32 after them, nb how many of the 64 are valid
++    const uint w0 = words[wi], w1 = words[wi + 1];
++    uint b0 = sh ? (w0 << sh) | (w1 >> (32 - sh)) : w0;
++    uint b1 = sh ? w1 << sh : w1;
++#else
 +    ulong buf = ((((ulong) words[wi]) << 32) | (ulong) words[wi + 1]) << sh;
++#endif
 +    int nb = 64 - sh;
 +    wi += 2;
 +    global const float * x = (global const float *) (xin + x_offset) + tid * 64;
 +    global const uchar * smb = sign_mantissa + (ulong) lb * 64;
 +    global const uchar * lens = luts + (n_luts - 1) * 256;
++#ifdef GQZ_U32
++    uint e0 = 0, e1 = 0, e2 = 0;
++#else
 +    ulong e_lo = 0;
 +    uint e_hi = 0;
++#endif
 +    int have = 0;
 +    float acc = 0.0f;
 +    for (int k = 0; k < 64; k += 8) {
 +        while (have < 8) {
 +            if (nb < 32) {
-+                buf |= ((ulong) words[wi++]) << (32 - nb);
++                const uint word = words[wi++];
++#ifdef GQZ_U32
++                // nb < 32: every valid bit is in b0, and b1 is empty
++                b0 |= nb ? word >> nb : word;
++                b1 = nb ? word << (32 - nb) : 0;
++#else
++                buf |= ((ulong) word) << (32 - nb);
++#endif
 +                nb += 32;
 +            }
++#ifdef GQZ_U32
++            const uint m = mlut[b0 >> 20];
++#else
 +            const uint m = mlut[(uint) (buf >> 52)];
++#endif
 +            const int kk = (int) (m >> 28);
 +            uint syms;
 +            int taken, l;
@@ -4643,7 +4667,11 @@ index 000000000..1f372ca1a
 +                taken = kk;
 +                l = (int) (m >> 24) & 15;
 +            } else {
++#ifdef GQZ_U32
++                const uint w = b0;
++#else
 +                const uint w = (uint) (buf >> 32);
++#endif
 +                int shift = 24;
 +                uchar v = luts[(w >> 24) & 0xFF];
 +                while (v >= 240 && shift > 0) {
@@ -4655,15 +4683,37 @@ index 000000000..1f372ca1a
 +                taken = 1;
 +                l = lens[v];
 +            }
++#ifdef GQZ_U32
++            const int bs = 8 * (have & 3);
++            const uint low = syms << bs, high = bs ? syms >> (32 - bs) : 0;
++            if (have < 4) { e0 |= low; e1 |= high; } else { e1 |= low; e2 |= high; }
++            b0 = l ? (b0 << l) | (b1 >> (32 - l)) : b0;
++            b1 = l ? b1 << l : b1;
++#else
 +            e_lo |= ((ulong) syms) << (8 * have);
 +            if (have + taken > 8) e_hi |= syms >> (8 * (8 - have));
 +            buf <<= l;
++#endif
 +            nb -= l;
 +            have += taken;
 +        }
++#ifdef GQZ_U32
++        const ushort8 e16 = convert_ushort8((uchar8) (as_uchar4(e0), as_uchar4(e1)));
++#else
 +        const ushort8 e16 = convert_ushort8(as_uchar8(e_lo));
++#endif
++#ifdef GQZ_SM32
++        global const uint * smw = (global const uint *) (smb + k);
++        const ushort8 sm16 = convert_ushort8((uchar8) (as_uchar4(smw[0]), as_uchar4(smw[1])));
++#else
 +        const ushort8 sm16 = convert_ushort8(vload8(0, smb + k));
++#endif
++#ifdef GQZ_X4
++        global const float4 * xv = (global const float4 *) (x + k);
++        const float8 xs = (float8) (xv[0], xv[1]);
++#else
 +        const float8 xs = vload8(0, x + k);
++#endif
 +        // sign, exponent, 3 low mantissa bits, 7 high mantissa bits, as idx8 stores F16; then F16's order
 +        const ushort8 w = ((sm16 & (ushort) 0x80) << 8) | ((e16 >> 1) << 8) | ((e16 & (ushort) 1) << 7) | (sm16 & (ushort) 0x7F);
 +        const ushort8 v = (w & (ushort) 0xFC00) | ((w & (ushort) 0x7F) << 3) | ((w >> 7) & (ushort) 7);
@@ -4676,8 +4726,14 @@ index 000000000..1f372ca1a
 +        acc = mad(f.s5, xs.s5, acc);
 +        acc = mad(f.s6, xs.s6, acc);
 +        acc = mad(f.s7, xs.s7, acc);
++#ifdef GQZ_U32
++        e0 = e2;
++        e1 = 0;
++        e2 = 0;
++#else
 +        e_lo = (ulong) e_hi;
 +        e_hi = 0;
++#endif
 +        have -= 8;
 +    }
 +    float y = sub_group_reduce_add(acc);

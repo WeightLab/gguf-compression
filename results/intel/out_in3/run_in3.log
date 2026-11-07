@@ -1,0 +1,28 @@
+2026-11-07T14:16:52Z repo commit 414c8b4, llama.cpp 8f97d82da + gqz_stream.patch, OpenCL, SSE 4.2
+ 14:16:52 up 6 days,  3:06,  1 user,  load average: 0,42, 0,78, 1,15
+Mem:            3439        1509        1598           7         622        1929
+Swap:           3757        1188        2569
+--lv   54G   49G  1,7G  97% /
+== mutant, 3 tensors
+mutant exit 0: 3 tensors, 161873920 weights, 160465351 wrong, 39 zero signs, 0 flushed
+== speed
+f16_r1: exit 0, 14:20:29, tokens 6f9c19a43f7c, 0:181.924 1:179.445  peak RSS 2065044 KiB
+idx8_r1: exit 0, 14:21:48, tokens 6f9c19a43f7c, 0:624.724 1:619.492  peak RSS 1748332 KiB
+f16_r2: exit 0, 14:22:18, tokens 6f9c19a43f7c, 0:179.179 1:181.244  peak RSS 2080972 KiB
+idx8_r2: exit 0, 14:23:36, tokens 6f9c19a43f7c, 0:620.118 1:619.577  peak RSS 1749672 KiB
+f16_r3: exit 0, 14:24:05, tokens 6f9c19a43f7c, 0:182.866 1:179.402  peak RSS 2085492 KiB
+idx8_r3: exit 0, 14:25:23, tokens 6f9c19a43f7c, 0:620.639 1:618.561  peak RSS 1749804 KiB
+f16_r4: exit 0, 14:25:54, tokens 6f9c19a43f7c, 0:177.754 1:179.814  peak RSS 2087316 KiB
+idx8_r4: exit 0, 14:27:11, tokens 6f9c19a43f7c, 0:619.558 1:617.832  peak RSS 1749596 KiB
+f16_r5: exit 0, 14:27:40, tokens 6f9c19a43f7c, 0:178.496 1:180.204  peak RSS 2089336 KiB
+idx8_r5: exit 0, 14:28:58, tokens 6f9c19a43f7c, 0:618.730 1:618.605  peak RSS 1749924 KiB
+== KLD
+base exit 0
+KLD F16 against itself, exit 0:    1      99.4639 ±   50.1988       0.05878 ±    0.05879      -0.00000 ±    0.00000     0.001 ±  0.000 %  
+KLD coded against F16, exit 0:    1      99.4578 ±   50.1966       0.05872 ±    0.05881      -0.00000 ±    0.00000     0.007 ±  0.002 %  
+== profile
+profile exit 0
+== every weight
+check exit 0, 1097 s: 197 tensors, 595984384 weights, 0 wrong, 206 zero signs, 0 flushed
+--lv   54G   49G  1,7G  97% /
+IN3_DONE

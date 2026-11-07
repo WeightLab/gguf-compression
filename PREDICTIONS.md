@@ -1790,3 +1790,17 @@ Attention reductions and block reads are now the default on Intel. `idx8_fused.c
 - IN9. 350-900 ms per token, 2-5x plain F16 at about 176 ms. Peak RSS at least 300 MiB lower. Decoding is what costs: this path is for memory, not speed, on this GPU.
 - IN10. Tokens equal or differing only by rounding: KLD against plain F16 at batch 1 below 0.0001.
 
+Results of IN8-IN10, added 2026-11-07 (`results/intel/out_in3/run_in3.log`, `check_lines.txt.gz`). Measured, one HD Graphics 500, 5 processes in turn.
+
+- IN8 held: 197 tensors, 595,984,384 weights, 0 wrong, 206 zero signs, 0 flushed. The mutant at 3 tensors: 160,465,351 of 161,873,920 wrong.
+- IN9 held: 618-620 ms per token against 179-181 ms, 3.44x; peak RSS 1,749,6xx KiB against 2,065,044-2,089,336, about 335 MiB less. The kernel is 92.6% of GPU time.
+- IN10 held: same tokens; KLD -0.00000 at this printing, and -0.00000 for F16 against itself.
+
+### A faster fused kernel on Gen9 LP (written 2026-11-07, before these builds; committed on its own)
+
+Compile options by `GQZ_CL_IDX8_OPTS`. Hypothesis from the device's class, not checked in its documents: 64-bit integers are emulated on this GPU, and the bit buffer and the symbol buffer are 64-bit. Against the kernel of IN9, 3 processes in turn, ms per token at the last round.
+
+- IO1. `GQZ_U32`, bit buffer and symbol buffers in 32-bit words: at most 0.85x. 0 wrong on 3 tensors.
+- IO2. `GQZ_SM32`, sign and mantissa by 2 aligned 32-bit reads and not `vload8` of bytes: at most 0.97x.
+- IO3. `GQZ_X4`, weights' vector by 2 aligned `float4` and not `vload8`: at most 0.99x.
+
