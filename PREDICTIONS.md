@@ -1850,3 +1850,12 @@ The author asked for a kernel so that BF16 works on Intel. Correction to `RESULT
 - BF3. All coded: 470-540 ms per token; 0 wrong over 197 tensors with BF16's values; a mutant gives wrong weights.
 - BF4. A prompt of 128 tokens, kept as BF16: within 1.10x of the conversion, with the tiled kernel.
 
+Results of BF1-BF4, added 2026-11-07 (`results/intel/out_bf/table.txt`, `run_bf.log`, `loss_and_mutant.txt`). Measured, one HD Graphics 500, 5 processes in turn.
+
+- BF1 held: kept as BF16 181.63 ms against 178.56 converted, 1.017x, slower.
+- BF2 missed: KLD against the CPU 0.00006 on both, and on all coded 0.00006, with the CPU against itself 0.00000. So what separates them from the CPU is the GPU, not the conversion. What was wrong: I wrote that conversion changes weights as if that mattered here. It changes 98,340 of 595,984,384, 0.0165%, none above 7.6e-6 in magnitude, 377 of them to zero. BF16's 7 mantissa bits fit F16's 10 wherever the exponent fits.
+- BF3 held: 512.55 ms; 197 tensors, 595,984,384 weights, 0 wrong, 0 zero signs, 0 flushed; a mutant 161,873,920 of 161,873,920 wrong on 3 tensors.
+- BF4 held: a prompt of 128 tokens 5.60 s against 5.40 s, 1.037x. All coded 46.15 s, 8.54x.
+
+The plain kernels were not covered by that mutant: a further one, values one bit off in place, gives tokens all 0 at both prompt sizes, against the real tokens. As it gains nothing measurable and costs 1.017x, keeping BF16 is off by default after this run (`GQZ_CL_BF16=1`); `run_bf.sh` ran with it on by default, on the patch of commit before this one.
+

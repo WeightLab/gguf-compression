@@ -1,0 +1,39 @@
+2026-11-07T16:30:03Z repo commit e784b4c, llama.cpp 8f97d82da + gqz_stream.patch, OpenCL, SSE 4.2
+  Device Name                                     Intel(R) HD Graphics 500
+  Driver Version                                  24.35.030872
+ 16:30:03 up 6 days,  5:19,  1 user,  load average: 1,84, 1,15, 1,16
+Mem:            3439        1267        1646           7         787        2171
+Swap:           3757        1304        2453
+--lv   54G   49G  1,7G  97% /
+== mutant, 3 tensors
+mutant exit 0: 3 tensors, 161873920 weights, 161873920 wrong, 0 zero signs, 0 flushed
+== speed
+conv_r1: exit 0, 16:33:00, tokens 6f9c19a43f7c, 0:179.230 1:178.504  peak RSS 2017824 KiB
+raw_r1: exit 0, 16:33:31, tokens 6f9c19a43f7c, 0:193.013 1:192.902  peak RSS 2084952 KiB
+idx8_r1: exit 0, 16:34:36, tokens 6f9c19a43f7c, 0:514.047 1:513.600  peak RSS 1750148 KiB
+conv_r2: exit 0, 16:35:08, tokens 6f9c19a43f7c, 0:180.017 1:178.965  peak RSS 2077120 KiB
+raw_r2: exit 0, 16:35:37, tokens 6f9c19a43f7c, 0:180.260 1:181.635  peak RSS 2090532 KiB
+idx8_r2: exit 0, 16:36:42, tokens 6f9c19a43f7c, 0:513.542 1:513.446  peak RSS 1751232 KiB
+conv_r3: exit 0, 16:37:12, tokens 6f9c19a43f7c, 0:179.325 1:178.506  peak RSS 2090180 KiB
+raw_r3: exit 0, 16:37:41, tokens 6f9c19a43f7c, 0:181.726 1:182.098  peak RSS 2087984 KiB
+idx8_r3: exit 0, 16:38:46, tokens 6f9c19a43f7c, 0:512.658 1:511.951  peak RSS 1751384 KiB
+conv_r4: exit 0, 16:39:21, tokens 6f9c19a43f7c, 0:180.012 1:178.562  peak RSS 2021368 KiB
+raw_r4: exit 0, 16:39:48, tokens 6f9c19a43f7c, 0:180.492 1:180.202  peak RSS 2091128 KiB
+idx8_r4: exit 0, 16:40:53, tokens 6f9c19a43f7c, 0:511.538 1:512.116  peak RSS 1751244 KiB
+conv_r5: exit 0, 16:41:23, tokens 6f9c19a43f7c, 0:179.276 1:179.349  peak RSS 2089956 KiB
+raw_r5: exit 0, 16:41:51, tokens 6f9c19a43f7c, 0:179.729 1:180.923  peak RSS 2091244 KiB
+idx8_r5: exit 0, 16:42:56, tokens 6f9c19a43f7c, 0:511.302 1:512.553  peak RSS 1751136 KiB
+== KLD at batch 1, against the same file on the CPU
+CPU base exit 0
+CPU against itself, exit 0:    1      99.3780 ±   50.1672       0.05851 ±    0.05851       0.00000 ±    0.00000     0.000 ±  0.000 %  
+converted to F16, exit 0:    1      99.4589 ±   50.1970       0.05933 ±    0.05861       0.00006 ±    0.00001     0.136 ±  0.024 %  
+kept as BF16, exit 0:    1      99.4602 ±   50.1971       0.05934 ±    0.05861       0.00006 ±    0.00001     0.136 ±  0.024 %  
+all coded, exit 0:    1      99.4517 ±   50.1932       0.05925 ±    0.05861       0.00006 ±    0.00001     0.134 ±  0.024 %  
+== prompt of 128 tokens
+conv exit 0: round 1 prompt_ms 5402.720 (n=128, in llama_decode 5402.637)
+raw exit 0: round 1 prompt_ms 5602.526 (n=128, in llama_decode 5602.314)
+idx8 exit 0: round 1 prompt_ms 46154.701 (n=128, in llama_decode 46154.640)
+== every weight
+check exit 0, 872 s: 197 tensors, 595984384 weights, 0 wrong, 0 zero signs, 0 flushed
+--lv   54G   49G  1,7G  97% /
+BF_DONE

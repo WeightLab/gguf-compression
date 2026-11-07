@@ -1889,3 +1889,21 @@ I expected the 64-bit buffers to be the cost, 0.85x or better, and they are not.
 - Containers (GQZ2) and the other quantized kernels on this GPU are not ported or measured. Times from other sessions on this machine are not comparable with these.
 
 The same tree on CUDA after this work, on the GTX 1050 Ti: `results/intel/check_cuda.log`.
+
+## 44. BF16 on the Intel GPU (2026-11-07)
+
+Same machine as section 43, `model-bf16.gguf` and `model-idx8.gguf`, 5 processes in turn. Predictions BF1-BF4 in `PREDICTIONS.md`; data `results/intel/out_bf/`. Measured.
+
+| per token | ms | / converted to F16 | peak RSS, MiB |
+|---|---|---|---|
+| plain, converted to F16 at load, llama.cpp's way (default) | 178.56 | 1 | 2,028 |
+| plain, kept as BF16 (`GQZ_CL_BF16=1`) | 181.63 | 1.017 | 2,042 |
+| all weights coded (`LLAMA_IDX8_CL=1`) | 512.55 | 2.870 | 1,710 |
+
+Same tokens on all, and as the F16 file. All weights through basis vectors on the coded path: 595,984,384 over 197 tensors, 0 wrong, compared with BF16's values; a mutant gives all wrong on 3 tensors. On the plain kernels a mutant gives tokens all 0. KLD at batch 1 against this file on 4 CPU threads: 0.00006 on all three, 0.00000 for the CPU against itself.
+
+**Converting to F16 costs nothing measurable on this model.** It changes 98,340 of 595,984,384 weights, 0.0165%, none above 7.6e-6 in magnitude, 377 to zero (`bf16_to_f16_loss.py`). BF16's mantissa fits F16's wherever the exponent fits. A model with more very small weights could differ; none was tried. So keeping BF16 is an option and off by default, and it adds a way to fail: an operation other than the product on those weights aborts, with a message.
+
+**What this does give is the coded path for BF16 files,** at the same cost as F16 and with 331 MiB less than plain. It decodes to BF16's exact values, and F16's only where they are the same.
+
+A prompt of 128 tokens: 5.40 s converted, 5.60 s kept as BF16, 46.15 s coded, one launch per column.

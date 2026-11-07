@@ -4270,7 +4270,7 @@ index 5ba63dade..05378b7f2 100644
      mul_mv_f16_f32
      mul_mv_f16_f32_mrow
 diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
-index de93b0134..8a3d3c40f 100644
+index de93b0134..a9490efd9 100644
 --- a/ggml/src/ggml-opencl/ggml-opencl.cpp
 +++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
 @@ -49,6 +49,7 @@ typedef const void * (*get_adreno_bin_kernel_func_t)(
@@ -4334,11 +4334,12 @@ index de93b0134..8a3d3c40f 100644
      }
  
      const bool is_split = variant == FA_VARIANT_F32_F16_SPLIT ||
-@@ -7213,6 +7234,11 @@ static void transpose_2d_as_32b(
+@@ -7213,6 +7234,12 @@ static void transpose_2d_as_32b(
  //------------------------------------------------------------------------------
  // Tensor extra management
  //------------------------------------------------------------------------------
-+// BF16 matrices kept as BF16 on an Intel device, as llama.cpp's load converts BF16 to F16, which has 3 fewer exponent bits. Only the product reads them; GQZ_CL_BF16=0 restores the conversion.
++// GQZ_CL_BF16=1: BF16 matrices kept as BF16 on an Intel device, and read only by the product. By default llama.cpp's load converts them to F16: on one model 0.0165% of weights change, with no
++// measurable effect, and this costs 1.017x (RESULTS.md section 44). An operation other than the product on them aborts.
 +static std::unordered_set<const ggml_tensor *> g_gqz_bf16_raw;
 +static inline const ggml_tensor * gqz_view_root(const ggml_tensor * t) { return t->view_src ? t->view_src : t; }
 +static inline bool gqz_bf16_is_raw(const ggml_tensor * t) { return !g_gqz_bf16_raw.empty() && g_gqz_bf16_raw.count(gqz_view_root(t)) != 0; }
@@ -4346,26 +4347,26 @@ index de93b0134..8a3d3c40f 100644
  struct ggml_tensor_extra_cl {
      // The buffer object that holds the data.
      cl_mem data_device;
-@@ -8744,6 +8770,13 @@ static ggml_status ggml_backend_opencl_graph_compute(ggml_backend_t backend, ggm
+@@ -8744,6 +8771,13 @@ static ggml_status ggml_backend_opencl_graph_compute(ggml_backend_t backend, ggm
          }
  #endif
  
 +        if (!g_gqz_bf16_raw.empty() && node->op != GGML_OP_MUL_MAT) {
 +            for (int si = 0; si < GGML_MAX_SRC; si++) {
 +                if (node->src[si] && gqz_bf16_is_raw(node->src[si]) && node->op != GGML_OP_VIEW && node->op != GGML_OP_RESHAPE && node->op != GGML_OP_TRANSPOSE && node->op != GGML_OP_PERMUTE) {
-+                    GGML_ABORT("%s: op %s reads BF16 weights kept as BF16 (%s); set GQZ_CL_BF16=0", __func__, ggml_op_name(node->op), node->src[si]->name);
++                    GGML_ABORT("%s: op %s reads BF16 weights kept as BF16 (%s); unset GQZ_CL_BF16", __func__, ggml_op_name(node->op), node->src[si]->name);
 +                }
 +            }
 +        }
          bool ok = ggml_cl_compute_forward(backend, node);
          if (!ok) {
              GGML_LOG_ERROR("%s: error: op not supported %s (%s)\n", __func__, node->name, ggml_op_name(node->op));
-@@ -11765,8 +11798,13 @@ static void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer,
+@@ -11765,8 +11799,13 @@ static void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer,
      }
  #endif // GGML_OPENCL_SOA_Q
  
 +    if (tensor->type == GGML_TYPE_BF16 && backend_ctx->gpu_family == INTEL && backend_ctx->gqz_mul_mat_bf16_1row != nullptr && tensor->view_src == nullptr && ggml_n_dims(tensor) == 2 &&
-+        tensor->ne[0] >= 128 && tensor->ne[0] % 16 == 0 && tensor->ne[1] >= 8 && (!getenv("GQZ_CL_BF16") || atoi(getenv("GQZ_CL_BF16")) != 0)) {
++        tensor->ne[0] >= 128 && tensor->ne[0] % 16 == 0 && tensor->ne[1] >= 8 && getenv("GQZ_CL_BF16") && atoi(getenv("GQZ_CL_BF16")) != 0) {
 +        g_gqz_bf16_raw.insert(tensor);
 +    }
 +
@@ -4375,7 +4376,7 @@ index de93b0134..8a3d3c40f 100644
          GGML_ASSERT(offset % sizeof(ggml_fp16_t) == 0 && size % sizeof(ggml_fp16_t) == 0
              && "Offset and size must be multiples of 2 for bf16 tensors");
  
-@@ -12963,7 +13001,7 @@ static void ggml_backend_opencl_buffer_get_tensor(ggml_backend_buffer_t buffer,
+@@ -12963,7 +13002,7 @@ static void ggml_backend_opencl_buffer_get_tensor(ggml_backend_buffer_t buffer,
      }
  #endif // GGML_OPENCL_SOA_Q
  
@@ -4384,7 +4385,7 @@ index de93b0134..8a3d3c40f 100644
          GGML_ASSERT(offset % sizeof(ggml_fp16_t) == 0 && size % sizeof(ggml_fp16_t) == 0
              && "Offset and size must be multiples of 2 for bf16 tensors");
  
-@@ -23727,8 +23765,206 @@ static cl_mem ggml_cl_img_pool_get_or_create(
+@@ -23727,8 +23766,206 @@ static cl_mem ggml_cl_img_pool_get_or_create(
      return img;
  }
  
@@ -4591,7 +4592,7 @@ index de93b0134..8a3d3c40f 100644
      GGML_ASSERT(src0->extra);
      GGML_ASSERT(src1);
      GGML_ASSERT(src1->extra);
-@@ -24328,7 +24564,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+@@ -24328,7 +24565,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
                      return;
                  }
  #endif
@@ -4600,7 +4601,7 @@ index de93b0134..8a3d3c40f 100644
                  nth0 = 128; // calculated as (BM*BN)/(TM*TN)
  
                  int batch_stride_a = ne00*ne01;
-@@ -25015,7 +25251,8 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+@@ -25015,7 +25252,8 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
                          }
                          use_f16_mrow = true;
                      } else {
@@ -4610,12 +4611,12 @@ index de93b0134..8a3d3c40f 100644
                      }
                  } else if (adreno_use_lane_split && ne00 >= 64 && ne00 <= 128) {
                      kernel = backend_ctx->kernel_mul_mat_f16_f32_l4_dr_lq;
-@@ -25102,6 +25339,9 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+@@ -25102,6 +25340,9 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
              CL_CHECK(clSetKernelArg(kernel, 21, sizeof(int),      &ne1));
              CL_CHECK(clSetKernelArg(kernel, 22, sizeof(int),      &r2));
              CL_CHECK(clSetKernelArg(kernel, 23, sizeof(int),      &r3));
 +            if (gqz_bf16_is_raw(src0) && kernel != backend_ctx->gqz_mul_mat_bf16_1row) {
-+                GGML_ABORT("%s: no kernel for BF16 weights of this shape (%s, %d columns); set GQZ_CL_BF16=0", __func__, src0->name, ne11);
++                GGML_ABORT("%s: no kernel for BF16 weights of this shape (%s, %d columns); unset GQZ_CL_BF16", __func__, src0->name, ne11);
 +            }
              if (use_f16_mrow) {
                  const int MROW = 16; // must match MROW in mul_mv_f16_f32_mrow.cl

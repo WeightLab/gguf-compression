@@ -30,5 +30,5 @@ Below Volta with DP4A, on Q8_0, Q6_K, Q4_K and IQ4_XS (section 37): `mmvq` at 1 
 
 ## OpenCL on Intel Gen9 (`RESULTS.md` section 43)
 
-Build with `-DGGML_OPENCL=ON -DGGML_OPENCL_USE_ADRENO_KERNELS=OFF`; `results/intel/build_cl.sh` has the whole line. On Intel the attention reductions and the block reads are on by default: `GQZ_CL_FA=0 GQZ_CL_1ROW=0` gives llama.cpp's kernels. `LLAMA_IDX8_CL=1` with an F16 idx8 file keeps weights coded on the device; `LLAMA_IDX8_CHECK=1` compares each weight through basis vectors.
+Build with `-DGGML_OPENCL=ON -DGGML_OPENCL_USE_ADRENO_KERNELS=OFF`; `results/intel/build_cl.sh` has the whole line. On Intel the attention reductions and the block reads are on by default: `GQZ_CL_FA=0 GQZ_CL_1ROW=0` gives llama.cpp's kernels. `LLAMA_IDX8_CL=1` with an F16 or BF16 idx8 file keeps weights coded on the device; `GQZ_CL_BF16=1` keeps plain BF16 matrices as BF16 instead of converting them to F16 (section 44); `LLAMA_IDX8_CHECK=1` compares each weight through basis vectors.
 
