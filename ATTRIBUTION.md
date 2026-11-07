@@ -1,0 +1,25 @@
+# Sources, licences and credit
+
+What this work builds on or took ideas from. Licences are as read in each project's own `LICENSE` file on the date given, unless the line says otherwise. Add a line here when a source is used; say whether code or only an idea came from it. Check this file again before anything is published (`NORMS.md` 6.1, 6.4).
+
+## Code this project's patch modifies
+
+- **llama.cpp / ggml** ([ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)), commit 8f97d82da, MIT, "Copyright (c) 2023-2026 The ggml authors", read 2026-11-07. `llamacpp_gqz/gqz_stream.patch` is a modification of it, so its notice applies to what is derived from it. It also includes OpenCL kernels of that project, changed for Intel (`RESULTS.md` section 43).
+
+## Ideas taken, no code copied
+
+- **Strata** ([Niko1221/Strata](https://github.com/Niko1221/Strata)), read at commit 146df3c468739147f520ac3816de806f71232571, MIT, "Copyright (c) 2026 Niko1221 and the Strata contributors", read 2026-11-07. From `src/kernels/cuda/q8_sm60.cuh`, `docs/OLDER_GPUS.md` and `bench/results/2026-10-12-p40-sm61-kernels/README.md`: a reduction by shuffle in place of shared memory and a barrier per row; tables left in global memory; cuBLAS's choice of kernel with FP16 operands. Written again here, and their numbers are theirs, on other GPUs, and were not reproduced. If code is ever copied, the file keeps its notice and this line changes.
+
+## Read for comparison, nothing taken
+
+- **Strata Qwen3.6 Pascal Optimized** ([SirDebugALot/Strata-Qwen3.6-35B-A3B-Pascal-Optimized](https://github.com/SirDebugALot/Strata-Qwen3.6-35B-A3B-Pascal-Optimized)), commit 2c6c8d5, MIT, "Copyright (c) 2026 Niko1221 and the Strata contributors" in its `LICENSE`; a fork of ansonsi/Strata-Qwen3.6-35B-A3B, itself from Niko1221/Strata.
+- **pascallama.cpp** ([madsteph74/pascallama.cpp](https://github.com/madsteph74/pascallama.cpp)). Its README says MIT; its licence file was not read.
+- **Miner Llama** ([Cinderella-Man/miner-llama](https://github.com/Cinderella-Man/miner-llama)), a fork of llama.cpp. Licence not read. Release notes only.
+
+## Tools
+
+- **NVIDIA CUDA Toolkit 12.6**: compiler, and OpenCL headers and `libOpenCL.so` for the Intel build (`results/intel/build_cl.sh`). Used to build, and not redistributed here.
+
+## Models
+
+Revisions and SHA-256 of the files used: `results/model_sha256.txt`, `METHODOLOGY.md`. Each model keeps its own licence, which was not reviewed here: to do before any publication.
