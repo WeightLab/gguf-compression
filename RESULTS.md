@@ -1887,3 +1887,5 @@ I expected the 64-bit buffers to be the cost, 0.85x or better, and they are not.
 - The peak RSS includes the embedding decoded on the host, about 297 MiB (estimate: 155,582,464 weights of 2 bytes), not separated further.
 - Q5_K_M runs at 0.844x with the attention change, 387 against 459 ms, 2 processes. Its total is 2.16x F16's; its product is untouched and not looked at.
 - Containers (GQZ2) and the other quantized kernels on this GPU are not ported or measured. Times from other sessions on this machine are not comparable with these.
+
+The same tree on CUDA after this work, on the GTX 1050 Ti: `results/intel/check_cuda.log`.
