@@ -1896,3 +1896,8 @@ Section 37 has dequantizing and cuBLAS at 1.5-5.2x `mmq`, not separated. Strata 
 - AP1. Dequantizing is at least 25% of the prompt's time on Q6_K, and less on Q4_K_M and Q8_0.
 - AP2. Taking dequantizing away entirely, cuBLAS is within 1.05x of `mmq` on Q6_K at prompts of 512, and so the wider kernel is worth porting. If the prompt without dequantizing stays above 1.15x `mmq`, it is not, at this size.
 
+Results of AP1-AP2, added 2026-11-07 (`results/generation/round38/table.txt`, `run_ap.log`). Measured, except what is marked as an estimate; one GTX 1050 Ti, 3 processes in turn.
+
+- AP1 half: Q6_K at 512 tokens 10.4%, not at least 25%; at 128 tokens 25.6%. Less on Q4_K_M and Q8_0: missed, they are higher, 14.5% and 13.4% at 512. IQ4_XS 19.0%.
+- AP2, second branch: without dequantizing at all, cuBLAS would still be 1.39x `mmq` on Q6_K at 512 tokens (estimate, its time without that share), 1.46-1.84x on the others. So the wider kernel is not worth porting for this.
+

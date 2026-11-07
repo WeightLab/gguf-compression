@@ -8,7 +8,7 @@ What this work builds on or took ideas from. Licences are as read in each projec
 
 ## Ideas taken, no code copied
 
-- **Strata** ([Niko1221/Strata](https://github.com/Niko1221/Strata)), read at commit 146df3c468739147f520ac3816de806f71232571, MIT, "Copyright (c) 2026 Niko1221 and the Strata contributors", read 2026-11-07. From `src/kernels/cuda/q8_sm60.cuh`: a reduction by shuffle in place of shared memory and a barrier per row, in our fused kernels, written again (`RESULTS.md` section 45). From `docs/OLDER_GPUS.md` and `bench/results/2026-10-12-p40-sm61-kernels/README.md`: two more were tested and are not in the patch, tables left in global memory and cuBLAS's choice of kernel with FP16 operands. Their numbers are theirs, on other GPUs, and were not reproduced. If code is ever copied, the file keeps its notice and this line changes.
+- **Strata** ([Niko1221/Strata](https://github.com/Niko1221/Strata)), read at commit 146df3c468739147f520ac3816de806f71232571, MIT, "Copyright (c) 2026 Niko1221 and the Strata contributors", read 2026-11-07. From `src/kernels/cuda/q8_sm60.cuh`: a reduction by shuffle in place of shared memory and a barrier per row, in our fused kernels, written again (`RESULTS.md` section 45). From `docs/OLDER_GPUS.md` and `bench/results/2026-10-12-p40-sm61-kernels/README.md`: three more were tested or sized and are not in the patch: tables left in global memory, cuBLAS's choice of kernel with FP16 operands, and a wider dequantization kernel (`RESULTS.md` sections 45, 46). Their numbers are theirs, on other GPUs, and were not reproduced. If code is ever copied, the file keeps its notice and this line changes.
 
 ## Read for comparison, nothing taken
 

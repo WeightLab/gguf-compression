@@ -1936,3 +1936,16 @@ Tables in global memory gave no change on a P100 according to Strata, and cost 1
 **cuBLAS's choice of kernel with FP16 operands, on a P40 with cuBLAS 12.4, does not show here** over 14 prompt sizes of 128 to 4,000 tokens with cuBLAS 12.6: F16 / F32 falls from 1.153x to 1.007-1.015x, with no two levels. Strata sampled 76 sizes, so one between ours is not excluded. In the same table all three files take 0.77-0.79 ms per token at 896 tokens and 0.65-0.68 at 1,024. Not located.
 
 Not tried: their dequantization with one thread per 8 values, and the interleaved product by shape (`LLAMACPP_MARGINS.md`).
+
+## 46. Dequantizing on the cuBLAS path (2026-11-07)
+
+One GTX 1050 Ti, Qwen2.5-1.5B, `LLAMA_MMQ_OFF=1`, `-ub 512`, a wait around each part (`GQZ_CUBLAS_TIME`), 3 processes in turn. Predictions AP1-AP2. Data `results/generation/round38/`.
+
+| file, prompt of 512 | `mmq` ms | cuBLAS ms | / `mmq` | dequantizing's share | / `mmq` without it, estimate |
+|---|---|---|---|---|---|
+| Q6_K | 509.1 | 789.2 | 1.550 | 10.4% | 1.389 |
+| Q4_K_M | 482.9 | 822.3 | 1.703 | 14.5% | 1.455 |
+| IQ4_XS | 451.0 | 854.1 | 1.894 | 19.0% | 1.533 |
+| Q8_0 | 382.9 | 811.3 | 2.119 | 13.4% | 1.835 |
+
+At 128 tokens the shares are 25.6-40.1% and the estimates 1.63-2.15x. So on this GPU the cuBLAS path loses in the product, not in dequantizing, and a faster dequantization, as Strata has on a P40 (`ATTRIBUTION.md`), would not change the choice of `mmq`. Not ported. Here Q6_K dequantizes 3.8 G values of 2 bytes in about 221 ms, 34 GB/s (estimate from those totals), against their 10 GB/s before their change, another kernel on another GPU.

@@ -52,7 +52,7 @@ Niko1221/Strata at 146df3c, MIT, `bench/results/2026-10-12-p40-sm61-kernels/READ
 
 - ~~Reduction without shared memory or a barrier per row.~~ Done 2026-11-07 on the fused kernels, 0.92-0.96x; slower on `mmv_bf16`, `mmv_f16` (section 45).
 - **Activations copied once per block into shared memory** (same file), read with 16-byte shared loads. Their rate on that kernel: 220-270 against about 137-160 GB/s. Costs shared memory, which limits blocks at once (section 40).
-- **Dequantization, one thread per 8 values, 16-bit loads, one 16-byte store,** against one per 32 with byte loads: Q6_K 22.3x, Q4_K 5.2x, Q5_K 3.8x, IQ4_XS 3.6x, bitwise. Here dequantizing and cuBLAS is 1.5-5.2x `mmq` (section 37), not separated into its parts; a faster dequantization could move that on prompts, where k-quants gain nothing yet.
+- ~~Dequantization, one thread per 8 values.~~ Not worth porting for prompts here: dequantizing is 10-19% of the cuBLAS path at 512 tokens, which stays 1.39-1.84x `mmq` without it (section 46).
 - ~~cuBLAS with FP16 operands picks by chunk size.~~ Not seen here over 14 sizes with cuBLAS 12.6 (section 45). Open from that table: 896 tokens slower per token than 1,024 on F16, F32 and BF16.
 - **An interleaved small-batch product with a table by shape** (`native_mmvq_il_kernel`): Q6_K 4 columns 189.3 to 127.4 us, IQ4_XS 2 columns 111.8 to 65.0, and one Q6_K column slower, so kept out.
 - ~~Tables in global memory.~~ 1.2x slower here (section 45).
