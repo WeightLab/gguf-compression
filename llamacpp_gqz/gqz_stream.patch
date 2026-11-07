@@ -4592,16 +4592,15 @@ index d1cc14801..55bb7536e 100644
          for (int i = 0; i < DV_VEC; ++i) o_row[i] = (O_DATA_TYPE4)(0.0f);
 diff --git a/ggml/src/ggml-opencl/kernels/idx8_fused.cl b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
 new file mode 100644
-index 000000000..849e2ef2f
+index 000000000..1f372ca1a
 --- /dev/null
 +++ b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,98 @@
 +// idx8 weights decoded while multiplying by one vector, for Intel Gen9 in SIMD16: one block of 64 weights per lane, one row per work-group.
 +// Port of fused_mmvf_idx8_f16 (ggml-cuda/idx8-kernels.inc). No prefix sum over the sub-group: a block's first bit comes from a table, since the sub-groups here do not line up
 +// with idx8's groups of 32 blocks.
 +#pragma OPENCL EXTENSION cl_khr_fp16 : enable
 +#pragma OPENCL EXTENSION cl_intel_subgroups : enable
-+#pragma OPENCL EXTENSION cl_intel_required_subgroup_size : enable
 +
 +__attribute__((intel_reqd_sub_group_size(16)))
 +kernel void gqz_fused_idx8(
@@ -4681,10 +4680,17 @@ index 000000000..849e2ef2f
 +        e_hi = 0;
 +        have -= 8;
 +    }
-+#if GQZ_BPR_16
-+    const float y = sub_group_reduce_add(acc);
-+#else
-+    const float y = work_group_reduce_add(acc);
++    float y = sub_group_reduce_add(acc);
++#if !GQZ_BPR_16
++    // this device has no work-group reductions: rows of 32 or 48 blocks span 2 or 3 sub-groups
++    local float parts[3];
++    const int sg = tid / 16;
++    if (tid % 16 == 0) parts[sg] = y;
++    barrier(CLK_LOCAL_MEM_FENCE);
++    if (tid == 0) {
++        y = parts[0] + parts[1];
++        if (bpr == 48) y += parts[2];
++    }
 +#endif
 +    if (tid == 0) *((global float *) (out + y_offset) + row) = y;
 +}
