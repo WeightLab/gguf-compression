@@ -4270,7 +4270,7 @@ index 5ba63dade..05378b7f2 100644
      mul_mv_f16_f32
      mul_mv_f16_f32_mrow
 diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
-index de93b0134..5969a7faa 100644
+index de93b0134..8a3d3c40f 100644
 --- a/ggml/src/ggml-opencl/ggml-opencl.cpp
 +++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
 @@ -49,6 +49,7 @@ typedef const void * (*get_adreno_bin_kernel_func_t)(
@@ -4281,15 +4281,17 @@ index de93b0134..5969a7faa 100644
  #include <unordered_set>
  
  #undef MIN
-@@ -882,6 +883,7 @@ struct ggml_backend_opencl_context {
+@@ -882,6 +883,9 @@ struct ggml_backend_opencl_context {
      cl_kernel kernel_mul_mat_f32_f32;
      cl_kernel kernel_mul_mat_f16_f16;
      cl_kernel kernel_mul_mat_f16_f32_1row;
 +    bool gqz_1row_simd16 = false;  // that kernel in SIMD16: launched with 16 work-items per row
++    cl_kernel gqz_mul_mat_bf16_1row = nullptr;   // BF16 weights kept as they are, on Intel (RESULTS.md section 44)
++    cl_kernel gqz_mul_mm_bf16_l4_lm = nullptr;
      cl_program program_mul_mv_f16_f32_mrow;
      cl_kernel kernel_mul_mat_f16_f32_mrow      = nullptr;  // multi-row decode GEMV (attn proj + lm_head)
      cl_kernel kernel_mul_mat_f16_f32_mrow_r2   = nullptr;
-@@ -2348,8 +2350,12 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
+@@ -2348,10 +2352,18 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
  #else
          const std::string kernel_src = read_file("mul_mv_f16_f32_1row.cl");
  #endif
@@ -4302,8 +4304,25 @@ index de93b0134..5969a7faa 100644
 +            build_program_from_source(backend_ctx, kernel_src.c_str(), gqz_1row ? compile_opts + " -D GQZ_1ROW_BLOCK" : compile_opts);
  
          CL_CHECK((backend_ctx->kernel_mul_mat_f16_f32_1row = clCreateKernel(backend_ctx->program_mul_mv_f16_f32_1row, "kernel_mul_mat_f16_f32_1row", &err), err));
++        if (gqz_1row) {
++            cl_program bf16_prog = build_program_from_source(backend_ctx, kernel_src.c_str(), compile_opts + " -D GQZ_1ROW_BLOCK -D GQZ_BF16");
++            CL_CHECK((backend_ctx->gqz_mul_mat_bf16_1row = clCreateKernel(bf16_prog, "kernel_mul_mat_f16_f32_1row", &err), err));
++        }
          GGML_LOG_CONT(".");
-@@ -5523,6 +5529,11 @@ static std::string ggml_opencl_fa_compile_opts(ggml_backend_opencl_context * bac
+     }
+ 
+@@ -2588,6 +2600,10 @@ static void load_cl_kernels(ggml_backend_opencl_context *backend_ctx) {
+             build_program_from_source(backend_ctx, kernel_src.c_str(), compile_opts);
+ 
+         CL_CHECK((backend_ctx->kernel_mul_mm_f16_f32_l4_lm = clCreateKernel(backend_ctx->program_mul_mm_f16_f32_l4_lm, "kernel_mul_mm_f16_f32_l4_lm", &err), err));
++        if (backend_ctx->gpu_family == INTEL) {
++            cl_program bf16_prog = build_program_from_source(backend_ctx, kernel_src.c_str(), compile_opts + " -D GQZ_BF16");
++            CL_CHECK((backend_ctx->gqz_mul_mm_bf16_l4_lm = clCreateKernel(bf16_prog, "kernel_mul_mm_f16_f32_l4_lm", &err), err));
++        }
+         GGML_LOG_CONT(".");
+     }
+ 
+@@ -5523,6 +5539,11 @@ static std::string ggml_opencl_fa_compile_opts(ggml_backend_opencl_context * bac
  
      if (backend_ctx->gpu_family == INTEL) {
          opts += " -D FA_SG=32";
@@ -4315,7 +4334,57 @@ index de93b0134..5969a7faa 100644
      }
  
      const bool is_split = variant == FA_VARIANT_F32_F16_SPLIT ||
-@@ -23727,8 +23738,203 @@ static cl_mem ggml_cl_img_pool_get_or_create(
+@@ -7213,6 +7234,11 @@ static void transpose_2d_as_32b(
+ //------------------------------------------------------------------------------
+ // Tensor extra management
+ //------------------------------------------------------------------------------
++// BF16 matrices kept as BF16 on an Intel device, as llama.cpp's load converts BF16 to F16, which has 3 fewer exponent bits. Only the product reads them; GQZ_CL_BF16=0 restores the conversion.
++static std::unordered_set<const ggml_tensor *> g_gqz_bf16_raw;
++static inline const ggml_tensor * gqz_view_root(const ggml_tensor * t) { return t->view_src ? t->view_src : t; }
++static inline bool gqz_bf16_is_raw(const ggml_tensor * t) { return !g_gqz_bf16_raw.empty() && g_gqz_bf16_raw.count(gqz_view_root(t)) != 0; }
++
+ struct ggml_tensor_extra_cl {
+     // The buffer object that holds the data.
+     cl_mem data_device;
+@@ -8744,6 +8770,13 @@ static ggml_status ggml_backend_opencl_graph_compute(ggml_backend_t backend, ggm
+         }
+ #endif
+ 
++        if (!g_gqz_bf16_raw.empty() && node->op != GGML_OP_MUL_MAT) {
++            for (int si = 0; si < GGML_MAX_SRC; si++) {
++                if (node->src[si] && gqz_bf16_is_raw(node->src[si]) && node->op != GGML_OP_VIEW && node->op != GGML_OP_RESHAPE && node->op != GGML_OP_TRANSPOSE && node->op != GGML_OP_PERMUTE) {
++                    GGML_ABORT("%s: op %s reads BF16 weights kept as BF16 (%s); set GQZ_CL_BF16=0", __func__, ggml_op_name(node->op), node->src[si]->name);
++                }
++            }
++        }
+         bool ok = ggml_cl_compute_forward(backend, node);
+         if (!ok) {
+             GGML_LOG_ERROR("%s: error: op not supported %s (%s)\n", __func__, node->name, ggml_op_name(node->op));
+@@ -11765,8 +11798,13 @@ static void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer,
+     }
+ #endif // GGML_OPENCL_SOA_Q
+ 
++    if (tensor->type == GGML_TYPE_BF16 && backend_ctx->gpu_family == INTEL && backend_ctx->gqz_mul_mat_bf16_1row != nullptr && tensor->view_src == nullptr && ggml_n_dims(tensor) == 2 &&
++        tensor->ne[0] >= 128 && tensor->ne[0] % 16 == 0 && tensor->ne[1] >= 8 && (!getenv("GQZ_CL_BF16") || atoi(getenv("GQZ_CL_BF16")) != 0)) {
++        g_gqz_bf16_raw.insert(tensor);
++    }
++
+     // convert bf16 to f16 and store as f16 in device buffer
+-    if (tensor->type == GGML_TYPE_BF16) {
++    if (tensor->type == GGML_TYPE_BF16 && !gqz_bf16_is_raw(tensor)) {
+         GGML_ASSERT(offset % sizeof(ggml_fp16_t) == 0 && size % sizeof(ggml_fp16_t) == 0
+             && "Offset and size must be multiples of 2 for bf16 tensors");
+ 
+@@ -12963,7 +13001,7 @@ static void ggml_backend_opencl_buffer_get_tensor(ggml_backend_buffer_t buffer,
+     }
+ #endif // GGML_OPENCL_SOA_Q
+ 
+-    if (tensor->type == GGML_TYPE_BF16) {
++    if (tensor->type == GGML_TYPE_BF16 && !gqz_bf16_is_raw(tensor)) {
+         GGML_ASSERT(offset % sizeof(ggml_fp16_t) == 0 && size % sizeof(ggml_fp16_t) == 0
+             && "Offset and size must be multiples of 2 for bf16 tensors");
+ 
+@@ -23727,8 +23765,206 @@ static cl_mem ggml_cl_img_pool_get_or_create(
      return img;
  }
  
@@ -4326,7 +4395,7 @@ index de93b0134..5969a7faa 100644
 +    int n_luts, ne0, ne1, bpr;
 +};
 +static std::unordered_map<const ggml_tensor *, gqz_idx8_cl_unit> g_gqz_idx8_cl;
-+static cl_program g_gqz_idx8_program[2] = {nullptr, nullptr};
++static cl_program g_gqz_idx8_program[4] = {nullptr, nullptr, nullptr, nullptr};
 +
 +// units.multi_lut of idx8-kernels/cuda, 12 bits: symbols from bit 0, total length at bit 24, count at bit 28
 +static std::vector<uint32_t> gqz_idx8_multi_lut(const uint8_t * luts, uint32_t rows) {
@@ -4377,7 +4446,7 @@ index de93b0134..5969a7faa 100644
 +    if (backend_ctx->gpu_family != INTEL) return "only Intel";
 +    const int bpr = (int) (t->ne[0] / 64);
 +    if (t->ne[0] % 64 != 0 || bpr % 16 != 0 || t->ne[2] != 1 || t->ne[3] != 1) return "shape not supported";
-+    const int which = bpr == 16 ? 0 : 1;
++    const int which = (bpr == 16 ? 0 : 1) + (t->type == GGML_TYPE_BF16 ? 2 : 0);
 +    if (!g_gqz_idx8_program[which]) {
 +#ifdef GGML_OPENCL_EMBED_KERNELS
 +        const std::string kernel_src {
@@ -4386,9 +4455,7 @@ index de93b0134..5969a7faa 100644
 +#else
 +        const std::string kernel_src = read_file("idx8_fused.cl");
 +#endif
-+        // GQZ_CL_IDX8_OPTS: more build options, for the sweeps
-+        const char * gqz_opts = getenv("GQZ_CL_IDX8_OPTS");
-+        g_gqz_idx8_program[which] = build_program_from_source(backend_ctx, kernel_src.c_str(), backend_ctx->kernel_compile_opts + (which == 0 ? " -D GQZ_BPR_16=1" : " -D GQZ_BPR_16=0") + " " + (gqz_opts ? gqz_opts : ""));
++        g_gqz_idx8_program[which] = build_program_from_source(backend_ctx, kernel_src.c_str(), backend_ctx->kernel_compile_opts + (bpr == 16 ? " -D GQZ_BPR_16=1" : " -D GQZ_BPR_16=0") + (t->type == GGML_TYPE_BF16 ? " -D GQZ_IDX8_BF16" : ""));
 +    }
 +    // units.words_be
 +    const size_t pad = (4 - n_exponent % 4) % 4 + 8;
@@ -4435,7 +4502,6 @@ index de93b0134..5969a7faa 100644
 +const char * ggml_backend_opencl_idx8_check(ggml_backend_buffer_type_t buft, const struct ggml_tensor * t, const uint16_t * truth, bool f16) {
 +    ggml_backend_opencl_context * backend_ctx = ggml_cl_init(buft->device);
 +    const gqz_idx8_cl_unit & u = g_gqz_idx8_cl.at(t);
-+    if (!f16) return "this check is for F16";
 +    cl_int err;
 +    std::vector<float> x(u.ne0, 0.0f), y(u.ne1, 0.0f);
 +    cl_mem bx = clCreateBuffer(backend_ctx->context, CL_MEM_READ_WRITE, x.size() * 4, nullptr, &err);
@@ -4466,7 +4532,13 @@ index de93b0134..5969a7faa 100644
 +        x[c] = 0.0f;
 +        for (int r = 0; r < u.ne1; r++) {
 +            const uint16_t h = truth[(size_t) r * u.ne0 + c];
-+            const float want = ggml_fp16_to_fp32((ggml_fp16_t) h);
++            float want;
++            if (f16) {
++                want = ggml_fp16_to_fp32((ggml_fp16_t) h);
++            } else {
++                const uint32_t wide = (uint32_t) h << 16;
++                memcpy(&want, &wide, 4);
++            }
 +            uint32_t a, b;
 +            memcpy(&a, &y[r], 4);
 +            memcpy(&b, &want, 4);
@@ -4519,14 +4591,35 @@ index de93b0134..5969a7faa 100644
      GGML_ASSERT(src0->extra);
      GGML_ASSERT(src1);
      GGML_ASSERT(src1->extra);
-@@ -25016,6 +25222,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+@@ -24328,7 +24564,7 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+                     return;
+                 }
+ #endif
+-                kernel = backend_ctx->kernel_mul_mm_f16_f32_l4_lm;
++                kernel = gqz_bf16_is_raw(src0) ? backend_ctx->gqz_mul_mm_bf16_l4_lm : backend_ctx->kernel_mul_mm_f16_f32_l4_lm;
+                 nth0 = 128; // calculated as (BM*BN)/(TM*TN)
+ 
+                 int batch_stride_a = ne00*ne01;
+@@ -25015,7 +25251,8 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+                         }
                          use_f16_mrow = true;
                      } else {
-                         kernel = backend_ctx->kernel_mul_mat_f16_f32_1row;
+-                        kernel = backend_ctx->kernel_mul_mat_f16_f32_1row;
++                        kernel = gqz_bf16_is_raw(src0) ? backend_ctx->gqz_mul_mat_bf16_1row : backend_ctx->kernel_mul_mat_f16_f32_1row;
 +                        if (backend_ctx->gqz_1row_simd16) nth0 = 16;
                      }
                  } else if (adreno_use_lane_split && ne00 >= 64 && ne00 <= 128) {
                      kernel = backend_ctx->kernel_mul_mat_f16_f32_l4_dr_lq;
+@@ -25102,6 +25339,9 @@ static void ggml_cl_mul_mat(ggml_backend_t backend, const ggml_tensor * src0, co
+             CL_CHECK(clSetKernelArg(kernel, 21, sizeof(int),      &ne1));
+             CL_CHECK(clSetKernelArg(kernel, 22, sizeof(int),      &r2));
+             CL_CHECK(clSetKernelArg(kernel, 23, sizeof(int),      &r3));
++            if (gqz_bf16_is_raw(src0) && kernel != backend_ctx->gqz_mul_mat_bf16_1row) {
++                GGML_ABORT("%s: no kernel for BF16 weights of this shape (%s, %d columns); set GQZ_CL_BF16=0", __func__, src0->name, ne11);
++            }
+             if (use_f16_mrow) {
+                 const int MROW = 16; // must match MROW in mul_mv_f16_f32_mrow.cl
+                 // rows-per-subgroup multiplier for the selected variant:
 diff --git a/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl b/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl
 index d1cc14801..55bb7536e 100644
 --- a/ggml/src/ggml-opencl/kernels/flash_attn_f32_f16.cl
@@ -4594,10 +4687,10 @@ index d1cc14801..55bb7536e 100644
          for (int i = 0; i < DV_VEC; ++i) o_row[i] = (O_DATA_TYPE4)(0.0f);
 diff --git a/ggml/src/ggml-opencl/kernels/idx8_fused.cl b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
 new file mode 100644
-index 000000000..2fdbdb2cb
+index 000000000..8dd659793
 --- /dev/null
 +++ b/ggml/src/ggml-opencl/kernels/idx8_fused.cl
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,121 @@
 +// idx8 weights decoded while multiplying by one vector, for Intel Gen9 in SIMD16: one block of 64 weights per lane, one row per work-group.
 +// Port of fused_mmvf_idx8_f16 (ggml-cuda/idx8-kernels.inc). No prefix sum over the sub-group: a block's first bit comes from a table, since the sub-groups here do not line up
 +// with idx8's groups of 32 blocks. Groups of 16 weights, and aligned reads of whole vectors: RESULTS.md section 43 for what each choice gave on one HD Graphics 500.
@@ -4674,10 +4767,14 @@ index 000000000..2fdbdb2cb
 +        const ushort16 sm16 = convert_ushort16(as_uchar16(*(global const uint4 *) (smb + k)));
 +        global const float8 * xv = (global const float8 *) (x + k);
 +        const float16 xs = (float16) (xv[0], xv[1]);
-+        // sign, exponent, 3 low mantissa bits, 7 high mantissa bits, as idx8 stores F16; then F16's order
 +        const ushort16 w = ((sm16 & (ushort) 0x80) << 8) | ((e16 >> 1) << 8) | ((e16 & (ushort) 1) << 7) | (sm16 & (ushort) 0x7F);
++#ifdef GQZ_IDX8_BF16
++        const float16 f = as_float16(convert_uint16(w) << 16);
++#else
++        // sign, exponent, 3 low mantissa bits, 7 high mantissa bits, as idx8 stores F16; then F16's order
 +        const ushort16 v = (w & (ushort) 0xFC00) | ((w & (ushort) 0x7F) << 3) | ((w >> 7) & (ushort) 7);
 +        const float16 f = convert_float16(as_half16(v));
++#endif
 +        acc = mad(f.s0, xs.s0, acc);
 +        acc = mad(f.s1, xs.s1, acc);
 +        acc = mad(f.s2, xs.s2, acc);
@@ -4715,6 +4812,85 @@ index 000000000..2fdbdb2cb
 +#endif
 +    if (tid == 0) *((global float *) (out + y_offset) + row) = y;
 +}
+diff --git a/ggml/src/ggml-opencl/kernels/mul_mm_f16_f32_l4_lm.cl b/ggml/src/ggml-opencl/kernels/mul_mm_f16_f32_l4_lm.cl
+index 6982f8f51..f725d5758 100644
+--- a/ggml/src/ggml-opencl/kernels/mul_mm_f16_f32_l4_lm.cl
++++ b/ggml/src/ggml-opencl/kernels/mul_mm_f16_f32_l4_lm.cl
+@@ -1,5 +1,18 @@
+ #pragma OPENCL EXTENSION cl_khr_fp16 : enable
+ 
++// GQZ_BF16: src0 holds BF16 as it is, read as 16-bit words and widened to float at use
++#ifdef GQZ_BF16
++#define GQZ_A ushort
++#define GQZ_A4 ushort4
++#define GQZ_A_ZERO ((ushort) 0)
++#define GQZ_A_FLOAT(v) as_float(((uint) (v)) << 16)
++#else
++#define GQZ_A half
++#define GQZ_A4 half4
++#define GQZ_A_ZERO 0.0h
++#define GQZ_A_FLOAT(v) convert_float(v)
++#endif
++
+ #define LOAD_VEC_A 4
+ #define LOAD_VEC_B 4
+ 
+@@ -10,7 +23,7 @@
+ #define TN 8
+ 
+ kernel void kernel_mul_mm_f16_f32_l4_lm(
+-    global half4 * src0,
++    global GQZ_A4 * src0,
+     ulong offset0,
+     global float4 * src1,
+     ulong offset1,
+@@ -34,11 +47,11 @@ kernel void kernel_mul_mm_f16_f32_l4_lm(
+     int r2,
+     int r3
+ ) {
+-    src0 = (global half4*)((global char*)src0 + offset0);
++    src0 = (global GQZ_A4*)((global char*)src0 + offset0);
+     src1 = (global float4*)((global char*)src1 + offset1);
+     dst = (global float*)((global char*)dst + offsetd);
+ 
+-    local half  buf_a[BM * BK];
++    local GQZ_A buf_a[BM * BK];
+     local float buf_b[BN * BK];
+ 
+     const int batch_idx = get_global_id(2);
+@@ -70,7 +83,7 @@ kernel void kernel_mul_mm_f16_f32_l4_lm(
+     int pos_b = (batch_idx   * batch_stride_b + ic * BN * stride_b) / LOAD_VEC_B;
+ 
+     float sums[TM * TN];
+-    half  cache_a[TM];
++    GQZ_A cache_a[TM];
+     float cache_b[TN];
+ 
+     for (int i = 0; i < TM * TN; i++) {
+@@ -86,10 +99,10 @@ kernel void kernel_mul_mm_f16_f32_l4_lm(
+                 buf_a[(loadr_a * LOAD_VEC_A + 2) * BM + loadc_a + l] = src0[idx].s2;
+                 buf_a[(loadr_a * LOAD_VEC_A + 3) * BM + loadc_a + l] = src0[idx].s3;
+             } else {
+-                buf_a[(loadr_a * LOAD_VEC_A + 0) * BM + loadc_a + l] = 0.0h;
+-                buf_a[(loadr_a * LOAD_VEC_A + 1) * BM + loadc_a + l] = 0.0h;
+-                buf_a[(loadr_a * LOAD_VEC_A + 2) * BM + loadc_a + l] = 0.0h;
+-                buf_a[(loadr_a * LOAD_VEC_A + 3) * BM + loadc_a + l] = 0.0h;
++                buf_a[(loadr_a * LOAD_VEC_A + 0) * BM + loadc_a + l] = GQZ_A_ZERO;
++                buf_a[(loadr_a * LOAD_VEC_A + 1) * BM + loadc_a + l] = GQZ_A_ZERO;
++                buf_a[(loadr_a * LOAD_VEC_A + 2) * BM + loadc_a + l] = GQZ_A_ZERO;
++                buf_a[(loadr_a * LOAD_VEC_A + 3) * BM + loadc_a + l] = GQZ_A_ZERO;
+             }
+         }
+ 
+@@ -124,7 +137,7 @@ kernel void kernel_mul_mm_f16_f32_l4_lm(
+             for (int cc = 0; cc < TN; cc++) {
+                 for (int cr = 0; cr < TM; cr++) {
+                     const int sums_idx = cc*TM + cr;
+-                    sums[sums_idx] = mad(convert_float(cache_a[cr]), cache_b[cc], sums[sums_idx]);
++                    sums[sums_idx] = mad(GQZ_A_FLOAT(cache_a[cr]), cache_b[cc], sums[sums_idx]);
+                 }
+             }
+         }
 diff --git a/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl b/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
 index a9c649a52..13f2d9029 100644
 --- a/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
@@ -4729,7 +4905,7 @@ index a9c649a52..13f2d9029 100644
                  int scidx0 = (is < 4) ? is : (is + 4);
                  int scidx1 = (is < 4) ? is : (is - 4);
 diff --git a/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl b/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
-index eca45615e..188b413a3 100644
+index eca45615e..9c6873b80 100644
 --- a/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
 +++ b/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_1row.cl
 @@ -21,6 +21,10 @@
@@ -4743,7 +4919,7 @@ index eca45615e..188b413a3 100644
  kernel void kernel_mul_mat_f16_f32_1row(
          global char * src0,
          ulong offset0,
-@@ -72,6 +76,33 @@ kernel void kernel_mul_mat_f16_f32_1row(
+@@ -72,6 +76,50 @@ kernel void kernel_mul_mat_f16_f32_1row(
      const bool row_aligned = (((ulong) x) & 7) == 0 && (((ulong) y) & 15) == 0;
  
      float sumf = 0;
@@ -4754,7 +4930,11 @@ index eca45615e..188b413a3 100644
 +        for (int b = 0; b < nb; b++) {
 +            const ushort8 a8 = intel_sub_group_block_read_us8((const global ushort *) (x + b * 128));
 +            const float8 y8 = as_float8(intel_sub_group_block_read8((const global uint *) (y + b * 128)));
++#ifdef GQZ_BF16
++            const float8 x8 = as_float8(convert_uint8(a8) << 16);
++#else
 +            const float8 x8 = convert_float8(as_half8(a8));
++#endif
 +            sumf = mad(x8.s0, y8.s0, sumf);
 +            sumf = mad(x8.s1, y8.s1, sumf);
 +            sumf = mad(x8.s2, y8.s2, sumf);
@@ -4767,12 +4947,25 @@ index eca45615e..188b413a3 100644
 +        float all_sum = sub_group_reduce_add(sumf);
 +        if (get_sub_group_local_id() == 0) {
 +            for (int i = nb * 128; i < ne00; ++i) {
++#ifdef GQZ_BF16
++                all_sum += as_float(((uint) ((global ushort *) x)[i]) << 16) * y[i];
++#else
 +                all_sum += (float) x[i] * y[i];
++#endif
 +            }
 +            dst[im*ne1*ne0 + r1*ne0 + r0] = all_sum;
 +        }
 +        return;
 +    }
++#ifdef GQZ_BF16
++    // unaligned rows: one value at a time
++    for (int i = get_sub_group_local_id(); i < ne00; i += get_max_sub_group_size()) {
++        sumf = mad(as_float(((uint) ((global ushort *) x)[i]) << 16), y[i], sumf);
++    }
++    const float bf16_sum = sub_group_reduce_add(sumf);
++    if (get_sub_group_local_id() == 0) dst[im*ne1*ne0 + r1*ne0 + r0] = bf16_sum;
++    return;
++#endif
 +#endif
      if (ne00 < 128 || !row_aligned) {
          for (int i = get_sub_group_local_id(); i < ne00; i += get_max_sub_group_size()) {
