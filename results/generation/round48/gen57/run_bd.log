@@ -1,0 +1,95 @@
+2026-11-08T18:50:42Z repo commit c96a15a, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; reference llama.cpp 8f97d82da built without the patch (8f97d82da to); NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+== quantize the MoE files (reference llama-quantize, CPU)
+quantize granite Q4_K_M: exit 127
+quantize granite Q8_0: exit 127
+quantize olmoe Q4_K_M: exit 127
+file q15_q4km: 986048768 bytes, sha256 1adf0b11065d8ad2
+stat: cannot statx '~/compression/gqz_live/olmoe-Q4_K_M.gguf': No such file or directory
+sha256sum: ~/compression/gqz_live/olmoe-Q4_K_M.gguf: No such file or directory
+file ol_q4km:  bytes, sha256 
+file g2_q4km: 1708582752 bytes, sha256 e0aee85060f168f0
+file l1_q4km: 807694464 bytes, sha256 6f85a640a97cf2bf
+file k_q4km: 434376704 bytes, sha256 f1de36de99d38e9d
+file q15_iq4xs: 895731968 bytes, sha256 6a5911b95eacbfe2
+file k_q6k: 532770816 bytes, sha256 dbe572414ddafe13
+stat: cannot statx '~/compression/gqz_live/granite-Q8_0.gguf': No such file or directory
+sha256sum: ~/compression/gqz_live/granite-Q8_0.gguf: No such file or directory
+file gr_q8:  bytes, sha256 
+file g2_iq4xs: 1566250848 bytes, sha256 cdbe7160ce8caadc
+stat: cannot statx '~/compression/gqz_live/granite-Q4_K_M.gguf': No such file or directory
+sha256sum: ~/compression/gqz_live/granite-Q4_K_M.gguf: No such file or directory
+file gr_q4km:  bytes, sha256 
+== dense and MoE files on the GPU: ours against the reference, 2 rounds alternated
+bench q15_q4km_ours_r1: exit 0, 18:52:15, p512 n0 1124.41±0.36 t/s; p0 n128 67.85±0.14 t/s; 
+bench q15_q4km_ref_r1: exit 127, 18:52:15, 
+bench q15_iq4xs_ours_r1: exit 0, 18:52:23, p512 n0 1205.84±3.07 t/s; p0 n128 77.12±0.15 t/s; 
+bench q15_iq4xs_ref_r1: exit 127, 18:52:23, 
+bench l1_q4km_ours_r1: exit 0, 18:52:30, p512 n0 1529.40±1.78 t/s; p0 n128 87.88±0.40 t/s; 
+bench l1_q4km_ref_r1: exit 127, 18:52:30, 
+bench g2_q4km_ours_r1: exit 0, 18:52:47, p512 n0 736.15±0.59 t/s; p0 n128 33.51±11.15 t/s; 
+bench g2_q4km_ref_r1: exit 127, 18:52:47, 
+bench g2_iq4xs_ours_r1: exit 0, 18:53:00, p512 n0 790.91±1.26 t/s; p0 n128 45.35±0.02 t/s; 
+bench g2_iq4xs_ref_r1: exit 127, 18:53:00, 
+bench k_q6k_ours_r1: exit 0, 18:53:05, p512 n0 2292.77±9.10 t/s; p0 n128 103.41±0.79 t/s; 
+bench k_q6k_ref_r1: exit 127, 18:53:05, 
+bench k_q4km_ours_r1: exit 0, 18:53:10, p512 n0 2354.11±9.95 t/s; p0 n128 113.75±1.76 t/s; 
+bench k_q4km_ref_r1: exit 127, 18:53:10, 
+bench gr_q4km_ours_r1: exit 1, 18:53:11, 
+bench gr_q4km_ref_r1: exit 127, 18:53:11, 
+bench gr_q8_ours_r1: exit 1, 18:53:11, 
+bench gr_q8_ref_r1: exit 127, 18:53:11, 
+bench q15_q4km_ours_r2: exit 0, 18:53:22, p512 n0 1122.41±0.30 t/s; p0 n128 54.30±23.17 t/s; 
+bench q15_q4km_ref_r2: exit 127, 18:53:22, 
+bench q15_iq4xs_ours_r2: exit 0, 18:53:30, p512 n0 1206.58±1.09 t/s; p0 n128 77.03±0.02 t/s; 
+bench q15_iq4xs_ref_r2: exit 127, 18:53:30, 
+bench l1_q4km_ours_r2: exit 0, 18:53:37, p512 n0 1524.84±3.22 t/s; p0 n128 87.66±0.25 t/s; 
+bench l1_q4km_ref_r2: exit 127, 18:53:37, 
+bench g2_q4km_ours_r2: exit 0, 18:53:53, p512 n0 727.79±1.94 t/s; p0 n128 33.88±11.21 t/s; 
+bench g2_q4km_ref_r2: exit 127, 18:53:54, 
+bench g2_iq4xs_ours_r2: exit 0, 18:54:06, p512 n0 786.94±0.56 t/s; p0 n128 45.27±0.02 t/s; 
+bench g2_iq4xs_ref_r2: exit 127, 18:54:06, 
+bench k_q6k_ours_r2: exit 0, 18:54:12, p512 n0 2295.09±3.41 t/s; p0 n128 102.69±0.68 t/s; 
+bench k_q6k_ref_r2: exit 127, 18:54:12, 
+bench k_q4km_ours_r2: exit 0, 18:54:17, p512 n0 2339.14±14.16 t/s; p0 n128 112.89±0.89 t/s; 
+bench k_q4km_ref_r2: exit 127, 18:54:17, 
+bench gr_q4km_ours_r2: exit 1, 18:54:17, 
+bench gr_q4km_ref_r2: exit 127, 18:54:17, 
+bench gr_q8_ours_r2: exit 1, 18:54:17, 
+bench gr_q8_ref_r2: exit 127, 18:54:17, 
+bench ol_q4km_ours_r1: exit 1, 18:54:17, 
+bench ol_q4km_ref_r1: exit 127, 18:54:17, 
+bench ol_q4km_ours_r2: exit 1, 18:54:18, 
+bench ol_q4km_ref_r2: exit 127, 18:54:18, 
+== generation profile by type (ours)
+prof q15_q4km: exit 0
+prof q15_iq4xs: exit 0
+prof l1_q4km: exit 0
+prof g2_q4km: exit 0
+prof g2_iq4xs: exit 0
+prof k_q6k: exit 0
+prof k_q4km: exit 0
+prof gr_q4km: exit 1
+prof gr_q8: exit 1
+== mixed files with BF16 tensors coded to idx8
+idx8 l_T1_k-bf16_emb: exit 0
+l_T1_k-bf16_emb: 666972160 -> 647918976 bytes
+idx8-check l_T1_k-bf16_emb: exit 0, SUMMARY equal 17 differ 0 missing 0; 29360128 values decoded in 92.3 ms with 4 threads
+gpu check l_T1_k-bf16_emb: exit 0, 17 tensors, 29360128 weights, 0 wrong
+tokens l_T1_k-bf16_emb_plain_r1: exit 0, bda4573a8826, gen 0:10.291 1:10.261 2:10.227 
+tokens l_T1_k-bf16_emb_coded_r1: exit 0, 49c760cce1e1, gen 0:10.544 1:10.529 2:10.660 
+tokens l_T1_k-bf16_emb_plain_r2: exit 0, bda4573a8826, gen 0:10.357 1:10.317 2:10.381 
+tokens l_T1_k-bf16_emb_coded_r2: exit 0, 49c760cce1e1, gen 0:10.572 1:10.564 2:10.559 
+kld base l_T1_k-bf16_emb: exit 0
+kld l_T1_k-bf16_emb coded against uncoded: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.001111 ± 0.000059 Maximum KLD: 0.004976 Same top p: 98.824 ± 0.677 % 
+idx8 k_Q8_0_k-bf16: exit 0
+k_Q8_0_k-bf16: 639217664 -> 634431552 bytes
+idx8-check k_Q8_0_k-bf16: exit 0, SUMMARY equal 3 differ 0 missing 0; 7340032 values decoded in 19.5 ms with 4 threads
+gpu check k_Q8_0_k-bf16: exit 0, 3 tensors, 7340032 weights, 0 wrong
+tokens k_Q8_0_k-bf16_plain_r1: exit 0, b61358af083b, gen 0:10.099 1:10.094 2:10.079 
+tokens k_Q8_0_k-bf16_coded_r1: exit 0, b61358af083b, gen 0:10.247 1:10.219 2:10.155 
+tokens k_Q8_0_k-bf16_plain_r2: exit 0, b61358af083b, gen 0:10.325 1:10.195 2:10.222 
+tokens k_Q8_0_k-bf16_coded_r2: exit 0, b61358af083b, gen 0:10.167 1:10.028 2:10.132 
+kld base k_Q8_0_k-bf16: exit 0
+kld k_Q8_0_k-bf16 coded against uncoded: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.001277 ± 0.000068 Maximum KLD: 0.005979 Same top p: 97.647 ± 0.951 % 
+BD_DONE

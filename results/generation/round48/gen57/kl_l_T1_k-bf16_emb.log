@@ -1,0 +1,51 @@
+0.00.767.262 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.197.534 I cmn          init: llama threadpool init, n_threads = 4
+0.01.295.170 I 
+0.01.295.297 I system_info: n_threads = 4 (n_threads_batch = 4) / 4 | CUDA : ARCHS = 610 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.01.319.328 I kl_divergence: computing over 1 chunks, n_ctx=512, batch_size=1, n_seq=1
+0.06.405.661 I kl_divergence: 5.09 seconds per pass - ETA 0.08 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1      13.1161 ±    2.1360       0.00425 ±    0.00327       0.00111 ±    0.00006     0.702 ±  0.061 %    98.824 ±  0.677 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :  13.116115 ±   2.135958
+Mean PPL(base)                :  13.060461 ±   2.121631
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.98%
+Mean ln(PPL(Q)/PPL(base))     :   0.004252 ±   0.003270
+Mean PPL(Q)/PPL(base)         :   1.004261 ±   0.003284
+Mean PPL(Q)-PPL(base)         :   0.055655 ±   0.044826
+
+====== KL divergence statistics ======
+Mean    KLD:   0.001111 ±   0.000059
+Maximum KLD:   0.004976
+99.9%   KLD:   0.004889
+99.0%   KLD:   0.004152
+95.0%   KLD:   0.002946
+90.0%   KLD:   0.002316
+Median  KLD:   0.000980
+10.0%   KLD:   0.000032
+ 5.0%   KLD:   0.000006
+ 1.0%   KLD:   0.000001
+ 0.1%   KLD:  -0.000001
+Minimum KLD:  -0.000001
+
+====== Token probability statistics ======
+Mean    Δp:  0.010 ± 0.044 %
+Maximum Δp:  3.600%
+99.9%   Δp:  3.377%
+99.0%   Δp:  2.199%
+95.0%   Δp:  1.084%
+90.0%   Δp:  0.674%
+75.0%   Δp:  0.143%
+Median  Δp: -0.002%
+25.0%   Δp: -0.092%
+10.0%   Δp: -0.613%
+ 5.0%   Δp: -1.273%
+ 1.0%   Δp: -2.047%
+ 0.1%   Δp: -2.682%
+Minimum Δp: -2.807%
+RMS Δp    :  0.702 ± 0.061 %
+Same top p: 98.824 ± 0.677 %
+
+GQZ2 live: 1 layer decodes, 20971520 bytes decoded, 7953 fused products
