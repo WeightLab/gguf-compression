@@ -2001,3 +2001,10 @@ Results AW (2026-11-08, RESULTS.md section 53).
 - AW2: held. 0.963x and 0.949x (llama-bench medians 0.946x and 0.940x).
 - AW3: held. 0.984x and 1.001x.
 - AW4: held on time (0.998x, 1.001x) and tokens.
+
+## AX. A new FP32 attention kernel for prompts on Pascal, microbenchmark (2026-11-08, before the run)
+
+`results/generation/fa_pascal/fa_bench.cu`: 64 queries per block, 16 keys per step, 128 threads, Q transposed in shared memory in FP32, K and V converted to FP32 once per step, register tiles 4×2 (scores) and 4×16 (output) per thread, 44 KiB of shared memory. Causal by position, F16 K and V, head 128. Against a plain FP32 reference kernel; random data. Reference point: the tile kernel in llama.cpp does 1.04-1.15 TFLOP/s of useful work in case C (section 51).
+- AX1. Max absolute error against the reference under 1e-5 × the largest output, on 512 queries at depths 0 and 4,096, heads 12/2 and 16/8; the mutant (one 16-key step fewer) gives an error above 1e-2.
+- AX2. 1.3-1.8 TFLOP/s of useful work at 512 queries on 4,096 (both head layouts); 2 blocks per SM.
+- Go on to llama.cpp only if at least 1.4 TFLOP/s (1.25x the tile kernel's best in case C); otherwise stop and record.
