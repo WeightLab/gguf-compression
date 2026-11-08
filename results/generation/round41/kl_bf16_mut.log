@@ -1,0 +1,50 @@
+0.00.803.823 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.194.371 I cmn          init: llama threadpool init, n_threads = 4
+0.01.321.699 I 
+0.01.321.845 I system_info: n_threads = 4 (n_threads_batch = 4) / 4 | CUDA : ARCHS = 610 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.01.425.509 I kl_divergence: computing over 1 chunks, n_ctx=2048, batch_size=2048, n_seq=1
+0.03.719.159 I kl_divergence: 2.29 seconds per pass - ETA 0.03 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1          nan ±       nan           nan ±        nan           nan ±    0.00000      -nan ±   -nan %     0.000 ±  0.000 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :        nan ±        nan
+Mean PPL(base)                :  18.085135 ±   1.654577
+Cor(ln(PPL(Q)), ln(PPL(base))):    nan%
+Mean ln(PPL(Q)/PPL(base))     :        nan ±        nan
+Mean PPL(Q)/PPL(base)         :        nan ±        nan
+Mean PPL(Q)-PPL(base)         :        nan ±        nan
+
+====== KL divergence statistics ======
+Mean    KLD:        nan ±   0.000000
+Maximum KLD:        nan
+99.9%   KLD:        nan
+99.0%   KLD:        nan
+95.0%   KLD:        nan
+90.0%   KLD:        nan
+Median  KLD:        nan
+10.0%   KLD:        nan
+ 5.0%   KLD:        nan
+ 1.0%   KLD:        nan
+ 0.1%   KLD:        nan
+Minimum KLD:        nan
+
+====== Token probability statistics ======
+Mean    Δp:   -nan ± 0.000 %
+Maximum Δp:   -nan%
+99.9%   Δp:   -nan%
+99.0%   Δp:   -nan%
+95.0%   Δp:   -nan%
+90.0%   Δp:   -nan%
+75.0%   Δp:   -nan%
+Median  Δp:   -nan%
+25.0%   Δp:   -nan%
+10.0%   Δp:   -nan%
+ 5.0%   Δp:   -nan%
+ 1.0%   Δp:   -nan%
+ 0.1%   Δp:   -nan%
+Minimum Δp:   -nan%
+RMS Δp    :   -nan ±  -nan %
+Same top p:  0.000 ± 0.000 %
+

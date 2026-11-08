@@ -1939,3 +1939,16 @@ Change (`fattn-common.cuh`): on GPUs before Volta, `KV_max` is computed from 64 
 - AS2. Prompt time new / up: 0.92-0.97x on the quantized files at 512, 2,048 and 4,000 tokens; 0.87-0.94x on BF16. From section 48's fit: about 384 masked keys per query skipped, at that fit's cost per key.
 - AS3. Steps of 64 against 256 (both scanning from 64 queries): 0.97-0.995x.
 - AS4. `GQZ_FA_PB_MAX=1` with the new default: 0.98-1.02x (the split is not the linear cost).
+
+Results AS (2026-11-08, RESULTS.md section 49).
+- AS1: held at the precision of the stored base: mean KLD 0.000000, |KLD| ≤ 0.000053, same top 100%; mutant NaN on the three files. "KLD 0" was the wrong form for a check against a rounded base; not bit-identical.
+- AS2: held. 0.953-0.966x quantized, 0.914-0.939x BF16.
+- AS3: held in 7 of 9 (0.973-0.987x). Missed: Q4_K_M at 512, 0.998x, and BF16 at 512, 0.938x (steps of 64 gain more than predicted there).
+- AS4: held in range (0.981-0.994x), but all nine below 1: the split costs 0.6-1.9%.
+
+## AT. One block per output tile on large grids (2026-11-08, before the run)
+
+Change: before Volta, when the attention grid has at least 4 waves of output tiles (`ntiles_dst >= 4·nsm·max_blocks_per_sm`), no split of the key range (`parallel_blocks` 1); `GQZ_FA_PB_MAX=-1` restores section 49's choice. Same GPU and files; "s49" = `GQZ_FA_PB_MAX=-1`.
+- AT1. Prompts of 512, 2,048, 4,000 tokens, new / s49: 0.980-0.996x, as `GQZ_FA_PB_MAX=1` in section 49.
+- AT2. Generation of 128 tokens after a 32-token prompt: grids of 6-16 tiles, under 4 waves of 12, so unchanged: same tokens, 0.99-1.01x.
+- AT3. Exactness against upstream's behaviour over a 2,048-token chunk: as AS1 (mean KLD 0.000000, |KLD| under 0.0001, same top 100%).

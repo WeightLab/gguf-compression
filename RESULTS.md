@@ -2002,3 +2002,25 @@ Estimate, not measured: an attention kernel twice as fast as the current one wou
 Review of the kernel (2026-11-08, from reading the code at llama.cpp 8f97d82da and fitting the table above; estimates, nothing new run). On cc 6.1 prompts go to `flash_attn_tile` with the FP32 configuration (`fast_fp16_available` excludes cc 610): head 128, 32 queries per block, 256 threads, 64 keys per step. Qwen2.5 (6 query heads per KV head) takes 2 of them per block; Qwen3 (2 per KV head, at or under 4) takes none past 16 queries. The tile path is launched without stream-k, so the key range is split across at least `max_blocks_per_sm` blocks (`parallel_blocks`) plus a combining pass. Keys stop per tile at `KV_max`, rounded to 256 (`FATTN_KQ_STRIDE`).
 
 A fit of attention time = a·n + b·n² over the four lengths (least squares; misses the 512 point by 1-17%): a = 70-74 us per token on the Qwen2.5 files and 114 on BF16; b = 78-80 ns per token² and 106. The part that grows with n² runs at 1.08-1.10 TFLOP/s of useful work (n²/2 query-key pairs, 4·128 operations per pair per head), about 43% of the card's FP32 peak at 1,620 MHz (768 lanes × 2). The part linear in n is 64-79% of attention time at 512 tokens, 48-51% at 1,024, 30-34% at 2,048 and 18-21% at 4,000. Candidates for it, not separated: keys computed past the causal limit up to the 256 rounding (about 112 per query on average by our count, which would explain about a quarter of a), each block's fixed work against only a few 64-key steps at short ranges, and the split with its combining pass. A test that would separate them: force `parallel_blocks` to 1 and the rounding to 64, each alone, at 512 and 2,048 tokens.
+
+## 49. Scanning the causal mask on 512-token batches (2026-11-08)
+
+One GTX 1050 Ti (driver 560.94, WSL2), repo commit bde2cf4, `run_as.sh`. Predictions AS1-AS4. Data in `results/generation/round41/`. Change in `fattn-common.cuh` (`gqz_stream.patch`): upstream computes `KV_max`, the last key block a query tile can see, only for batches of 1,024 queries or more, so with `-ub 512` every query of a prompt reads every key of the cache and the mask throws away the ones past it. On GPUs before Volta we scan from 64 queries, in steps of 64 keys instead of 256, and the scan stops at the mask's last row (the mask has no padding rows; upstream's scan can read past it when the batch is not a multiple of the tile). `GQZ_FA_SCAN_MIN`, `GQZ_FA_STRIDE` and `GQZ_FA_PB_MAX` override; "up" below is `GQZ_FA_SCAN_MIN=1024 GQZ_FA_STRIDE=256`.
+
+Exactness, one 2,048-token chunk in batches of 512, new against "up" (`kl_*_new.log`): mean KLD 0.000000 on the three files, |KLD| at most 0.000053, same top token 100%. Not bit-identical: the base file stores log-probabilities rounded, and the split of keys between blocks changes with the scan, which changes the order of sums. A mutant that stops one 64-key step early gives NaN on all three files (the first query sees no key).
+
+Prompt time without the profiler, median of 6 rounds (2 processes of 3), ms, and ratios to "up". SM clock 1,493-1,708 MHz, median 1,556 (`clock.csv`).
+
+| file | prompt | up ms | scan, steps of 256 | new (steps of 64) | new + `GQZ_FA_PB_MAX=1` | up + `GQZ_FA_PB_MAX=1` |
+|---|---|---|---|---|---|---|
+| Qwen2.5-1.5B Q6_K | 512 | 536.6 | 0.971 | 0.953 | 0.936 | 0.973 |
+| | 2,048 | 2,362.6 | 0.979 | 0.966 | 0.952 | 0.987 |
+| | 4,000 | 5,248.4 | 0.976 | 0.963 | 0.958 | 0.990 |
+| Qwen2.5-1.5B Q4_K_M | 512 | 498.9 | 0.966 | 0.964 | 0.954 | 0.993 |
+| | 2,048 | 2,245.1 | 0.970 | 0.954 | 0.948 | 0.991 |
+| | 4,000 | 5,023.0 | 0.975 | 0.961 | 0.953 | 0.985 |
+| Qwen3-0.6B BF16 | 512 | 368.4 | 0.974 | 0.914 | 0.898 | 0.978 |
+| | 2,048 | 1,834.7 | 0.943 | 0.917 | 0.907 | 0.974 |
+| | 4,000 | 4,504.8 | 0.960 | 0.939 | 0.928 | 0.990 |
+
+The scan in steps of 64 takes 3.4-8.6% off a prompt. Not splitting the key range across blocks takes another 0.6-1.9% in all nine cases; prompts here have 192-256 output tiles for 12 blocks at once, so the split adds a combining pass and no occupancy. It is not a default yet: at batch 1 the split is what fills the GPU (section 50).
