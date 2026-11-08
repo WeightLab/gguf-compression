@@ -2077,3 +2077,10 @@ Change: under `LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1` with the MoE kernel on, the 
 - BC2. Exact: `LLAMA_IDX8_CHECK` 0 wrong on granite (169 tensors) and on OLMoE's GPU layers; KLD of coded against plain over 512 tokens in one batch of 512 (prompt path, same arithmetic as plain's sorted path): mean at most 0.000001; generated tokens equal to section 57's.
 - BC3. granite prompts: coded within ±10% of section 57's (816.3 / 811.9 tokens/s at 512): the experts decoded per prompt are about the same bytes as the whole layer was.
 - BC4. OLMoE: coded runs 7 layers on the GPU without the fall to 3-4 tokens/s of section 58; coded's best generation at depth 0 (of -ngl 6, 7, 8) is 1.05-1.30x plain's best (14.88 tokens/s at -ngl 5).
+
+Results BC (2026-11-08, RESULTS.md section 59; `round47/gen56/`).
+- BC1: held. Slot 6.00 MiB (granite) and 32.00 MiB (OLMoE); 72 granite expert tensors kept coded with no slot (OLMoE's 48 not counted in one load: only its GPU layers were loaded live).
+- BC2: held. 0 wrong (granite 169 tensors; OLMoE's one GPU layer and output); KLD in one batch of 512 mean -0.000000; same tokens.
+- BC3: held. 810.2 tokens/s, within 1% of section 57.
+- BC4: half. 7 layers run without the fall at depth 0 (14.24 tokens/s; held), but coded's best (14.27 at 6 layers) is 0.96x plain's best (14.88), under 1.05-1.30 (missed); at depth 4,096 7 layers fall to 3.02.
+

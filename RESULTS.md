@@ -2213,3 +2213,21 @@ OLMoE, `llama-bench -p 512 -n 128 -d 0,4096 -r 3`, one process per layer count, 
 | coded -ngl 7 | 45.4 | 3.26 | 44.5 | 2.62 |
 
 Coded does not fit more layers than plain: from 6 layers it falls to 3-4 tokens/s. Estimated from the shapes, not measured (`llama-bench` prints no buffer sizes): an OLMoE layer is 838 MB in BF16 (64 experts × 3 × 1,024 × 2,048 plus attention), about 563 MB coded; `LLAMA_GQZ_LIVE=2` also keeps one layer's decoded slot (838 MB) for prompts, so 6 coded layers need about 4.2 GB. Plain at 5 layers (4.2 GB by the same estimate) still runs at 14.88 tokens/s at depth 0; the WSL driver's placement of what exceeds the GPU was not observed (section 56). With all layers' experts on the host side most of the time is there: the floor does not change plain's rates beyond the spread.
+
+## 59. Coded experts with no slot; prompts decode one used expert at a time (2026-11-08)
+
+Same GPU, repo commit 999e401, `results/generation/run_bc.sh`, SM clock median 1,695 MHz (1,303-1,708, `clock.csv`). Predictions BC1-BC4. Data in `results/generation/round47/gen56/`. Change: under `LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1` with the MoE kernel on, the loader keeps 3-D BF16 expert tensors out of the live slot (group `GQZ_EXPERTS_GROUP`). One token goes through `fused_moe_idx8_v3g16` (section 57). Several tokens take llama.cpp's sorted `MUL_MAT_ID` path, which runs expert by expert; before each expert's product, `decode_idx8_v4s3_range` decodes that expert's blocks only into a buffer of one expert. llama.cpp's GLU fusion and fast `MUL_MAT_ID` paths are skipped for these tensors.
+
+Slot (measured, loader log): granite 6.00 MiB, 72 expert tensors kept coded with no slot; OLMoE 32.00 MiB (section 58 estimated the slot it had at 838 MB). Exactness: `LLAMA_IDX8_CHECK` granite 169 tensors (72 experts) 0 wrong; OLMoE with `-ngl 2` (one layer and the output matrix on the GPU) 8 tensors, 3 of them experts, 522,452,992 weights, 0 wrong. KLD of coded against plain over 512 tokens: in one batch of 512 (the per-expert decode, then llama.cpp's own product) mean -0.000000, max 0.000040, same top 100%; in batches of 1 (the MoE kernel) 0.000068 / 0.003428 / 100%, as in section 57. OLMoE with 6 GPU layers, batches of 1: 0.000016 / 0.002601 / 100%. Granite's generated tokens equal plain's.
+
+granite, `llama-gqz-prof -np 32 -n 64 -r 3`, 2 processes: generation plain median 21.868 ms (21.033-24.659), coded 16.517 (16.303-17.860); prompt of 32 plain 248-294, coded 340-383 ms. `llama-bench`: plain 970.7 / 46.29 / 682.2 / 35.81±11.24 tokens/s (prompt 512 d0, gen d0, prompt d4096, gen d4096); coded 810.2 / 60.42 / 601.5 / 54.37.
+
+OLMoE coded, `llama-bench`, tokens/s:
+
+| -ngl | prompt 512, d0 | gen 128, d0 | prompt 512, d4096 | gen 128, d4096 |
+|---|---|---|---|---|
+| 6 | 202.3 | 14.27±2.12 | 151.6±49.4 | 5.88 |
+| 7 | 160.9 | 14.24±2.23 | 71.5 | 3.02 |
+| 8 | 41.2 | 3.00 | 41.7 | 2.52 |
+
+With no slot, 6 and 7 layers no longer fall to 3-4 tokens/s at depth 0 (section 58: 3.95 and 3.26), and the prompt at 6 layers is the fastest of all OLMoE runs (202.3). Generation does not pass plain's best (14.88 at `-ngl 5`, section 58): 14.27 is 0.96x. At depth 4,096 the fall comes at 7 layers. Memory used reached 3,990 MiB of 4,096 (`clock.csv`). Hypothesis, not tested: the two extra layers on the GPU save less than expected because the 10-11 layers left in host memory set the time.

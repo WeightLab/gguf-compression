@@ -1,0 +1,185 @@
+[  5%] Built target ggml-base
+[ 12%] Built target ggml-cpu
+[ 12%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/ggml-cuda.cu.o
+[ 15%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/gqz-decode.cu.o
+[ 15%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/idx8-live.cu.o
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(139): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 45)
+                       u8 smem[];
+                          ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(360): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 139)
+                       u8 smem[];
+                          ^
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(482): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 139)
+                       u8 smem[];
+                          ^
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(609): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 139)
+                       u8 smem[];
+                          ^
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(765): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 609)
+                       u8 smem[];
+                          ^
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(936): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 765)
+                       u8 smem[];
+                          ^
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(1063): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 765)
+                       u8 smem[];
+                          ^
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(1302): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 765)
+                       u8 smem[];
+                          ^
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-kernels.inc(139): warning #1556-D: name linkage conflicts with previous declaration of variable "smem" (declared at line 45)
+                       u8 smem[];
+                          ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:25:5: warning: no previous declaration for ‘int _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::fused_variant()’ [-Wmissing-declarations]
+   25 | int fused_variant() {
+      |     ^~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:31:5: warning: no previous declaration for ‘int _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::env_threads(const char*)’ [-Wmissing-declarations]
+   31 | int env_threads(const char * name) {
+      |     ^~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:37:5: warning: no previous declaration for ‘int _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::fused_table_bits()’ [-Wmissing-declarations]
+   37 | int fused_table_bits() {
+      |     ^~~~~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:44:27: warning: no previous declaration for ‘std::vector<int> _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::fast_lut(const uint8_t*, uint32_t, int)’ [-Wmissing-declarations]
+   44 | std::vector<int32_t> fast_lut(const uint8_t * luts, uint32_t rows, int bits = FAST_BITS) {
+      |                           ^~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:70:25: warning: no previous declaration for ‘std::vector<unsigned int> _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::multi_lut(const uint8_t*, uint32_t, int)’ [-Wmissing-declarations]
+   70 | std::vector<uint32_t> multi_lut(const uint8_t * luts, uint32_t rows, int bits = FAST_BITS) {
+      |                         ^~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:91:6: warning: no previous declaration for ‘bool _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::exponent_range(const uint8_t*, uint32_t, int&)’ [-Wmissing-declarations]
+   91 | bool exponent_range(const uint8_t * luts, uint32_t rows, int & base) {
+      |      ^~~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:100:25: warning: no previous declaration for ‘std::vector<unsigned int> _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::multi_lut5(const uint8_t*, uint32_t, int)’ [-Wmissing-declarations]
+  100 | std::vector<uint32_t> multi_lut5(const uint8_t * luts, uint32_t rows, int base) {
+      |                         ^~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:146:6: warning: no previous declaration for ‘bool _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::fused_shape(unit&, int64_t, int64_t)’ [-Wmissing-declarations]
+  146 | bool fused_shape(unit & u, int64_t in_features, int64_t out_features) {
+      |      ^~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:193:6: warning: no previous declaration for ‘void _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::fused_launch(const unit&, const float*, float*, cudaStream_t)’ [-Wmissing-declarations]
+  193 | void fused_launch(const unit & u, const float * x, float * y, cudaStream_t stream) {
+      |      ^~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:211:6: warning: no previous declaration for ‘void _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::fused_moe_launch(const unit&, const int*, int, const float*, long long int, float*, long long int, cudaStream_t)’ [-Wmissing-declarations]
+  211 | void fused_moe_launch(const unit & u, const int * ids, int n_sel, const float * x, long long x_stride, float * y, long long y_stride, cudaStream_t stream) {
+      |      ^~~~~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:217:6: warning: no previous declaration for ‘void _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::f16_order_launch(void*, long long int, cudaStream_t)’ [-Wmissing-declarations]
+  217 | void f16_order_launch(void * p, long long n, cudaStream_t stream) {
+      |      ^~~~~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:224:6: warning: no previous declaration for ‘void _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::fused_check(const ggml_tensor*, const unit&, int64_t, int64_t, int, size_t, int, long long int)’ [-Wmissing-declarations]
+  224 | void fused_check(const ggml_tensor * tensor, const unit & u, int64_t ne0, int64_t ne1, int threads, size_t shared, int block, long long n) {
+      |      ^~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:275:6: warning: no previous declaration for ‘void _GLOBAL__N__4ae3fcbb_12_idx8_live_cu_8bf6aa04::fused_phase(const ggml_tensor*, const unit&, int64_t, int64_t, int, size_t, int, long long int)’ [-Wmissing-declarations]
+  275 | void fused_phase(const ggml_tensor * tensor, const unit & u, int64_t ne0, int64_t ne1, int threads, size_t shared, int block, long long n) {
+      |      ^~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu: In function ‘const char* gqz_idx8_live_add(int, const ggml_tensor*, int, const gqz_idx8_fields&, void*, uint64_t)’:
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/idx8-live.cu:352:47: warning: cast from type ‘const ggml_tensor*’ to type ‘ggml_tensor*’ casts away qualifiers [-Wcast-qual]
+  352 |     ggml_tensor * lazy_tensor = dst ? nullptr : (ggml_tensor *) tensor;
+      |                                               ^~~~~~~~~~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:42:8: warning: no previous declaration for ‘double _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::ms_since(std::chrono::_V2::steady_clock::time_point)’ [-Wmissing-declarations]
+   42 | double ms_since(clk::time_point t) { return std::chrono::duration<double, std::milli>(clk::now() - t).count(); }
+      |        ^~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:46:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::check(cudaError_t)’ [-Wmissing-declarations]
+   46 | void check(cudaError_t e) {
+      |      ^~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:55:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::free_scratch()’ [-Wmissing-declarations]
+   55 | void free_scratch() {
+      |      ^~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:100:6: warning: no previous declaration for ‘dim3 _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::groups(uint64_t)’ [-Wmissing-declarations]
+  100 | dim3 groups(uint64_t items) { return dim3((unsigned) ((items + GQZ_WG - 1) / GQZ_WG)); }
+      |      ^~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:141:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::launch_decode(uint64_t, double, uint64_t, uint64_t, int, int, gqz_uint*, gqz_ulong*, gqz_uint*, gqz_uint*, gqz_uint*, gqz_uint*, gqz_ushort*, gqz_ushort*, void*)’ [-Wmissing-declarations]
+  141 | void launch_decode(uint64_t B64, double bps, uint64_t nb, uint64_t n, int lb, int maxl, gqz_uint * words, gqz_ulong * starts, gqz_uint * dlut,
+      |      ^~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:152:6: warning: no previous declaration for ‘bool _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::launch_repack(int, uint64_t, gqz_ushort* const*, gqz_uchar*, gqz_uchar*, void*)’ [-Wmissing-declarations]
+  152 | bool launch_repack(int type, uint64_t nblk, gqz_ushort * const * F, gqz_uchar * digits, gqz_uchar * out, void * stream) {
+      |      ^~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:167:30: warning: no previous declaration for ‘std::vector<unsigned char> _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::trit_digits()’ [-Wmissing-declarations]
+  167 | std::vector<uint8_t> trit_digits() {
+      |                              ^~~~~~~    
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:174:13: warning: no previous declaration for ‘gqz_ushort* _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::device_stream(arena&, const gqz_cuda_stream&, const uint8_t*, uint32_t)’ [-Wmissing-declarations]
+  174 | gqz_ushort * device_stream(arena & a, const gqz_cuda_stream & s, const uint8_t * lengths, uint32_t A) {
+      |             ^~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:203:13: warning: no previous declaration for ‘gqz_ushort* _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::device_field(arena&, const gqz_cuda_field&)’ [-Wmissing-declarations]
+  203 | gqz_ushort * device_field(arena & a, const gqz_cuda_field & f) {
+      |             ^~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:279:8: warning: no previous declaration for ‘size_t _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::live_stream(std::vector<std::function<void(void*, char*)> >&, const gqz_cuda_stream&, const uint8_t*, uint32_t, size_t&, arena&)’ [-Wmissing-declarations]
+  279 | size_t live_stream(std::vector<live_step> & steps, const gqz_cuda_stream & s, const uint8_t * lengths, uint32_t A, size_t & sc, arena & a) {
+      |        ^~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:313:8: warning: no previous declaration for ‘size_t _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::live_field(std::vector<std::function<void(void*, char*)> >&, const gqz_cuda_field&, size_t&, arena&)’ [-Wmissing-declarations]
+  313 | size_t live_field(std::vector<live_step> & steps, const gqz_cuda_field & f, size_t & sc, arena & a) {
+      |        ^~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:346:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::live_launch(int, void*)’ [-Wmissing-declarations]
+  346 | void live_launch(int g, void * stream) {
+      |      ^~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:527:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::prof_flush(const char*)’ [-Wmissing-declarations]
+  527 | void prof_flush(const char * label) {
+      |      ^~~~~~~~~~
+[ 15%] Linking CUDA shared library ../../../bin/libggml-cuda.so
+[ 76%] Built target ggml-cuda
+[ 76%] Linking CXX shared library ../../bin/libggml.so
+[ 76%] Built target ggml
+[ 76%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o
+[ 76%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o
+[ 76%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o
+[ 82%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o
+[ 82%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o
+[ 82%] Building CXX object src/CMakeFiles/llama.dir/llama.cpp.o
+[ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-model-loader.cpp.o
+[ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-gqz.cpp.o
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/src/llama-gqz.cpp: In destructor ‘llama_gqz_index::~llama_gqz_index()’:
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/src/llama-gqz.cpp:438:22: warning: cast from type ‘const uint8_t*’ {aka ‘const unsigned char*’} to type ‘void*’ casts away qualifiers [-Wcast-qual]
+  438 |     if (base) munmap((void *) base, in_size);
+      |                      ^~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/src/llama-gqz.cpp: In function ‘void release_pages(const llama_gqz_index&, const llama_gqz_chunk&)’:
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/src/llama-gqz.cpp:505:24: warning: cast from type ‘const uint8_t*’ {aka ‘const unsigned char*’} to type ‘void*’ casts away qualifiers [-Wcast-qual]
+  505 |     if (b > a) madvise((void *) (ix.base + a), b - a, MADV_DONTNEED);
+      |                        ^~~~~~~~~~~~~~~~~~~~~~
+[ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-model.cpp.o
+[ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-quant.cpp.o
+[ 82%] Building CXX object src/CMakeFiles/llama.dir/llama-vocab.cpp.o
+[ 82%] Linking CXX shared library ../bin/libllama.so
+[ 97%] Built target llama
+[100%] Linking CXX executable ../../bin/llama-gqz-prof
+[100%] Built target llama-gqz-prof
+[  4%] Built target ggml-base
+[ 10%] Built target ggml-cpu
+[ 10%] Built target llama-common-base
+[ 10%] Built target cpp-httplib
+[ 61%] Built target ggml-cuda
+[ 61%] Built target ggml
+[ 77%] Built target llama
+[ 77%] Linking CXX shared library ../bin/libllama-common.so
+[ 97%] Built target llama-common
+[100%] Linking CXX shared library ../../bin/libllama-perplexity-impl.so
+[100%] Built target llama-perplexity-impl
+[100%] Linking CXX executable ../../bin/llama-perplexity
+[100%] Built target llama-perplexity
+[  0%] Built target llama-common-base
+[  0%] Built target cpp-httplib
+[  4%] Built target ggml-base
+[ 10%] Built target ggml-cpu
+[ 62%] Built target ggml-cuda
+[ 62%] Built target ggml
+[ 79%] Built target llama
+[100%] Built target llama-common
+[100%] Linking CXX shared library ../../bin/libllama-bench-impl.so
+[100%] Built target llama-bench-impl
+[100%] Linking CXX executable ../../bin/llama-bench
+[100%] Built target llama-bench
