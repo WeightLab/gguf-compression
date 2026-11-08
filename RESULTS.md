@@ -2328,3 +2328,22 @@ Exactness: `LLAMA_IDX8_CHECK` with IL, Qwen2.5-1.5B 197 tensors and granite 169 
 Generation, `llama-gqz-prof -np 32 -n 64 -r 3`, 2 processes, ms per token (no IL → IL): Qwen2.5-1.5B 54.441-54.672 → 51.646-51.792 (medians 54.528 → 51.713, 0.948x); Qwen3-1.7B 54.933-55.205 → 51.398-51.481 (55.108 → 51.432, 0.933x); granite 16.359-16.509 → 15.829-15.958 (16.483 → 15.911, 0.965x). Prompts of 512 (`llama-bench`): Qwen2.5 581.8-582.6 tokens/s either way, granite 807.8-811.2 either way.
 
 The gain is smaller than section 63's 1.32-1.67x on plain weights because on this GPU the coded kernel's time is mostly the exponent decode, which IL does not touch. Decision: IL becomes the default below Volta (measured here); on other GPUs it stays off until autotune measures it there (section 66).
+
+## 66. RTX 2000 Ada (Ada, sm_89) on RunPod, and autotune v2 (2026-11-08)
+
+RunPod secure cloud, RTX 2000 Ada 16 GB, driver 595.91.07, $0.24/h, 79 minutes (about $0.32): the two builds took 1,699 and 1,745 s (the container's 48 listed cores ran at a load of 2-6), the models and autotune 22 minutes. The watcher would have deleted the pod during the second build (its log was not counted as progress); it was replaced by hand with a 60-minute limit, and `watch_pod.sh` now counts every file in the pod's output folder. Data in `results/pods/ada2000_s2/`. This pod ran autotune v2 and the patch with the new defaults (repo b61a388).
+
+Autotune v2 (`autotune/autotune.py`): after a switch's values it measures the default again and asks a value for the larger of 2% and twice the difference between the two measures of the default; a confirmation is kept only if some test gains 2% and none loses more than 2%. `autotune/test_autotune.py` checks the rules with a fake bench and fails on a mutant that ignores the noise.
+
+Results (tokens/s, medians):
+
+| model | plain gen d0 (defaults) | reference gen | coded gen d0, defaults → `LLAMA_IDX8_SM_IL=1` | confirmed coded settings |
+|---|---|---|---|---|
+| Qwen2.5-1.5B BF16 | 64.74 | 64.64 | 45.93 → 50.01 (0.918x time) | IL kept (prompts 1.011-1.018x) |
+| granite BF16 (MoE) | 200.00 | 199.22 | 151.09 → 163.51 (0.924x) | rejected: prompt at depth 4,096 1.020x |
+| Qwen2.5-1.5B Q4_K_M | 168.65 | 167.90 | - | defaults |
+
+- The new plain default (`mmv_bf16` only below Volta, section 65) matches the reference here; `LLAMA_BF16_MMV=1` measured slower (62.29 against 64.84; granite 198.79 against 199.98), `LLAMA_BF16_MMV_MOE=1` too (190.50 against 200.14).
+- The interleaved sign/mantissa bytes (section 65) gain 8-9% in coded generation on this GPU, more than on the GTX 1050 Ti, and cost 1-2% on prompts. Coded / plain generation time with IL: 1.29x (Qwen2.5) and 1.22x (granite); on the A6000, with 3.4 times this GPU's memory bandwidth (768 against 224 GB/s, NVIDIA's figures), it was 1.86-1.96x without IL.
+- Exactness: GPU check 197 and 169 tensors, 0 wrong; same tokens plain and coded; KLD against the CPU 0.000059 (Qwen2.5) and 0.00023-0.00045 (granite).
+- Noise: the repeated defaults differed by 0.0-1.2% in generation on this pod and by 3.1-6.1% on granite's coded prompts, where v2 raised the gain needed to 6.3-12.2% and chose nothing.

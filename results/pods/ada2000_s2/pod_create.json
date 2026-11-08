@@ -1,0 +1,50 @@
+{
+  "containerDiskInGb": 50,
+  "costPerHr": 0.24,
+  "createdAt": "2026-11-08 21:31:00.446 +0000 UTC",
+  "desiredStatus": "RUNNING",
+  "env": {
+    "MAXH": "2",
+    "PUBLIC_KEY": "<ssh public key removed>\n<ssh public key removed>"
+  },
+  "gpuCount": 1,
+  "id": "vo8e460pp2719i",
+  "imageName": "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404",
+  "lastStatusChange": "Rented by User: Sun Nov 08 2026 21:31:00 GMT+0000 (Coordinated Universal Time)",
+  "machine": {
+    "dataCenterId": "EU-RO-1",
+    "diskThroughputMBps": 7194,
+    "gpuId": "NVIDIA RTX 2000 Ada Generation",
+    "location": "RO",
+    "maxDownloadSpeedMbps": 5183,
+    "maxUploadSpeedMbps": 6121,
+    "reservedCountVersion": 282648,
+    "secureCloud": true,
+    "supportPublicIp": true
+  },
+  "memoryInGb": 35,
+  "name": "gqz-ada2000_s2",
+  "ports": [
+    "8888/http",
+    "22/tcp"
+  ],
+  "runtimeStatus": "running",
+  "ssh": {
+    "id": "vo8e460pp2719i",
+    "ip": "<pod ip>",
+    "name": "gqz-ada2000_s2",
+    "port": 22795,
+    "ssh_command": "ssh -i ~/.runpod/ssh/runpodctl-ssh-key root@<pod ip> -p 22795",
+    "ssh_key": {
+      "exists": true,
+      "fingerprint": "SHA256:<removed>",
+      "in_account": true,
+      "path": "~/.runpod/ssh/runpodctl-ssh-key",
+      "source": "runpodctl doctor"
+    }
+  },
+  "uptimeSeconds": 21,
+  "vcpuCount": 6,
+  "volumeInGb": 0,
+  "volumeMountPath": "/workspace"
+}

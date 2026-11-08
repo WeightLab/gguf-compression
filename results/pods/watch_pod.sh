@@ -1,7 +1,7 @@
 #!/bin/bash
 # Watch a running pod to its end, then fetch its results and delete it. Used by pod_session.sh, and on its own to take
 # over a pod whose session stopped. Ends at ALL_DONE in run.log, when pod_run.sh stops, at T0 + MAXH h + 15 min, when
-# run.log has not grown for STALL_MIN minutes, or when the account balance falls under FLOOR dollars.
+# nothing in /workspace/out (run.log, build logs) has grown for STALL_MIN minutes (a slow build once looked stalled), or when the account balance falls under FLOOR dollars.
 #   watch_pod.sh ID IP PORT OUT T0_EPOCH MAXH
 set -uo pipefail
 ID=$1; IP=$2; PORT=$3; OUT=$4; T0=$5; MAXH=$6; FLOOR=${FLOOR:-1.0}; STALL_MIN=${STALL_MIN:-30}
@@ -16,7 +16,7 @@ log "watching $ID ($IP:$PORT), started $(date -u -d @$T0 +%T), max $MAXH h"
 last=0; still=0; why=""
 while true; do
   el=$(( $(date +%s) - T0 ))
-  st=$(timeout 60 "${S[@]}" "s=\$(stat -c %s /workspace/out/run.log 2>/dev/null); d=\$(grep -c ALL_DONE /workspace/out/run.log 2>/dev/null); pgrep -f pod_run.sh > /dev/null && u=up || u=down; echo \${s:-0} \${d:-0} \$u" 2>/dev/null | tr '\n' ' ')
+  st=$(timeout 60 "${S[@]}" "s=\$(du -sb /workspace/out 2>/dev/null | cut -f1); d=\$(grep -c ALL_DONE /workspace/out/run.log 2>/dev/null); pgrep -f pod_run.sh > /dev/null && u=up || u=down; echo \${s:-0} \${d:-0} \$u" 2>/dev/null | tr '\n' ' ')
   b=$(bal)
   log "t=${el}s size/done/state: $st balance \$$b"
   read -r cur done state <<< "$st"
