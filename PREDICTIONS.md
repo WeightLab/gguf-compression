@@ -2158,3 +2158,11 @@ Results BH (2026-11-08, RESULTS.md section 63; `results/generation/mmv_layout/`)
 - BI1. Exact: `LLAMA_IDX8_CHECK` 0 wrong with IL on Qwen2.5-1.5B (dense) and granite (experts); a mutant (wrong block in the address) is caught; KLD of IL against no IL over 512 tokens (batches of 1 and of 512) mean at most 0.000001; same tokens.
 - BI2. Generation time with IL / without: 0.80-0.95x on Qwen2.5-1.5B, Qwen3-1.7B and granite (the exponent decode is unchanged, so less than section 63's 1.3-1.7x).
 - BI3. Prompts of 512 (decode into the slot, or one expert at a time): within ±5% of without IL.
+
+## BJ. Does autotune reach the conclusions of the manual work? (2026-11-08, before the run)
+
+Asked by the author on 2026-11-08: run autotune on models analysed by hand and compare. The expected answers come from those sections, written here before the run. `run_bj.sh`, GTX 1050 Ti.
+- BJ1. granite (MoE) plain: autotune turns `LLAMA_BF16_MMV_MOE` on with a confirmed generation time of 0.65-0.80x the defaults (section 58: floor 15.324 against llama.cpp's path 21.534 ms per token, 0.712x). Coded: the defaults (sections 57-59); GPU check 0 wrong.
+- BJ2. Qwen3-0.6B (the model of sections 31-45) plain and coded: the defaults are kept (`mmv_bf16` faster than llama.cpp's product on its 1,024-wide rows, section 38; variant 16, 256 threads and the Pascal blocks-per-SM rule, sections 33-45).
+- BJ3. OLMoE BF16 (layers in host memory): the plain ladder picks 4-6 GPU layers and the coded one 5-7; spread alerts on generation; no switch confirmed with a gain of 5% or more (sections 58-61 found differences inside the spread).
+- BJ4. KLD against the CPU: no alert on any of the three.
