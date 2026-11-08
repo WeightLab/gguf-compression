@@ -1995,3 +1995,9 @@ Results AV (2026-11-08, RESULTS.md section 52).
 - AV2: missed. The best variant on C is the base; v5 is 0.981x on Q6_K C only and 1.032-1.038x on the other two.
 - AV3: not applicable (no variant chosen).
 - AV4: held. All four that launch are slower than the base on C in at least two of three files.
+
+Results AW (2026-11-08, RESULTS.md section 53).
+- AW1: held. Against g0 mean KLD 0.0018 and 0.0017; against the CPU the same as g0 within ±0.0004; mutant 6.73 and 6.85.
+- AW2: held. 0.963x and 0.949x (llama-bench medians 0.946x and 0.940x).
+- AW3: held. 0.984x and 1.001x.
+- AW4: held on time (0.998x, 1.001x) and tokens.

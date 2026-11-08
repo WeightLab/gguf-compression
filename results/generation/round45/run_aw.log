@@ -1,0 +1,53 @@
+2026-11-08T11:24:25Z repo commit b2b73d3, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+mutant lines: 1
+mutant build exit 0
+build exit 0
+== exactness, batches of 1
+q15_q6 CPU base exit 0
+q15_q6 g0 base exit 0
+q15_q6 new_vs_g0 exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.001791 ± 0.000066 Maximum KLD: 0.009422 Same top p: 96.282 ± 0.838 % 
+q15_q6 new_vs_cpu exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.012235 ± 0.000426 Maximum KLD: 0.065545 Same top p: 91.977 ± 1.203 % 
+q15_q6 g0_vs_cpu exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.012233 ± 0.000442 Maximum KLD: 0.091854 Same top p: 93.542 ± 1.088 % 
+q15_q6 mut_vs_g0 exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 6.729386 ± 0.121666 Maximum KLD: 18.780558 Same top p: 0.196 ± 0.196 % 
+q15_q4km CPU base exit 0
+q15_q4km g0 base exit 0
+q15_q4km new_vs_g0 exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.001740 ± 0.000103 Maximum KLD: 0.045599 Same top p: 97.456 ± 0.697 % 
+q15_q4km new_vs_cpu exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.011541 ± 0.000391 Maximum KLD: 0.085104 Same top p: 91.977 ± 1.203 % 
+q15_q4km g0_vs_cpu exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.011503 ± 0.000374 Maximum KLD: 0.056355 Same top p: 92.172 ± 1.189 % 
+q15_q4km mut_vs_g0 exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 6.848384 ± 0.130697 Maximum KLD: 18.602890 Same top p: 0.196 ± 0.196 % 
+bf16 CPU base exit 0
+bf16 g0 base exit 0
+bf16 new_vs_g0 exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000001 ± 0.000001 Maximum KLD: 0.000044 Same top p: 100.000 ± 0.000 % 
+bf16 new_vs_cpu exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000048 ± 0.000003 Maximum KLD: 0.001191 Same top p: 99.217 ± 0.390 % 
+bf16 g0_vs_cpu exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000048 ± 0.000003 Maximum KLD: 0.001191 Same top p: 99.217 ± 0.390 % 
+bf16 mut_vs_g0 exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000001 ± 0.000001 Maximum KLD: 0.000044 Same top p: 100.000 ± 0.000 % 
+== speed
+q15_q6_B_g0_r1: exit 0, tokens 2636dbf7cae8, 0:20.046 1:20.419 2:22.102 
+q15_q6_B_new_r1: exit 0, tokens 01b4bd54e3b2, 0:19.066 1:19.073 2:19.494 
+q15_q6_B0_g0_r1: exit 0, tokens ee1d31424ca4, 0:17.966 1:19.297 2:19.109 
+q15_q6_B0_new_r1: exit 0, tokens 5c57018e07f0, 0:17.784 1:17.500 2:17.480 
+q15_q4km_B_g0_r1: exit 0, tokens 79126966e4a2, 0:17.298 1:17.579 2:19.104 
+q15_q4km_B_new_r1: exit 0, tokens 2cf74cf00dff, 0:16.333 1:16.348 2:16.635 
+q15_q4km_B0_g0_r1: exit 0, tokens afe5bccd4339, 0:14.998 1:14.951 2:15.119 
+q15_q4km_B0_new_r1: exit 0, tokens afe5bccd4339, 0:16.265 1:14.933 2:14.900 
+bf16_B_g0_r1: exit 0, tokens 1b0c42be7c11, 0:22.623 1:22.617 2:23.046 
+bf16_B_new_r1: exit 0, tokens 1b0c42be7c11, 0:23.102 1:22.580 2:22.589 
+bf16_B0_g0_r1: exit 0, tokens 6388da2c51ce, 0:18.559 1:18.650 2:18.678 
+bf16_B0_new_r1: exit 0, tokens 6388da2c51ce, 0:20.215 1:20.067 2:18.618 
+q15_q6_B_g0_r2: exit 0, tokens 2636dbf7cae8, 0:20.094 1:20.182 2:20.531 
+q15_q6_B_new_r2: exit 0, tokens 01b4bd54e3b2, 0:19.598 1:19.601 2:19.776 
+q15_q6_B0_g0_r2: exit 0, tokens ee1d31424ca4, 0:18.250 1:18.171 2:18.136 
+q15_q6_B0_new_r2: exit 0, tokens 5c57018e07f0, 0:18.242 1:18.145 2:18.054 
+q15_q4km_B_g0_r2: exit 0, tokens 79126966e4a2, 0:17.347 1:17.345 2:17.399 
+q15_q4km_B_new_r2: exit 0, tokens 2cf74cf00dff, 0:16.451 1:16.601 2:16.534 
+q15_q4km_B0_g0_r2: exit 0, tokens afe5bccd4339, 0:14.882 1:14.853 2:14.884 
+q15_q4km_B0_new_r2: exit 0, tokens afe5bccd4339, 0:14.933 1:14.933 2:14.835 
+bf16_B_g0_r2: exit 0, tokens 1b0c42be7c11, 0:22.964 1:22.893 2:22.926 
+bf16_B_new_r2: exit 0, tokens 1b0c42be7c11, 0:22.860 1:22.874 2:22.933 
+bf16_B0_g0_r2: exit 0, tokens 6388da2c51ce, 0:18.523 1:18.503 2:18.452 
+bf16_B0_new_r2: exit 0, tokens 6388da2c51ce, 0:18.487 1:18.411 2:18.501 
+bench q15_q6 g0 exit 0: | qwen2 1.5B Q6_K                |   1.18 GiB |     1.54 B | CUDA       |  -1 |   1 |   tg128 @ d4096 |         49.20 ± 0.16 |
+bench q15_q6 new exit 0: | qwen2 1.5B Q6_K                |   1.18 GiB |     1.54 B | CUDA       |  -1 |   1 |   tg128 @ d4096 |        45.92 ± 13.06 |
+bench q15_q4km g0 exit 0: | qwen2 1.5B Q4_K - Medium       | 934.69 MiB |     1.54 B | CUDA       |  -1 |   1 |   tg128 @ d4096 |         57.47 ± 0.14 |
+bench q15_q4km new exit 0: | qwen2 1.5B Q4_K - Medium       | 934.69 MiB |     1.54 B | CUDA       |  -1 |   1 |   tg128 @ d4096 |        53.58 ± 16.48 |
+AW_DONE

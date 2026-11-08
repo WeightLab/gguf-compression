@@ -1,0 +1,50 @@
+0.00.804.722 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.141.092 I cmn          init: llama threadpool init, n_threads = 4
+0.01.240.343 I 
+0.01.240.476 I system_info: n_threads = 4 (n_threads_batch = 4) / 4 | CUDA : ARCHS = 610 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.01.286.980 I kl_divergence: computing over 1 chunks, n_ctx=1024, batch_size=1, n_seq=1
+0.15.124.000 I kl_divergence: 13.84 seconds per pass - ETA 0.22 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1      19.1022 ±    2.5744      -0.00019 ±    0.00680       0.01154 ±    0.00039     2.397 ±  0.194 %    91.977 ±  1.203 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :  19.102172 ±   2.574405
+Mean PPL(base)                :  19.105861 ±   2.568086
+Cor(ln(PPL(Q)), ln(PPL(base))):  99.87%
+Mean ln(PPL(Q)/PPL(base))     :  -0.000193 ±   0.006797
+Mean PPL(Q)/PPL(base)         :   0.999807 ±   0.006796
+Mean PPL(Q)-PPL(base)         :  -0.003689 ±   0.129823
+
+====== KL divergence statistics ======
+Mean    KLD:   0.011541 ±   0.000391
+Maximum KLD:   0.085104
+99.9%   KLD:   0.071924
+99.0%   KLD:   0.036482
+95.0%   KLD:   0.027077
+90.0%   KLD:   0.022172
+Median  KLD:   0.010339
+10.0%   KLD:   0.001939
+ 5.0%   KLD:   0.000604
+ 1.0%   KLD:   0.000001
+ 0.1%   KLD:  -0.000000
+Minimum KLD:  -0.000001
+
+====== Token probability statistics ======
+Mean    Δp:  0.099 ± 0.106 %
+Maximum Δp: 16.733%
+99.9%   Δp: 15.700%
+99.0%   Δp:  6.121%
+95.0%   Δp:  3.440%
+90.0%   Δp:  2.264%
+75.0%   Δp:  0.709%
+Median  Δp:  0.001%
+25.0%   Δp: -0.311%
+10.0%   Δp: -2.231%
+ 5.0%   Δp: -3.735%
+ 1.0%   Δp: -7.229%
+ 0.1%   Δp: -11.840%
+Minimum Δp: -12.934%
+RMS Δp    :  2.397 ± 0.194 %
+Same top p: 91.977 ± 1.203 %
+

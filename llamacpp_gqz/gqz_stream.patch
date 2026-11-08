@@ -281,6 +281,55 @@ index 41d948335..8d2dffae6 100644
              const int nblocks_total = ntiles_dst * parallel_blocks_test;
              const int nwaves = (nblocks_total + blocks_per_wave - 1) / blocks_per_wave;
              const int efficiency_percent = 100 * nblocks_total / (nwaves*blocks_per_wave);
+diff --git a/ggml/src/ggml-cuda/fattn-tile.cuh b/ggml/src/ggml-cuda/fattn-tile.cuh
+index bd4a7710f..3696a8a96 100644
+--- a/ggml/src/ggml-cuda/fattn-tile.cuh
++++ b/ggml/src/ggml-cuda/fattn-tile.cuh
+@@ -56,6 +56,7 @@ static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_nv
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(112, 112, 32, 256, 2, 128,  56)
+ 
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128,  2,  64, 2,  64,  64)
++    GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128,  6, 192, 4,  64,  64) // GQZ: 6 query heads per KV head, one query
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128,  4, 128, 2,  64,  64)
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128,  8, 256, 2,  64,  64)
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128, 16, 256, 2,  64,  64)
+@@ -125,6 +126,7 @@ static constexpr __host__ __device__ uint32_t ggml_cuda_fattn_tile_get_config_nv
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(112, 112, 32, 256, 2,  32,  56)
+ 
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128,  2, 128, 3,  64,  64)
++    GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128,  6, 192, 4,  64,  64) // GQZ: 6 query heads per KV head, one query
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128,  4, 128, 3,  32, 128)
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128,  8, 128, 3,  64, 128)
+     GGML_CUDA_FATTN_TILE_CONFIG_CASE(128, 128, 16, 128, 3,  32, 128)
+@@ -1295,6 +1297,28 @@ static void launch_fattn_tile_switch_ncols2(ggml_backend_cuda_context & ctx, ggm
+         GGML_ABORT("flash-attn tile (192/128): expected GQA ratio multiple of 8");
+     }
+ 
++#ifndef GGML_USE_HIP
++    // GQZ: one query and 6 query heads per KV head (Qwen2.5-1.5B): one block per KV head, so each reads its keys and
++    // values once instead of 3 times in groups of 2 (gguf-compression RESULTS.md sections 51 and 53). Before Volta by
++    // default; GQZ_FA_G6=0 turns it off, GQZ_FA_G6=1 turns it on on any GPU that takes the tile kernel.
++    if constexpr (DKQ == 128 && DV == 128) {
++        static const int gqz_g6_env = getenv("GQZ_FA_G6") ? atoi(getenv("GQZ_FA_G6")) : -1;
++        const int cc_g6 = ggml_cuda_info().devices[ggml_cuda_get_device()].cc;
++        const bool gqz_g6 = gqz_g6_env >= 0 ? gqz_g6_env != 0 : (GGML_CUDA_CC_IS_NVIDIA(cc_g6) && cc_g6 < GGML_CUDA_CC_VOLTA);
++        if (gqz_g6 && use_gqa_opt && gqa_ratio == 6 && Q->ne[1] == 1) {
++            constexpr int ncols2 = 6;
++            constexpr int cols_per_block = 6;
++            const int warp_size = 32;
++            const int nwarps    = ggml_cuda_fattn_tile_get_nthreads (DKQ, DV, cols_per_block, cc_g6) / warp_size;
++            const int nbatch_fa = ggml_cuda_fattn_tile_get_nbatch_fa(DKQ, DV, cols_per_block, cc_g6);
++            fattn_kernel_t fattn_kernel = flash_attn_tile<DKQ, DV, cols_per_block/ncols2, ncols2, use_logit_softcap>;
++            launch_fattn<DV, cols_per_block/ncols2, ncols2>
++                (ctx, dst, fattn_kernel, nwarps, 0, nbatch_fa, true, true, false, false, warp_size);
++            return;
++        }
++    }
++#endif // GGML_USE_HIP
++
+     if constexpr (DKQ <= 512 && DKQ != 320 && DKQ != 192) {
+         if (use_gqa_opt && gqa_ratio % 8 == 0) {
+             launch_fattn_tile_switch_ncols1<DKQ, DV, 8, use_logit_softcap>(ctx, dst);
 diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
 index 2eb5e203e..0855e04d3 100644
 --- a/ggml/src/ggml-cuda/ggml-cuda.cu

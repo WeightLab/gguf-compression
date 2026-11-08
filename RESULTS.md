@@ -2086,3 +2086,21 @@ Same GPU, repo commit 502f87d, `run_av.sh`, SM clock median 1,582 MHz (`clock.cs
 | v6 (512, 1, 64, 64) | 1.145 | 1.044 | 1.213 | 1.020 | 1.280 | 1.041 |
 
 v1 (256, 2, 128, 64), v3 (256, 2, 64, 128) and v7 (128, 3, 64, 128) build but do not launch: `cudaOccupancyMaxActiveBlocksPerMultiprocessor` returns 0 (`GGML_ASSERT(max_blocks_per_sm > 0)`), as their shared memory passes the 48 KiB a block can have. No variant is faster than the base in more than one of the six cases; the base stays. The kernel's 42-47% of peak (section 51) is not a matter of these four numbers; what is left is the kernel's structure, not measured here.
+
+## 53. Groups of 6 query heads for one-query attention (2026-11-08)
+
+Same GPU, repo commit b2b73d3, `run_aw.sh`, `run_aw2.sh`, SM clock median 1,645 MHz (`clock.csv`). Predictions AW1-AW4. Data in `results/generation/round45/`. Change (`fattn-tile.cuh`): with one query and exactly 6 query heads per KV head (Qwen2.5-1.5B), one block takes the 6 heads of a KV head (6 warps, one column each; new FP32 and FP16 table entry for 6 columns: 192 threads, 4 blocks per SM, 64, 64), instead of 3 blocks of 2 heads that each read the KV head (section 51). Before Volta by default; `GQZ_FA_G6=0` restores the groups of 2 ("g0").
+
+Exactness, perplexity in batches of 1 token over 1,024 tokens (the only case that takes the path): new against g0, mean KLD 0.001791 (Q6_K) and 0.001740 (Q4_K_M), same top 96.3% and 97.5%: the rounding of section 50 again. Against a CPU reference, new 0.012235 ± 0.000426 and g0 0.012233 ± 0.000442 on Q6_K, 0.011541 ± 0.000391 and 0.011503 ± 0.000374 on Q4_K_M: no further from the CPU. A mutant that reads the other KV head in this path gives mean KLD 6.73 and 6.85. BF16 (2 heads per KV head, not taken): KLD 0.000001 against g0, the mutant the same.
+
+Generation, `llama-gqz-prof`, median ms per token of 6 rounds; B = 128 tokens after 4,064 + 32, B0 = after 32 (section 51):
+
+| file | B g0 | B new | ratio | B0 g0 | B0 new | ratio |
+|---|---|---|---|---|---|---|
+| Q6_K | 20.300 | 19.546 | 0.963 | 18.210 | 17.919 | 0.984 |
+| Q4_K_M | 17.373 | 16.492 | 0.949 | 14.918 | 14.933 | 1.001 |
+| BF16 | 22.910 | 22.867 | 0.998 | 18.541 | 18.559 | 1.001 |
+
+`llama-bench -d 4096 -n 128`, 10 samples each in JSON (`run_aw2.log`): medians 49.23 to 52.02 tokens/s on Q6_K (time 0.946x), 57.23 to 60.88 on Q4_K_M (0.940x). Samples near 23 tokens/s appear on both paths (3 of 40), so the ±13-16 tokens/s of the first `llama-bench` run (`bench_*.md`) is not the new path.
+
+In B the 4,064 extra positions cost 1.63 ms (Q6_K) and 1.56 ms (Q4_K_M) per token with groups of 6, against 2.09 and 2.46 with g0 (B - B0 of this table; section 51 had 2.56 for both). Read once, 116.5 MB in 1.56-1.63 ms is 71-75 GB/s, against 112 for the card: some margin left (estimate). The tokens differ between g0 and new on the quantized files at 4,064 positions and on Q6_K at 32, as the KLD above expects.
