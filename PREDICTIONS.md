@@ -2151,3 +2151,10 @@ Results BH (2026-11-08, RESULTS.md section 63; `results/generation/mmv_layout/`)
 - BH2: held. (b)/(c) 0.908-0.981.
 - BH3: held. Errors 0.9e-7 to 3.9e-7; the mutant 1.95e-3 to 7.41e-2.
 
+
+## BI. Interleaved sign/mantissa bytes in the coded kernels (2026-11-08, before the run)
+
+`LLAMA_IDX8_SM_IL=1` (default off): at load, each tensor's sign/mantissa bytes are interleaved in 8-byte units across each group of 32 blocks (`sm_il` in `idx8-kernels.inc`), so a warp's load in `fused_mmvf_idx8_v3g16` and `fused_moe_idx8_v3g16` is contiguous (section 63). The decode kernels for prompts (`decode_idx8_v4s3_il`, `decode_idx8_v4s3_range_il`) read the same layout. Only variant 16, BF16. `run_bi.sh` on the GTX 1050 Ti.
+- BI1. Exact: `LLAMA_IDX8_CHECK` 0 wrong with IL on Qwen2.5-1.5B (dense) and granite (experts); a mutant (wrong block in the address) is caught; KLD of IL against no IL over 512 tokens (batches of 1 and of 512) mean at most 0.000001; same tokens.
+- BI2. Generation time with IL / without: 0.80-0.95x on Qwen2.5-1.5B, Qwen3-1.7B and granite (the exponent decode is unchanged, so less than section 63's 1.3-1.7x).
+- BI3. Prompts of 512 (decode into the slot, or one expert at a time): within ±5% of without IL.
