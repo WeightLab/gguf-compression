@@ -37,7 +37,8 @@ KNOBS = [
     ("LLAMA_IDX8_MAX_PER_SM", ["32", "4", "8"], "coded", "tg"),
     ("LLAMA_IDX8_DECODE_T", ["256", "128", "512"], "coded", "pp"),
     ("LLAMA_IDX8_TILES", ["1", "2", "4"], "coded", "pp"),
-    ("LLAMA_BF16_MMV", ["1", "0"], "plain_16bit", "tg"),
+    ("LLAMA_IDX8_SM_IL", ["-", "0", "1"], "coded", "tg"),
+    ("LLAMA_BF16_MMV", ["-", "1", "0"], "plain_16bit", "tg"),
     ("LLAMA_BF16_T", ["32", "64", "128"], "plain_16bit", "tg"),
     ("LLAMA_BF16_MMV_MOE", ["0", "1"], "plain_bf16_moe", "tg"),
     ("GQZ_FA_G6", ["-", "0", "1"], "gqa6", "tg_deep"),
@@ -310,21 +311,32 @@ def tune(r, model, f, coded, args, env):
         if not applies(scope, f, coded):
             continue
         key = ("pp" if obj == "pp" else "tg", 4096 if obj == "tg_deep" and deep else 0)
-        best_val, best_rate = values[0], None
         rates = {}
-        for v in values:
+
+        def measure(v, tag, name=name, obj=obj, key=key):
             e = dict(chosen)
             if v == "-":
                 e.pop(name, None)
             else:
                 e[name] = v
-            res = r.bench(f"knob_{name}_{v}", model, e, [*args, *obj_args[obj]])
-            rate = med(res.get(key, []))
-            rates[v] = rate
-            if best_rate is None:
-                best_rate = rate
-            elif rate > best_rate * (1 + MIN_GAIN):
-                best_val, best_rate = v, rate
+            res = r.bench(f"knob_{name}_{v}{tag}", model, e, [*args, *obj_args[obj]])
+            return med(res.get(key, []))
+
+        for v in values:
+            rates[v] = measure(v, "")
+        # the default measured again: the noise of this measure, here, now (section 64: 5% between two runs of one setting)
+        again = measure(values[0], "_again")
+        noise = (
+            abs(again - rates[values[0]]) / rates[values[0]]
+            if rates[values[0]]
+            else 1.0
+        )
+        need = max(MIN_GAIN, 2 * noise)
+        base = max(rates[values[0]], again)
+        best_val, best_rate = values[0], base
+        for v in values[1:]:
+            if rates[v] > base * (1 + need) and rates[v] > best_rate:
+                best_val, best_rate = v, rates[v]
         if best_val != values[0]:
             if best_val == "-":
                 chosen.pop(name, None)
@@ -333,7 +345,7 @@ def tune(r, model, f, coded, args, env):
         notes.append(
             f"{name} ({obj}): "
             + ", ".join(f"{v}: {x:.2f}" for v, x in rates.items())
-            + f" -> {best_val}"
+            + f", default again {again:.2f} (noise {100 * noise:.1f}%, gain needed {100 * need:.1f}%) -> {best_val}"
         )
     return chosen, notes
 
@@ -520,16 +532,22 @@ def main():
             "| test | defaults (tokens/s, median) | tuned | time tuned / defaults |"
         )
         report.append("|---|---|---|---|")
-        gain = False
+        gain, loss = False, False
         for k in sorted(acc["default"]):
             d, t = med(acc["default"][k]), med(acc["tuned"].get(k, []))
-            ratio = d / t if t else 0
+            ratio = d / t if t else 9.0
             gain |= ratio < 1 - MIN_GAIN
+            loss |= ratio > 1 + MIN_GAIN
             report.append(
                 f"| {k[0]} at depth {k[1]} | {d:.2f} | {t:.2f} | {ratio:.3f} |"
             )
         if tuned == env:
             report.append("\nThe defaults were kept: no switch gained enough.")
+        elif loss:
+            r.alerts.append(
+                f"{kind}: the chosen switches lose over {100 * MIN_GAIN:.0f}% on some test when confirmed; keep the defaults"
+            )
+            tuned = env
         elif not gain:
             r.alerts.append(
                 f"{kind}: the chosen switches gained under {100 * MIN_GAIN:.0f}% when confirmed; keep the defaults"
