@@ -2024,3 +2024,27 @@ Prompt time without the profiler, median of 6 rounds (2 processes of 3), ms, and
 | | 4,000 | 4,504.8 | 0.960 | 0.939 | 0.928 | 0.990 |
 
 The scan in steps of 64 takes 3.4-8.6% off a prompt. Not splitting the key range across blocks takes another 0.6-1.9% in all nine cases; prompts here have 192-256 output tiles for 12 blocks at once, so the split adds a combining pass and no occupancy. It is not a default yet: at batch 1 the split is what fills the GPU (section 50).
+
+## 50. One block per output tile on large attention grids (2026-11-08)
+
+Same GPU, repo commit 86df5da, `run_at.sh`, `run_at2.sh`, `run_at3.sh`. Predictions AT1-AT3. Data in `results/generation/round42/`. Change: before Volta, when the grid has at least 4 waves of output tiles, the key range is not split (`parallel_blocks` 1, no combining pass); `GQZ_FA_PB_MAX=-1` restores section 49's choice ("s49"). At batch 1 the grids here have 6-8 tiles for 12 blocks at once, so generation takes the same path as before.
+
+Prompt time, median of 6 rounds, ms. SM clock 1,493-1,708 MHz, median 1,582.
+
+| file | prompt | s49 | new | new / s49 |
+|---|---|---|---|---|
+| Qwen2.5-1.5B Q6_K | 512 | 506.3 | 496.3 | 0.980 |
+| | 2,048 | 2,279.5 | 2,228.2 | 0.978 |
+| | 4,000 | 5,038.9 | 4,927.5 | 0.978 |
+| Qwen2.5-1.5B Q4_K_M | 512 | 497.8 | 472.4 | 0.949 |
+| | 2,048 | 2,098.2 | 2,113.2 | 1.007 |
+| | 4,000 | 4,783.1 | 4,747.9 | 0.993 |
+| Qwen3-0.6B BF16 | 512 | 336.7 | 329.0 | 0.977 |
+| | 2,048 | 1,693.4 | 1,654.7 | 0.977 |
+| | 4,000 | 4,178.7 | 4,160.0 | 0.996 |
+
+Generation (128 tokens after 32): same tokens; medians 1.004-1.015x s49, on the same code path, with s49 always run first in each pair; we read this as drift, not tested.
+
+Exactness. Against upstream's behaviour, BF16 stays exact (mean KLD 0.000000, same top 100%), but the Qwen2.5 files do not: mean KLD 0.001574 (Q6_K) and 0.006407 (Q4_K_M), same top 98.0% and 96.1%. Upstream's own single-block path gives the same (`GQZ_FA_SCAN_MIN=1024 GQZ_FA_STRIDE=256 GQZ_FA_PB_MAX=1`: 0.001574), and splits of 2 and 3 agree with upstream to 0.000047 (`run_at2.log`). Against a CPU reference (no CUDA device visible, `run_at3.log`) on Q6_K, one block gives mean KLD 0.010860 ± 0.000301 and the split 0.010956 ± 0.000300, so neither is further from the CPU. A split adds partial sums in a different order; on files whose activations are quantized for the product, that rounding moves later quantization steps (section 36), which BF16 does not have. Kept as default.
+
+Prompt time from upstream's behaviour to sections 49 and 50 together, estimate from multiplying the two medians: 0.932-0.945x on the quantized files at 512 and 4,000 tokens, 0.893-0.935x on BF16.

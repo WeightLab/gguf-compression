@@ -1952,3 +1952,8 @@ Change: before Volta, when the attention grid has at least 4 waves of output til
 - AT1. Prompts of 512, 2,048, 4,000 tokens, new / s49: 0.980-0.996x, as `GQZ_FA_PB_MAX=1` in section 49.
 - AT2. Generation of 128 tokens after a 32-token prompt: grids of 6-16 tiles, under 4 waves of 12, so unchanged: same tokens, 0.99-1.01x.
 - AT3. Exactness against upstream's behaviour over a 2,048-token chunk: as AS1 (mean KLD 0.000000, |KLD| under 0.0001, same top 100%).
+
+Results AT (2026-11-08, RESULTS.md section 50).
+- AT1: held in 3 of 9 (0.978-0.996 counted at 0.980, 0.993, 0.996); 5 faster than predicted (0.949-0.978) and Q4_K_M at 2,048 slower, 1.007x.
+- AT2: tokens held; time 1.004-1.015x, Q6_K above 1.01. Same code path, so read as drift.
+- AT3: missed on the Qwen2.5 files (mean KLD 0.0016 and 0.0064 against upstream). The assumption that one block per tile changes nothing past rounding held against a CPU reference (0.010860 against 0.010956); the wrong part was expecting rounding to stay invisible on quantized files.
