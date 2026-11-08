@@ -2031,3 +2031,11 @@ Results AY (2026-11-08, RESULTS.md section 55; `round46/gen52/`).
 - AY5: plain held (0.777 s); ratio missed: 1.158, above 1.00-1.10.
 - AY6: held. Mean KLD 0.000002, same top 100%.
 
+
+## AZ. MoE and models larger than the GPU, current patch, no MoE kernel yet (2026-11-08, before the run)
+
+Chosen by the author on 2026-11-08: ibm-granite/granite-3.1-1b-a400m-instruct (MoE, 32 experts, 8 per token, fits the GPU), Qwen/Qwen3-1.7B (dense, BF16 larger than what the GPU holds with a 4,352 context), allenai/OLMoE-1B-7B-0125-Instruct (MoE, 64 experts, 8 per token, 13.8 GB). All Apache 2.0. Same GTX 1050 Ti (4 GiB), host 24 GiB in WSL. Our fused product covers `MUL_MAT` only; `MUL_MAT_ID` (experts) of a coded tensor goes through `LLAMA_GQZ_LIVE=2`'s per-layer decode of the whole tensor, every expert. `run_az.sh`, `llama-bench` (-p 512, -n 128, -d 0 and 4,096) and `llama-gqz-prof` for tokens.
+- AZ1. All three convert to BF16 GGUF and idx8; idx8 / BF16 65.5-69.0% each; CPU check 0 differ; GPU check (`LLAMA_IDX8_CHECK`) 0 wrong on granite and Qwen3-1.7B, the 3-D expert tensors included.
+- AZ2. granite: plain fully on the GPU, generation 10-30 ms per token at depth 0. Coded (all experts decoded each token) / plain 2.0-5.0x in generation, 1.0-1.5x on prompts of 512; same tokens; KLD mean under 0.0001.
+- AZ3. Qwen3-1.7B: plain does not run with every layer on the GPU at a 4,352 context (`-ngl 99` fails or llama.cpp fits fewer layers); coded runs with every layer on the GPU; coded generation faster than plain at plain's largest `-ngl` that runs: coded / plain 0.5-0.9x.
+- AZ4. OLMoE: plain with experts in host memory (`-ot exps=CPU`) runs, generation 60-400 ms per token. Coded with experts in host memory runs (host tensors decoded at load) at 0.95-1.10x plain. `LLAMA_GQZ_LIVE=2` with some layers in host memory (`-ngl` below the layer count): hypothesis only, either it runs or it stops with an error; recorded either way.
