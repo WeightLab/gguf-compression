@@ -2052,3 +2052,9 @@ Results AZ (2026-11-08, RESULTS.md section 56; `round47/gen53/`).
 - BA1. `LLAMA_IDX8_CHECK` covers the expert tensors through the MoE kernel (every expert in one launch, a column at a time): granite 168 tensors (AZ: 97, the 72 expert tensors were not checked), 0 wrong.
 - BA2. granite generation: coded / plain 1.15-1.60x (AZ: about 6x); same tokens as plain; coded prompt rates within 5% of AZ's coded.
 - BA3. The dense kernel is unchanged by the refactor: Qwen2.5-1.5B coded B0 within ±3% of section 55 (54.520 ms per token), same tokens.
+
+Results BA (2026-11-08, RESULTS.md section 57; `round47/gen54/`).
+- BA1: held. 169 tensors (all coded, not 168: the count in the prediction was wrong), 72 of them experts, 0 wrong; the mutant gives 1,169,191,097 wrong.
+- BA2: missed, on the fast side. Coded / plain 0.776x in generation (predicted 1.15-1.60x): plain BF16 experts take llama.cpp's sorted path on this GPU (section 57). Same tokens held; coded prompts 816.3 / 811.9 tokens/s against AZ's 794.2 / 809.0, within 5%: held.
+- BA3: held. 53.469 ms, 0.981x section 55; same tokens.
+

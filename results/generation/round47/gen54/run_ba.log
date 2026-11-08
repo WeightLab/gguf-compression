@@ -1,0 +1,22 @@
+2026-11-08T17:07:14Z repo commit 7de26f8, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+1
+build mutant exit 0
+build exit 0
+gpu check granite_mut: exit 0, 169 tensors, 1333791744 weights, 1169191097 wrong, exps 72
+gpu check granite: exit 0, 169 tensors, 1333791744 weights, 0 wrong, exps 72
+tokens granite_plain_r1: exit 0, 364015f2fba5, prompt 0:243.771 1:240.801 2:239.039 gen 0:21.108 1:20.986 2:21.085 
+tokens granite_coded_r1: exit 0, 364015f2fba5, prompt 0:353.957 1:348.595 2:345.535 gen 0:16.421 1:16.366 2:16.258 96 layer decodes, 10267656192 bytes decoded, 32464 fused products
+tokens granite_nomoe_r1: exit 0, 364015f2fba5, prompt 0:348.744 1:344.974 2:344.416 gen 0:129.662 1:128.984 2:128.759 4704 layer decodes, 503115153408 bytes decoded, 18628 fused products
+tokens granite_plain_r2: exit 0, 364015f2fba5, prompt 0:245.452 1:238.727 2:240.644 gen 0:21.111 1:21.191 2:21.093 
+tokens granite_coded_r2: exit 0, 364015f2fba5, prompt 0:361.206 1:347.045 2:349.116 gen 0:16.396 1:16.394 2:16.304 96 layer decodes, 10267656192 bytes decoded, 32464 fused products
+tokens granite_nomoe_r2: exit 0, 364015f2fba5, prompt 0:351.213 1:343.495 2:345.913 gen 0:127.662 1:128.520 2:130.246 4704 layer decodes, 503115153408 bytes decoded, 18628 fused products
+bench granite_plain_r1: exit 0, p512 n0 d0 977.73 t/s; p0 n128 d0 47.36 t/s; p512 n0 d4096 688.15 t/s; p0 n128 d4096 34.96 t/s; 
+bench granite_coded_r1: exit 0, p512 n0 d0 816.33 t/s; p0 n128 d0 61.76 t/s; p512 n0 d4096 609.37 t/s; p0 n128 d4096 44.12 t/s; 
+bench granite_plain_r2: exit 0, p512 n0 d0 974.80 t/s; p0 n128 d0 47.26 t/s; p512 n0 d4096 693.59 t/s; p0 n128 d4096 42.91 t/s; 
+bench granite_coded_r2: exit 0, p512 n0 d0 811.90 t/s; p0 n128 d0 60.79 t/s; p512 n0 d4096 609.17 t/s; p0 n128 d4096 55.23 t/s; 
+tokens q15_coded_r1: exit 0, 26265674cd6b, prompt 0:292.750 1:251.147 2:252.654 gen 0:53.382 1:53.556 2:53.731 112 layer decodes, 10481565696 bytes decoded, 75664 fused products
+tokens q15_coded_r2: exit 0, 26265674cd6b, prompt 0:265.621 1:251.044 2:252.449 gen 0:53.119 1:53.287 2:53.564 112 layer decodes, 10481565696 bytes decoded, 75664 fused products
+kld base exit 0
+kld coded against plain, exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000068 ± 0.000019 Maximum KLD: 0.003428 Same top p: 100.000 ± 0.000 % 
+kld coded without MoE kernel against plain, exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000082 ± 0.000025 Maximum KLD: 0.004236 Same top p: 99.216 ± 0.554 % 
+BA_DONE
