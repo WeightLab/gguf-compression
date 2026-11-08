@@ -2110,3 +2110,11 @@ Lead: the idx8 file is decoded at load with mmap off (`llama-model-loader.cpp`: 
 - BE1. Plain with mmap off (`-mmp 0`), experts in host memory: generation time 1.08-1.20x plain with mmap on.
 - BE2. With `GGML_CUDA_NO_PINNED=1` (host tensors in ordinary memory), plain `-mmp 0` and the coded file (no live) are within ±4% of plain with mmap.
 - BE3. Coded live with 6 or 7 GPU layers and `GGML_CUDA_NO_PINNED=1`: generation 1.05-1.25x faster than plain's best (mmap, 5 layers).
+
+## BF. First runs of autotune (2026-11-08, before the run)
+
+`autotune/autotune.py` (switches the patch already reads; placement ladder; checks; report). Asked by the author on 2026-11-08: tune with no person in the loop when the model or GPU changes. `run_bf.sh` runs it on Qwen2.5-1.5B BF16 with its idx8 file, Qwen3-1.7B BF16 with its idx8 file, and Qwen2.5-1.5B Q4_K_M (with the reference build).
+- BF1. Each run finishes with no failed command. On Qwen2.5-1.5B (BF16 and Q4_K_M) the chosen settings equal the defaults, or gain under 5% when confirmed: the defaults were set on this GPU with this model.
+- BF2. Qwen3-1.7B plain: the placement ladder picks 23-27 GPU layers and raises a spill alert at a higher count; the coded file is placed fully on the GPU.
+- BF3. No KLD alert; GPU checks 0 wrong.
+- BF4. Wall time 20-60 minutes per model on this machine.
