@@ -2092,3 +2092,6 @@ Asked by the author on 2026-11-08. Reference: llama.cpp at the same base commit 
 - BD2. In our generation profile, the time per byte of each quantized type that holds at least 5% of a file's product bytes is within 1.6x of that file's fastest type: no type is left on a slow path inside a mixed file.
 - BD3. Quantized MoE: our generation / reference 0.75-0.98x on granite Q4_K_M and Q8_0 (experts through mmvq with ids, where our Pascal settings apply); OLMoE Q4_K_M with 10 layers on the GPU 0.90-1.02x (host layers dominate).
 - BD4. Mixed files with idx8-coded BF16 tensors: CPU check 0 differ, GPU check 0 wrong; KLD of coded against the uncoded file (batches of 1, 512 tokens) mean at most 0.00001; generation coded / uncoded 1.00-1.15x.
+
+2026-11-08, after run_bd.sh's first pass (the reference build lacked `llama-bench` and `llama-quantize`, exit 127; BD1 and BD3 not measured yet, rerun in `run_bd2.sh`). New, before `run_bd2.sh`:
+- BD5. The KLD of 0.0011-0.0013 between the coded and uncoded mixed files (weights exact on both checks) is rounding amplified by the quantized activations of the Q8_0 products (sections 36, 50): against a CPU reference of the uncoded file (`CUDA_VISIBLE_DEVICES=`, `-ngl 0`), the uncoded file on the GPU and the coded file on the GPU have mean KLDs within 1.5x of each other, both 0.0005-0.003.
