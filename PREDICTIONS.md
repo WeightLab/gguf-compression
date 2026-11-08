@@ -2123,3 +2123,12 @@ Results BE (2026-11-08, RESULTS.md section 61; `round48/gen59/`).
 - BF2. Qwen3-1.7B plain: the placement ladder picks 23-27 GPU layers and raises a spill alert at a higher count; the coded file is placed fully on the GPU.
 - BF3. No KLD alert; GPU checks 0 wrong.
 - BF4. Wall time 20-60 minutes per model on this machine.
+
+## BG. Other NVIDIA GPUs on RunPod (2026-11-08, before the runs)
+
+Authorised by the author on 2026-11-08 with a budget of 10 EUR (balance $10.38). `results/pods/pod_session.sh` (the controlling machine: create, upload, watch, fetch, delete; deletes at the end, at the time limit, on a still log or when the balance falls under $1) and `pod_run.sh` (on the pod: llama.cpp 8f97d82da with and without the patch built for the GPU, Qwen2.5-1.5B-Instruct and granite-3.1-1b-a400m-instruct to BF16 GGUF and idx8, Qwen2.5 to Q4_K_M, then `autotune.py` on each with the reference build). Cheapest first: RTX A5000 (sm_86), RTX 4090 (sm_89), RTX 5090 (sm_120); a datacenter GPU only if money is left.
+- BG1. Both builds succeed on each GPU; `LLAMA_IDX8_CHECK` 0 wrong for Qwen2.5 and for granite (experts through `fused_moe_idx8_v3g16`) on each.
+- BG2. Qwen2.5 BF16 generation, coded / plain with our defaults: 1.2-2.5x (decoding costs relatively more where memory is fast; 1.28x on the GTX 1050 Ti).
+- BG3. Our build against the reference with the reference's settings untouched: Qwen2.5 Q4_K_M generation 0.97-1.03x (our quantized-path changes apply below Volta only); Qwen2.5 BF16 plain generation 0.85-1.20x (our `mmv_bf16` is on by default on every GPU).
+- BG4. On each GPU, autotune keeps at least one switch away from its default with a confirmed gain of 5% or more in one of the three runs (the defaults were set on Pascal).
+- BG5. Cost under $1 (A5000), $1.5 (4090), $2.5 (5090).
