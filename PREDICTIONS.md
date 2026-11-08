@@ -1957,3 +1957,12 @@ Results AT (2026-11-08, RESULTS.md section 50).
 - AT1: held in 3 of 9 (0.978-0.996 counted at 0.980, 0.993, 0.996); 5 faster than predicted (0.949-0.978) and Q4_K_M at 2,048 slower, 1.007x.
 - AT2: tokens held; time 1.004-1.015x, Q6_K above 1.01. Same code path, so read as drift.
 - AT3: missed on the Qwen2.5 files (mean KLD 0.0016 and 0.0064 against upstream). The assumption that one block per tile changes nothing past rounding held against a CPU reference (0.010860 against 0.010956); the wrong part was expecting rounding to stay invisible on quantized files.
+
+## AU. Long prompt, long context, prompt on a long context (2026-11-08, before the run)
+
+One GTX 1050 Ti, Qwen2.5-1.5B Q6_K and Q4_K_M, Qwen3-0.6B BF16, `-ub 512`, with sections 49-50 in. `llama-gqz-prof` gains `-depth N` (N tokens put in the memory before the timed prompt). Cases: A, a 4,096-token prompt; B, 128 tokens generated after 4,064 + 32 tokens; C, a 512-token prompt on 4,096 tokens already there. Shares from the profiler (a wait after each node), times without it. Estimates from section 48's fit and the size of the KV cache (F16: 28 KiB per position on Qwen2.5, 112 KiB on Qwen3).
+- AU1. A: attention 22-28% of node time on the quantized files, 38-46% on BF16.
+- AU2. B: time per token / the same with a 32-token context: 1.05-1.20x on the quantized files (attention 6-15% of node time), 1.20-1.50x on BF16 (20-35%).
+- AU3. C: prompt time / a 512-token prompt from empty: 1.6-1.9x on the quantized files (attention 38-50%), 2.4-3.0x on BF16 (60-70%).
+- AU4. C with upstream's behaviour (`GQZ_FA_SCAN_MIN=1024 GQZ_FA_STRIDE=256 GQZ_FA_PB_MAX=-1`) / ours: 1.01-1.04x (only the last 512 keys have a mask to skip).
+- AU5. `llama-bench -d 4096` agrees with B and C within 5%.
