@@ -1989,3 +1989,9 @@ Change (`fattn-tile.cuh`): one query and 6 query heads per KV head take one bloc
 - AW2. Generation after 4,096 tokens (case B of section 51): 0.94-0.97x on the quantized files (attention read once, about 1.2-1.4 ms less per token).
 - AW3. Generation after 32 tokens (B0): 0.98-1.01x.
 - AW4. BF16 (not taken by the path): same tokens, 0.99-1.01x.
+
+Results AV (2026-11-08, RESULTS.md section 52).
+- AV1: missed. All build, but v1, v3 and v7 do not launch (shared memory over 48 KiB per block); v6 launches.
+- AV2: missed. The best variant on C is the base; v5 is 0.981x on Q6_K C only and 1.032-1.038x on the other two.
+- AV3: not applicable (no variant chosen).
+- AV4: held. All four that launch are slower than the base on C in at least two of three files.

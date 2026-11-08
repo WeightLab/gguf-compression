@@ -2072,3 +2072,17 @@ Where the time goes (estimates from these numbers):
 - Prompts on a long context are bound by the attention kernel's arithmetic. In C it does 512 × 4,352 query-key pairs at 1.15 TFLOP/s (Q6_K) and 1.04 (BF16) of useful work (attention time from the profiled share), the same rate as section 48's fit: 47% and 42% of the FP32 peak at this run's median clock, 1,594 MHz (`clock.csv`; 768 lanes × 2). The configuration for this case on cc 6.1 (`fattn-tile.cuh`, FP32 table, 32 columns: 256 threads, 2 blocks per SM, 64 keys per step, 64 per load) is the only one tried.
 - Generation on a long context is bound by reading the KV cache. B - B0 is 2.559 ms per token on Q6_K, 2.567 on Q4_K_M and 4.603 on BF16, for 4,064 more positions: 116.5 MB of K and V on Qwen2.5 (28 KiB per position), 466.1 MB on Qwen3 (112 KiB). Read once, that is 45.5 GB/s on Qwen2.5 and 101 GB/s on Qwen3, against the card's 112 GB/s. Qwen2.5 has 6 query heads per KV head; the tile kernel groups them by 2 (`ncols2`, which must divide 6 and be a power of 2), so it reads each KV head 3 times: 137 GB/s counted that way, above the card's rate, so part comes from L2. Hypothesis, not measured.
 - The profiler's shares for generation are not used: with a wait after each of about 700 nodes per token, small nodes (norm, rope) weigh 9-16% there.
+
+## 52. Parameters of the tile attention kernel for prompts (2026-11-08)
+
+Same GPU, repo commit 502f87d, `run_av.sh`, SM clock median 1,582 MHz (`clock.csv`). Predictions AV1-AV4. Data in `results/generation/round44/`. The FP32 entry for head 128 and 32 columns (prompts on cc 6.1) as (threads, blocks per SM in `__launch_bounds__`, keys per step, keys per load); C and C0 as in section 51; median of 6 rounds, ratio to the base (256, 2, 64, 64).
+
+| variant | Q6_K C | Q6_K C0 | Q4_K_M C | Q4_K_M C0 | BF16 C | BF16 C0 |
+|---|---|---|---|---|---|---|
+| base, ms | 819.6 | 477.7 | 762.7 | 462.9 | 772.3 | 317.6 |
+| v2 (256, 2, 32, 128) | 1.094 | 1.041 | 1.104 | 0.996 | 1.095 | 1.004 |
+| v4 (128, 4, 64, 64) | 1.493 | 1.070 | 1.541 | 1.045 | 1.713 | 1.087 |
+| v5 (256, 3, 64, 32) | 0.981 | 1.028 | 1.038 | 0.998 | 1.032 | 1.022 |
+| v6 (512, 1, 64, 64) | 1.145 | 1.044 | 1.213 | 1.020 | 1.280 | 1.041 |
+
+v1 (256, 2, 128, 64), v3 (256, 2, 64, 128) and v7 (128, 3, 64, 128) build but do not launch: `cudaOccupancyMaxActiveBlocksPerMultiprocessor` returns 0 (`GGML_ASSERT(max_blocks_per_sm > 0)`), as their shared memory passes the 48 KiB a block can have. No variant is faster than the base in more than one of the six cases; the base stays. The kernel's 42-47% of peak (section 51) is not a matter of these four numbers; what is left is the kernel's structure, not measured here.
