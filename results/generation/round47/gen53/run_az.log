@@ -1,0 +1,70 @@
+2026-11-08T15:41:51Z repo commit 5ece091, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB; 23 GiB host
+build exit 0
+== granite: ibm-granite/granite-3.1-1b-a400m-instruct
+revision 0da7a48b0276d500ce5922fd2b33944091fc6c09
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 9 files:  11%|█         | 1/9 [00:00<00:01,  4.44it/s]Fetching 9 files:  22%|██▏       | 2/9 [00:00<00:01,  5.46it/s]Fetching 9 files:  89%|████████▉ | 8/9 [00:00<00:00, 21.75it/s]Fetching 9 files:  89%|████████▉ | 8/9 [00:19<00:00, 21.75it/s]Fetching 9 files: 100%|██████████| 9/9 [00:30<00:00,  5.00s/it]Fetching 9 files: 100%|██████████| 9/9 [00:30<00:00,  3.38s/it]
+download exit 0
+convert exit 0
+idx8 exit 0
+  granite-bf16.gguf
+  granite-idx8.gguf
+f9c04e95b502bafc56ce007dca71d46500cb0957b0ea9ca1a749610ae7a6312d  granite-bf16.gguf
+0fd04034966274a7f0983fa9104a553e244b2a4d22eb1cec08c811bd84d0035c  granite-idx8.gguf
+idx8 / bf16 = 67.4027%
+idx8-check: exit 0, SUMMARY equal 169 differ 0 missing 0; 1333791744 values decoded in 4216.8 ms with 4 threads
+gpu check granite: exit 0, 97 tensors, 125832192 weights, 0 wrong
+tokens granite_plain: exit 0, 364015f2fba5, gen 0:21.358 1:21.595 
+tokens granite_coded: exit 0, 364015f2fba5, gen 0:130.129 1:134.654 
+bench granite_plain_r1: exit 0, 15:46:26, p512 n0 d0 974.57 t/s; p0 n128 d0 46.23 t/s; p512 n0 d4096 685.51 t/s; p0 n128 d4096 34.62 t/s;  
+bench granite_coded_r1: exit 0, 15:48:32, p512 n0 d0 794.16 t/s; p0 n128 d0 7.30 t/s; p512 n0 d4096 553.72 t/s; p0 n128 d4096 7.22 t/s;  
+bench granite_plain_r2: exit 0, 15:49:04, p512 n0 d0 965.80 t/s; p0 n128 d0 36.63 t/s; p512 n0 d4096 681.61 t/s; p0 n128 d4096 42.04 t/s;  
+bench granite_coded_r2: exit 0, 15:51:12, p512 n0 d0 808.98 t/s; p0 n128 d0 6.90 t/s; p512 n0 d4096 598.05 t/s; p0 n128 d4096 6.81 t/s;  
+kld base granite: exit 0
+kld granite: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000082 ± 0.000025 Maximum KLD: 0.004236 Same top p: 99.216 ± 0.554 % 
+== q3_17: Qwen/Qwen3-1.7B
+revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 10 files:  10%|█         | 1/10 [00:00<00:01,  4.95it/s]Fetching 10 files:  40%|████      | 4/10 [00:00<00:00, 15.13it/s]Fetching 10 files:  70%|███████   | 7/10 [00:00<00:00, 17.16it/s]Fetching 10 files:  80%|████████  | 8/10 [00:12<00:00, 17.16it/s]Fetching 10 files:  90%|█████████ | 9/10 [00:27<00:04,  4.57s/it]Fetching 10 files: 100%|██████████| 10/10 [00:32<00:00,  4.71s/it]Fetching 10 files: 100%|██████████| 10/10 [00:32<00:00,  3.25s/it]
+download exit 0
+      "Licensor" shall mean the copyright owner or entity authorized by
+convert exit 0
+idx8 exit 0
+  q3_17-bf16.gguf
+  q3_17-idx8.gguf
+eb6d5cf8d3e1d5cd46fd935703798e67a365b425d753c58b8e3ec5ec0fd9f1e5  q3_17-bf16.gguf
+75b1f2a1e7a3f1568ef601cad9850204acd30103440b3f2f9e9ae4aac0d7ff13  q3_17-idx8.gguf
+idx8 / bf16 = 67.4782%
+idx8-check: exit 0, SUMMARY equal 198 differ 0 missing 0; 2031616000 values decoded in 5318.5 ms with 4 threads
+gpu check q3_17: exit 0, 197 tensors, 1720451072 weights, 0 wrong
+bench q3_17_plain_ngl99: exit 0, 16:10:22, p512 n0 d0 601.99 t/s; p0 n128 d0 20.06 t/s; p512 n0 d4096 112.25 t/s; p0 n128 d4096 0.83 t/s;  
+bench q3_17_plain_ngl26: exit 0, 16:11:39, p512 n0 d0 584.76 t/s; p0 n128 d0 15.72 t/s; p512 n0 d4096 371.38 t/s; p0 n128 d4096 12.47 t/s;  
+bench q3_17_plain_ngl22: exit 0, 16:13:11, p512 n0 d0 546.06 t/s; p0 n128 d0 14.18 t/s; p512 n0 d4096 364.07 t/s; p0 n128 d4096 8.93 t/s;  
+bench q3_17_plain_ngl18: exit 0, 16:14:56, p512 n0 d0 492.56 t/s; p0 n128 d0 13.12 t/s; p512 n0 d4096 346.97 t/s; p0 n128 d4096 7.17 t/s;  
+bench q3_17_coded_r1: exit 0, 16:16:11, p512 n0 d0 540.45 t/s; p0 n128 d0 16.51 t/s; p512 n0 d4096 366.67 t/s; p0 n128 d4096 15.41 t/s;  
+bench q3_17_coded_r2: exit 0, 16:17:26, p512 n0 d0 548.01 t/s; p0 n128 d0 16.38 t/s; p512 n0 d4096 367.56 t/s; p0 n128 d4096 15.26 t/s;  
+tokens q3_17_coded: exit 0, 4e67f4b7d69c, gen 0:54.096 1:54.179 
+tokens q3_17_plain_cpu: exit 0, 4e67f4b7d69c, gen 0:70.821 1:70.098 
+kld base q3_17: exit 0
+kld q3_17: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000000 ± 0.000001 Maximum KLD: 0.000058 Same top p: 100.000 ± 0.000 % 
+== olmoe: allenai/OLMoE-1B-7B-0125-Instruct
+revision b89a7c4bc24fb9e55ce2543c9458ce0ca5c4650e
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 9 files:  11%|█         | 1/9 [00:03<00:26,  3.36s/it]Fetching 9 files:  56%|█████▌    | 5/9 [00:03<00:02,  1.90it/s]Fetching 9 files:  67%|██████▋   | 6/9 [00:23<00:01,  1.90it/s]Fetching 9 files:  78%|███████▊  | 7/9 [01:34<00:34, 17.44s/it]Fetching 9 files:  89%|████████▉ | 8/9 [01:38<00:14, 14.73s/it]Fetching 9 files:  89%|████████▉ | 8/9 [01:52<00:14, 14.73s/it]Fetching 9 files: 100%|██████████| 9/9 [01:57<00:00, 15.77s/it]Fetching 9 files: 100%|██████████| 9/9 [01:57<00:00, 13.10s/it]
+download exit 0
+convert exit 0
+idx8 exit 0
+  olmoe-bf16.gguf
+  olmoe-idx8.gguf
+3ccd0eba753e83407c4868dfe4813cd34c130a5d528e8037dbfcfc748c2dd5f9  olmoe-bf16.gguf
+5f420b360dd4a37509ceb9b279c25d41b7cb735a4af29e72a2bd420e339b6d0d  olmoe-idx8.gguf
+idx8 / bf16 = 67.2116%
+idx8-check: exit 0, SUMMARY equal 114 differ 0 missing 0; 6916931584 values decoded in 12842.1 ms with 4 threads
+bench olmoe_plain_otcpu: exit 0, 16:42:45, p512 n0 d0 153.43 t/s; p0 n128 d0 11.73 t/s; p512 n0 d4096 146.45 t/s; p0 n128 d4096 9.85 t/s;  
+bench olmoe_coded0_otcpu: exit 0, 16:46:25, p512 n0 d0 184.86 t/s; p0 n128 d0 10.31 t/s; p512 n0 d4096 177.80 t/s; p0 n128 d4096 10.07 t/s;  
+bench olmoe_coded_otcpu: exit 0, 16:49:27, p512 n0 d0 151.30 t/s; p0 n128 d0 8.72 t/s; p512 n0 d4096 177.16 t/s; p0 n128 d4096 9.73 t/s;  
+bench olmoe_coded_ngl6: exit 0, 16:58:32, p512 n0 d0 45.68 t/s; p0 n128 d0 2.58 t/s; p512 n0 d4096 44.18 t/s; p0 n128 d4096 2.18 t/s;  
+bench olmoe_plain_ngl4: exit 0, 17:02:43, p512 n0 d0 157.86 t/s; p0 n128 d0 13.46 t/s; p512 n0 d4096 175.29 t/s; p0 n128 d4096 4.90 t/s;  
+kld base olmoe: exit 0
+kld olmoe: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: -0.000001 ± 0.000001 Maximum KLD: 0.000042 Same top p: 100.000 ± 0.000 % 
+AZ_DONE
