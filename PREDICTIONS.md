@@ -2138,3 +2138,10 @@ Authorised by the author on 2026-11-08 with a budget of 10 EUR (balance $10.38).
 - BG3. Our build against the reference with the reference's settings untouched: Qwen2.5 Q4_K_M generation 0.97-1.03x (our quantized-path changes apply below Volta only); Qwen2.5 BF16 plain generation 0.85-1.20x (our `mmv_bf16` is on by default on every GPU).
 - BG4. On each GPU, autotune keeps at least one switch away from its default with a confirmed gain of 5% or more in one of the three runs (the defaults were set on Pascal).
 - BG5. Cost under $1 (A5000), $1.5 (4090), $2.5 (5090).
+
+## BH. Why `mmv_bf16` loses on long rows: memory layout, microbenchmark (2026-11-08, before the run)
+
+Found by autotune and a node profile (section 62, `round49/gen61/`): on Qwen3-1.7B, llama.cpp's BF16 product beats our `mmv_bf16` on every shape (output matrix 151,936×2,048: 5.7 against 8.3 ms). Ours gives each thread one block of 64 consecutive weights, so a warp's 8-byte loads are 128 bytes apart (not coalesced); llama.cpp gives a row to a warp. Standalone CUDA microbenchmark `results/generation/mmv_layout/mmv_layout.cu` on the GTX 1050 Ti, BF16 weights × F32 vector, shapes 2,048×6,144, 6,144×2,048, 2,048×151,936, 1,024×3,072 and 1,536×8,960: (a) `mmv_bf16`'s scheme as is; (b) the same scheme over weights interleaved in 4-byte groups across the 32 blocks of a warp (a warp's load reads 128 contiguous bytes); (c) one warp per row, lanes striding the row 8 bytes at a time, shuffle reduction. Each checked against a double-precision host product.
+- BH1. (b) and (c) reach 1.2-1.6x (a)'s rate on the shapes with rows of 2,048 or more; within ±10% of (a) on 1,024-wide rows.
+- BH2. (b) within ±10% of (c) on every shape: the loss is the access pattern, not the work split.
+- BH3. Max relative error under 1e-5 for all three; a mutant (one block skipped) is caught.
