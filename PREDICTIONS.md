@@ -2022,3 +2022,12 @@ New model, chosen by the author: Qwen/Qwen2.5-1.5B-Instruct (Apache 2.0), `conve
 - AY4. Generation after 4,064 + 32 tokens: plain B / B0 1.03-1.08 (attention is 1.6 ms of the token, section 53).
 - AY5. Prompt of 512 tokens from empty: plain 0.7-1.1 s; coded / plain 1.00-1.10x (prompts decode each layer once per batch).
 - AY6. KLD of coded against plain in batches of 1 token over 512 tokens: mean under 0.0001, same top 99.5% or more (BF16 activations are not quantized, section 50).
+
+Results AY (2026-11-08, RESULTS.md section 55; `round46/gen52/`).
+- AY1: held. 67.41%; 0 wrong on the CPU and GPU checks.
+- AY2: half held. The BF16 file runs on the GPU at 4,352 positions; coded uses 0.847 GiB less for weights, under the predicted 0.9-1.1 (the embedding stays in host memory, and the decode slot takes 89.25 MiB).
+- AY3: plain held (42.515 ms), ratio missed: 1.282, above 1.05-1.20. Same tokens.
+- AY4: missed. Plain B / B0 = 0.969: plain B0 has two levels across processes (39.5 and 42.1-43.3 ms), wider than the effect; coded B / B0 = 1.030.
+- AY5: plain held (0.777 s); ratio missed: 1.158, above 1.00-1.10.
+- AY6: held. Mean KLD 0.000002, same top 100%.
+

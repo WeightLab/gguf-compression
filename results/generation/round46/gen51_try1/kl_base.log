@@ -1,0 +1,22 @@
+0.00.614.127 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+0.00.834.488 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.563.317 I cmn          init: llama threadpool init, n_threads = 4
+0.01.649.519 E ggml_cuda_compute_forward: MUL_MAT failed
+0.01.649.563 E CUDA error: invalid configuration argument
+0.01.649.566 E   current device: 0, in function ggml_cuda_compute_forward at ~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/ggml-cuda.cu:2586
+0.01.649.566 E   err
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/ggml-cuda.cu:111: CUDA error
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libggml-base.so.0(+0x1677b)[0x75da6074577b]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libggml-base.so.0(+0x16bfc)[0x75da60745bfc]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libggml-base.so.0(ggml_abort+0x15b)[0x75da60745ddb]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libggml-cuda.so.0(_Z15ggml_cuda_errorPKcS0_S0_iS0_+0xb7)[0x75da58d3eb67]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libggml-cuda.so.0(+0x358cc6)[0x75da58d58cc6]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libggml-base.so.0(ggml_backend_sched_graph_compute_async+0x415)[0x75da60764e55]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libllama.so.0(_ZN13llama_context13graph_computeEP11ggml_cgraphb+0xdb)[0x75da5fe4158b]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libllama.so.0(_ZN13llama_context14process_ubatchERK12llama_ubatch14llm_graph_typeP22llama_memory_context_iR11ggml_status+0x17e)[0x75da5fe4526e]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libllama.so.0(_ZN13llama_context6decodeERK15llama_batch_ext+0x5f8)[0x75da5fe4e638]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libllama-common.so.0(_Z23common_init_from_paramsR13common_paramsb+0x521)[0x75da6045efd1]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/libllama-perplexity-impl.so(_Z16llama_perplexityiPPc+0x140)[0x75da60ad52f0]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca)[0x75da6082a1ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b)[0x75da6082a28b]
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/build-cuda/bin/llama-perplexity(+0x1095)[0x5fc698309095]

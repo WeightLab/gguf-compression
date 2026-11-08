@@ -1,0 +1,61 @@
+2026-11-08T12:24:27Z repo commit a92f900, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+== files
+revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 8 files:  12%|█▎        | 1/8 [00:00<00:02,  3.11it/s]Fetching 8 files:  88%|████████▊ | 7/8 [00:00<00:00, 19.56it/s]Fetching 8 files:  88%|████████▊ | 7/8 [00:19<00:00, 19.56it/s]Fetching 8 files: 100%|██████████| 8/8 [00:30<00:00,  5.40s/it]Fetching 8 files: 100%|██████████| 8/8 [00:30<00:00,  3.87s/it]
+download exit 0
+ 3026356
+11343 LICENSE
+660 config.json
+242 generation_config.json
+1671839 merges.txt
+3087467144 model.safetensors
+7031645 tokenizer.json
+7305 tokenizer_config.json
+2776833 vocab.json
+
+                                 Apache License
+                           Version 2.0, January 2004
+convert exit 0
+idx8 exit 2
+ls: cannot access '~/compression/gqz_live/q15-idx8.gguf': No such file or directory
+3093668992 ~/compression/gqz_live/q15-bf16.gguf
+sha256sum: ~/compression/gqz_live/q15-idx8.gguf: No such file or directory
+cdb5e1682665cd8afa07c758cc9029322adac45c304c270d3b424f1d25de8784  q15-bf16.gguf
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<frozen genericpath>", line 62, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '~/compression/gqz_live/q15-idx8.gguf'
+idx8-check: exit 2, cannot read the GGUF files
+== every weight on the GPU
+check exit 1: 0 tensors,  weights,  wrong
+== generation and prompts
+run_ay.sh: line 30:   836 Aborted                 (core dumped) env $e $P -m $m --no-mmap -f C1p.txt -ub 512 -r 3 "$@" > $O/$l.out 2> $O/$l.err
+plain_B0_r1: exit 134, 12:26:41, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =  2944.68 MiB
+run_ay.sh: line 30:   858 Aborted                 (core dumped) env $e $P -m $m --no-mmap -f C1p.txt -ub 512 -r 3 "$@" > $O/$l.out 2> $O/$l.err
+plain_B_r1: exit 134, 12:26:48, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =  2944.68 MiB
+run_ay.sh: line 30:   878 Aborted                 (core dumped) env $e $P -m $m --no-mmap -f C1p.txt -ub 512 -r 3 "$@" > $O/$l.out 2> $O/$l.err
+plain_C0_r1: exit 134, 12:26:53, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =  2944.68 MiB
+run_ay.sh: line 30:   898 Aborted                 (core dumped) env $e $P -m $m --no-mmap -f C1p.txt -ub 512 -r 3 "$@" > $O/$l.out 2> $O/$l.err
+plain_C_r1: exit 134, 12:26:58, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =  2944.68 MiB
+coded_B0_r1: exit 1, 12:26:58, tokens e3b0c44298fc, prompt gen 
+coded_B_r1: exit 1, 12:26:59, tokens e3b0c44298fc, prompt gen 
+coded_C0_r1: exit 1, 12:26:59, tokens e3b0c44298fc, prompt gen 
+coded_C_r1: exit 1, 12:26:59, tokens e3b0c44298fc, prompt gen 
+run_ay.sh: line 30:   988 Aborted                 (core dumped) env $e $P -m $m --no-mmap -f C1p.txt -ub 512 -r 3 "$@" > $O/$l.out 2> $O/$l.err
+plain_B0_r2: exit 134, 12:27:04, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =  2944.68 MiB
+run_ay.sh: line 30:  1008 Aborted                 (core dumped) env $e $P -m $m --no-mmap -f C1p.txt -ub 512 -r 3 "$@" > $O/$l.out 2> $O/$l.err
+plain_B_r2: exit 134, 12:27:09, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =  2944.68 MiB
+run_ay.sh: line 30:  1028 Aborted                 (core dumped) env $e $P -m $m --no-mmap -f C1p.txt -ub 512 -r 3 "$@" > $O/$l.out 2> $O/$l.err
+plain_C0_r2: exit 134, 12:27:14, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =  2944.68 MiB
+run_ay.sh: line 30:  1048 Aborted                 (core dumped) env $e $P -m $m --no-mmap -f C1p.txt -ub 512 -r 3 "$@" > $O/$l.out 2> $O/$l.err
+plain_C_r2: exit 134, 12:27:21, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =  2944.68 MiB
+coded_B0_r2: exit 1, 12:27:21, tokens e3b0c44298fc, prompt gen 
+coded_B_r2: exit 1, 12:27:21, tokens e3b0c44298fc, prompt gen 
+coded_C0_r2: exit 1, 12:27:21, tokens e3b0c44298fc, prompt gen 
+coded_C_r2: exit 1, 12:27:22, tokens e3b0c44298fc, prompt gen 
+== KLD, batches of 1
+run_ay.sh: line 42:  1138 Aborted                 (core dumped) $PP -m $B "${a[@]}" --kl-divergence-base $O/b.kld > $O/kl_base.log 2>&1
+base exit 134
+coded against plain, exit 1: 
+AY_DONE

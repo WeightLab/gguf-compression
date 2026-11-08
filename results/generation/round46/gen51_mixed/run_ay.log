@@ -1,0 +1,62 @@
+2026-11-08T12:29:47Z repo commit 566de59, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+== files
+2026-11-08T12:29:57Z repo commit 2500f1f, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+== files
+idx8 exit 0
+3093668992 ~/compression/gqz_live/q15-bf16.gguf
+2085294720 ~/compression/gqz_live/q15-idx8.gguf
+cdb5e1682665cd8afa07c758cc9029322adac45c304c270d3b424f1d25de8784  q15-bf16.gguf
+aad1ad7774fa29cd9129fbd35276f61f584414d208f129438d1ae8e1ed2147a9  q15-idx8.gguf
+idx8 / bf16 = 67.4052%
+idx8-check: exit 0, SUMMARY equal 197 differ 0 missing 0; 1543569408 values decoded in 5139.3 ms with 4 threads
+== every weight on the GPU
+idx8 exit 0
+3093668992 ~/compression/gqz_live/q15-bf16.gguf
+2085294720 ~/compression/gqz_live/q15-idx8.gguf
+cdb5e1682665cd8afa07c758cc9029322adac45c304c270d3b424f1d25de8784  q15-bf16.gguf
+aad1ad7774fa29cd9129fbd35276f61f584414d208f129438d1ae8e1ed2147a9  q15-idx8.gguf
+idx8 / bf16 = 67.4052%
+idx8-check: exit 0, SUMMARY equal 197 differ 0 missing 0; 1543569408 values decoded in 5067.6 ms with 4 threads
+== every weight on the GPU
+check exit 1: 0 tensors,  weights,  wrong
+== generation and prompts
+plain_B0_r1: exit 0, 12:35:53, tokens 26265674cd6b, prompt 0:405.624 1:1278.376 2:160.121 gen 0:39.350 1:40.148 2:39.449 CUDA0 model buffer size =  2944.68 MiB
+plain_B_r1: exit 0, 12:37:27, tokens 602703cda9ee, prompt 0:182.850 1:190.796 2:170.325 gen 0:41.333 1:44.774 2:43.909 CUDA0 model buffer size =  2944.68 MiB
+plain_C0_r1: exit 0, 12:37:36, tokens d6b147eb0125, prompt 0:1999.190 1:1972.600 2:2250.513 gen 0:42.369 1:43.193 2:42.037 CUDA0 model buffer size =  2944.68 MiB
+plain_C_r1: exit 0, 12:38:44, tokens 2de8bce5133f, prompt 0:2488.348 1:2314.726 2:2385.055 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =  2944.68 MiB
+check exit 0: 197 tensors, 1543569408 weights, 0 wrong
+== generation and prompts
+plain_B0_r1: exit 0, 12:47:45, tokens 26265674cd6b, prompt 0:2210.412 1:147.627 2:146.632 gen 0:40.349 1:39.480 2:40.469 CUDA0 model buffer size =  2944.68 MiB
+coded_B0_r1: exit 0, 12:49:56, tokens 26265674cd6b, prompt 0:2443.900 1:4501.345 2:5024.621 gen 0:1883.383 1:2237.843 2:2468.395 CUDA0 model buffer size =     0.55 MiB
+plain_B_r1: exit 0, 12:49:59, tokens 602703cda9ee, prompt 0:175.071 1:172.625 2:2152.801 gen 0:41.278 1:41.224 2:41.591 CUDA0 model buffer size =  2944.68 MiB
+plain_C0_r1: exit 0, 12:50:12, tokens d6b147eb0125, prompt 0:2851.992 1:2845.890 2:2854.681 gen 0:43.701 1:43.494 2:42.274 CUDA0 model buffer size =  2944.68 MiB
+plain_C_r1: exit 0, 12:51:46, tokens 2de8bce5133f, prompt 0:3214.023 1:3111.271 2:3115.059 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =  2944.68 MiB
+coded_B0_r1: exit 0, 13:03:51, tokens 26265674cd6b, prompt 0:270.922 1:5813.925 2:5300.722 gen 0:2472.567 1:2490.824 2:2487.860 CUDA0 model buffer size =     0.55 MiB
+grep: ~/compression/gqz_live/gen51/coded_B_r1.out: binary file matches
+grep: ~/compression/gqz_live/gen51/coded_B_r1.out: binary file matches
+coded_B_r1: exit 0, 13:07:44, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =     0.55 MiB
+coded_C0_r1: exit 0, 13:08:44, tokens d6b147eb0125, prompt 0:11455.587 1:12292.347 2:12121.013 gen 0:530.576 1:2531.654 2:2572.301 CUDA0 model buffer size =     0.55 MiB
+coded_C_r1: exit 0, 13:15:14, tokens 2de8bce5133f, prompt 0:14788.504 1:14605.668 2:12490.935 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =     0.55 MiB
+plain_B0_r2: exit 0, 13:16:16, tokens 26265674cd6b, prompt 0:165.064 1:2210.911 2:146.768 gen 0:39.566 1:39.546 2:39.464 CUDA0 model buffer size =  2944.68 MiB
+plain_B_r2: exit 0, 13:18:35, tokens 602703cda9ee, prompt 0:170.197 1:177.067 2:2299.674 gen 0:41.573 1:41.276 2:41.151 CUDA0 model buffer size =  2944.68 MiB
+plain_C0_r2: exit 0, 13:18:52, tokens d6b147eb0125, prompt 0:2856.925 1:3092.330 2:3066.948 gen 0:46.303 1:46.545 2:46.356 CUDA0 model buffer size =  2944.68 MiB
+plain_C_r2: exit 0, 13:20:23, tokens 2de8bce5133f, prompt 0:3416.475 1:3325.168 2:3138.404 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =  2944.68 MiB
+coded_B_r1: exit 0, 13:21:45, tokens 602703cda9ee, prompt 0:3195.389 1:3338.304 2:5363.757 gen 0:2529.642 1:2542.863 2:2511.794 CUDA0 model buffer size =     0.55 MiB
+coded_C0_r1: exit 0, 13:22:38, tokens d6b147eb0125, prompt 0:6276.587 1:12672.604 2:11800.628 gen 0:2488.436 1:2478.447 2:2539.187 CUDA0 model buffer size =     0.55 MiB
+coded_C_r1: exit 0, 13:28:59, tokens 2de8bce5133f, prompt 0:12329.531 1:14504.263 2:14313.136 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =     0.55 MiB
+plain_B0_r2: exit 0, 13:29:59, tokens 26265674cd6b, prompt 0:2237.757 1:147.707 2:152.354 gen 0:40.912 1:40.471 2:40.696 CUDA0 model buffer size =  2944.68 MiB
+coded_B0_r2: exit 0, 13:31:52, tokens 26265674cd6b, prompt 0:269.181 1:3477.961 2:5294.932 gen 0:1866.508 1:2513.831 2:2494.955 CUDA0 model buffer size =     0.55 MiB
+plain_B_r2: exit 0, 13:32:11, tokens 602703cda9ee, prompt 0:174.170 1:180.720 2:170.627 gen 0:42.186 1:42.550 2:41.181 CUDA0 model buffer size =  2944.68 MiB
+plain_C0_r2: exit 0, 13:32:24, tokens d6b147eb0125, prompt 0:2805.580 1:2778.692 2:2809.263 gen 0:41.510 1:41.550 2:43.646 CUDA0 model buffer size =  2944.68 MiB
+plain_C_r2: exit 0, 13:33:58, tokens 2de8bce5133f, prompt 0:3232.158 1:3193.216 2:3102.237 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =  2944.68 MiB
+coded_B0_r2: exit 0, 13:46:15, tokens 26265674cd6b, prompt 0:265.054 1:3126.450 2:3086.446 gen 0:2470.766 1:2480.818 2:2541.143 CUDA0 model buffer size =     0.55 MiB
+grep: ~/compression/gqz_live/gen51/coded_B_r2.out: binary file matches
+grep: ~/compression/gqz_live/gen51/coded_B_r2.out: binary file matches
+coded_B_r2: exit 0, 13:49:23, tokens e3b0c44298fc, prompt gen CUDA0 model buffer size =     0.55 MiB
+coded_C0_r2: exit 0, 13:50:17, tokens d6b147eb0125, prompt 0:6164.531 1:12150.215 2:14219.633 gen 0:2553.495 1:542.390 2:539.315 CUDA0 model buffer size =     0.55 MiB
+coded_C_r2: exit 0, 13:56:42, tokens 2de8bce5133f, prompt 0:14288.819 1:14078.181 2:14653.438 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =     0.55 MiB
+== KLD, batches of 1
+base exit 0
+coded against plain, exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000002 ± 0.000001 Maximum KLD: 0.000066 Same top p: 100.000 ± 0.000 % 
+AY_DONE

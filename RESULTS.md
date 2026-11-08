@@ -2119,3 +2119,31 @@ One GTX 1050 Ti, standalone microbenchmark (`results/generation/fa_pascal/`, `fa
 TFLOP/s of useful work (query-key pairs inside the causal mask, 4·128 operations per pair per head). Max absolute error against the reference 3.0e-7 to 4.8e-7 for every version (largest output 0.135-1.000); the mutant (one key step fewer) gives 8.9e-3 to 1.6e-1.
 
 The best, v3, is 0.85-0.93x the tile kernel's rate in llama.cpp (not the same harness: there the rate comes from profiled node times and includes the mask). Two blocks of 4 warps per SM is what 44-48 KiB of shared memory allows (the 48 KiB per block of cc 6.1 caps the tiles: section 52's v1, v3, v7 did not launch); with 8 warps per SM, the 4 barriers per step and the latency of shared loads are not hidden. v3's prefetch gave 1.5x; v4's larger score tiles were lost to the shuffles that replace the shared P (128 per thread per step, each waiting on the previous). What was not tried: Q in F16 in shared memory to free 16 KiB (a conversion per operand on a GPU whose F16 rate is 1/64), and double buffering, which does not fit beside Q in 48 KiB. Stopped at the bar; not taken to llama.cpp.
+
+## 55. Qwen2.5-1.5B-Instruct in BF16, plain and all weights coded (2026-11-08)
+
+One GTX 1050 Ti (driver 560.94), repo commit 143210c, `results/generation/run_ay2.sh`, SM clock median 1,594 MHz under load (range 1,506-1,695, `clock.csv`, local time UTC+1). Predictions AY1-AY6. Data in `results/generation/round46/gen52/`. Model: Qwen/Qwen2.5-1.5B-Instruct at revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 (ATTRIBUTION.md), BF16 GGUF 3,093,668,992 bytes, idx8 GGUF 2,085,294,720 bytes (SHA-256 in `run_ay2.log`). Plain = BF16 file; coded = idx8 file with `LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1`.
+
+Size and exactness (measured): idx8 / BF16 = 67.41%. `llama-idx8-check` on the CPU: 197 tensors equal, 0 differ (1,543,569,408 weights). `LLAMA_IDX8_CHECK` on the GPU: 197 tensors, 0 wrong. KLD of coded against plain, batches of 1 token over 512 tokens: mean 0.000002, max 0.000066, same top 100.000%. Generated tokens equal in every case (hashes in `run_ay2.log`).
+
+GPU memory for weights (measured, `*.err`): plain 2,944.68 MiB; coded 2,076.86 MiB (store 1,987.06 + shared decode slot 89.25 + 0.55). Difference 867.82 MiB (0.847 GiB). The token embedding (445.12 MiB) stays in host memory on both paths. KV cache 119.00 MiB at 4,352 positions, compute buffer 313.02 MiB on both.
+
+`llama-gqz-prof`, median of 6 rounds (2 processes × 3); B0 = 128 tokens after 32, B = after 4,064 + 32 (context 4,352), C0 = prompt of 512 from empty, C = prompt of 512 after 4,096 (section 51):
+
+| case | plain | coded | coded / plain |
+|---|---|---|---|
+| B0 generation, ms per token | 42.515 | 54.520 | 1.282 |
+| B generation | 41.201 | 56.146 | 1.363 |
+| C0 generation (after 512) | 42.469 | 57.939 | 1.364 |
+| prompt of 32 (B0), ms | 160.324 | 274.132 | 1.710 |
+| C0 prompt of 512, ms | 777.074 | 900.120 | 1.158 |
+| C prompt of 512 on 4,096, ms | 1,083.613 | 1,229.340 | 1.134 |
+
+Plain B0 has two levels across processes (42.1-43.3 in 4 rounds, 39.5 in 2), so plain B / B0 = 0.969 says less than the spread; coded B / B0 = 1.030. Plain BF16 `ffn_down` (rows of 8,960) goes through llama.cpp's own BF16 path since the fix below; the other matrices use our `mmv_bf16`.
+
+Against Qwen3-0.6B (section 38: all coded 1.41x at batch 1): 1.28-1.36x here. Prompts cost more coded than predicted: each prompt still decodes every layer once (1,987.06 MiB of idx8 store), +123.05 ms (C0) and +145.73 ms (C) over 512 tokens.
+
+Failures on the way (2026-11-08), kept in `round46/`:
+- First try (`gen51_try1`, commit a92f900): `mmv_bf16` asked for 1,120 threads per block on `ffn_down` (the lcm rule over rows of 8,960), above CUDA's 1,024; the guard only covered the non-default thread count, and Qwen3-0.6B never reached it. Fix in `idx8-live.cu`: return to llama.cpp's path when T > 1,024 (patch at commit 2500f1f). The script also lacked a build step (added).
+- The first try was not stopped before the second started (`gen51_mixed`, commit 2500f1f): both ran on one GPU and wrote the same files, giving 1.9-2.5 s per coded token. Those timings are not used. `run_ay2.sh` refuses to start beside another run.
+- Two starts of `run_ay2.sh` died during the GPU check: the WSL distribution restarts when no session is attached (its systemd stopped starting at 14:02 UTC), and `nohup setsid` did not keep it alive. The run that counts was held inside an open ssh session (`run_ay2.log` records each start).

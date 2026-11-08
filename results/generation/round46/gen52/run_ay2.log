@@ -1,0 +1,54 @@
+2026-11-08T14:02:03Z repo commit 143210c, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+== files
+3093668992 ~/compression/gqz_live/q15-bf16.gguf
+2085294720 ~/compression/gqz_live/q15-idx8.gguf
+cdb5e1682665cd8afa07c758cc9029322adac45c304c270d3b424f1d25de8784  q15-bf16.gguf
+aad1ad7774fa29cd9129fbd35276f61f584414d208f129438d1ae8e1ed2147a9  q15-idx8.gguf
+idx8 / bf16 = 67.4052%
+idx8-check: exit 0, SUMMARY equal 197 differ 0 missing 0; 1543569408 values decoded in 3321.9 ms with 4 threads
+== every weight on the GPU
+2026-11-08T15:13:10Z previous start stopped during the GPU check: launched without setsid and stdin, it died when the ssh session closed; relaunched
+2026-11-08T15:13:10Z repo commit 143210c, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+== files
+3093668992 ~/compression/gqz_live/q15-bf16.gguf
+2085294720 ~/compression/gqz_live/q15-idx8.gguf
+cdb5e1682665cd8afa07c758cc9029322adac45c304c270d3b424f1d25de8784  q15-bf16.gguf
+aad1ad7774fa29cd9129fbd35276f61f584414d208f129438d1ae8e1ed2147a9  q15-idx8.gguf
+idx8 / bf16 = 67.4052%
+idx8-check: exit 0, SUMMARY equal 197 differ 0 missing 0; 1543569408 values decoded in 3390.7 ms with 4 threads
+== every weight on the GPU
+2026-11-08T15:17:12Z second start stopped during the GPU check: the WSL distribution restarts when no session is attached (init-systemd fails since 14:02 UTC); relaunched inside a held ssh session
+2026-11-08T15:17:12Z repo commit 143210c, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+== files
+3093668992 ~/compression/gqz_live/q15-bf16.gguf
+2085294720 ~/compression/gqz_live/q15-idx8.gguf
+cdb5e1682665cd8afa07c758cc9029322adac45c304c270d3b424f1d25de8784  q15-bf16.gguf
+aad1ad7774fa29cd9129fbd35276f61f584414d208f129438d1ae8e1ed2147a9  q15-idx8.gguf
+idx8 / bf16 = 67.4052%
+idx8-check: exit 0, SUMMARY equal 197 differ 0 missing 0; 1543569408 values decoded in 3153.4 ms with 4 threads
+== every weight on the GPU
+check exit 0: 197 tensors, 1543569408 weights, 0 wrong
+== generation and prompts
+plain_B0_r1: exit 0, 15:23:02, tokens 26265674cd6b, prompt 0:241.328 1:160.049 2:147.061 gen 0:42.902 1:39.517 2:39.469 CUDA0 model buffer size =  2944.68 MiB
+plain_B_r1: exit 0, 15:23:45, tokens 602703cda9ee, prompt 0:174.130 1:185.665 2:170.808 gen 0:41.188 1:41.206 2:41.195 CUDA0 model buffer size =  2944.68 MiB
+plain_C0_r1: exit 0, 15:23:49, tokens d6b147eb0125, prompt 0:791.899 1:776.627 2:774.659 gen 0:42.517 1:42.450 2:42.254 CUDA0 model buffer size =  2944.68 MiB
+plain_C_r1: exit 0, 15:24:19, tokens 2de8bce5133f, prompt 0:1123.658 1:1080.259 2:1080.762 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =  2944.68 MiB
+coded_B0_r1: exit 0, 15:24:48, tokens 26265674cd6b, prompt 0:289.387 1:279.132 2:256.597 gen 0:55.247 1:54.443 2:54.434 CUDA0 model buffer size =     0.55 MiB
+coded_B_r1: exit 0, 15:25:46, tokens 602703cda9ee, prompt 0:286.599 1:278.301 2:286.033 gen 0:57.754 1:56.028 2:61.025 CUDA0 model buffer size =     0.55 MiB
+coded_C0_r1: exit 0, 15:25:53, tokens d6b147eb0125, prompt 0:904.334 1:879.146 2:879.215 gen 0:57.903 1:57.768 2:57.931 CUDA0 model buffer size =     0.55 MiB
+coded_C_r1: exit 0, 15:26:30, tokens 2de8bce5133f, prompt 0:1188.702 1:1268.533 2:1407.905 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =     0.55 MiB
+plain_B0_r2: exit 0, 15:26:49, tokens 26265674cd6b, prompt 0:203.736 1:160.051 2:160.597 gen 0:43.318 1:43.106 2:42.128 CUDA0 model buffer size =  2944.68 MiB
+plain_B_r2: exit 0, 15:27:32, tokens 602703cda9ee, prompt 0:172.752 1:170.452 2:170.911 gen 0:40.968 1:41.339 2:41.484 CUDA0 model buffer size =  2944.68 MiB
+plain_C0_r2: exit 0, 15:27:36, tokens d6b147eb0125, prompt 0:796.007 1:775.345 2:777.522 gen 0:42.487 1:42.558 2:42.229 CUDA0 model buffer size =  2944.68 MiB
+plain_C_r2: exit 0, 15:28:06, tokens 2de8bce5133f, prompt 0:1082.547 1:1145.533 2:1084.679 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =  2944.68 MiB
+coded_B0_r2: exit 0, 15:28:36, tokens 26265674cd6b, prompt 0:284.984 1:256.918 2:269.132 gen 0:54.514 1:54.525 2:57.148 CUDA0 model buffer size =     0.55 MiB
+coded_B_r2: exit 0, 15:29:30, tokens 602703cda9ee, prompt 0:281.197 1:306.047 2:280.786 gen 0:56.094 1:56.198 2:56.082 CUDA0 model buffer size =     0.55 MiB
+coded_C0_r2: exit 0, 15:29:41, tokens d6b147eb0125, prompt 0:907.946 1:895.907 2:959.788 gen 0:57.947 1:63.123 2:63.472 CUDA0 model buffer size =     0.55 MiB
+coded_C_r2: exit 0, 15:30:16, tokens 2de8bce5133f, prompt 0:1188.628 1:1190.147 2:1299.054 gen 0:0.000 1:0.000 2:0.000 CUDA0 model buffer size =     0.55 MiB
+== KLD, batches of 1
+base exit 0
+coded against plain, exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000002 ± 0.000001 Maximum KLD: 0.000066 Same top p: 100.000 ± 0.000 % 
+AY_DONE

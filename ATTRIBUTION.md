@@ -24,3 +24,5 @@ What this work builds on or took ideas from. Licences are as read in each projec
 ## Models
 
 Revisions and SHA-256 of the files used: `results/model_sha256.txt`, `METHODOLOGY.md`. Each model keeps its own licence, which was not reviewed here: to do before any publication.
+
+- **Qwen2.5-1.5B-Instruct** ([Qwen/Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct)), revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306, Apache 2.0, "Copyright 2024 Alibaba Cloud" in its `LICENSE`, read 2026-11-08. Converted to BF16 GGUF and idx8 for RESULTS.md section 55 (`results/generation/run_ay.sh`); the files are not redistributed here.
