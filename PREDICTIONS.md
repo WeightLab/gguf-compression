@@ -2111,6 +2111,11 @@ Lead: the idx8 file is decoded at load with mmap off (`llama-model-loader.cpp`: 
 - BE2. With `GGML_CUDA_NO_PINNED=1` (host tensors in ordinary memory), plain `-mmp 0` and the coded file (no live) are within ±4% of plain with mmap.
 - BE3. Coded live with 6 or 7 GPU layers and `GGML_CUDA_NO_PINNED=1`: generation 1.05-1.25x faster than plain's best (mmap, 5 layers).
 
+Results BE (2026-11-08, RESULTS.md section 61; `round48/gen59/`).
+- BE1: not measured: `-mmp` is not a parameter of this `llama-bench` (exit 1). The premise was also wrong: no pinned buffer holds host tensors (loader log).
+- BE2: held, but for another reason: coded (no live) 11.42 and 11.01 (no pinned) against plain mapped 11.27 tokens/s median, inside a spread of 8.7-12.7.
+- BE3: held on the medians (coded 7 layers 15.15 against plain 5 layers 14.34, 1.057x), but inside the spread (one slow sample in three on every configuration).
+
 ## BF. First runs of autotune (2026-11-08, before the run)
 
 `autotune/autotune.py` (switches the patch already reads; placement ladder; checks; report). Asked by the author on 2026-11-08: tune with no person in the loop when the model or GPU changes. `run_bf.sh` runs it on Qwen2.5-1.5B BF16 with its idx8 file, Qwen3-1.7B BF16 with its idx8 file, and Qwen2.5-1.5B Q4_K_M (with the reference build).
