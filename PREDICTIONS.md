@@ -2084,3 +2084,11 @@ Results BC (2026-11-08, RESULTS.md section 59; `round47/gen56/`).
 - BC3: held. 810.2 tokens/s, within 1% of section 57.
 - BC4: half. 7 layers run without the fall at depth 0 (14.24 tokens/s; held), but coded's best (14.27 at 6 layers) is 0.96x plain's best (14.88), under 1.05-1.30 (missed); at depth 4,096 7 layers fall to 3.02.
 
+
+## BD. Our kernels on models that mix quantizations inside one file (2026-11-08, before the run)
+
+Asked by the author on 2026-11-08. Reference: llama.cpp at the same base commit (8f97d82da), built for CUDA without our patch (mixed-precision-quantization's `work/llama.cpp/build-cuda`), on the same GPU. Files: Qwen2.5-1.5B Q4_K_M and IQ4_XS, Llama-3.2-1B Q4_K_M, gemma-2-2b Q4_K_M and IQ4_XS (each mixes 2-4 types), Qwen3-0.6B-Base files of mixed-precision-quantization's session K (`k_Q6_K_k-bf16`: Q8_0 + Q6_K + Q5_K; `k_Q4_K_M_k-exact`: Q4_K + Q5_K + Q6_K + Q8_0); MoE files quantized here with `llama-quantize` from section 56's BF16 (granite Q4_K_M and Q8_0, OLMoE Q4_K_M); and session L's `l_T1_k-bf16_emb` (Q8_0 + 17 BF16 tensors) and session K's `k_Q8_0_k-bf16` (Q8_0 + Q6_K + 3 BF16) with their BF16 tensors coded to idx8. `run_bd.sh`.
+- BD1. Dense mixed files: our generation time per token / reference 0.70-0.95x on each of the 7 files (section 36: 0.69-0.89x on uniform-named files); prompts of 512 0.88-1.02x.
+- BD2. In our generation profile, the time per byte of each quantized type that holds at least 5% of a file's product bytes is within 1.6x of that file's fastest type: no type is left on a slow path inside a mixed file.
+- BD3. Quantized MoE: our generation / reference 0.75-0.98x on granite Q4_K_M and Q8_0 (experts through mmvq with ids, where our Pascal settings apply); OLMoE Q4_K_M with 10 layers on the GPU 0.90-1.02x (host layers dominate).
+- BD4. Mixed files with idx8-coded BF16 tensors: CPU check 0 differ, GPU check 0 wrong; KLD of coded against the uncoded file (batches of 1, 512 tokens) mean at most 0.00001; generation coded / uncoded 1.00-1.15x.
