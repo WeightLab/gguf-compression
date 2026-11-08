@@ -1966,3 +1966,10 @@ One GTX 1050 Ti, Qwen2.5-1.5B Q6_K and Q4_K_M, Qwen3-0.6B BF16, `-ub 512`, with 
 - AU3. C: prompt time / a 512-token prompt from empty: 1.6-1.9x on the quantized files (attention 38-50%), 2.4-3.0x on BF16 (60-70%).
 - AU4. C with upstream's behaviour (`GQZ_FA_SCAN_MIN=1024 GQZ_FA_STRIDE=256 GQZ_FA_PB_MAX=-1`) / ours: 1.01-1.04x (only the last 512 keys have a mask to skip).
 - AU5. `llama-bench -d 4096` agrees with B and C within 5%.
+
+Results AU (2026-11-08, RESULTS.md section 51).
+- AU1: held. 25.5% and 26.4%, BF16 44.4%.
+- AU2: held on time (1.141x, 1.168x, BF16 1.244x). Shares not used (profiler overhead in generation, section 51).
+- AU3: held. 1.603x and 1.673x, BF16 2.442x; attention 41.0%, 42.5%, 61.7% (BF16 61.7% inside 60-70%).
+- AU4: missed. 1.045-1.049x, above 1.04: upstream's split of keys also costs here (section 50), not only the mask.
+- AU5: held on the quantized files and on C; missed on BF16 generation (14%, with a spread of ±11.25 tokens/s in llama-bench).

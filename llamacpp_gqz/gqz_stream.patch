@@ -7090,12 +7090,12 @@ index 000000000..7a993580d
 +target_compile_features(${TARGET} PRIVATE cxx_std_17)
 diff --git a/tools/gqz-prof/gqz-prof.cpp b/tools/gqz-prof/gqz-prof.cpp
 new file mode 100644
-index 000000000..5517933d3
+index 000000000..d989d253d
 --- /dev/null
 +++ b/tools/gqz-prof/gqz-prof.cpp
-@@ -0,0 +1,212 @@
+@@ -0,0 +1,230 @@
 +// Real generation under timers: tokenize, warm up, decode a prompt, generate greedily, turn tokens into text. One line per measure, all on stdout; PROF lines on stderr (LLAMA_PROF, GGML_CUDA_PROF).
-+//   llama-gqz-prof -m FILE -f TEXT [-np N tokens of the prompt, 0 all] [-n N generated] [-c CTX] [-b BATCH] [-ub UBATCH] [-t THREADS] [-ngl N] [-r ROUNDS] [--all-logits] [--no-warmup] [--no-mmap]
++//   llama-gqz-prof -m FILE -f TEXT [-np N tokens of the prompt, 0 all] [-n N generated] [-c CTX] [-b BATCH] [-ub UBATCH] [-t THREADS] [-ngl N] [-r ROUNDS] [-depth N tokens put in the memory before the timed prompt, untimed] [--all-logits] [--no-warmup] [--no-mmap]
 +// Each round starts from an empty memory. The first round is reported like the others; read it apart.
 +
 +#include "llama.h"
@@ -7157,7 +7157,7 @@ index 000000000..5517933d3
 +
 +int main(int argc, char ** argv) {
 +    std::string model, file;
-+    int n_prompt = 32, n_predict = 128, n_ctx = 512, n_batch = 512, n_ubatch = 512, threads = 4, ngl = 99, rounds = 1;
++    int n_depth = 0, n_prompt = 32, n_predict = 128, n_ctx = 512, n_batch = 512, n_ubatch = 512, threads = 4, ngl = 99, rounds = 1;
 +    bool all_logits = false, warmup = true, no_mmap = false;
 +    for (int i = 1; i < argc; i++) {
 +        const std::string a = argv[i];
@@ -7172,6 +7172,7 @@ index 000000000..5517933d3
 +        else if (a == "-t") threads = atoi(next());
 +        else if (a == "-ngl") ngl = atoi(next());
 +        else if (a == "-r") rounds = atoi(next());
++        else if (a == "-depth") n_depth = atoi(next());
 +        else if (a == "--all-logits") all_logits = true;
 +        else if (a == "--no-warmup") warmup = false;
 +        else if (a == "--no-mmap") no_mmap = true;
@@ -7214,8 +7215,8 @@ index 000000000..5517933d3
 +    std::vector<llama_token> toks(text.size() + 8);
 +    const int nt = llama_tokenize(vocab, text.c_str(), (int) text.size(), toks.data(), (int) toks.size(), true, true);
 +    if (n_prompt == 0) n_prompt = nt; // the whole text
-+    if (nt < n_prompt) { fprintf(stderr, "the text has %d tokens, %d asked\n", nt, n_prompt); return 1; }
-+    toks.resize(n_prompt);
++    if (nt < n_depth + n_prompt) { fprintf(stderr, "the text has %d tokens, %d asked\n", nt, n_depth + n_prompt); return 1; }
++    toks.resize(n_depth + n_prompt);
 +    printf("tokenize_ms %.3f (%d tokens of the whole text)\n", ms(t3, clk::now()), nt);
 +
 +    if (warmup) {
@@ -7232,6 +7233,23 @@ index 000000000..5517933d3
 +    llama_batch batch = llama_batch_init(std::max(n_batch, 1), 0, 1);
 +    for (int r = 0; r < rounds; r++) {
 +        llama_memory_clear(llama_get_memory(ctx), true);
++        // the context already there (-depth): the text's first tokens, in batches, not timed
++        for (int i = 0; i < n_depth; i += n_batch) {
++            const int k = std::min(n_batch, n_depth - i);
++            batch.n_tokens = k;
++            for (int j = 0; j < k; j++) {
++                batch.token[j] = toks[i + j];
++                batch.pos[j] = i + j;
++                batch.n_seq_id[j] = 1;
++                batch.seq_id[j][0] = 0;
++                batch.logits[j] = 0;
++            }
++            if (llama_decode(ctx, batch)) { fprintf(stderr, "decode failed\n"); return 1; }
++        }
++        if (n_depth > 0) {
++            llama_synchronize(ctx);
++            if (ggml_prof_on()) { char l[32]; snprintf(l, sizeof(l), "depth%d", r); ggml_prof_flush(l); }
++        }
 +        // the prompt, in batches; logits of the last token, or of all
 +        const auto tp = clk::now();
 +        double queue = 0.0;
@@ -7239,8 +7257,8 @@ index 000000000..5517933d3
 +            const int k = std::min(n_batch, n_prompt - i);
 +            batch.n_tokens = k;
 +            for (int j = 0; j < k; j++) {
-+                batch.token[j] = toks[i + j];
-+                batch.pos[j] = i + j;
++                batch.token[j] = toks[n_depth + i + j];
++                batch.pos[j] = n_depth + i + j;
 +                batch.n_seq_id[j] = 1;
 +                batch.seq_id[j][0] = 0;
 +                batch.logits[j] = all_logits || i + j == n_prompt - 1;
@@ -7252,7 +7270,7 @@ index 000000000..5517933d3
 +        llama_synchronize(ctx);
 +        const float * lg = llama_get_logits_ith(ctx, -1);
 +        const auto tq = clk::now();
-+        printf("round %d prompt_ms %.3f (n=%d, in llama_decode %.3f)\n", r, ms(tp, tq), n_prompt, queue);
++        printf("round %d prompt_ms %.3f (n=%d, depth %d, in llama_decode %.3f)\n", r, ms(tp, tq), n_prompt, n_depth, queue);
 +        if (ggml_prof_on()) { char l[32]; snprintf(l, sizeof(l), "prompt%d", r); ggml_prof_flush(l); }
 +
 +        // greedy generation
@@ -7260,7 +7278,7 @@ index 000000000..5517933d3
 +        std::string out;
 +        uint64_t hash = 14695981039346656037ull;
 +        std::vector<llama_token> gen;
-+        for (int i = 0; i < n_predict && n_prompt + i < n_ctx; i++) {
++        for (int i = 0; i < n_predict && n_depth + n_prompt + i < n_ctx; i++) {
 +            const auto a = clk::now();
 +            int best = 0;
 +            for (int v = 1; v < n_vocab; v++) if (lg[v] > lg[best]) best = v;
@@ -7273,7 +7291,7 @@ index 000000000..5517933d3
 +            for (int s = 0; s < 4; s++) { hash ^= (uint64_t) ((best >> (8 * s)) & 0xFF); hash *= 1099511628211ull; }
 +            batch.n_tokens = 1;
 +            batch.token[0] = best;
-+            batch.pos[0] = n_prompt + i;
++            batch.pos[0] = n_depth + n_prompt + i;
 +            batch.n_seq_id[0] = 1;
 +            batch.seq_id[0][0] = 0;
 +            batch.logits[0] = 1;

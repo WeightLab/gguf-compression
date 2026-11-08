@@ -2048,3 +2048,27 @@ Generation (128 tokens after 32): same tokens; medians 1.004-1.015x s49, on the 
 Exactness. Against upstream's behaviour, BF16 stays exact (mean KLD 0.000000, same top 100%), but the Qwen2.5 files do not: mean KLD 0.001574 (Q6_K) and 0.006407 (Q4_K_M), same top 98.0% and 96.1%. Upstream's own single-block path gives the same (`GQZ_FA_SCAN_MIN=1024 GQZ_FA_STRIDE=256 GQZ_FA_PB_MAX=1`: 0.001574), and splits of 2 and 3 agree with upstream to 0.000047 (`run_at2.log`). Against a CPU reference (no CUDA device visible, `run_at3.log`) on Q6_K, one block gives mean KLD 0.010860 ± 0.000301 and the split 0.010956 ± 0.000300, so neither is further from the CPU. A split adds partial sums in a different order; on files whose activations are quantized for the product, that rounding moves later quantization steps (section 36), which BF16 does not have. Kept as default.
 
 Prompt time from upstream's behaviour to sections 49 and 50 together, estimate from multiplying the two medians: 0.915-0.961x on the quantized files at 512, 2,048 and 4,000 tokens, 0.893-0.935x on BF16.
+
+## 51. Long prompt, long context, prompt on a long context (2026-11-08)
+
+One GTX 1050 Ti (driver 560.94, WSL2), repo commit 7dfec26, sections 49-50 in, `run_au.sh`, `-ub 512`. Predictions AU1-AU5. Data in `results/generation/round43/`. `llama-gqz-prof -depth N` puts N tokens of the text in the memory, untimed, before the timed prompt. A: a 4,096-token prompt. B: 128 tokens generated after 4,064 + 32 tokens; B0: the same after 32. C: a 512-token prompt on 4,096 tokens already there; C0: the same from empty. Times without the profiler, median of 6 rounds (2 processes of 3); shares with it (a wait after each node), round 1.
+
+| | Q6_K | Q4_K_M | BF16 |
+|---|---|---|---|
+| A, prompt ms | 5,100.6 | 4,814.2 | 4,174.4 |
+| A, attention share | 25.5% | 26.4% | 44.4% |
+| B, ms per token | 20.677 | 17.886 | 23.440 |
+| B0, ms per token | 18.118 | 15.319 | 18.837 |
+| B / B0 | 1.141 | 1.168 | 1.244 |
+| C, prompt ms | 799.0 | 777.8 | 796.3 |
+| C0, prompt ms | 498.5 | 465.0 | 326.1 |
+| C / C0 | 1.603 | 1.673 | 2.442 |
+| C, attention share | 41.0% | 42.5% | 61.7% |
+| C with upstream's behaviour / ours | 1.047 | 1.049 | 1.045 |
+
+`llama-bench -d 4096 -fa 1` (`bench_*.md`) agrees with C within 1.9% on the three files and with B within 0.4% on the quantized files; on BF16 its generation at depth 4,096 has a spread of ±11.25 tokens/s, and its mean is 14% slower than B.
+
+Where the time goes (estimates from these numbers):
+- Prompts on a long context are bound by the attention kernel's arithmetic. In C it does 512 × 4,352 query-key pairs at 1.15 TFLOP/s (Q6_K) and 1.04 (BF16) of useful work (attention time from the profiled share), the same rate as section 48's fit: 47% and 42% of the FP32 peak at this run's median clock, 1,594 MHz (`clock.csv`; 768 lanes × 2). The configuration for this case on cc 6.1 (`fattn-tile.cuh`, FP32 table, 32 columns: 256 threads, 2 blocks per SM, 64 keys per step, 64 per load) is the only one tried.
+- Generation on a long context is bound by reading the KV cache. B - B0 is 2.559 ms per token on Q6_K, 2.567 on Q4_K_M and 4.603 on BF16, for 4,064 more positions: 116.5 MB of K and V on Qwen2.5 (28 KiB per position), 466.1 MB on Qwen3 (112 KiB). Read once, that is 45.5 GB/s on Qwen2.5 and 101 GB/s on Qwen3, against the card's 112 GB/s. Qwen2.5 has 6 query heads per KV head; the tile kernel groups them by 2 (`ncols2`, which must divide 6 and be a power of 2), so it reads each KV head 3 times: 137 GB/s counted that way, above the card's rate, so part comes from L2. Hypothesis, not measured.
+- The profiler's shares for generation are not used: with a wait after each of about 700 nodes per token, small nodes (norm, rope) weigh 9-16% there.
