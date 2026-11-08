@@ -1981,3 +1981,11 @@ FP32 table of `fattn-tile.cuh` (used on cc 6.1), head 128, 32 columns per block 
 - AV2. The best variant's C time / base: 0.90-0.97x on BF16, 0.93-0.98x on the quantized files (attention is 62% and 41-43% of C).
 - AV3. On C0 the best variant for C is within 0.98-1.02x of base.
 - AV4. At least half the variants are slower than base on C (upstream chose base on some GPU).
+
+## AW. Groups of 6 query heads for one-query attention (2026-11-08, before the run)
+
+Change (`fattn-tile.cuh`): one query and 6 query heads per KV head take one block per KV head (6 warps, one column each; config (192 threads, 4 blocks, 64, 64)), instead of groups of 2 that read each KV head 3 times. Before Volta by default; `GQZ_FA_G6=0` is the previous path. Qwen2.5-1.5B Q6_K and Q4_K_M; Qwen3-0.6B BF16 (2 per KV head) as control.
+- AW1. Exactness, perplexity in batches of 1 token over 1,024 tokens: KLD against `GQZ_FA_G6=0` at the rounding level of section 50 (mean under 0.01), and against a CPU reference no further than `GQZ_FA_G6=0` (within ±0.001); a mutant reading the other KV head gives mean KLD above 0.1.
+- AW2. Generation after 4,096 tokens (case B of section 51): 0.94-0.97x on the quantized files (attention read once, about 1.2-1.4 ms less per token).
+- AW3. Generation after 32 tokens (B0): 0.98-1.01x.
+- AW4. BF16 (not taken by the path): same tokens, 0.99-1.01x.
