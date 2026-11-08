@@ -1973,3 +1973,11 @@ Results AU (2026-11-08, RESULTS.md section 51).
 - AU3: held. 1.603x and 1.673x, BF16 2.442x; attention 41.0%, 42.5%, 61.7% (BF16 61.7% inside 60-70%).
 - AU4: missed. 1.045-1.049x, above 1.04: upstream's split of keys also costs here (section 50), not only the mask.
 - AU5: held on the quantized files and on C; missed on BF16 generation (14%, with a spread of ±11.25 tokens/s in llama-bench).
+
+## AV. Parameters of the tile attention kernel for prompts (2026-11-08, before the run)
+
+FP32 table of `fattn-tile.cuh` (used on cc 6.1), head 128, 32 columns per block (prompts); entries (threads, blocks per SM in `__launch_bounds__`, keys per step `nbatch_fa`, keys per load `nbatch_K`). Base (256, 2, 64, 64); variants: v1 (256, 2, 128, 64), v2 (256, 2, 32, 128), v3 (256, 2, 64, 128), v4 (128, 4, 64, 64), v5 (256, 3, 64, 32), v6 (512, 1, 64, 64), v7 (128, 3, 64, 128). Measured on case C of section 51 (512 tokens on 4,096) and C0 (512 from empty), 3 files, 2 processes of 3 rounds.
+- AV1. Every variant builds, except possibly v6 (shared memory with 16 warps).
+- AV2. The best variant's C time / base: 0.90-0.97x on BF16, 0.93-0.98x on the quantized files (attention is 62% and 41-43% of C).
+- AV3. On C0 the best variant for C is within 0.98-1.02x of base.
+- AV4. At least half the variants are slower than base on C (upstream chose base on some GPU).
