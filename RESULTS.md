@@ -1975,3 +1975,26 @@ Without keep-alive (round 0): all coded `model-idx8.gguf` 21.047 ms, Llama-3.1-8
 | Qwen3-0.6B BF16 | 65.6% | 20.0% | 8.7% | 2.4% | 2.1% | 1.1% |
 
 Attention is under the 30% we set as the threshold for writing a kernel, so none was written. On the BF16 file normalization (Qwen3 normalizes Q and K per head) is 8.7%.
+
+## 48. Attention's share of longer prompts (2026-11-08)
+
+One GTX 1050 Ti (driver 560.94, WSL2), repo commit 55e1f4c, `run_ar.sh`, `-c 4096 -ub 512`, same profiler as section 47 (a wait after each node, so read shares only), round 1 of 2. Predictions AR1-AR4. Data in `results/generation/round40/`.
+
+| file | prompt | node ms | attention ms | attention | MUL_MAT |
+|---|---|---|---|---|---|
+| Qwen2.5-1.5B Q6_K | 512 | 533.4 | 53.1 | 10.0% | 80.5% |
+| | 1,024 | 1,108.5 | 149.8 | 13.5% | 77.4% |
+| | 2,048 | 2,501.2 | 488.7 | 19.5% | 72.1% |
+| | 4,000 | 5,458.5 | 1,547.2 | 28.3% | 64.0% |
+| Qwen2.5-1.5B Q4_K_M | 512 | 537.2 | 56.0 | 10.4% | 79.5% |
+| | 1,024 | 1,084.3 | 148.0 | 13.6% | 75.6% |
+| | 2,048 | 2,375.2 | 483.1 | 20.3% | 71.1% |
+| | 4,000 | 5,311.7 | 1,554.1 | 29.3% | 62.5% |
+| Qwen3-0.6B BF16 | 512 | 368.2 | 73.7 | 20.0% | 65.9% |
+| | 1,024 | 878.0 | 237.5 | 27.0% | 60.2% |
+| | 2,048 | 1,921.2 | 677.4 | 35.3% | 53.0% |
+| | 4,000 | 4,523.0 | 2,155.4 | 47.7% | 43.2% |
+
+From 512 to 2,048 tokens attention time grows 8.6-9.2x, not the 16x of the work (keys times queries). So attention per unit of work is about 1.7x faster at 2,048 than at 512 (estimate from these two ratios): a fixed cost per launch or tile weighs more on short key ranges. Our projection from 512 tokens held efficiency constant and so overstated every share.
+
+Estimate, not measured: an attention kernel twice as fast as the current one would cut a 2,048-token prompt by 9.8-10.2% on the quantized files and 17.7% on BF16; at 4,000 tokens by 14.2-14.7% and 23.9%. Its first target would be that fixed cost at short ranges, which section 47's 512-token shares already contain.

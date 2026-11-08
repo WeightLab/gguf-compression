@@ -1925,3 +1925,9 @@ One GTX 1050 Ti, same files and profiler as section 47 (`LLAMA_PROF=1 GGML_CUDA_
 - AR3. At 4,000: 38-55% on Q6_K and Q4_K_M, 58-72% on BF16.
 - AR4. Attention time of the whole prompt grows 12-19x from 512 to 2,048 tokens (16x if purely quadratic; the mask limit `KV_max` keeps it near that).
 If AR2 holds, an attention kernel twice as fast would cut a 2,048-token prompt by 12-17% on the quantized files and 20-27% on BF16 (estimate).
+
+Results AR (2026-11-08, RESULTS.md section 48).
+- AR1: missed. 13.5% and 13.6% (predicted 15-21%), BF16 27.0% (28-38%).
+- AR2: missed. 19.5% and 20.3% (25-35%), BF16 35.3% (40-55%).
+- AR3: missed. 28.3% and 29.3% (38-55%), BF16 47.7% (58-72%).
+- AR4: missed. 8.6-9.2x (12-19x). The wrong assumption, shared by all four: attention's time per unit of work stays constant with length. It falls, about 1.7x from 512 to 2,048 tokens.
