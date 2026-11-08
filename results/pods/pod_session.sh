@@ -7,7 +7,8 @@
 set -uo pipefail
 NAME=$1; GPU=$2; MAXH=$3; CLOUD=${4:-COMMUNITY}
 BUNDLE_DIR=${BUNDLE_DIR:?}; OUT=${OUT:?}; FLOOR=${FLOOR:-1.0}; STALL_MIN=${STALL_MIN:-30}
-IMAGE=${IMAGE:-runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404}
+# the official template publishes ssh (22/tcp); a bare image with --ports found no machine on 2026-11-08
+TEMPLATE=${TEMPLATE:-runpod-torch-v280}
 KEY=$HOME/.runpod/ssh/runpodctl-ssh-key
 mkdir -p $OUT; L=$OUT/session.log
 log() { echo "[$(date -u +%FT%TZ)] $*" | tee -a $L; }
@@ -15,7 +16,7 @@ note() { [ -n "${NTFY:-}" ] && curl -sS -d "$*" "$NTFY" > /dev/null 2>&1; true; 
 bal() { runpodctl user 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['clientBalance'])"; }
 log "start $NAME on $GPU ($CLOUD), max $MAXH h, balance \$$(bal)"
 extra=(); [ "$CLOUD" = COMMUNITY ] && extra=(--public-ip)
-runpodctl pod create --name "gqz-$NAME" --image "$IMAGE" --gpu-id "$GPU" --cloud-type $CLOUD "${extra[@]}" --container-disk-in-gb 60 \
+runpodctl pod create --name "gqz-$NAME" --template-id "$TEMPLATE" --gpu-id "$GPU" --cloud-type $CLOUD "${extra[@]}" --container-disk-in-gb 50 \
   --env "{\"MAXH\":\"$MAXH\"}" --wait --wait-timeout 15m > $OUT/pod_create.json 2> $OUT/pod_create.err
 rc=$?
 ID=$(python3 -c "import json; print(json.load(open('$OUT/pod_create.json')).get('id',''))" 2>/dev/null)
