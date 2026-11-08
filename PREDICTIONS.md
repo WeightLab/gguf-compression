@@ -2124,6 +2124,12 @@ Results BE (2026-11-08, RESULTS.md section 61; `round48/gen59/`).
 - BF3. No KLD alert; GPU checks 0 wrong.
 - BF4. Wall time 20-60 minutes per model on this machine.
 
+Results BF (2026-11-08, RESULTS.md section 62; `round49/gen60/`).
+- BF1: half. No run failed except the two 512-thread values (expected aborts on Pascal). Qwen2.5 BF16 and Q4_K_M kept the defaults (held), but Qwen3-1.7B plain did not: `LLAMA_BF16_MMV=0` confirmed at 0.751x time (that model was not in the "defaults set here" claim, which held where it was made).
+- BF2: half. 26 layers (held); no spill alert (the ladder stopped at 26, under the count where it would spill).
+- BF3: held. No KLD alert; 0 wrong.
+- BF4: held for the BF16 pairs (24 and 25 min); 3.4 min for Q4_K_M, under 20.
+
 ## BG. Other NVIDIA GPUs on RunPod (2026-11-08, before the runs)
 
 Authorised by the author on 2026-11-08 with a budget of 10 EUR (balance $10.38). `results/pods/pod_session.sh` (the controlling machine: create, upload, watch, fetch, delete; deletes at the end, at the time limit, on a still log or when the balance falls under $1) and `pod_run.sh` (on the pod: llama.cpp 8f97d82da with and without the patch built for the GPU, Qwen2.5-1.5B-Instruct and granite-3.1-1b-a400m-instruct to BF16 GGUF and idx8, Qwen2.5 to Q4_K_M, then `autotune.py` on each with the reference build). Cheapest first: RTX A5000 (sm_86), RTX 4090 (sm_89), RTX 5090 (sm_120); a datacenter GPU only if money is left.

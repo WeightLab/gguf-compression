@@ -1,0 +1,31 @@
+2026-11-08T19:49:48Z repo commit 195f01b, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+q15_bf16: exit 0, 1451 s
+q3_17_bf16: exit 0, 1485 s
+q15_q4km: exit 0, 206 s
+== q15_bf16 alerts
+- default tg at depth 0: samples spread 38% (16.00-25.32 tokens/s)
+- default tg at depth 4096: samples spread 37% (15.66-24.33 tokens/s)
+- run 28 (knob_LLAMA_IDX8_T_512) exited -6: logs/028_knob_LLAMA_IDX8_T_512.err
+- run 34 (knob_LLAMA_IDX8_DECODE_T_512) exited -6: logs/034_knob_LLAMA_IDX8_DECODE_T_512.err
+- default tg at depth 0: samples spread 30% (12.93-18.40 tokens/s)
+- default tg at depth 4096: samples spread 29% (12.63-17.85 tokens/s)
+- tuned tg at depth 0: samples spread 30% (12.87-18.39 tokens/s)
+- tuned tg at depth 4096: samples spread 29% (12.67-17.87 tokens/s)
+- coded: the chosen switches gained under 2% when confirmed; keep the defaults
+== q3_17_bf16 alerts
+- default tg at depth 0: samples spread 29% (12.80-17.89 tokens/s)
+- default tg at depth 4096: samples spread 25% (10.42-13.71 tokens/s)
+- tuned pp at depth 0: samples spread 81% (137.97-575.46 tokens/s)
+- tuned tg at depth 4096: samples spread 29% (12.33-17.17 tokens/s)
+- run 37 (knob_LLAMA_IDX8_T_512) exited -6: logs/037_knob_LLAMA_IDX8_T_512.err
+- run 43 (knob_LLAMA_IDX8_DECODE_T_512) exited -6: logs/043_knob_LLAMA_IDX8_DECODE_T_512.err
+- default tg at depth 0: samples spread 30% (12.84-18.21 tokens/s)
+- default pp at depth 4096: samples spread 68% (117.57-361.68 tokens/s)
+- default tg at depth 4096: samples spread 28% (12.26-16.98 tokens/s)
+- tuned pp at depth 0: samples spread 76% (131.67-538.72 tokens/s)
+- tuned tg at depth 4096: samples spread 28% (12.17-16.88 tokens/s)
+== q15_q4km alerts
+- default pp at depth 4096: samples spread 79% (143.62-668.61 tokens/s)
+- tuned tg at depth 0: samples spread 60% (27.29-67.58 tokens/s)
+BF_DONE
