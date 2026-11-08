@@ -2039,3 +2039,10 @@ Chosen by the author on 2026-11-08: ibm-granite/granite-3.1-1b-a400m-instruct (M
 - AZ2. granite: plain fully on the GPU, generation 10-30 ms per token at depth 0. Coded (all experts decoded each token) / plain 2.0-5.0x in generation, 1.0-1.5x on prompts of 512; same tokens; KLD mean under 0.0001.
 - AZ3. Qwen3-1.7B: plain does not run with every layer on the GPU at a 4,352 context (`-ngl 99` fails or llama.cpp fits fewer layers); coded runs with every layer on the GPU; coded generation faster than plain at plain's largest `-ngl` that runs: coded / plain 0.5-0.9x.
 - AZ4. OLMoE: plain with experts in host memory (`-ot exps=CPU`) runs, generation 60-400 ms per token. Coded with experts in host memory runs (host tensors decoded at load) at 0.95-1.10x plain. `LLAMA_GQZ_LIVE=2` with some layers in host memory (`-ngl` below the layer count): hypothesis only, either it runs or it stops with an error; recorded either way.
+
+## BA. Fused product for the experts (MUL_MAT_ID) of a coded MoE, one token (2026-11-08, before the run)
+
+`fused_moe_idx8_v3g16`: the body of `fused_mmvf_idx8_v3g16` (now one template shared by both), with `blockIdx.y` taking one expert from `ids` on the GPU: first block = ids[y] × blocks per expert, x and out moved by y. Idea from idx8-kernels' `FusedMoE` (our repo). Generation then decodes no layer; prompts still decode the whole layer once. Measured against AZ (granite: plain 21.4 ms per token, coded today 130-135 ms, `llama-gqz-prof` -np 32 -n 64).
+- BA1. `LLAMA_IDX8_CHECK` covers the expert tensors through the MoE kernel (every expert in one launch, a column at a time): granite 168 tensors (AZ: 97, the 72 expert tensors were not checked), 0 wrong.
+- BA2. granite generation: coded / plain 1.15-1.60x (AZ: about 6x); same tokens as plain; coded prompt rates within 5% of AZ's coded.
+- BA3. The dense kernel is unchanged by the refactor: Qwen2.5-1.5B coded B0 within ±3% of section 55 (54.520 ms per token), same tokens.
