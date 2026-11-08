@@ -2012,3 +2012,13 @@ Results AW (2026-11-08, RESULTS.md section 53).
 Results AX (2026-11-08, RESULTS.md section 54).
 - AX1: held. Max error 3.0e-7 to 4.8e-7 of outputs up to 1.0; mutant 8.9e-3 at depth 4,096 (under the predicted 1e-2: the missing step touches only the last queries) and 1.6e-1 from empty.
 - AX2: missed. 0.61 TFLOP/s for v1; the best of four versions 0.97 (v3). The bar of 1.4 was not met; stopped.
+
+## AY. Qwen2.5-1.5B-Instruct in BF16, plain and idx8 (2026-11-08, before the run)
+
+New model, chosen by the author: Qwen/Qwen2.5-1.5B-Instruct (Apache 2.0), `convert_hf_to_gguf.py --outtype bf16` of our llama.cpp tree, then `scripts/idx8_gguf.py` of mixed-precision-quantization (df11pack, block 256). One GTX 1050 Ti (4 GiB). "plain" = the BF16 file (`mmv_bf16`); "coded" = all weights idx8, `LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1`. Reference points: Qwen3-0.6B, section 29 (66.72% of the file) and the fused kernels' 1.145x (sections 39-41).
+- AY1. The idx8 file is 65.5-68.0% of the BF16 file; every weight decodes exactly (`LLAMA_IDX8_CHECK`, 0 wrong).
+- AY2. The BF16 file runs fully on the GPU at a 4,352-token context; coded uses 0.9-1.1 GiB less GPU memory.
+- AY3. Generation after 32 tokens: plain 36-48 ms per token; coded / plain 1.05-1.20x; same tokens.
+- AY4. Generation after 4,064 + 32 tokens: plain B / B0 1.03-1.08 (attention is 1.6 ms of the token, section 53).
+- AY5. Prompt of 512 tokens from empty: plain 0.7-1.1 s; coded / plain 1.00-1.10x (prompts decode each layer once per batch).
+- AY6. KLD of coded against plain in batches of 1 token over 512 tokens: mean under 0.0001, same top 99.5% or more (BF16 activations are not quantized, section 50).
