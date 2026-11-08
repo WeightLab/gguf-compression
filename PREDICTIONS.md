@@ -2040,6 +2040,12 @@ Chosen by the author on 2026-11-08: ibm-granite/granite-3.1-1b-a400m-instruct (M
 - AZ3. Qwen3-1.7B: plain does not run with every layer on the GPU at a 4,352 context (`-ngl 99` fails or llama.cpp fits fewer layers); coded runs with every layer on the GPU; coded generation faster than plain at plain's largest `-ngl` that runs: coded / plain 0.5-0.9x.
 - AZ4. OLMoE: plain with experts in host memory (`-ot exps=CPU`) runs, generation 60-400 ms per token. Coded with experts in host memory runs (host tensors decoded at load) at 0.95-1.10x plain. `LLAMA_GQZ_LIVE=2` with some layers in host memory (`-ngl` below the layer count): hypothesis only, either it runs or it stops with an error; recorded either way.
 
+Results AZ (2026-11-08, RESULTS.md section 56; `round47/gen53/`).
+- AZ1: mostly held. 67.40, 67.48, 67.21%; CPU 0 differ; GPU 0 wrong, but granite's expert tensors were not in the GPU check (it covers fused tensors only), so the "3-D tensors included" part missed.
+- AZ2: plain 21.4 ms held; coded / plain 6.1x, above 2.0-5.0 (missed); prompts 1.19-1.24x held; same tokens held; KLD mean 0.000082 under 0.0001 held (max 0.004236, same top 99.216%).
+- AZ3: half. Plain `-ngl 99` did not fail: it ran, at 0.83 tokens/s at depth 4,096 (missed). Coded ran with every layer on the GPU (held); coded / plain at plain's best tried count (26) 0.81x at depth 4,096 (held); at depth 0 plain fits and coded is slower (1.22x).
+- AZ4: plain 85 ms per token at d0 held; coded without live / plain 1.14x at d0 (outside 0.95-1.10, within the ±1.1-1.7 tokens/s spread) and 0.98x at d4096; live with `-ngl 6` ran (2.58 tokens/s).
+
 ## BA. Fused product for the experts (MUL_MAT_ID) of a coded MoE, one token (2026-11-08, before the run)
 
 `fused_moe_idx8_v3g16`: the body of `fused_mmvf_idx8_v3g16` (now one template shared by both), with `blockIdx.y` taking one expert from `ids` on the GPU: first block = ids[y] × blocks per expert, x and out moved by y. Idea from idx8-kernels' `FusedMoE` (our repo). Generation then decodes no layer; prompts still decode the whole layer once. Measured against AZ (granite: plain 21.4 ms per token, coded today 130-135 ms, `llama-gqz-prof` -np 32 -n 64).

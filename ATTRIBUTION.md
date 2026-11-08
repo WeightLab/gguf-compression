@@ -26,3 +26,7 @@ What this work builds on or took ideas from. Licences are as read in each projec
 Revisions and SHA-256 of the files used: `results/model_sha256.txt`, `METHODOLOGY.md`. Each model keeps its own licence, which was not reviewed here: to do before any publication.
 
 - **Qwen2.5-1.5B-Instruct** ([Qwen/Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct)), revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306, Apache 2.0, "Copyright 2024 Alibaba Cloud" in its `LICENSE`, read 2026-11-08. Converted to BF16 GGUF and idx8 for RESULTS.md section 55 (`results/generation/run_ay.sh`); the files are not redistributed here.
+- **granite-3.1-1b-a400m-instruct** ([ibm-granite/granite-3.1-1b-a400m-instruct](https://huggingface.co/ibm-granite/granite-3.1-1b-a400m-instruct)), revision 0da7a48b0276d500ce5922fd2b33944091fc6c09, Apache 2.0 (model card), read 2026-11-08; RESULTS.md section 56. Not redistributed.
+- **Qwen3-1.7B** ([Qwen/Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B)), revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e, Apache 2.0 (model card and `LICENSE`), read 2026-11-08; section 56. Not redistributed.
+- **OLMoE-1B-7B-0125-Instruct** ([allenai/OLMoE-1B-7B-0125-Instruct](https://huggingface.co/allenai/OLMoE-1B-7B-0125-Instruct)), revision b89a7c4bc24fb9e55ce2543c9458ce0ca5c4650e, Apache 2.0 (model card), read 2026-11-08; section 56. Not redistributed.
+- **idx8-kernels** (our repo, WeightLab): `FusedMoE` in `cuda/kernels.py`, the idea of picking experts on the GPU in one launch, reused for `fused_moe_idx8_v3g16` (section 57).

@@ -2147,3 +2147,30 @@ Failures on the way (2026-11-08), kept in `round46/`:
 - First try (`gen51_try1`, commit a92f900): `mmv_bf16` asked for 1,120 threads per block on `ffn_down` (the lcm rule over rows of 8,960), above CUDA's 1,024; the guard only covered the non-default thread count, and Qwen3-0.6B never reached it. Fix in `idx8-live.cu`: return to llama.cpp's path when T > 1,024 (patch at commit 2500f1f). The script also lacked a build step (added).
 - The first try was not stopped before the second started (`gen51_mixed`, commit 2500f1f): both ran on one GPU and wrote the same files, giving 1.9-2.5 s per coded token. Those timings are not used. `run_ay2.sh` refuses to start beside another run.
 - Two starts of `run_ay2.sh` died during the GPU check: the WSL distribution restarts when no session is attached (its systemd stopped starting at 14:02 UTC), and `nohup setsid` did not keep it alive. The run that counts was held inside an open ssh session (`run_ay2.log` records each start).
+
+## 56. MoE and larger-than-GPU models with the current patch (2026-11-08)
+
+One GTX 1050 Ti (4 GiB), host 23 GiB in WSL, repo commit 5ece091, `results/generation/run_az.sh`. Predictions AZ1-AZ4. Data in `results/generation/round47/gen53/` (log `run_az.log`, `llama-bench` JSON per line in `bench_*.jsonl`). Models (ATTRIBUTION.md): ibm-granite/granite-3.1-1b-a400m-instruct (MoE, 32 experts, 8 per token), Qwen/Qwen3-1.7B (dense), allenai/OLMoE-1B-7B-0125-Instruct (MoE, 64 experts, 8 per token). The patch had no MoE kernel yet: a coded expert tensor (`MUL_MAT_ID`) is decoded whole, every expert, with its layer.
+
+Exactness (measured): idx8 / BF16 = 67.40% (granite), 67.48% (Qwen3-1.7B), 67.21% (OLMoE). CPU check: 169, 198 and 114 tensors equal, 0 differ. GPU check (`LLAMA_IDX8_CHECK`): granite 97 tensors, Qwen3-1.7B 197, 0 wrong; it covers only the tensors of the fused product, so granite's 72 expert tensors were not checked on the GPU (section 57 adds them). KLD of coded against plain, batches of 1 over 512 tokens: granite mean 0.000082, max 0.004236, same top 99.216%; Qwen3-1.7B mean 0.000000, max 0.000058, same top 100%; OLMoE (experts in host memory, decoded at load) mean -0.000001, max 0.000042, same top 100%. Granite's coded and plain tokens are equal over 64 generated (`tok_*`); why its KLD is above the others' was not located (hypothesis: different summation order in the expert products of a layer decoded into the slot against llama.cpp's own path, amplified by routing).
+
+`llama-bench -p 512 -n 128 -d 0,4096 -r 3 -fa 1`, tokens per second (mean ± sd of 3):
+
+| model, configuration | prompt 512, d0 | gen 128, d0 | prompt 512, d4096 | gen 128, d4096 |
+|---|---|---|---|---|
+| granite plain, run 1 / 2 | 974.6 / 965.8 | 46.2 / 36.6±11.2 | 685.5 / 681.6 | 34.6±10.1 / 42.0 |
+| granite coded, run 1 / 2 | 794.2 / 809.0 | 7.30 / 6.90 | 553.7 / 598.1 | 7.22 / 6.81 |
+| Qwen3-1.7B plain, -ngl 99 | 602.0 | 20.06 | 112.3±34.4 | 0.83 |
+| Qwen3-1.7B plain, -ngl 26 | 584.8 | 15.72±3.56 | 371.4 | 12.47 |
+| Qwen3-1.7B plain, -ngl 22 | 546.1 | 14.18 | 364.1 | 8.93 |
+| Qwen3-1.7B plain, -ngl 18 | 492.6 | 13.12 | 347.0 | 7.17 |
+| Qwen3-1.7B coded, -ngl 99, run 1 / 2 | 540.5 / 548.0 | 16.51±3.45 / 16.38±3.40 | 366.7 / 367.6 | 15.41±3.03 / 15.26±3.03 |
+| OLMoE plain, experts in host (`-ot exps=CPU`) | 153.4±51.8 | 11.73 | 146.5±49.6 | 9.85 |
+| OLMoE coded file, no live (decoded at load), same | 184.9 | 10.31 | 177.8 | 10.07 |
+| OLMoE coded, live, same | 151.3±54.0 | 8.72 | 177.2 | 9.73 |
+| OLMoE coded, live, -ngl 6 | 45.7 | 2.58 | 44.2 | 2.18 |
+| OLMoE plain, -ngl 4 | 157.9±57.6 | 13.46 | 175.3 | 4.90 |
+
+- granite: coded generation is 6.1x plain (`llama-gqz-prof`: 130.1-134.7 against 21.4-21.6 ms per token): every token decodes every expert of every layer. Prompts 1.19-1.24x.
+- Qwen3-1.7B: plain with every layer on the GPU does not fail at load; at depth 4,096 it falls to 0.83 tokens/s. Hypothesis, not checked: the WSL driver places what does not fit in shared host memory. With every layer on the GPU coded runs at 15.3-15.4 tokens/s at depth 4,096, against 12.47 for the best plain layer count tried (26): coded time 0.81x. At depth 0 plain fits and is faster (20.06 against 16.4-16.5). Generation standard deviations of ±3 tokens/s are wide at depth 0 on both paths.
+- OLMoE: with the experts in host memory the coded file without live decoding is plain BF16 after load (10.31 against 11.73 tokens/s at d0, 10.07 against 9.85 at d4096, within the spread). Live decoding with only 6 of 16 layers on the GPU runs (no error) but at 2.58 tokens/s: each GPU layer decodes all 64 experts per token.
