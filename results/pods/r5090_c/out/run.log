@@ -1,0 +1,26 @@
+[2026-11-08T22:52:53Z] gpu: NVIDIA GeForce RTX 5090, 12.0, 595.99.02, 32607 MiB, 3210 MHz; cpu: 64 x  AMD EPYC 75F3 32-Core Processor; disk 50G free
+[2026-11-08T22:52:53Z] nvcc: Cuda compilation tools, release 12.8, V12.8.93
+[2026-11-08T22:52:53Z] == llama.cpp at 8f97d82da, reference and patched
+[2026-11-08T22:58:44Z] reference build exit 0, 341 s
+[2026-11-08T23:04:35Z] patched build exit 0, 351 s
+[2026-11-08T23:04:35Z] == models
+[2026-11-08T23:04:46Z] pip exit 0
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  12%|█▎        | 1/8 [00:00<00:02,  2.58it/s]Fetching 8 files: 100%|██████████| 8/8 [00:12<00:00,  1.62s/it]Fetching 8 files: 100%|██████████| 8/8 [00:12<00:00,  1.62s/it]
+downloaded Qwen/Qwen2.5-1.5B-Instruct 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+[2026-11-08T23:05:11Z] convert q15 exit 0
+[2026-11-08T23:05:32Z] idx8 q15 exit 0
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:  89%|████████▉ | 8/9 [00:00<00:00,  9.63it/s]Fetching 9 files: 100%|██████████| 9/9 [00:09<00:00,  1.11s/it]
+downloaded ibm-granite/granite-3.1-1b-a400m-instruct 0da7a48b0276d500ce5922fd2b33944091fc6c09
+[2026-11-08T23:05:53Z] convert granite exit 0
+[2026-11-08T23:06:03Z] idx8 granite exit 0
+[2026-11-08T23:06:15Z] quantize exit 0
+2672669056 granite-bf16.gguf
+1801451552 granite-idx8.gguf
+986048128 q15-Q4_K_M.gguf
+3093668992 q15-bf16.gguf
+2085294688 q15-idx8.gguf
+[2026-11-08T23:06:21Z] == autotune
+[2026-11-08T23:12:01Z] autotune q15_bf16: exit 0, 340 s; alerts: 5
+[2026-11-08T23:15:03Z] autotune granite_bf16: exit 0, 182 s; alerts: 5
+[2026-11-08T23:15:53Z] autotune q15_q4km: exit 0, 50 s; alerts: 4
+[2026-11-08T23:15:53Z] ALL_DONE

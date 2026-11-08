@@ -2347,3 +2347,19 @@ Results (tokens/s, medians):
 - The interleaved sign/mantissa bytes (section 65) gain 8-9% in coded generation on this GPU, more than on the GTX 1050 Ti, and cost 1-2% on prompts. Coded / plain generation time with IL: 1.29x (Qwen2.5) and 1.22x (granite); on the A6000, with 3.4 times this GPU's memory bandwidth (768 against 224 GB/s, NVIDIA's figures), it was 1.86-1.96x without IL.
 - Exactness: GPU check 197 and 169 tensors, 0 wrong; same tokens plain and coded; KLD against the CPU 0.000059 (Qwen2.5) and 0.00023-0.00045 (granite).
 - Noise: the repeated defaults differed by 0.0-1.2% in generation on this pod and by 3.1-6.1% on granite's coded prompts, where v2 raised the gain needed to 6.3-12.2% and chose nothing.
+
+## 67. RTX 5090 (Blackwell, sm_120) on RunPod (2026-11-08)
+
+RunPod community cloud, RTX 5090 32 GB, driver 595.99.02, 64 host cores, $0.69/h, 24 minutes (about $0.28; builds 341 and 351 s). Same scripts, patch and autotune v2 as section 66. Data in `results/pods/r5090_c/`.
+
+| model | plain gen d0 (defaults) | reference gen | coded gen d0, defaults → `LLAMA_IDX8_SM_IL=1` | confirmed coded settings |
+|---|---|---|---|---|
+| Qwen2.5-1.5B BF16 | 404.56 | 401.74 | 178.03 → 186.80 (0.953x time) | IL kept (prompts 1.002-1.011x) |
+| granite BF16 (MoE) | 878.31 | 864.51 | 352.63 → 369.29 (0.955x) | IL kept (prompts 1.008-1.019x) |
+| Qwen2.5-1.5B Q4_K_M | 647.05 | 638.96 | - | defaults |
+
+- Plain with the new defaults matches the reference (1.007x and 1.016x its rate); `LLAMA_BF16_MMV=1` would cost 17% (339.72 against 407.20; granite 782.83 against 878.27).
+- IL again gains in coded generation (4.5-4.7%), as on the GTX 1050 Ti and the RTX 2000 Ada, and costs at most 2% on prompts.
+- Coded / plain generation time with IL: 2.17x (Qwen2.5) and 2.38x (granite). Across the four GPUs so far, the faster the memory the larger this ratio (GTX 1050 Ti 1.28x, RTX 2000 Ada 1.22-1.29x, RTX A6000 1.86-1.96x without IL, RTX 5090 2.17-2.38x): the exponent decode, not the bytes read, sets the coded time on fast memory. No existing switch moves it; it is the next lead for those GPUs (LLAMACPP_MARGINS.md).
+- Exactness: GPU check 197 and 169 tensors, 0 wrong; same tokens; KLD against the CPU 0.000059-0.00006 (Qwen2.5) and 0.00023-0.00042 (granite).
+- Noise: repeated defaults within 0.0-1.8% here.
