@@ -1931,3 +1931,11 @@ Results AR (2026-11-08, RESULTS.md section 48).
 - AR2: missed. 19.5% and 20.3% (25-35%), BF16 35.3% (40-55%).
 - AR3: missed. 28.3% and 29.3% (38-55%), BF16 47.7% (58-72%).
 - AR4: missed. 8.6-9.2x (12-19x). The wrong assumption, shared by all four: attention's time per unit of work stays constant with length. It falls, about 1.7x from 512 to 2,048 tokens.
+
+## AS. Scanning the causal mask on prompts of 512-token batches (2026-11-08, before the run)
+
+Change (`fattn-common.cuh`): on GPUs before Volta, `KV_max` is computed from 64 queries (upstream 1,024, never reached with `-ub 512`) in steps of 64 keys (upstream 256); env `GQZ_FA_SCAN_MIN`, `GQZ_FA_STRIDE`, `GQZ_FA_PB_MAX` override. One GTX 1050 Ti, Qwen2.5-1.5B Q6_K and Q4_K_M, Qwen3-0.6B BF16, `-ub 512`, prompt time without the profiler. "up" = `GQZ_FA_SCAN_MIN=1024 GQZ_FA_STRIDE=256` (upstream's behaviour).
+- AS1. Exactness: KLD of the new default against "up" over a 2,048-token chunk is 0 (the skipped keys are all masked) on the three files; a mutant that drops the last 64-key step gives KLD above 0.01.
+- AS2. Prompt time new / up: 0.92-0.97x on the quantized files at 512, 2,048 and 4,000 tokens; 0.87-0.94x on BF16. From section 48's fit: about 384 masked keys per query skipped, at that fit's cost per key.
+- AS3. Steps of 64 against 256 (both scanning from 64 queries): 0.97-0.995x.
+- AS4. `GQZ_FA_PB_MAX=1` with the new default: 0.98-1.02x (the split is not the linear cost).
