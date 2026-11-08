@@ -1,0 +1,52 @@
+0.00.566.102 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+0.00.765.284 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.05.108.252 I cmn          init: llama threadpool init, n_threads = 4
+0.05.366.352 I 
+0.05.366.501 I system_info: n_threads = 4 (n_threads_batch = 4) / 4 | CUDA : ARCHS = 610 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.05.391.433 I kl_divergence: computing over 1 chunks, n_ctx=512, batch_size=512, n_seq=1
+0.06.834.375 I kl_divergence: 1.44 seconds per pass - ETA 0.02 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1      11.9561 ±    1.9231      -0.00000 ±    0.00001       0.00000 ±    0.00000     0.001 ±  0.000 %    100.000 ±  0.000 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :  11.956126 ±   1.923131
+Mean PPL(base)                :  11.956133 ±   1.923131
+Cor(ln(PPL(Q)), ln(PPL(base))): 100.00%
+Mean ln(PPL(Q)/PPL(base))     :  -0.000001 ±   0.000008
+Mean PPL(Q)/PPL(base)         :   0.999999 ±   0.000008
+Mean PPL(Q)-PPL(base)         :  -0.000007 ±   0.000092
+
+====== KL divergence statistics ======
+Mean    KLD:   0.000001 ±   0.000001
+Maximum KLD:   0.000050
+99.9%   KLD:   0.000047
+99.0%   KLD:   0.000035
+95.0%   KLD:   0.000024
+90.0%   KLD:   0.000018
+Median  KLD:   0.000000
+10.0%   KLD:  -0.000017
+ 5.0%   KLD:  -0.000023
+ 1.0%   KLD:  -0.000036
+ 0.1%   KLD:  -0.000042
+Minimum KLD:  -0.000043
+
+====== Token probability statistics ======
+Mean    Δp:  0.000 ± 0.000 %
+Maximum Δp:  0.003%
+99.9%   Δp:  0.003%
+99.0%   Δp:  0.002%
+95.0%   Δp:  0.001%
+90.0%   Δp:  0.000%
+75.0%   Δp:  0.000%
+Median  Δp:  0.000%
+25.0%   Δp: -0.000%
+10.0%   Δp: -0.000%
+ 5.0%   Δp: -0.001%
+ 1.0%   Δp: -0.002%
+ 0.1%   Δp: -0.003%
+Minimum Δp: -0.003%
+RMS Δp    :  0.001 ± 0.000 %
+Same top p: 100.000 ± 0.000 %
+
+GQZ2 live: 57 layer decodes, 5707530240 bytes decoded, 4 fused products

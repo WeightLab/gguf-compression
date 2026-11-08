@@ -2317,4 +2317,14 @@ Autotune, tokens/s (medians; confirmation 2 rounds alternated):
 - Exactness: GPU check 197 (Qwen2.5) and 169 (granite, experts through the MoE kernel) tensors, 0 wrong; plain and coded generate the same tokens; KLD against the CPU: Qwen2.5 0.00006 plain and coded, granite 0.00023-0.00026 plain and 0.000386 coded.
 - Q4_K_M: our build with its defaults is 0.97x the reference's generation rate and 0.95x on a prompt of 512 (one reference run of 3 samples; prompt samples spread 13-25%). Our quantized-path changes apply below Volta only.
 
-Two weaknesses of autotune shown by this run (fixed in section 65): (1) noise above `MIN_GAIN`: on Q4_K_M, `GQZ_FA_G6` unset and `GQZ_FA_G6=0` are the same setting on this GPU and measured 329.07 and 346.24 tokens/s (5%); (2) the confirmation kept the Q4_K_M settings because a prompt at depth 0 gained 5.7%, although generation lost 1.8-2.8% and the prompt at depth 4,096 lost 1.7%.
+Two weaknesses of autotune shown by this run (fixed in section 66): (1) noise above `MIN_GAIN`: on Q4_K_M, `GQZ_FA_G6` unset and `GQZ_FA_G6=0` are the same setting on this GPU and measured 329.07 and 346.24 tokens/s (5%); (2) the confirmation kept the Q4_K_M settings because a prompt at depth 0 gained 5.7%, although generation lost 1.8-2.8% and the prompt at depth 4,096 lost 1.7%.
+
+## 65. Interleaved sign/mantissa bytes in the coded kernels (2026-11-08)
+
+Same GTX 1050 Ti, repo commit eb48bb9, `results/generation/run_bi.sh`. Predictions BI1-BI3. Data in `results/generation/round49/gen62/`. Change (`LLAMA_IDX8_SM_IL=1`): at load, each tensor's sign/mantissa bytes are interleaved in 8-byte units across each group of 32 blocks (`sm_il` in `idx8-kernels.inc`), the layout section 63 measured on plain weights; the fused kernels (dense and experts) and the decode kernels for prompts read that layout (`_il` kernels). Variant 16, BF16 only.
+
+Exactness: `LLAMA_IDX8_CHECK` with IL, Qwen2.5-1.5B 197 tensors and granite 169 tensors (72 experts), 0 wrong; a mutant (the fused kernel reads the next block's bytes, build `mm_libs/il_mut`) gives 1,537,305,693 and 1,328,382,448 wrong. KLD of IL against no IL over 512 tokens: Qwen2.5 0.000000 (batches of 1) and 0.000001 (512), granite 0.000002 and -0.000000; same top 100%; generated tokens equal.
+
+Generation, `llama-gqz-prof -np 32 -n 64 -r 3`, 2 processes, ms per token (no IL → IL): Qwen2.5-1.5B 54.441-54.672 → 51.646-51.792 (medians 54.528 → 51.713, 0.948x); Qwen3-1.7B 54.933-55.205 → 51.398-51.481 (55.108 → 51.432, 0.933x); granite 16.359-16.509 → 15.829-15.958 (16.483 → 15.911, 0.965x). Prompts of 512 (`llama-bench`): Qwen2.5 581.8-582.6 tokens/s either way, granite 807.8-811.2 either way.
+
+The gain is smaller than section 63's 1.32-1.67x on plain weights because on this GPU the coded kernel's time is mostly the exponent decode, which IL does not touch. Decision: IL becomes the default below Volta (measured here); on other GPUs it stays off until autotune measures it there (section 66).

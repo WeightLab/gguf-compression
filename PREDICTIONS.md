@@ -2166,3 +2166,9 @@ Asked by the author on 2026-11-08: run autotune on models analysed by hand and c
 - BJ2. Qwen3-0.6B (the model of sections 31-45) plain and coded: the defaults are kept (`mmv_bf16` faster than llama.cpp's product on its 1,024-wide rows, section 38; variant 16, 256 threads and the Pascal blocks-per-SM rule, sections 33-45).
 - BJ3. OLMoE BF16 (layers in host memory): the plain ladder picks 4-6 GPU layers and the coded one 5-7; spread alerts on generation; no switch confirmed with a gain of 5% or more (sections 58-61 found differences inside the spread).
 - BJ4. KLD against the CPU: no alert on any of the three.
+
+Results BI (2026-11-08, RESULTS.md section 65; `round49/gen62/`).
+- BI1: held, but for granite in batches of 1 the KLD is 0.000002, not at most 0.000001 (weights and arithmetic unchanged; that is the estimator's floor here). Mutant caught.
+- BI2: held for Qwen2.5 (0.948x) and Qwen3-1.7B (0.933x); granite 0.965x, just outside 0.80-0.95.
+- BI3: held. Prompts within 0.5%.
+
