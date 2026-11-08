@@ -1978,7 +1978,7 @@ Attention is under the 30% we set as the threshold for writing a kernel, so none
 
 ## 48. Attention's share of longer prompts (2026-11-08)
 
-One GTX 1050 Ti (driver 560.94, WSL2), repo commit 55e1f4c, `run_ar.sh`, `-c 4096 -ub 512`, same profiler as section 47 (a wait after each node, so read shares only), round 1 of 2. Predictions AR1-AR4. Data in `results/generation/round40/`.
+One GTX 1050 Ti (driver 560.94, WSL2), repo commit 55e1f4c, `run_ar.sh`, `-c 4096 -ub 512`, same profiler as section 47 (a wait after each node, so read shares only), round 1 of 2. SM clock under load 1,556-1,708 MHz (`clock.csv`, 1 s samples, most at 1,607-1,620), lower than the 1,708 MHz of short runs; it moves absolute times by up to 9%, shares less. Predictions AR1-AR4. Data in `results/generation/round40/`.
 
 | file | prompt | node ms | attention ms | attention | MUL_MAT |
 |---|---|---|---|---|---|
