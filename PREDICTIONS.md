@@ -2064,3 +2064,8 @@ Results BA (2026-11-08, RESULTS.md section 57; `round47/gen54/`).
 `mmv_bf16_moe` (`LLAMA_BF16_MMV_MOE=1`, default off): `mmv_bf16`'s arithmetic over plain BF16 experts picked from `ids` on the GPU, the like-for-like floor for `fused_moe_idx8_v3g16` (section 57 compared against llama.cpp's sorted path). `run_bb.sh`.
 - BB1. granite generation (`llama-gqz-prof -np 32 -n 64`): floor 11-15 ms per token (llama.cpp's path 21.1); coded / floor 1.15-1.45x (dense models: 1.28-1.41x, sections 38 and 55). KLD of coded against the floor, batches of 1 over 512 tokens: mean under 0.000005.
 - BB2. OLMoE, `llama-bench -p 512 -n 128 -d 0,4096`: plain `-ngl 3,4,5` and coded `-ngl 5,6,7` (coded layers are 0.67x the size, so about 1.5x as many fit). Coded's best generation rate at depth 0 is 1.1-1.4x plain's best. Plain with the floor on: its best within ±10% of plain without it (most of the time is the layers in host memory).
+
+Results BB (2026-11-08, RESULTS.md section 58; `round47/gen55/`).
+- BB1: floor 15.324 ms (median; 14.7 and 15.9 in two processes), just above 11-15 (missed). Coded / floor 1.071, under 1.15-1.45 (missed: decoding the experts costs less than the dense rows did). KLD coded against floor 0.000066, not under 0.000005 (missed: the two kernels sum a row in different orders).
+- BB2: missed. Coded's best (-ngl 5, 12.23 tokens/s) is 0.82x plain's best (-ngl 5, 14.88): coded did not fit more layers, the decoded slot that live mode keeps for prompts costs a whole layer (838 MB, estimated). The floor within the spread of plain: held.
+

@@ -1,0 +1,22 @@
+2026-11-08T17:23:35Z repo commit fe959d9, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+tokens granite_plain_r1: exit 0, 364015f2fba5, prompt 0:285.762 1:241.950 2:243.860 gen 0:21.698 1:21.551 2:21.464 
+tokens granite_floor_r1: exit 0, 364015f2fba5, prompt 0:256.537 1:242.006 2:241.353 gen 0:14.799 1:14.706 2:14.666 
+tokens granite_coded_r1: exit 0, 364015f2fba5, prompt 0:370.303 1:346.314 2:348.043 gen 0:16.418 1:16.333 2:16.364 
+tokens granite_plain_r2: exit 0, 364015f2fba5, prompt 0:247.153 1:242.434 2:245.809 gen 0:21.811 1:21.516 2:21.328 
+tokens granite_floor_r2: exit 0, 364015f2fba5, prompt 0:268.530 1:259.303 2:262.648 gen 0:15.914 1:15.849 2:15.863 
+tokens granite_coded_r2: exit 0, 364015f2fba5, prompt 0:353.727 1:346.132 2:345.860 gen 0:16.429 1:16.472 2:16.403 
+kld base coded_vs_floor: exit 0
+kld coded_vs_floor: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000066 ± 0.000034 Maximum KLD: 0.007772 Same top p: 100.000 ± 0.000 % 
+kld base floor_vs_plain: exit 0
+kld floor_vs_plain: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000118 ± 0.000046 Maximum KLD: 0.010501 Same top p: 100.000 ± 0.000 % 
+bench olmoe_plain_ngl3: exit 0, 17:31:16, ngl3 p512 n0 d0 181.91 t/s; ngl3 p0 n128 d0 10.70 t/s; ngl3 p512 n0 d4096 144.11 t/s; ngl3 p0 n128 d4096 4.98 t/s; 
+bench olmoe_floor_ngl3: exit 0, 17:34:05, ngl3 p512 n0 d0 178.61 t/s; ngl3 p0 n128 d0 10.74 t/s; ngl3 p512 n0 d4096 168.97 t/s; ngl3 p0 n128 d4096 4.74 t/s; 
+bench olmoe_plain_ngl4: exit 0, 17:37:02, ngl4 p512 n0 d0 184.44 t/s; ngl4 p0 n128 d0 12.70 t/s; ngl4 p512 n0 d4096 174.80 t/s; ngl4 p0 n128 d4096 4.16 t/s; 
+bench olmoe_floor_ngl4: exit 0, 17:39:36, ngl4 p512 n0 d0 186.48 t/s; ngl4 p0 n128 d0 12.13 t/s; ngl4 p512 n0 d4096 174.47 t/s; ngl4 p0 n128 d4096 5.44 t/s; 
+bench olmoe_plain_ngl5: exit 0, 17:42:02, ngl5 p512 n0 d0 156.19 t/s; ngl5 p0 n128 d0 14.88 t/s; ngl5 p512 n0 d4096 128.91 t/s; ngl5 p0 n128 d4096 6.56 t/s; 
+bench olmoe_floor_ngl5: exit 0, 17:44:42, ngl5 p512 n0 d0 184.64 t/s; ngl5 p0 n128 d0 12.73 t/s; ngl5 p512 n0 d4096 151.98 t/s; ngl5 p0 n128 d4096 5.49 t/s; 
+bench olmoe_coded_ngl5: exit 0, 17:48:42, ngl5 p512 n0 d0 185.30 t/s; ngl5 p0 n128 d0 12.23 t/s; ngl5 p512 n0 d4096 171.57 t/s; ngl5 p0 n128 d4096 6.44 t/s; 
+bench olmoe_coded_ngl6: exit 0, 17:57:00, ngl6 p512 n0 d0 46.33 t/s; ngl6 p0 n128 d0 3.95 t/s; ngl6 p512 n0 d4096 43.76 t/s; ngl6 p0 n128 d4096 2.96 t/s; 
+bench olmoe_coded_ngl7: exit 0, 18:05:32, ngl7 p512 n0 d0 45.38 t/s; ngl7 p0 n128 d0 3.26 t/s; ngl7 p512 n0 d4096 44.46 t/s; ngl7 p0 n128 d4096 2.62 t/s; 
+BB_DONE

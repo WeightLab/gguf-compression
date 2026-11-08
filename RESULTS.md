@@ -2191,3 +2191,25 @@ Exactness (measured): `LLAMA_IDX8_CHECK` now covers the expert tensors through t
 Coded / plain 0.776x in generation; coded with the kernel off / on 7.87x. Layer decodes per process: 96 with the kernel (prompts only) against 4,704 without. `llama-bench` (tokens/s, run 1 / run 2): generation at depth 0 plain 47.36 / 47.26, coded 61.76 / 60.79 (time 0.772x); prompt of 512 plain 977.7 / 974.8, coded 816.3 / 811.9 (time 1.199x); at depth 4,096 generation has wide spreads in one run on each path (±12.9 and ±18.8), the other runs give plain 42.91 and coded 55.23. Qwen2.5-1.5B coded B0, same kernel after the refactor: 53.469 ms per token, 0.981x section 55's 54.520; same tokens.
 
 Why coded beats plain here (read from the code, not profiled): for BF16 experts at one token on this GPU, llama.cpp's `ggml_cuda_mul_mat_id` takes neither `mul_mat_vec_f` (AMD only in that branch) nor `mul_mat_q` (quantized only); when `mul_mat_f` does not apply either, it reaches the sorted path, which copies `ids` to the host, synchronizes the stream, gathers the rows, and converts the activations to BF16 before the product (`type_src1_sorted`). Hypothesis: that conversion is also why the plain-coded KLD is not 0 on granite while it is about 0 on the dense models. A like-for-like floor (our `mmv_bf16` arithmetic over plain BF16 experts picked from `ids`) was not measured; it is the next comparison (LLAMACPP_MARGINS.md).
+
+## 58. A floor for the experts; OLMoE with the MoE kernel and some layers on the GPU (2026-11-08)
+
+Same GPU, repo commit fe959d9, `results/generation/run_bb.sh`, SM clock median 1,708 MHz (1,303-1,708, `clock.csv`). Predictions BB1-BB2. Data in `results/generation/round47/gen55/`. New: `mmv_bf16_moe` (`LLAMA_BF16_MMV_MOE=1`, default off), `mmv_bf16`'s arithmetic over plain BF16 experts picked from `ids` on the GPU, one token.
+
+granite, `llama-gqz-prof -np 32 -n 64 -c 512 -r 3`, 2 processes, ms per generated token: llama.cpp's path 21.328-21.811 (median 21.534); floor 14.666-14.799 in one process and 15.849-15.914 in the other (median 15.324); coded 16.333-16.472 (median 16.411). Coded / floor 1.071 on the medians (1.03-1.12 against either process's floor). Same tokens on all three. KLD (batches of 1, 512 tokens): coded against the floor mean 0.000066, max 0.007772, same top 100%; floor against llama.cpp's path mean 0.000118, max 0.010501, same top 100%. The fused kernel and the floor do not sum a row in the same order (the fused kernel's rows of 16 blocks sum by shuffles, section 45; `mmv_bf16` sums its parts in sequence), so their logits differ by rounding; the larger KLD than on dense models is consistent with the router amplifying such differences (hypothesis, not isolated).
+
+OLMoE, `llama-bench -p 512 -n 128 -d 0,4096 -r 3`, one process per layer count, tokens/s (mean ± sd):
+
+| configuration | prompt 512, d0 | gen 128, d0 | prompt 512, d4096 | gen 128, d4096 |
+|---|---|---|---|---|
+| plain -ngl 3 | 181.9 | 10.70 | 144.1±44.1 | 4.98 |
+| floor -ngl 3 | 178.6 | 10.74 | 169.0 | 4.74 |
+| plain -ngl 4 | 184.4 | 12.70±2.35 | 174.8 | 4.16 |
+| floor -ngl 4 | 186.5 | 12.13±1.93 | 174.5 | 5.44 |
+| plain -ngl 5 | 156.2±54.5 | 14.88 | 128.9±37.7 | 6.56 |
+| floor -ngl 5 | 184.6 | 12.73±1.57 | 152.0 | 5.49 |
+| coded -ngl 5 | 185.3 | 12.23±1.61 | 171.6 | 6.44 |
+| coded -ngl 6 | 46.3 | 3.95 | 43.8 | 2.96 |
+| coded -ngl 7 | 45.4 | 3.26 | 44.5 | 2.62 |
+
+Coded does not fit more layers than plain: from 6 layers it falls to 3-4 tokens/s. Estimated from the shapes, not measured (`llama-bench` prints no buffer sizes): an OLMoE layer is 838 MB in BF16 (64 experts × 3 × 1,024 × 2,048 plus attention), about 563 MB coded; `LLAMA_GQZ_LIVE=2` also keeps one layer's decoded slot (838 MB) for prompts, so 6 coded layers need about 4.2 GB. Plain at 5 layers (4.2 GB by the same estimate) still runs at 14.88 tokens/s at depth 0; the WSL driver's placement of what exceeds the GPU was not observed (section 56). With all layers' experts on the host side most of the time is there: the floor does not change plain's rates beyond the spread.

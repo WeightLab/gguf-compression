@@ -1,0 +1,51 @@
+0.00.311.282 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+0.03.321.413 I cmn          init: llama threadpool init, n_threads = 4
+0.03.432.556 I 
+0.03.432.673 I system_info: n_threads = 4 (n_threads_batch = 4) / 4 | CUDA : ARCHS = 610 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.03.440.464 I kl_divergence: computing over 1 chunks, n_ctx=512, batch_size=1, n_seq=1
+0.13.705.907 I kl_divergence: 10.27 seconds per pass - ETA 0.17 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       9.2974 ±    1.4966      -0.00019 ±    0.00039       0.00007 ±    0.00003     0.200 ±  0.057 %    100.000 ±  0.000 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   9.297409 ±   1.496575
+Mean PPL(base)                :   9.299135 ±   1.497030
+Cor(ln(PPL(Q)), ln(PPL(base))): 100.00%
+Mean ln(PPL(Q)/PPL(base))     :  -0.000186 ±   0.000391
+Mean PPL(Q)/PPL(base)         :   0.999814 ±   0.000391
+Mean PPL(Q)-PPL(base)         :  -0.001726 ±   0.003664
+
+====== KL divergence statistics ======
+Mean    KLD:   0.000066 ±   0.000034
+Maximum KLD:   0.007772
+99.9%   KLD:   0.006516
+99.0%   KLD:   0.001599
+95.0%   KLD:   0.000041
+90.0%   KLD:   0.000028
+Median  KLD:   0.000001
+10.0%   KLD:  -0.000010
+ 5.0%   KLD:  -0.000015
+ 1.0%   KLD:  -0.000027
+ 0.1%   KLD:  -0.000033
+Minimum KLD:  -0.000033
+
+====== Token probability statistics ======
+Mean    Δp:  0.001 ± 0.013 %
+Maximum Δp:  1.958%
+99.9%   Δp:  1.716%
+99.0%   Δp:  0.316%
+95.0%   Δp:  0.062%
+90.0%   Δp:  0.030%
+75.0%   Δp:  0.004%
+Median  Δp:  0.000%
+25.0%   Δp: -0.006%
+10.0%   Δp: -0.034%
+ 5.0%   Δp: -0.079%
+ 1.0%   Δp: -0.239%
+ 0.1%   Δp: -1.696%
+Minimum Δp: -2.076%
+RMS Δp    :  0.200 ± 0.057 %
+Same top p: 100.000 ± 0.000 %
+
+GQZ2 live: 0 layer decodes, 0 bytes decoded, 85673 fused products
