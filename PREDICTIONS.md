@@ -2058,3 +2058,9 @@ Results BA (2026-11-08, RESULTS.md section 57; `round47/gen54/`).
 - BA2: missed, on the fast side. Coded / plain 0.776x in generation (predicted 1.15-1.60x): plain BF16 experts take llama.cpp's sorted path on this GPU (section 57). Same tokens held; coded prompts 816.3 / 811.9 tokens/s against AZ's 794.2 / 809.0, within 5%: held.
 - BA3: held. 53.469 ms, 0.981x section 55; same tokens.
 
+
+## BB. A floor for the experts, and OLMoE with the MoE kernel and some layers on the GPU (2026-11-08, before the run)
+
+`mmv_bf16_moe` (`LLAMA_BF16_MMV_MOE=1`, default off): `mmv_bf16`'s arithmetic over plain BF16 experts picked from `ids` on the GPU, the like-for-like floor for `fused_moe_idx8_v3g16` (section 57 compared against llama.cpp's sorted path). `run_bb.sh`.
+- BB1. granite generation (`llama-gqz-prof -np 32 -n 64`): floor 11-15 ms per token (llama.cpp's path 21.1); coded / floor 1.15-1.45x (dense models: 1.28-1.41x, sections 38 and 55). KLD of coded against the floor, batches of 1 over 512 tokens: mean under 0.000005.
+- BB2. OLMoE, `llama-bench -p 512 -n 128 -d 0,4096`: plain `-ngl 3,4,5` and coded `-ngl 5,6,7` (coded layers are 0.67x the size, so about 1.5x as many fit). Coded's best generation rate at depth 0 is 1.1-1.4x plain's best. Plain with the floor on: its best within ±10% of plain without it (most of the time is the layers in host memory).
