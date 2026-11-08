@@ -2231,3 +2231,28 @@ OLMoE coded, `llama-bench`, tokens/s:
 | 8 | 41.2 | 3.00 | 41.7 | 2.52 |
 
 With no slot, 6 and 7 layers no longer fall to 3-4 tokens/s at depth 0 (section 58: 3.95 and 3.26), and the prompt at 6 layers is the fastest of all OLMoE runs (202.3). Generation does not pass plain's best (14.88 at `-ngl 5`, section 58): 14.27 is 0.96x. At depth 4,096 the fall comes at 7 layers. Memory used reached 3,990 MiB of 4,096 (`clock.csv`). Hypothesis, not tested: the two extra layers on the GPU save less than expected because the 10-11 layers left in host memory set the time.
+
+## 60. Files that mix quantizations, against llama.cpp without our patch (2026-11-08)
+
+Same GPU. Reference: llama.cpp 8f97d82da built for sm_61 without the patch (mixed-precision-quantization's `work/llama.cpp/build-cuda`, no changed files). `results/generation/run_bd.sh` (repo commit c96a15a; its reference build lacked `llama-bench` and `llama-quantize`, exit 127, so the comparisons and the MoE files were redone) and `run_bd2.sh` (7829b0a), SM clock median 1,670 MHz (1,493-1,708). Predictions BD1-BD5. Data in `results/generation/round48/gen57/` and `gen58/`, analysis `results/generation/bd_types.py`. MoE files quantized here from section 56's BF16 with the reference `llama-quantize` (granite Q4_K_M and Q8_0, OLMoE Q4_K_M; SHA-256 in `run_bd2.log`).
+
+`llama-bench -p 512 -n 128 -r 3 -fa 1`, 2 rounds alternated with the reference, median of the 6 samples; time ours / reference (each file holds 2-4 types):
+
+| file | types | generation | prompt 512 |
+|---|---|---|---|
+| Qwen2.5-1.5B Q4_K_M | Q4_K, Q6_K | 0.706 | 0.950 |
+| Qwen2.5-1.5B IQ4_XS | IQ4_XS, Q6_K, Q5_K | 0.711 | 0.945 |
+| Llama-3.2-1B Q4_K_M | Q4_K, Q6_K | 0.824 | 0.905 |
+| gemma-2-2b Q4_K_M | Q4_K, Q6_K | 0.784 | 0.941 |
+| gemma-2-2b IQ4_XS | IQ4_XS, Q6_K | 0.833 | 0.938 |
+| Qwen3-0.6B-Base `k_Q6_K_k-bf16` | Q8_0, Q6_K, Q5_K | 0.721 | 0.854 |
+| Qwen3-0.6B-Base `k_Q4_K_M_k-exact` | Q4_K, Q5_K, Q6_K, Q8_0 | 0.698 | 0.856 |
+| granite MoE Q4_K_M | Q4_K, Q6_K | 0.700 | 0.931 |
+| granite MoE Q8_0 | Q8_0 | 0.797 | 0.779 |
+| OLMoE Q4_K_M, 10 of 16 layers on the GPU | Q4_K, Q6_K | 0.986 | 0.981 |
+
+Single slow samples (one of three at 18-34 tokens/s) appear on both builds; the medians are not moved by them. Quantized experts go through mmvq with ids at one token, where our Pascal settings (section 36) apply: granite's generation gains as much as the dense files'. With most layers in host memory (OLMoE) the GPU part is too small to show.
+
+Types inside a file (`llama-gqz-prof` node profile, one wait after each node): the time per byte by type (`bd_types.py`, BD2) ranges up to 4.5x between types of one file, but that measure mixes type and size: every product of a small matrix costs 55-100 µs under the profile's waits whatever its type (0.2-2.6 MB), while the output matrices (165-484 MB) run at 75-93 GB/s. Compared at the same shape, types are close: Qwen2.5 8960×1536 Q4_K 47.9 GB/s against Q6_K 54.0; gemma 9216×2304 Q4_K 54.5 against Q6_K 59.3; Qwen3-0.6B 3072×1024 79.8 (Q4_K), 81.3 (Q5_K), 83.6 (Q6_K), 93.0 µs (Q8_0) per call. No type was found on a slow path inside a mixed file.
+
+Mixed files with BF16 tensors coded to idx8 (session L's `l_T1_k-bf16_emb`, Q8_0 and 17 BF16 tensors; session K's `k_Q8_0_k-bf16`, Q8_0, Q6_K and 3 BF16): files 666,972,160 → 647,918,976 and 639,217,664 → 634,431,552 bytes; CPU check 17 and 3 tensors equal, GPU check 0 wrong. Generation (`llama-gqz-prof`, median of 6) uncoded 10.304 and 10.147 ms, coded 10.562 and 10.161 ms (1.025x and 1.001x). KLD of coded against uncoded 0.001111 and 0.001277, same top 98.8% and 97.6%, although every weight is equal. Against a CPU reference of the uncoded file (`CUDA_VISIBLE_DEVICES=`, `-ngl 0`): uncoded on the GPU 0.001272 and 0.001684, coded on the GPU 0.001193 and 0.001655. The coded file is as close to the CPU as the uncoded one; the difference between them is rounding (the fused kernel and `mmv_bf16` sum a row in different orders) amplified by the Q8_0 products' quantized activations, as in sections 36 and 50.

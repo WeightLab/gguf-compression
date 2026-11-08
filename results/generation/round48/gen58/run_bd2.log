@@ -1,0 +1,68 @@
+2026-11-08T18:59:03Z repo commit 7829b0a, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; reference 8f97d82da, status: 0 changed files; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+build exit 0
+reference build exit 0
+== quantize the MoE files (reference llama-quantize, CPU)
+quantize granite Q4_K_M: exit 0
+quantize granite Q8_0: exit 0
+quantize olmoe Q4_K_M: exit 0
+file q15_q4km: 986048768 bytes, sha256 1adf0b11065d8ad2
+file ol_q4km: 4213512224 bytes, sha256 1dd13186ac4ee575
+file g2_q4km: 1708582752 bytes, sha256 e0aee85060f168f0
+file l1_q4km: 807694464 bytes, sha256 6f85a640a97cf2bf
+file k_q4km: 434376704 bytes, sha256 f1de36de99d38e9d
+file q15_iq4xs: 895731968 bytes, sha256 6a5911b95eacbfe2
+file k_q6k: 532770816 bytes, sha256 dbe572414ddafe13
+file gr_q8: 1422239296 bytes, sha256 f495ec85dd34f207
+file g2_iq4xs: 1566250848 bytes, sha256 cdbe7160ce8caadc
+file gr_q4km: 821846880 bytes, sha256 ea691eae6df7bc9b
+== ours against the reference, 2 rounds alternated
+bench q15_q4km_ours_r1: exit 0, 19:06:49, p512 n0 1123.96±4.26 t/s; p0 n128 67.99±0.07 t/s; 
+bench q15_q4km_ref_r1: exit 0, 19:07:04, p512 n0 763.46±525.10 t/s; p0 n128 48.37±0.79 t/s; 
+bench q15_iq4xs_ours_r1: exit 0, 19:07:12, p512 n0 1209.11±0.94 t/s; p0 n128 77.26±0.06 t/s; 
+bench q15_iq4xs_ref_r1: exit 0, 19:07:22, p512 n0 1144.31±1.89 t/s; p0 n128 54.80±0.07 t/s; 
+bench l1_q4km_ours_r1: exit 0, 19:07:31, p512 n0 1529.08±5.79 t/s; p0 n128 68.48±33.20 t/s; 
+bench l1_q4km_ref_r1: exit 0, 19:07:39, p512 n0 1327.57±6.99 t/s; p0 n128 72.49±0.07 t/s; 
+bench g2_q4km_ours_r1: exit 0, 19:07:53, p512 n0 735.19±1.28 t/s; p0 n128 40.50±0.04 t/s; 
+bench g2_q4km_ref_r1: exit 0, 19:08:13, p512 n0 692.39±1.09 t/s; p0 n128 27.40±7.63 t/s; 
+bench g2_iq4xs_ours_r1: exit 0, 19:08:25, p512 n0 788.37±0.82 t/s; p0 n128 45.33±0.04 t/s; 
+bench g2_iq4xs_ref_r1: exit 0, 19:08:42, p512 n0 740.17±0.63 t/s; p0 n128 32.12±9.99 t/s; 
+bench k_q6k_ours_r1: exit 0, 19:08:48, p512 n0 2186.25±109.76 t/s; p0 n128 102.27±0.45 t/s; 
+bench k_q6k_ref_r1: exit 0, 19:08:55, p512 n0 1957.46±4.27 t/s; p0 n128 73.82±0.26 t/s; 
+bench k_q4km_ours_r1: exit 0, 19:09:00, p512 n0 2340.20±20.55 t/s; p0 n128 113.82±0.83 t/s; 
+bench k_q4km_ref_r1: exit 0, 19:09:07, p512 n0 2015.53±7.28 t/s; p0 n128 79.57±0.24 t/s; 
+bench gr_q4km_ours_r1: exit 0, 19:09:12, p512 n0 2636.03±9.35 t/s; p0 n128 142.41±2.29 t/s; 
+bench gr_q4km_ref_r1: exit 0, 19:09:20, p512 n0 2453.00±5.27 t/s; p0 n128 99.47±3.07 t/s; 
+bench gr_q8_ours_r1: exit 0, 19:09:25, p512 n0 3236.44±23.44 t/s; p0 n128 122.41±0.51 t/s; 
+bench gr_q8_ref_r1: exit 0, 19:09:31, p512 n0 2519.94±10.90 t/s; p0 n128 97.59±0.44 t/s; 
+bench q15_q4km_ours_r2: exit 0, 19:09:39, p512 n0 1118.88±8.07 t/s; p0 n128 67.82±0.09 t/s; 
+bench q15_q4km_ref_r2: exit 0, 19:09:53, p512 n0 1066.56±0.94 t/s; p0 n128 39.94±14.20 t/s; 
+bench q15_iq4xs_ours_r2: exit 0, 19:10:01, p512 n0 1202.93±1.92 t/s; p0 n128 76.62±0.34 t/s; 
+bench q15_iq4xs_ref_r2: exit 0, 19:10:11, p512 n0 1137.51±2.27 t/s; p0 n128 54.74±0.06 t/s; 
+bench l1_q4km_ours_r2: exit 0, 19:10:18, p512 n0 1530.07±1.93 t/s; p0 n128 87.87±0.02 t/s; 
+bench l1_q4km_ref_r2: exit 0, 19:10:28, p512 n0 1438.70±5.51 t/s; p0 n128 55.70±24.17 t/s; 
+bench g2_q4km_ours_r2: exit 0, 19:10:42, p512 n0 731.98±3.74 t/s; p0 n128 40.41±0.06 t/s; 
+bench g2_q4km_ref_r2: exit 0, 19:11:01, p512 n0 690.08±0.73 t/s; p0 n128 27.43±7.47 t/s; 
+bench g2_iq4xs_ours_r2: exit 0, 19:11:14, p512 n0 784.85±0.96 t/s; p0 n128 45.14±0.06 t/s; 
+bench g2_iq4xs_ref_r2: exit 0, 19:11:28, p512 n0 736.38±0.37 t/s; p0 n128 37.59±0.20 t/s; 
+bench k_q6k_ours_r2: exit 0, 19:11:37, p512 n0 2287.09±2.75 t/s; p0 n128 78.53±40.51 t/s; 
+bench k_q6k_ref_r2: exit 0, 19:11:44, p512 n0 1952.19±1.77 t/s; p0 n128 72.92±0.69 t/s; 
+bench k_q4km_ours_r2: exit 0, 19:11:51, p512 n0 2345.25±13.03 t/s; p0 n128 113.23±1.40 t/s; 
+bench k_q4km_ref_r2: exit 0, 19:11:58, p512 n0 2003.04±6.22 t/s; p0 n128 78.60±0.28 t/s; 
+bench gr_q4km_ours_r2: exit 0, 19:12:02, p512 n0 2621.67±17.08 t/s; p0 n128 143.27±0.97 t/s; 
+bench gr_q4km_ref_r2: exit 0, 19:12:11, p512 n0 2442.78±13.11 t/s; p0 n128 78.51±40.76 t/s; 
+bench gr_q8_ours_r2: exit 0, 19:12:15, p512 n0 3226.83±35.70 t/s; p0 n128 122.52±0.83 t/s; 
+bench gr_q8_ref_r2: exit 0, 19:12:21, p512 n0 2521.97±13.42 t/s; p0 n128 97.09±0.53 t/s; 
+bench ol_q4km_ours_r1: exit 0, 19:12:58, p512 n0 644.39±18.06 t/s; p0 n128 47.57±1.27 t/s; 
+bench ol_q4km_ref_r1: exit 0, 19:13:10, p512 n0 639.45±5.85 t/s; p0 n128 48.12±0.84 t/s; 
+bench ol_q4km_ours_r2: exit 0, 19:13:25, p512 n0 659.48±7.22 t/s; p0 n128 40.82±14.78 t/s; 
+bench ol_q4km_ref_r2: exit 0, 19:13:38, p512 n0 641.19±5.94 t/s; p0 n128 45.76±1.61 t/s; 
+prof gr_q4km: exit 0
+prof gr_q8: exit 0
+== CPU reference for the mixed files (BD5)
+kld cpu base l_T1_k-bf16_emb: exit 0
+kld l_T1_k-bf16_emb uncoded GPU against CPU: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.001272 ± 0.000078 Maximum KLD: 0.009569 Same top p: 97.647 ± 0.951 % 
+kld l_T1_k-bf16_emb coded GPU against CPU: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.001193 ± 0.000081 Maximum KLD: 0.013058 Same top p: 98.039 ± 0.870 % 
+kld cpu base k_Q8_0_k-bf16: exit 0
+kld k_Q8_0_k-bf16 uncoded GPU against CPU: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.001684 ± 0.000102 Maximum KLD: 0.013576 Same top p: 97.647 ± 0.951 % 
+kld k_Q8_0_k-bf16 coded GPU against CPU: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.001655 ± 0.000106 Maximum KLD: 0.011318 Same top p: 96.863 ± 1.094 % 
+BD2_DONE

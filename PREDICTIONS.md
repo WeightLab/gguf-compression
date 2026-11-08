@@ -2095,3 +2095,11 @@ Asked by the author on 2026-11-08. Reference: llama.cpp at the same base commit 
 
 2026-11-08, after run_bd.sh's first pass (the reference build lacked `llama-bench` and `llama-quantize`, exit 127; BD1 and BD3 not measured yet, rerun in `run_bd2.sh`). New, before `run_bd2.sh`:
 - BD5. The KLD of 0.0011-0.0013 between the coded and uncoded mixed files (weights exact on both checks) is rounding amplified by the quantized activations of the Q8_0 products (sections 36, 50): against a CPU reference of the uncoded file (`CUDA_VISIBLE_DEVICES=`, `-ngl 0`), the uncoded file on the GPU and the coded file on the GPU have mean KLDs within 1.5x of each other, both 0.0005-0.003.
+
+Results BD (2026-11-08, RESULTS.md section 60; `round48/gen57/`, `gen58/`).
+- BD1: mostly held. Generation 0.698-0.833x on the 7 dense files (k_Q4_K_M_k-exact 0.698 just under 0.70); prompts 0.854-0.950x, two files under 0.88 (faster than predicted).
+- BD2: missed as written: time per byte by type differs up to 4.5x inside a file, but by size, not by type (small matrices are latency-bound under the profile's waits); at the same shape the types are within 1.13x per byte. The measure, not the kernels, was wrong.
+- BD3: granite Q8_0 0.797 held; granite Q4_K_M 0.700 under 0.75 (faster, missed); OLMoE Q4_K_M 0.986 held.
+- BD4: exactness held (0 differ, 0 wrong); generation 1.025x and 1.001x held; KLD 0.0011-0.0013 against the uncoded file, not at most 0.00001 (missed; BD5 locates it).
+- BD5: held. Against the CPU, uncoded 0.001272 / 0.001684 and coded 0.001193 / 0.001655: within 1.5x of each other, both in 0.0005-0.003.
+
