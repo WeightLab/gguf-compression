@@ -1916,3 +1916,12 @@ Results AQ (2026-11-07, RESULTS.md section 47). The run was stopped after round 
 - AQ2: not measured (stopped before the all-coded run with keep-alive); by AQ1, not expected to hold.
 - AQ3: not measured (same reason).
 - AQ4: held. Attention 9.7%, 10.4% and 20.0% of the prompt node time.
+
+## AR. Attention's share of longer prompts (2026-11-08, before the run)
+
+One GTX 1050 Ti, same files and profiler as section 47 (`LLAMA_PROF=1 GGML_CUDA_PROF=1`, a wait after each node, shares only), `-c 4096 -ub 512`, prompts of 512, 1,024, 2,048 and 4,000 tokens. From 512-token shares, scaling attention as the square of the length and the rest linearly, attention efficiency per operation held:
+- AR1. At 1,024 tokens attention is 15-21% of node time on Q6_K and Q4_K_M, 28-38% on BF16.
+- AR2. At 2,048: 25-35% on Q6_K and Q4_K_M, 40-55% on BF16.
+- AR3. At 4,000: 38-55% on Q6_K and Q4_K_M, 58-72% on BF16.
+- AR4. Attention time of the whole prompt grows 12-19x from 512 to 2,048 tokens (16x if purely quadratic; the mask limit `KV_max` keeps it near that).
+If AR2 holds, an attention kernel twice as fast would cut a 2,048-token prompt by 12-17% on the quantized files and 20-27% on BF16 (estimate).
