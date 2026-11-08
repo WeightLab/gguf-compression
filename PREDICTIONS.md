@@ -2103,3 +2103,10 @@ Results BD (2026-11-08, RESULTS.md section 60; `round48/gen57/`, `gen58/`).
 - BD4: exactness held (0 differ, 0 wrong); generation 1.025x and 1.001x held; KLD 0.0011-0.0013 against the uncoded file, not at most 0.00001 (missed; BD5 locates it).
 - BD5: held. Against the CPU, uncoded 0.001272 / 0.001684 and coded 0.001193 / 0.001655: within 1.5x of each other, both in 0.0005-0.003.
 
+
+## BE. Why OLMoE coded does not pass plain with layers in host memory (2026-11-08, before the run)
+
+Lead: the idx8 file is decoded at load with mmap off (`llama-model-loader.cpp`: "decoded at load: mmap turned off"); with mmap off and CUDA, llama.cpp puts host tensors in pinned host memory (`CUDA_Host`), while plain reads them from the mapped file (`CPU_Mapped`). Section 56 saw coded with every expert in host memory at 1.14x plain's time, with none of our kernels involved. Hypothesis: the CPU's products over pinned memory are slower under WSL. `run_be.sh`, OLMoE, `llama-bench -p 512 -n 128 -r 3`, depth 0.
+- BE1. Plain with mmap off (`-mmp 0`), experts in host memory: generation time 1.08-1.20x plain with mmap on.
+- BE2. With `GGML_CUDA_NO_PINNED=1` (host tensors in ordinary memory), plain `-mmp 0` and the coded file (no live) are within ±4% of plain with mmap.
+- BE3. Coded live with 6 or 7 GPU layers and `GGML_CUDA_NO_PINNED=1`: generation 1.05-1.25x faster than plain's best (mmap, 5 layers).
