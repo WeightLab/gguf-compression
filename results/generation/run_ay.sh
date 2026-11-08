@@ -7,6 +7,7 @@ TK=$HOME/cuda-12.6; export PATH=$TK/bin:$PATH LD_LIBRARY_PATH=$TK/lib64:${LD_LIB
 PY=$HOME/compression/mixed-precision-quantization/.venv/bin/python; P=$LC/llama-gqz-prof; PP=$LC/llama-perplexity
 HF=$W/hf_qwen25_15b; B=$W/q15-bf16.gguf; I=$W/q15-idx8.gguf; L="LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1"
 { echo "$(date -u +%FT%TZ) repo commit $COMMIT, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; $(nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader)"
+  cmake --build $SRC/build-cuda --target llama-gqz-prof llama-perplexity llama-idx8-check -j4 > $O/build.log 2>&1; rc=$?; echo "build exit $rc"; [ $rc = 0 ] || { grep -m4 error $O/build.log | cut -c1-170; exit 1; }
   echo "== files"
   [ -f $B ] || { $PY - "$HF" <<'PY'
 import sys
