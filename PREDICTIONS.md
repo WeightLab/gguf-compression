@@ -2172,3 +2172,16 @@ Results BI (2026-11-08, RESULTS.md section 65; `round49/gen62/`).
 - BI2: held for Qwen2.5 (0.948x) and Qwen3-1.7B (0.933x); granite 0.965x, just outside 0.80-0.95.
 - BI3: held. Prompts within 0.5%.
 
+
+Results BJ (2026-11-08, autotune v1; `round49/gen63/`; RESULTS.md section 66).
+- BJ1: held. granite plain: `LLAMA_BF16_MMV_MOE=1` chosen, confirmed 0.683x (section 58 by hand: 0.712x). Coded: defaults, 0 wrong.
+- BJ2: held. Qwen3-0.6B plain and coded: defaults (ours 54.17 against llama.cpp's product 47.68 tokens/s; variant 16 45.56 against 37.97 next).
+- BJ3: held as written, with a flaw. Plain 5 layers, coded 7, spill flagged at 6 and 8; spread alerts. But v1 kept four coded switches on a confirmed 4.8% (under the 5% of BJ3) while samples spread 33-41%; one of them (`LLAMA_IDX8_T=128`) is slower on every other model: noise taken as gain, the weakness v2 targets.
+- BJ4: held. No KLD alert.
+
+## BK. autotune v2 on the same models, with the new defaults (2026-11-08, before the run)
+
+v2 (repo b61a388): a switch needs the larger of 2% and twice the measured noise of its default; confirmation keeps the settings only if no test loses more than 2%. Defaults now: `mmv_bf16` below Volta on rows of at most 1,536; sign/mantissa interleave below Volta. `run_bk.sh`, GTX 1050 Ti.
+- BK1. OLMoE coded: v2 chooses no switch, or its confirmation rejects them; `LLAMA_IDX8_T=128` is not kept.
+- BK2. granite plain: `LLAMA_BF16_MMV_MOE=1` still chosen (a 30% gain is far above the noise), confirmed 0.65-0.80x.
+- BK3. Qwen3-1.7B plain: with the new default (`mmv_bf16` off on rows of 2,048) autotune keeps the defaults, and `LLAMA_BF16_MMV=1` measures slower. Coded: `LLAMA_IDX8_SM_IL` unset (now on below Volta) measures within noise of `=1` and faster than `=0`.
