@@ -2069,3 +2069,11 @@ Results BB (2026-11-08, RESULTS.md section 58; `round47/gen55/`).
 - BB1: floor 15.324 ms (median; 14.7 and 15.9 in two processes), just above 11-15 (missed). Coded / floor 1.071, under 1.15-1.45 (missed: decoding the experts costs less than the dense rows did). KLD coded against floor 0.000066, not under 0.000005 (missed: the two kernels sum a row in different orders).
 - BB2: missed. Coded's best (-ngl 5, 12.23 tokens/s) is 0.82x plain's best (-ngl 5, 14.88): coded did not fit more layers, the decoded slot that live mode keeps for prompts costs a whole layer (838 MB, estimated). The floor within the spread of plain: held.
 
+
+## BC. Coded experts with no slot: prompts decode one used expert at a time (2026-11-08, before the run)
+
+Change: under `LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1` with the MoE kernel on, the loader keeps 3-D BF16 expert tensors out of the live slot (group `GQZ_EXPERTS_GROUP`); one token goes through `fused_moe_idx8_v3g16`; several tokens take llama.cpp's sorted `MUL_MAT_ID` path, where each expert with tokens is decoded (`decode_idx8_v4s3_range`, blocks of that expert only) into a buffer of one expert just before its product. llama.cpp's GLU fusion and fast paths are skipped for these tensors. `run_bc.sh`.
+- BC1. The slot holds attention only: granite 72 and OLMoE 48 expert tensors kept coded with no slot; OLMoE's slot about 32 MiB (section 58's estimate: a whole layer, 838 MB).
+- BC2. Exact: `LLAMA_IDX8_CHECK` 0 wrong on granite (169 tensors) and on OLMoE's GPU layers; KLD of coded against plain over 512 tokens in one batch of 512 (prompt path, same arithmetic as plain's sorted path): mean at most 0.000001; generated tokens equal to section 57's.
+- BC3. granite prompts: coded within ±10% of section 57's (816.3 / 811.9 tokens/s at 512): the experts decoded per prompt are about the same bytes as the whole layer was.
+- BC4. OLMoE: coded runs 7 layers on the GPU without the fall to 3-4 tokens/s of section 58; coded's best generation at depth 0 (of -ngl 6, 7, 8) is 1.05-1.30x plain's best (14.88 tokens/s at -ngl 5).
