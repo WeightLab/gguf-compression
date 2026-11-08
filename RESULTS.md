@@ -2104,3 +2104,18 @@ Generation, `llama-gqz-prof`, median ms per token of 6 rounds; B = 128 tokens af
 `llama-bench -d 4096 -n 128`, 10 samples each in JSON (`run_aw2.log`): medians 49.23 to 52.02 tokens/s on Q6_K (time 0.946x), 57.23 to 60.88 on Q4_K_M (0.940x). Samples near 23 tokens/s appear on both paths (3 of 40), so the ±13-16 tokens/s of the first `llama-bench` run (`bench_*.md`) is not the new path.
 
 In B the 4,064 extra positions cost 1.63 ms (Q6_K) and 1.56 ms (Q4_K_M) per token with groups of 6, against 2.09 and 2.46 with g0 (B - B0 of this table; section 51 had 2.56 for both). Read once, 116.5 MB in 1.56-1.63 ms is 71-75 GB/s, against 112 for the card: some margin left (estimate). The tokens differ between g0 and new on the quantized files at 4,064 positions and on Q6_K at 32, as the KLD above expects.
+
+## 54. A new FP32 attention kernel for prompts on Pascal: not faster (2026-11-08)
+
+One GTX 1050 Ti, standalone microbenchmark (`results/generation/fa_pascal/`, `fa_bench_v1.cu` to `fa_bench_v4.cu`, logs `run_ax*.log`, `build*.log`), repo commit 303b09c for v1, nvcc 12.6 `-O3 -arch=sm_61`, SM clock 1,708 MHz read once after the runs (weaker than a log during them). Predictions AX1-AX2. Each version is checked against a plain FP32 kernel on random data (512 queries; F16 K and V; head 128; causal by position) and timed with CUDA events, median of 20. The bar, set before the run: 1.4 TFLOP/s of useful work, 1.25x the tile kernel's best in case C (1.04-1.15, section 51).
+
+| version | change | 512 on 4,096, heads 12/2 | 16/8 | 512 from empty, 16/8 | registers, shared |
+|---|---|---|---|---|---|
+| v1 | 64 queries × 16 keys per step, 128 threads, Q transposed in FP32 in shared memory, K and V converted once per step, tiles 4×2 (scores) and 4×16 (output) | 0.607 | 0.593 | 0.499 | 127, 44 KiB |
+| v2 | padding of K (17) and P (68) against bank conflicts | 0.650 | 0.621 | 0.545 | 128, 44.75 KiB |
+| v3 | 16-byte loads of K and V, the next step prefetched into registers | 0.972 | 0.963 | 0.786 | 145, 44.75 KiB |
+| v4 | 32 keys per step, tiles 4×4, K swizzled instead of padded, P passed by warp shuffles | 0.611 | 0.615 | 0.555 | 176, 48 KiB |
+
+TFLOP/s of useful work (query-key pairs inside the causal mask, 4·128 operations per pair per head). Max absolute error against the reference 3.0e-7 to 4.8e-7 for every version (largest output 0.135-1.000); the mutant (one key step fewer) gives 8.9e-3 to 1.6e-1.
+
+The best, v3, is 0.85-0.93x the tile kernel's rate in llama.cpp (not the same harness: there the rate comes from profiled node times and includes the mask). Two blocks of 4 warps per SM is what 44-48 KiB of shared memory allows (the 48 KiB per block of cc 6.1 caps the tiles: section 52's v1, v3, v7 did not launch); with 8 warps per SM, the 4 barriers per step and the latency of shared loads are not hidden. v3's prefetch gave 1.5x; v4's larger score tiles were lost to the shuffles that replace the shared P (128 per thread per step, each waiting on the previous). What was not tried: Q in F16 in shared memory to free 16 KiB (a conversion per operand on a GPU whose F16 rate is 1/64), and double buffering, which does not fit beside Q in 48 KiB. Stopped at the bar; not taken to llama.cpp.

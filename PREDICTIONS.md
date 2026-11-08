@@ -2008,3 +2008,7 @@ Results AW (2026-11-08, RESULTS.md section 53).
 - AX1. Max absolute error against the reference under 1e-5 × the largest output, on 512 queries at depths 0 and 4,096, heads 12/2 and 16/8; the mutant (one 16-key step fewer) gives an error above 1e-2.
 - AX2. 1.3-1.8 TFLOP/s of useful work at 512 queries on 4,096 (both head layouts); 2 blocks per SM.
 - Go on to llama.cpp only if at least 1.4 TFLOP/s (1.25x the tile kernel's best in case C); otherwise stop and record.
+
+Results AX (2026-11-08, RESULTS.md section 54).
+- AX1: held. Max error 3.0e-7 to 4.8e-7 of outputs up to 1.0; mutant 8.9e-3 at depth 4,096 (under the predicted 1e-2: the missing step touches only the last queries) and 1.6e-1 from empty.
+- AX2: missed. 0.61 TFLOP/s for v1; the best of four versions 0.97 (v3). The bar of 1.4 was not met; stopped.
