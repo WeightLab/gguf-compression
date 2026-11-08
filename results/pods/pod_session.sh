@@ -43,24 +43,9 @@ if [ -z "$IP" ] || [ -z "$PORT" ]; then runpodctl ssh info $ID > $OUT/ssh_info.j
 S=(ssh -i $KEY -p $PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o ServerAliveInterval=30 root@$IP)
 for i in $(seq 1 20); do "${S[@]}" true 2> /dev/null && break; sleep 15; done
 tar czf - -C $BUNDLE_DIR . | "${S[@]}" "mkdir -p /workspace/bundle && tar xzf - -C /workspace/bundle && ls /workspace/bundle" >> $L 2>&1 || { log "upload failed"; exit 4; }
-"${S[@]}" "cd /workspace && MAXH=$MAXH nohup bash bundle/pod_run.sh > /workspace/pod_run.out 2>&1 < /dev/null &" || { log "start failed"; exit 5; }
+# -n, setsid and a timeout: on 2026-11-08 a plain "nohup ... &" over ssh kept the session open and blocked the watch
+timeout 60 ssh -n "${S[@]:1}" "cd /workspace && MAXH=$MAXH setsid nohup bash bundle/pod_run.sh > /workspace/pod_run.out 2>&1 < /dev/null & disown; echo started" >> $L 2>&1
+timeout 60 ssh -n "${S[@]:1}" "pgrep -f pod_run.sh > /dev/null" || { log "pod_run.sh not running"; exit 5; }
 log "started pod_run.sh"; note "Pod $NAME ($GPU) en marxa, màxim $MAXH h"
-fetch() { "${S[@]}" "cd /workspace && tar czf - out pod_run.out" > $OUT/out.tgz 2>> $L && (cd $OUT && tar xzf out.tgz && rm out.tgz) && log "fetched"; }
-last=0; still=0; why=""
-while true; do
-  sleep 120
-  el=$(( $(date +%s) - T0 ))
-  sz=$("${S[@]}" "stat -c %s /workspace/out/run.log 2>/dev/null; grep -c ALL_DONE /workspace/out/run.log 2>/dev/null; pgrep -f pod_run.sh > /dev/null && echo up" 2>/dev/null | tr '\n' ' ')
-  b=$(bal)
-  log "t=${el}s log/done/up: $sz balance \$$b"
-  case "$sz" in *" 1 "*) why="done"; break;; esac
-  [ -n "$b" ] && python3 -c "import sys; sys.exit(0 if float('$b') < $FLOOR else 1)" && { why="balance under \$$FLOOR"; break; }
-  [ $el -gt $(( MAXH * 3600 + 900 )) ] && { why="time limit"; break; }
-  case "$sz" in *up*) ;; *) why="pod_run.sh stopped"; break;; esac
-  cur=${sz%% *}
-  if [ "$cur" = "$last" ]; then still=$((still + 2)); else still=0; last=$cur; fi
-  [ $still -ge $STALL_MIN ] && { why="log still for $STALL_MIN min"; break; }
-done
-log "end: $why after $(( ($(date +%s) - T0) / 60 )) min"
-fetch
-note "Pod $NAME acabat ($why), $(( ($(date +%s) - T0) / 60 )) min, saldo \$$(bal)"
+trap - EXIT  # from here watch_pod.sh fetches and deletes
+exec bash "$(dirname "$0")/watch_pod.sh" $ID $IP $PORT $OUT $T0 $MAXH
