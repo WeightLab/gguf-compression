@@ -2279,3 +2279,21 @@ What it chose (confirmed, 2 rounds alternated against the defaults, median of 6 
 - Qwen2.5-1.5B Q4_K_M: the defaults; ours 67.20 against the reference's 48.03 tokens/s in generation (0.715x time, section 60: 0.706x) and 1,104 against 1,061 on a prompt of 512.
 
 Alerts raised, read by hand: the two values of 512 threads (`LLAMA_IDX8_T`, `LLAMA_IDX8_DECODE_T`) abort on this GPU (exit -6, more shared memory than a Pascal block has), as expected; and `llama-bench` samples spread 25-81%, from one slow sample in about three (section 61), so the confirmation uses medians of 6.
+
+## 63. Why `mmv_bf16` loses on long rows: the memory layout (2026-11-08)
+
+Standalone microbenchmark `results/generation/mmv_layout/mmv_layout.cu` (nvcc 12.6, `-O3 -arch=sm_61`), same GTX 1050 Ti, 200 timed launches after 10; logs `run.log`, `run_mutant.log`. Predictions BH1-BH3. Lead from section 62's node profile (`round49/gen61/`): on Qwen3-1.7B with every layer on the GPU, llama.cpp's BF16 product took 54.2 ms per token against our `mmv_bf16`'s 75.9; per node, the output matrix (151,936×2,048) 5.7 against 8.3 ms, `ffn_out` (6,144→2,048) 288 against 450 µs.
+
+Three ways to read the same BF16 weights (F32 vector, F32 accumulation): (a) `mmv_bf16`'s scheme, a thread per block of 64 consecutive weights, so a warp's 8-byte loads are 128 bytes apart; (b) the same scheme over weights interleaved in 8-byte units across each group of 32 blocks, so a warp's load reads 256 contiguous bytes; (c) a warp per row, lanes striding the row (llama.cpp's shape). GB/s of weights read:
+
+| in × out | (a) | (b) | (c) | (b)/(a) | (c)/(a) | (b)/(c) |
+|---|---|---|---|---|---|---|
+| 2,048 × 6,144 | 55.6 | 90.7 | 99.9 | 1.633 | 1.798 | 0.908 |
+| 6,144 × 2,048 | 54.8 | 91.3 | 98.8 | 1.666 | 1.802 | 0.925 |
+| 2,048 × 151,936 | 69.6 | 97.8 | 102.1 | 1.405 | 1.466 | 0.958 |
+| 1,024 × 3,072 | 70.2 | 94.3 | 96.1 | 1.344 | 1.370 | 0.981 |
+| 1,536 × 8,960 | 72.9 | 96.3 | 101.3 | 1.320 | 1.389 | 0.951 |
+
+Max relative error against a double-precision host product 0.9e-7 to 3.9e-7 for all; the mutant (a skips block 0) gives 1.95e-3 to 7.41e-2. In the mutant run, (a) on the first shape read 69.0 GB/s against 55.6 in the first run, so (a)'s first number carries some run-to-run spread; the others agree within 1-9%.
+
+The access pattern is the loss: interleaving alone recovers 91-98% of the row-per-warp rate, on every shape including 1,024-wide rows. The fused idx8 kernel has (a)'s pattern for its sign and mantissa bytes (one byte per weight, three quarters of what it reads), so the same interleave, done once at load, is the next lead for the coded path; the plain path cannot reorder llama.cpp's own weights, so there llama.cpp's product (`LLAMA_BF16_MMV=0`) or a row-per-warp `mmv_bf16` is the choice.

@@ -2145,3 +2145,9 @@ Found by autotune and a node profile (section 62, `round49/gen61/`): on Qwen3-1.
 - BH1. (b) and (c) reach 1.2-1.6x (a)'s rate on the shapes with rows of 2,048 or more; within ±10% of (a) on 1,024-wide rows.
 - BH2. (b) within ±10% of (c) on every shape: the loss is the access pattern, not the work split.
 - BH3. Max relative error under 1e-5 for all three; a mutant (one block skipped) is caught.
+
+Results BH (2026-11-08, RESULTS.md section 63; `results/generation/mmv_layout/`).
+- BH1: half. (b) and (c) are 1.32-1.80x (a) on the long rows (held), but also 1.34-1.37x on the 1,024-wide rows, where ±10% was predicted (missed).
+- BH2: held. (b)/(c) 0.908-0.981.
+- BH3: held. Errors 0.9e-7 to 3.9e-7; the mutant 1.95e-3 to 7.41e-2.
+
