@@ -1,0 +1,50 @@
+{
+  "containerDiskInGb": 50,
+  "costPerHr": 0.59,
+  "createdAt": "2026-11-08 20:57:37.532 +0000 UTC",
+  "desiredStatus": "RUNNING",
+  "env": {
+    "MAXH": "3",
+    "PUBLIC_KEY": "<ssh public key removed>\n<ssh public key removed>"
+  },
+  "gpuCount": 1,
+  "id": "7etmcmqeead4h2",
+  "imageName": "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404",
+  "lastStatusChange": "Rented by User: Sun Nov 08 2026 20:57:37 GMT+0000 (Coordinated Universal Time)",
+  "machine": {
+    "dataCenterId": "US-TX-1",
+    "diskThroughputMBps": 6060,
+    "gpuId": "NVIDIA RTX A6000",
+    "location": "US",
+    "maxDownloadSpeedMbps": 936,
+    "maxUploadSpeedMbps": 986,
+    "reservedCountVersion": 194802,
+    "secureCloud": true,
+    "supportPublicIp": true
+  },
+  "memoryInGb": 62,
+  "name": "gqz-a6000_s",
+  "ports": [
+    "8888/http",
+    "22/tcp"
+  ],
+  "runtimeStatus": "running",
+  "ssh": {
+    "id": "7etmcmqeead4h2",
+    "ip": "<pod ip>",
+    "name": "gqz-a6000_s",
+    "port": 10172,
+    "ssh_command": "ssh -i ~/.runpod/ssh/runpodctl-ssh-key root@<pod ip> -p 10172",
+    "ssh_key": {
+      "exists": true,
+      "fingerprint": "SHA256:<removed>",
+      "in_account": true,
+      "path": "~/.runpod/ssh/runpodctl-ssh-key",
+      "source": "runpodctl doctor"
+    }
+  },
+  "uptimeSeconds": 14,
+  "vcpuCount": 16,
+  "volumeInGb": 0,
+  "volumeMountPath": "/workspace"
+}

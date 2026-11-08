@@ -2297,3 +2297,24 @@ Three ways to read the same BF16 weights (F32 vector, F32 accumulation): (a) `mm
 Max relative error against a double-precision host product 0.9e-7 to 3.9e-7 for all; the mutant (a skips block 0) gives 1.95e-3 to 7.41e-2. In the mutant run, (a) on the first shape read 69.0 GB/s against 55.6 in the first run, so (a)'s first number carries some run-to-run spread; the others agree within 1-9%.
 
 The access pattern is the loss: interleaving alone recovers 91-98% of the row-per-warp rate, on every shape including 1,024-wide rows. The fused idx8 kernel has (a)'s pattern for its sign and mantissa bytes (one byte per weight, three quarters of what it reads), so the same interleave, done once at load, is the next lead for the coded path; the plain path cannot reorder llama.cpp's own weights, so there llama.cpp's product (`LLAMA_BF16_MMV=0`) or a row-per-warp `mmv_bf16` is the choice.
+
+## 64. RTX A6000 (Ampere, sm_86) on RunPod: defaults, coded path, autotune (2026-11-08)
+
+First rented GPU of the session (budget 10 EUR, author's authorisation of 2026-11-08). RunPod secure cloud, RTX A6000 48 GB, driver 595.91.07, 128 host cores, template `runpod-torch-v280` (CUDA 12.8.93), $0.59/h, 28 minutes from creation to deletion (about $0.28). The RTX A5000, RTX 2000 Ada and RTX 4090 had no stock or no machine with the requested settings at 20:28-20:58 UTC; a first RTX 4090 pod was created without a published ssh port and deleted after 15 minutes ($0.18; `results/pods/r4090_s/`). Scripts `results/pods/pod_session.sh`, `watch_pod.sh`, `pod_run.sh`; data in `results/pods/a6000_s/` (`out/run.log`, one autotune directory per model; the KLD base files were not kept). Predictions BG (judged after all GPUs).
+
+Both builds succeeded (reference 339 s, patched 354 s). Files made on the pod: Qwen2.5-1.5B BF16 3,093,668,992 bytes (SHA-256 `967fe186…`, not the desktop's `cdb5e168…`: the converter ran with other Python packages; same size), idx8 2,085,294,688; granite BF16 identical to the desktop's (`f9c04e95…`), idx8 1,801,451,552; Q4_K_M quantized with the reference `llama-quantize`.
+
+Autotune, tokens/s (medians; confirmation 2 rounds alternated):
+
+| model | defaults gen d0 | chosen | tuned gen d0 | reference llama.cpp gen | coded gen d0 |
+|---|---|---|---|---|---|
+| Qwen2.5-1.5B BF16 | 140.47 | `LLAMA_BF16_MMV=0` | 184.17 (0.763x time) | 184.79 | 99.16 (defaults kept) |
+| granite BF16 (MoE) | 398.96 | `LLAMA_BF16_MMV=0` | 424.16 (0.941x) | 417.68 | 216.39 (defaults kept) |
+| Qwen2.5-1.5B Q4_K_M | 354.22 | `GQZ_FA_STRIDE=128`, `GQZ_FA_PB_MAX=-1` | 347.97 (1.018x) | 365.23 | - |
+
+- Our `mmv_bf16`, on by default on every GPU, costs 24% of plain BF16 generation here; llama.cpp's own product matches the reference build. `LLAMA_BF16_MMV_MOE=1` is also slower here (377.85 against 427.65 tokens/s while tuning). On this GPU the patch should leave plain BF16 to llama.cpp.
+- Coded against plain (tuned plain): Qwen2.5 99.16 / 184.17 tokens/s, 1.86x the time; granite 216.39 / 424.16, 1.96x. With 768 GB/s of memory bandwidth the decode, not the bytes, sets the coded time. On the coded side the defaults (variant 16, 256 threads) were kept; variant 3 came close (92.67 against 98.54). `LLAMA_IDX8_TILES` of 2-4 slows prompts (granite 6,598 → 3,496 tokens/s).
+- Exactness: GPU check 197 (Qwen2.5) and 169 (granite, experts through the MoE kernel) tensors, 0 wrong; plain and coded generate the same tokens; KLD against the CPU: Qwen2.5 0.00006 plain and coded, granite 0.00023-0.00026 plain and 0.000386 coded.
+- Q4_K_M: our build with its defaults is 0.97x the reference's generation rate and 0.95x on a prompt of 512 (one reference run of 3 samples; prompt samples spread 13-25%). Our quantized-path changes apply below Volta only.
+
+Two weaknesses of autotune shown by this run (fixed in section 65): (1) noise above `MIN_GAIN`: on Q4_K_M, `GQZ_FA_G6` unset and `GQZ_FA_G6=0` are the same setting on this GPU and measured 329.07 and 346.24 tokens/s (5%); (2) the confirmation kept the Q4_K_M settings because a prompt at depth 0 gained 5.7%, although generation lost 1.8-2.8% and the prompt at depth 4,096 lost 1.7%.
