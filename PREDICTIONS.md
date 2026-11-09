@@ -2198,3 +2198,9 @@ Results BG (2026-11-09, RESULTS.md sections 64, 66, 67, 68, 70; GPUs run: RTX A6
 - BG4: held on the A6000 (`LLAMA_BF16_MMV=0`, 0.763x), the 2000 Ada, 5090 and A5000 (`LLAMA_IDX8_SM_IL=1`, 0.918-0.955x); missed on the H100 NVL, where the defaults were already the chosen ones.
 - BG5: held. A6000 about $0.28, 2000 Ada $0.32, 5090 $0.28, A5000 $0.19 (no 4090 ran); H100 NVL $1.67 was not in the prediction.
 
+
+## BL. How much of the coded time is the exponent decode? (2026-11-09, before the run)
+
+A measurement build (`mm_libs/nodecode`, not a product): in `v3g16_body` the exponent decode loop writes a constant exponent and reads no exponent words; everything else (sign/mantissa loads, interleaved, products, sums) unchanged. Its output is wrong by design; only its time is used, as the floor any faster decode could reach. `run_bl.sh`, GTX 1050 Ti, Qwen2.5-1.5B and granite coded generation (`llama-gqz-prof`, 2 processes).
+- BL1. No-decode / normal coded generation time: 0.55-0.80x on Qwen2.5-1.5B (the decode is 20-45% of the coded time on this GPU) and on granite.
+- BL2. No-decode Qwen2.5 coded generation within 0.85-1.15x of plain BF16 generation with our `mmv_bf16` (the remaining kernel reads 1 byte per weight against 2 but has the same structure).
