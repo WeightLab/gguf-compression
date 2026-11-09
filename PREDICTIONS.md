@@ -2347,3 +2347,13 @@ Results BS (2026-11-09, RESULTS.md section 78; `round50/gen73/`).
 
 Results BT (2026-11-09, RESULTS.md section 78; `round50/gen74/`).
 - BT1: held. Default 32.23 tokens/s at 2 sequences (section 78 on: 31.71-31.81, 1.3% above), `=0` 12.91 (12.79-12.81).
+
+
+## BU. x3 and the columns kernel on an RTX A5000 (2026-11-09, before the run)
+
+`results/pods/pod_run_cols.sh` (as the bundle's `pod_run.sh`), patch at repo commit dd49f49 (x3 and columns on by default), RunPod RTX A5000, Qwen2.5-1.5B BF16 and idx8 as in section 68. `llama-batched-bench -npp 128 -ntg 64 -npl 1,2,4,8`, two runs: plain, x3 with columns (default), x3 with `LLAMA_IDX8_X3_COLS=0`, idx8 (`LLAMA_IDX8_X3=0`).
+- BU1. Exact: GPU check 0 wrong (one column, and 8 and 3 columns).
+- BU2. One sequence: x3 / plain generation time 1.15-1.45x (section 68: idx8 1.85x; x3 removes about a quarter of the coded time, sections 72-73).
+- BU3. Four sequences: columns on at least 1.5x the rate of columns off, and on / plain time 0.9-1.3x.
+- BU4. Eight sequences: on / plain time 0.9-1.2x (the decode is shared by more tokens).
+- BU5. Cost under $0.40.
