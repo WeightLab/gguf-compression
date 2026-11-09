@@ -2446,7 +2446,7 @@ Ratios on the means of the cells. On this GPU x3 generates Qwen2.5 slightly fast
 
 **Prompts of 512** (`llama-bench -fa 1 -r 3`, tokens/s, two runs): Qwen2.5 idx8 584.79 and 535.65, x3 548.59 and 596.03, within the spread between runs; granite idx8 742.94 and 764.87, x3 783.80 and 815.36 (time 0.943x on the means).
 
-**Load** (`load_ms`): x3 15.7-16.2 s on Qwen2.5 against 4.7-4.8 s for idx8 (3.3-3.5x), granite 12.9-13.2 against 2.7-2.8 (4.7-4.9x), Qwen3-1.7B 18.5-19.5 against 5.4-5.7. The builder runs on one thread; not optimised.
+**Load** (`load_ms`): x3 15.7-16.2 s on Qwen2.5 against 4.7-4.8 s for idx8 (3.3-3.5x), granite 12.9-13.2 against 2.7-2.8 (4.7-4.9x), Qwen3-1.7B 18.5-19.5 against 5.4-5.7. With the builder on the host's 4 threads (`run_bm8.sh`, repo commit 1dc44e7, `gen68/`; still 0 wrong on Qwen2.5 and granite, same tokens): Qwen2.5 12.4-13.2 s against idx8 4.7-4.8 (2.6-2.8x), granite 9.5-9.9 against 2.9-3.1. The builder was not most of the extra time; the rest (host decode, the larger upload) was not located.
 
 **Qwen3-1.7B first ran at 433 ms per token with x3** (idx8 54). Located in three steps (`gen66/`): a compute buffer of 78 instead of 313 MiB (`-ub 128`) did not change it (442 ms), so it was not that buffer; the node profile put the time in every product (3-12x idx8's); with 14 layers on the GPU x3 was faster than idx8 (Kcur 105 against 120 us per call, ffn_out 385 against 484), so the kernel was not slow on this model. Memory used reached 3,938 MiB of 4,096 with x3 against 3,638 with idx8: device memory spilled to host memory under WSL (the driver does not fail the allocation).
 

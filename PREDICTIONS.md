@@ -2248,3 +2248,6 @@ Results BM (2026-11-09, RESULTS.md section 72; `round50/gen66/`, `gen67/`).
 
 `x3_build` in two passes over superblocks (escapes counted, then codes and escapes written from each superblock's offset), on all host threads (4 on the desktop). `run_bm8.sh`, GTX 1050 Ti.
 - BM8. Still exact (GPU check 0 wrong on Qwen2.5 and granite; same tokens); x3 load time on Qwen2.5 down from 15.7-16.2 s to 7-11 s (idx8 4.7-4.8 s).
+
+Results BM8 (2026-11-09, RESULTS.md section 72; `round50/gen68/`).
+- BM8: half. Exact (0 wrong, same tokens) held; load 12.4-13.2 s on Qwen2.5, not 7-11 s: missed.
