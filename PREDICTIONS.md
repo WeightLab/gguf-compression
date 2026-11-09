@@ -2223,3 +2223,12 @@ Results BL (2026-11-09, RESULTS.md section 71; `round49/gen65/`).
 
 Note 2026-11-09, after BM1-BM6 ran and before this test: Qwen3-1.7B x3 generated at 433 ms per token (idx8 54 ms). With 14 layers on the GPU x3 is faster than idx8 (Kcur 105 against 120 us per call), so the hypothesis is device memory spilling to host memory under WSL: memory used rose 334 MiB over idx8 for a store 48 MiB larger at 14 layers. Suspected cause: the store allocator abandons the free tail of its 16 MiB block whenever a request does not fit.
 - BM7. With requests of 4 MiB or more allocated on their own (`LLAMA_GQZ_STORE_BLOCKS=1` keeps the old rule): the reserved bytes of the store fall by at least 200 MiB on Qwen3-1.7B x3; x3 with every layer on the GPU then generates under 50 ms per token, faster than idx8, with the same tokens.
+
+Results BM (2026-11-09, RESULTS.md section 72; `round50/gen66/`, `gen67/`).
+- BM1: held. 0 wrong in the product and decode kernels on all three models (mutant: 47,934,402 wrong); same tokens.
+- BM2: held. 0.702032-0.704004 of BF16.
+- BM3: held. x3 / plain 0.963 on Qwen2.5.
+- BM4: held. x3 / idx8 0.773 on granite.
+- BM5: half. granite 0.943x; Qwen2.5 within the spread between runs (one run faster, one slower).
+- BM6: missed. Load 3.3-4.9x idx8's (single-threaded builder).
+- BM7: held. Qwen3-1.7B x3 reserved 3,656.03 -> 2,345.59 MiB; 39.2-41.1 ms per token against idx8 51.2-54.7; same tokens. The allocator also wasted 1,224 MiB on Qwen2.5 idx8, so section 55's memory figure is corrected.

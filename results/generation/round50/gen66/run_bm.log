@@ -1,0 +1,42 @@
+2026-11-09T06:09:51Z repo commit 8181eb3, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+mutant lines: 1
+build mutant exit 0
+build exit 0
+check mutant q15: exit 0, 197 tensors, 1543569408 weights, 47934402 wrong; decode_x3 1543569408 weights, 47934402 wrong
+check x3 q15: exit 0, 197 tensors, 1543569408 weights, 0 wrong; decode_x3 1543569408 weights, 0 wrong
+size q15: 1543569408 weights; bytes codes 578838528 offsets 3014784 escapes 47934402 sign/mantissa 1543569408 (x3 0.704004 of BF16); idx8 stream 534943859 (idx8 0.673281 of BF16)
+check x3 granite: exit 0, 169 tensors, 1333791744 weights, 0 wrong; decode_x3 1333791744 weights, 0 wrong
+size granite: 1333791744 weights; bytes codes 500172288 offsets 2605064 escapes 36505850 sign/mantissa 1333792768 (x3 0.702162 of BF16); idx8 stream 462350798 (idx8 0.673322 of BF16)
+check x3 q3_17: exit 0, 197 tensors, 1720451072 weights, 0 wrong; decode_x3 1720451072 weights, 0 wrong
+size q3_17: 1720451072 weights; bytes codes 645169152 offsets 3360256 escapes 46643913 sign/mantissa 1720451072 (x3 0.702032 of BF16); idx8 stream 599774779 (idx8 0.674307 of BF16)
+tokens q15_plain_r1: exit 0, 7c461a4d4f65, load_ms 34980.884, gen 0:42.305 1:42.178 2:42.171 
+tokens q15_idx8_r1: exit 0, 7c461a4d4f65, load_ms 4664.889, gen 0:54.774 1:55.089 2:55.065 
+tokens q15_x3_r1: exit 0, 7c461a4d4f65, load_ms 16194.331, gen 0:39.788 1:39.763 2:39.874 
+tokens q3_17_plain_r1: exit 0, 4e67f4b7d69c, load_ms 32105.939, gen 0:37.201 1:37.148 2:37.169 
+tokens q3_17_idx8_r1: exit 0, 4e67f4b7d69c, load_ms 5716.061, gen 0:54.834 1:54.802 2:54.352 
+tokens q3_17_x3_r1: exit 0, 4e67f4b7d69c, load_ms 19542.967, gen 0:433.177 1:433.637 2:433.385 
+tokens granite_plain_r1: exit 0, 364015f2fba5, load_ms 20878.945, gen 0:23.346 1:22.276 2:20.960 
+tokens granite_idx8_r1: exit 0, 364015f2fba5, load_ms 2684.925, gen 0:17.300 1:17.372 2:16.016 
+tokens granite_x3_r1: exit 0, 364015f2fba5, load_ms 13152.541, gen 0:13.465 1:12.287 2:12.182 
+tokens q15_plain_r2: exit 0, 7c461a4d4f65, load_ms 1606.655, gen 0:39.560 1:41.350 2:41.391 
+tokens q15_idx8_r2: exit 0, 7c461a4d4f65, load_ms 4829.733, gen 0:55.638 1:56.202 2:56.265 
+tokens q15_x3_r2: exit 0, 7c461a4d4f65, load_ms 15709.026, gen 0:40.158 1:40.697 2:40.630 
+tokens q3_17_plain_r2: exit 0, 4e67f4b7d69c, load_ms 1892.839, gen 0:37.823 1:37.844 2:35.232 
+tokens q3_17_idx8_r2: exit 0, 4e67f4b7d69c, load_ms 5355.147, gen 0:54.163 1:54.065 2:55.152 
+tokens q3_17_x3_r2: exit 0, 4e67f4b7d69c, load_ms 18458.989, gen 0:427.499 1:426.084 2:427.753 
+tokens granite_plain_r2: exit 0, 364015f2fba5, load_ms 895.927, gen 0:25.034 1:22.218 2:21.160 
+tokens granite_idx8_r2: exit 0, 364015f2fba5, load_ms 2763.895, gen 0:17.355 1:15.939 2:15.844 
+tokens granite_x3_r2: exit 0, 364015f2fba5, load_ms 12915.919, gen 0:13.184 1:12.912 2:12.989 
+bench q15_idx8_r1: exit 0, pp512 584.79 samples 584.6 584.9 584.8 
+bench q15_x3_r1: exit 0, pp512 548.59 samples 548.2 548.0 549.6 
+bench granite_idx8_r1: exit 0, pp512 742.94 samples 751.4 741.9 735.6 
+bench granite_x3_r1: exit 0, pp512 783.80 samples 787.1 782.3 782.0 
+bench q15_idx8_r2: exit 0, pp512 535.65 samples 535.5 536.1 535.3 
+bench q15_x3_r2: exit 0, pp512 596.03 samples 598.3 597.5 592.4 
+bench granite_idx8_r2: exit 0, pp512 764.87 samples 743.2 770.8 780.6 
+bench granite_x3_r2: exit 0, pp512 815.36 samples 782.8 815.7 847.6 
+kld x3 against idx8, q15, batches of 1: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000000 ± 0.000001 Maximum KLD: 0.000040 Same top p: 100.000 ± 0.000 % 
+kld x3 against idx8, q15, batches of 512: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000001 ± 0.000001 Maximum KLD: 0.000050 Same top p: 100.000 ± 0.000 % 
+kld x3 against idx8, granite, batches of 1: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: 0.000002 ± 0.000001 Maximum KLD: 0.000038 Same top p: 100.000 ± 0.000 % 
+kld x3 against idx8, granite, batches of 512: exit 0: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: -0.000000 ± 0.000001 Maximum KLD: 0.000040 Same top p: 100.000 ± 0.000 % 
+BM_DONE

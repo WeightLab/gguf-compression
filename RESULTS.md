@@ -2126,7 +2126,7 @@ One GTX 1050 Ti (driver 560.94), repo commit 143210c, `results/generation/run_ay
 
 Size and exactness (measured): idx8 / BF16 = 67.41%. `llama-idx8-check` on the CPU: 197 tensors equal, 0 differ (1,543,569,408 weights). `LLAMA_IDX8_CHECK` on the GPU: 197 tensors, 0 wrong. KLD of coded against plain, batches of 1 token over 512 tokens: mean 0.000002, max 0.000066, same top 100.000%. Generated tokens equal in every case (hashes in `run_ay2.log`).
 
-GPU memory for weights (measured, `*.err`): plain 2,944.68 MiB; coded 2,076.86 MiB (store 1,987.06 + shared decode slot 89.25 + 0.55). Difference 867.82 MiB (0.847 GiB). The token embedding (445.12 MiB) stays in host memory on both paths. KV cache 119.00 MiB at 4,352 positions, compute buffer 313.02 MiB on both.
+GPU memory for weights (measured, `*.err`): plain 2,944.68 MiB; coded 2,076.86 MiB (store 1,987.06 + shared decode slot 89.25 + 0.55). Difference 867.82 MiB (0.847 GiB). *Corrected 2026-11-09 (section 72): the store figure counts the bytes used, not the device memory taken. The store's allocator of the time left the tail of a 16 MiB block unused whenever a request did not fit, and reserved 3,223.28 MiB for these 1,987.06 MiB; with the slot, coded took about 368 MiB more device memory than plain, not 867.82 less. With the allocator of section 72 it reserves 1,999.24 MiB (coded 2,089.04 MiB, 855.64 less than plain). The timings here are not affected: peak memory stayed under the 4,096 MiB (3,824 MiB in section 72's rerun of the old allocator).* The token embedding (445.12 MiB) stays in host memory on both paths. KV cache 119.00 MiB at 4,352 positions, compute buffer 313.02 MiB on both.
 
 `llama-gqz-prof`, median of 6 rounds (2 processes × 3); B0 = 128 tokens after 32, B = after 4,064 + 32 (context 4,352), C0 = prompt of 512 from empty, C = prompt of 512 after 4,096 (section 51):
 
@@ -2212,7 +2212,7 @@ OLMoE, `llama-bench -p 512 -n 128 -d 0,4096 -r 3`, one process per layer count, 
 | coded -ngl 6 | 46.3 | 3.95 | 43.8 | 2.96 |
 | coded -ngl 7 | 45.4 | 3.26 | 44.5 | 2.62 |
 
-Coded does not fit more layers than plain: from 6 layers it falls to 3-4 tokens/s. Estimated from the shapes, not measured (`llama-bench` prints no buffer sizes): an OLMoE layer is 838 MB in BF16 (64 experts × 3 × 1,024 × 2,048 plus attention), about 563 MB coded; `LLAMA_GQZ_LIVE=2` also keeps one layer's decoded slot (838 MB) for prompts, so 6 coded layers need about 4.2 GB. Plain at 5 layers (4.2 GB by the same estimate) still runs at 14.88 tokens/s at depth 0; the WSL driver's placement of what exceeds the GPU was not observed (section 56). With all layers' experts on the host side most of the time is there: the floor does not change plain's rates beyond the spread.
+*Note 2026-11-09 (section 72): the store's allocator of the time reserved 1.2-1.6x the bytes it used (Qwen2.5 and Qwen3-1.7B), so the layer counts below and in section 59 were limited by that waste as well as by the sizes estimated here; not rerun with the new allocator.* Coded does not fit more layers than plain: from 6 layers it falls to 3-4 tokens/s. Estimated from the shapes, not measured (`llama-bench` prints no buffer sizes): an OLMoE layer is 838 MB in BF16 (64 experts × 3 × 1,024 × 2,048 plus attention), about 563 MB coded; `LLAMA_GQZ_LIVE=2` also keeps one layer's decoded slot (838 MB) for prompts, so 6 coded layers need about 4.2 GB. Plain at 5 layers (4.2 GB by the same estimate) still runs at 14.88 tokens/s at depth 0; the WSL driver's placement of what exceeds the GPU was not observed (section 56). With all layers' experts on the host side most of the time is there: the floor does not change plain's rates beyond the spread.
 
 ## 59. Coded experts with no slot; prompts decode one used expert at a time (2026-11-08)
 
@@ -2422,3 +2422,45 @@ GTX 1050 Ti, repo commit 78d3d06, `results/generation/run_bl.sh`. Predictions BL
 `llama-gqz-prof -np 32 -n 64 -r 3`, 2 processes, ms per generated token (ranges): Qwen2.5-1.5B plain BF16 39.344-39.555, coded 51.296-51.549, no decode 24.966-25.095; granite coded 15.746-15.935, no decode 9.317-9.432.
 
 No decode / coded: 0.487x (Qwen2.5) and 0.590x (granite); no decode / plain: 0.635x (Qwen2.5). On this GPU the exponent decode is about half of the coded time, and the rest of the coded kernel is faster than plain BF16 (it reads 1 byte per weight where plain reads 2, plus the exponent stream). Sections 64-70 show the coded cost growing with memory bandwidth, so the decode share is larger still on those GPUs (not measured there).
+
+
+## 72. A fixed 3-bit exponent code in VRAM (x3), and the store's wasted device memory (2026-11-09)
+
+GTX 1050 Ti (driver 560.94). `results/generation/run_bm.sh` (repo commit 8181eb3; the first launch, c3542be, stopped at once: its guard matched its own command line) and `run_bm7.sh` (dae13c4). Predictions BM1-BM7. Data in `results/generation/round50/gen66/` and `gen67/`; the diagnosis between the two runs (`ub_test.log`, `prof_q3_17_*`, `mem_*_ngl14.csv`) is in `gen66/`. Models: Qwen2.5-1.5B (section 55), granite (section 56), Qwen3-1.7B (section 56), their BF16 and idx8 GGUFs.
+
+**The form.** `LLAMA_IDX8_X3=1` (default off): at load the host decodes each BF16 idx8 tensor (`llama_idx8_decode`, all threads) and builds, per tensor, a 3-bit code per weight indexing its 7 most frequent exponents; code 7 takes the next byte of an escape array, located by one u32 offset per 32 blocks of 64 weights plus a count within the warp. The 3 bits are stored as 6 u32 words per block, laid out so that the codes of 8 weights become a `__byte_perm` selector in 5 operations: one `__byte_perm` over the 7-exponent table gives 4 exponents. The sign/mantissa bytes are the interleaved ones of section 65. The idx8 stream is not uploaded; the file on disk is unchanged. Kernels: product by one vector (dense and experts) and a decode to BF16 (slot and one expert), `idx8-kernels.inc`; builder `x3_build` in `idx8-live.cu`.
+
+**Exact.** GPU check against the host decode, every weight through the product kernel and through the decode kernel: Qwen2.5 1,543,569,408 weights, granite 1,333,791,744, Qwen3-1.7B 1,720,451,072, 0 wrong in both kernels. The mutant (escapes not patched in) gives 47,934,402 wrong in both, the number of escapes. Same tokens as plain and idx8 on all three models; KLD of x3 against idx8 on Qwen2.5 and granite, batches of 1 and 512: mean at most 0.000002, max 0.000050, same top 100%.
+
+**Size in VRAM** (bytes used, `X3_SIZE`): x3 / BF16 0.704004 (Qwen2.5), 0.702162 (granite), 0.702032 (Qwen3-1.7B); idx8 0.673281, 0.673322, 0.674307. The codes are 0.1875, the escapes 0.012-0.016, the offsets 0.001.
+
+**Generation** (`llama-gqz-prof -np 32 -n 64 -c 512 -r 3`, ms per token, rounds 1-2 of 2 processes, `run_bm.log`):
+
+| model | plain BF16 | idx8 coded | x3 coded | x3 / plain | x3 / idx8 |
+|---|---|---|---|---|---|
+| Qwen2.5-1.5B | 41.350-42.178 | 55.065-56.265 | 39.763-40.697 | 0.963 | 0.723 |
+| granite (MoE) | 20.960-22.276 | 15.844-17.372 | 12.182-12.989 | 0.58 | 0.773 |
+| Qwen3-1.7B, after the allocator fix (`run_bm7.log`, rounds 0-2) | 34.372-37.827 | 51.200-54.731 | 39.167-41.077 | 1.075 | 0.744 |
+
+Ratios on the means of the cells. On this GPU x3 generates Qwen2.5 slightly faster than plain BF16 and Qwen3-1.7B slightly slower: the decode costs about as much as reading 0.59 fewer bytes per weight saves.
+
+**Prompts of 512** (`llama-bench -fa 1 -r 3`, tokens/s, two runs): Qwen2.5 idx8 584.79 and 535.65, x3 548.59 and 596.03, within the spread between runs; granite idx8 742.94 and 764.87, x3 783.80 and 815.36 (time 0.943x on the means).
+
+**Load** (`load_ms`): x3 15.7-16.2 s on Qwen2.5 against 4.7-4.8 s for idx8 (3.3-3.5x), granite 12.9-13.2 against 2.7-2.8 (4.7-4.9x), Qwen3-1.7B 18.5-19.5 against 5.4-5.7. The builder runs on one thread; not optimised.
+
+**Qwen3-1.7B first ran at 433 ms per token with x3** (idx8 54). Located in three steps (`gen66/`): a compute buffer of 78 instead of 313 MiB (`-ub 128`) did not change it (442 ms), so it was not that buffer; the node profile put the time in every product (3-12x idx8's); with 14 layers on the GPU x3 was faster than idx8 (Kcur 105 against 120 us per call, ffn_out 385 against 484), so the kernel was not slow on this model. Memory used reached 3,938 MiB of 4,096 with x3 against 3,638 with idx8: device memory spilled to host memory under WSL (the driver does not fail the allocation).
+
+**The cause was the store's allocator**, for idx8 too. It placed every request in blocks of 16 MiB and opened a new block when a request did not fit, leaving the rest of the old one unused. Requests of 4 MiB or more now get their own allocation (`LLAMA_GQZ_STORE_BLOCKS=1` keeps the old rule); the load reports used and reserved bytes. `run_bm7.log`, used / reserved MiB, peak `nvidia-smi` memory:
+
+| model, form | used | reserved, old | reserved, new | peak, old | peak, new |
+|---|---|---|---|---|---|
+| Qwen2.5 idx8 | 1,987.06 | 3,223.28 | 1,999.24 | 3,824 | 2,816 |
+| Qwen2.5 x3 | 2,072.68 | 3,218.02 | 2,085.05 | 3,818 | 2,850 |
+| Qwen3-1.7B idx8 | 2,217.58 | 2,986.58 | 2,331.50 | 3,638 | 2,990 |
+| Qwen3-1.7B x3 | 2,303.72 | 3,656.03 | 2,345.59 | 3,938 | 3,124 |
+
+With the new rule Qwen3-1.7B x3 runs at 39.2-41.1 ms per token, same tokens; the other cases keep their speed (idx8 51-57 ms either way). Section 55's memory figure counted bytes used and is corrected there; section 58's layer counts were limited by this waste too (note there).
+
+Predictions: BM1 held (0 wrong, same tokens). BM2 held (0.702-0.704). BM3 held (0.963). BM4 held (0.773). BM5 half: granite 0.943x held; Qwen2.5 within the spread between runs, neither shown. BM6 missed: load 3.3-4.9x idx8's, not under 2x. BM7 held: reserved down 1,310.44 MiB on Qwen3-1.7B x3, 39.2-41.1 ms per token, faster than idx8 (51.2-54.7), same tokens.
+
+Not tested: x3 on any other GPU (the exponent decode is the larger share of the coded time on faster memory, section 70, so the gain should be larger there; a prediction, not a measurement), F16 files (x3 is off for them), prompts at depth, OLMoE.

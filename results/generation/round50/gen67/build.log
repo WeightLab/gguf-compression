@@ -1,0 +1,50 @@
+[  5%] Built target ggml-base
+[ 12%] Built target ggml-cpu
+[ 15%] Building CUDA object ggml/src/ggml-cuda/CMakeFiles/ggml-cuda.dir/gqz-decode.cu.o
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:42:8: warning: no previous declaration for ‘double _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::ms_since(std::chrono::_V2::steady_clock::time_point)’ [-Wmissing-declarations]
+   42 | double ms_since(clk::time_point t) { return std::chrono::duration<double, std::milli>(clk::now() - t).count(); }
+      |        ^~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:46:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::check(cudaError_t)’ [-Wmissing-declarations]
+   46 | void check(cudaError_t e) {
+      |      ^~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:55:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::free_scratch()’ [-Wmissing-declarations]
+   55 | void free_scratch() {
+      |      ^~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:100:6: warning: no previous declaration for ‘dim3 _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::groups(uint64_t)’ [-Wmissing-declarations]
+  100 | dim3 groups(uint64_t items) { return dim3((unsigned) ((items + GQZ_WG - 1) / GQZ_WG)); }
+      |      ^~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:141:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::launch_decode(uint64_t, double, uint64_t, uint64_t, int, int, gqz_uint*, gqz_ulong*, gqz_uint*, gqz_uint*, gqz_uint*, gqz_uint*, gqz_ushort*, gqz_ushort*, void*)’ [-Wmissing-declarations]
+  141 | void launch_decode(uint64_t B64, double bps, uint64_t nb, uint64_t n, int lb, int maxl, gqz_uint * words, gqz_ulong * starts, gqz_uint * dlut,
+      |      ^~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:152:6: warning: no previous declaration for ‘bool _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::launch_repack(int, uint64_t, gqz_ushort* const*, gqz_uchar*, gqz_uchar*, void*)’ [-Wmissing-declarations]
+  152 | bool launch_repack(int type, uint64_t nblk, gqz_ushort * const * F, gqz_uchar * digits, gqz_uchar * out, void * stream) {
+      |      ^~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:167:30: warning: no previous declaration for ‘std::vector<unsigned char> _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::trit_digits()’ [-Wmissing-declarations]
+  167 | std::vector<uint8_t> trit_digits() {
+      |                              ^~~~~~~    
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:174:13: warning: no previous declaration for ‘gqz_ushort* _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::device_stream(arena&, const gqz_cuda_stream&, const uint8_t*, uint32_t)’ [-Wmissing-declarations]
+  174 | gqz_ushort * device_stream(arena & a, const gqz_cuda_stream & s, const uint8_t * lengths, uint32_t A) {
+      |             ^~~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:203:13: warning: no previous declaration for ‘gqz_ushort* _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::device_field(arena&, const gqz_cuda_field&)’ [-Wmissing-declarations]
+  203 | gqz_ushort * device_field(arena & a, const gqz_cuda_field & f) {
+      |             ^~~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:291:8: warning: no previous declaration for ‘size_t _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::live_stream(std::vector<std::function<void(void*, char*)> >&, const gqz_cuda_stream&, const uint8_t*, uint32_t, size_t&, arena&)’ [-Wmissing-declarations]
+  291 | size_t live_stream(std::vector<live_step> & steps, const gqz_cuda_stream & s, const uint8_t * lengths, uint32_t A, size_t & sc, arena & a) {
+      |        ^~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:325:8: warning: no previous declaration for ‘size_t _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::live_field(std::vector<std::function<void(void*, char*)> >&, const gqz_cuda_field&, size_t&, arena&)’ [-Wmissing-declarations]
+  325 | size_t live_field(std::vector<live_step> & steps, const gqz_cuda_field & f, size_t & sc, arena & a) {
+      |        ^~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:358:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::live_launch(int, void*)’ [-Wmissing-declarations]
+  358 | void live_launch(int g, void * stream) {
+      |      ^~~~~~~~~~~
+~/compression/mixed-precision-quantization/work/llama.cpp-gqz-cuda/ggml/src/ggml-cuda/gqz-decode.cu:540:6: warning: no previous declaration for ‘void _GLOBAL__N__a15a7955_13_gqz_decode_cu_b28b0d53::prof_flush(const char*)’ [-Wmissing-declarations]
+  540 | void prof_flush(const char * label) {
+      |      ^~~~~~~~~~
+[ 15%] Linking CUDA shared library ../../../bin/libggml-cuda.so
+[ 76%] Built target ggml-cuda
+[ 76%] Linking CXX shared library ../../bin/libggml.so
+[ 76%] Built target ggml
+[ 76%] Linking CXX shared library ../bin/libllama.so
+[ 97%] Built target llama
+[100%] Linking CXX executable ../../bin/llama-gqz-prof
+[100%] Built target llama-gqz-prof
