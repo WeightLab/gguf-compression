@@ -2291,3 +2291,12 @@ Results BO (2026-11-09, RESULTS.md section 75; `round50/gen69/`).
 - BO2: held. 0 wrong.
 - BO3: missed. Coded OLMoE still falls at 8 layers: a layer is about 540-560 MiB of store; the waste was not the limit.
 - BO4: half. Best coded 15.23±1.30 (x3, 7 layers) above plain's best, below 15.5; x3 above idx8 at 7 layers only.
+
+
+## BQ. llama.cpp's own MoE expert cache on OLMoE, GTX 1050 Ti (2026-11-09, before the run)
+
+Prompted by the review of tandem.cpp (the author asked, 2026-11-09): its headline (3.3x over llama.cpp's default placement) rests mostly on an expert cache that llama.cpp itself has (`--moe-cache-mib` with `-cmoe`, present at our base 8f97d82da; no CPU share of misses there). Never tried here. `run_bq.sh`, OLMoE-1B-7B BF16 and Q4_K_M, `llama-gqz-prof -np 32 -n 64 -c 512 -r 3`, 2 processes, upstream code paths only (no coded tensors with the cache).
+- BQ1. BF16, experts in host memory (`-ngl 99 -cmoe`) with a cache of 2,048 MiB generates at 8-16 tokens/s: about 1.6 GB of experts per token if all miss, so the rate depends on the hit rate; not clearly above plain at 5 layers (13.48 in section 75) or x3 at 7 (15.23).
+- BQ2. A larger cache is faster: 2,560 MiB above 1,024 MiB by at least 20%.
+- BQ3. Q4_K_M with the cache passes Q4_K_M at its best layer count without it (-ngl 10, section 60) in generation.
+- BQ4. Same tokens as plain BF16 at -ngl 5 (the cache changes where experts are read, not the arithmetic of the CUDA products) on BF16.
