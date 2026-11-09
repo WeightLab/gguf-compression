@@ -2396,3 +2396,21 @@ Where v1 went wrong, and why v2 does not: on OLMoE coded, generation samples spr
 Checks on every run: GPU check 0 wrong (granite 169 tensors, Qwen3-1.7B 197, OLMoE's GPU layers 43); plain and coded tokens equal; KLD against the CPU with no alert (granite 0.00028 plain and 0.00044 coded; Qwen3-1.7B 0.000042 and 0.00006; OLMoE 0.000062 and 0.000094).
 
 Reading: on these six cases autotune v2 reaches the manual conclusions, including the two where the defaults were not the best (the expert floor, `mmv_bf16` on long rows), and it no longer takes noise for a gain where the manual work found none. Limits: one GPU here (sections 64-68 add four others, where it found the `mmv_bf16` and interleave defaults to change); it searches existing switches only (README).
+
+## 70. H100 NVL (Hopper, sm_90) on RunPod; the five rented GPUs together (2026-11-09)
+
+RunPod secure cloud (no community H100 or A100 with the requested settings at 00:01 UTC), H100 NVL 94 GB, driver 595.91.07, 144 host cores, $3.19/h, 34 minutes (the balance fell by $1.67 over the session; builds 511 and 501 s). Patch with the interleave on by default (section 68). Data in `results/pods/h100nvl_s/`.
+
+| model | plain gen d0 | reference gen | coded gen d0 (IL on) | IL off | coded / plain time |
+|---|---|---|---|---|---|
+| Qwen2.5-1.5B BF16 | 406.20 | 400.41 | 138.90 | 130.11 | 2.92x |
+| granite BF16 (MoE) | 660.25 | 637.83 | 257.85 | 256.75 | 2.56x |
+| Qwen2.5-1.5B Q4_K_M | 560.83 | 552.65 | - | - | - |
+
+Plain matches or passes the reference; `LLAMA_BF16_MMV=1` would cost 42% (239.50 against 412.91), `LLAMA_BF16_MMV_MOE=1` 25%. The interleave gains 6.3% on Qwen2.5 and 0.4% on granite here. GPU checks 0 wrong; same tokens.
+
+Not explained: granite coded prompts of 512 at depth 0 ran 1,100-3,602 tokens/s, rising within each round of 3 samples, while those at depth 4,096 (run after) held 6,784-6,907; on the other GPUs the two were within 2%. A warm-up in the per-expert prompt path (section 59: a host synchronisation and a buffer per call) is the hypothesis, not tested.
+
+All five rented GPUs, coded / plain generation time on Qwen2.5-1.5B BF16 with each GPU's defaults (interleave on where measured with it): GTX 1050 Ti (local) 0.948x of section 55's 1.28x, so about 1.22x; RTX 2000 Ada 1.29x; RTX A5000 1.85x; RTX A6000 1.86x (without the interleave); RTX 5090 2.17x; H100 NVL 2.92x. The more memory bandwidth, the larger the coded cost: the exponent decode sets the coded time there (LLAMACPP_MARGINS.md).
+
+Session cost: balance $10.38 at the start, $7.41 after this pod ($2.97 for six pods; one ran nothing: the first RTX 4090, created without a published ssh port, $0.18).

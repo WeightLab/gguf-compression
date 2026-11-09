@@ -2191,3 +2191,10 @@ Results BK (2026-11-09, RESULTS.md section 69; `round49/gen64/`).
 - BK2: held. 0.681x.
 - BK3: held. Qwen3-1.7B plain kept the defaults (`LLAMA_BF16_MMV=1` 18.20 against 24.59); coded interleave default 19.82, `=1` 19.83, `=0` 18.54.
 
+Results BG (2026-11-09, RESULTS.md sections 64, 66, 67, 68, 70; GPUs run: RTX A6000, RTX 2000 Ada, RTX 5090, RTX A5000, H100 NVL; the RTX 4090 and A100 had no stock with the requested settings).
+- BG1: held. Both builds on sm_86, sm_89, sm_120, sm_90; GPU checks 0 wrong on every GPU for Qwen2.5 and granite.
+- BG2: half. Coded / plain 1.29x (2000 Ada), 1.85-1.86x (A5000, A6000), 2.17x (5090) in 1.2-2.5; H100 NVL 2.92x, above.
+- BG3: half. Q4_K_M 0.97-1.02x the reference's rate (held); BF16 plain with the defaults of the time 0.76x the reference's rate on the A6000 (missed: our `mmv_bf16` was on everywhere; the default changed after it, and later GPUs matched the reference).
+- BG4: held on the A6000 (`LLAMA_BF16_MMV=0`, 0.763x), the 2000 Ada, 5090 and A5000 (`LLAMA_IDX8_SM_IL=1`, 0.918-0.955x); missed on the H100 NVL, where the defaults were already the chosen ones.
+- BG5: held. A6000 about $0.28, 2000 Ada $0.32, 5090 $0.28, A5000 $0.19 (no 4090 ran); H100 NVL $1.67 was not in the prediction.
+
