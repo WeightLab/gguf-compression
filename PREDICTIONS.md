@@ -2268,3 +2268,13 @@ The author chose x3 as the default (2026-11-09): `LLAMA_IDX8_X3` is on with `LLA
 - BO2. OLMoE x3 GPU check with `-ngl 2`: 0 wrong.
 - BO3. With the new allocator coded OLMoE holds its rate at 2 or more layers beyond section 59's 7 at depth 0 (falls no earlier than 9 layers), for idx8 and x3.
 - BO4. The best coded generation at depth 0 passes plain's best (14.88 tokens/s at `-ngl 5`, section 58): 15.5-20 tokens/s, x3 above idx8.
+
+
+## BP. mixed-precision-quantization's files on a rented Ampere GPU (2026-11-09, before the run)
+
+The author asked (2026-11-09) to run the mixed files we proposed on a rented GPU. `results/pods/pod_run_mix.sh` on an RTX A5000 (secure cloud), patch at the commit of this entry's run (x3 default). Qwen3-0.6B files from mixed-precision-quantization's `work/` (sessions K, L, N, QAT runs 3-4; SHA-256 in the pod's `sha256.txt`) and llama.cpp's files from `work/llamacpp_m3/`. KLD of each file against the BF16 file on the same GPU (`llama-perplexity -c 512 -b 512`, all chunks of C1p.txt, our build); speed `llama-bench -p 512 -n 128 -r 3 -fa 1`, our build and the reference build; the files with BF16 tensors also as idx8 files kept coded (x3, and idx8 with `LLAMA_IDX8_X3=0`).
+- BP1. Coded checks: 0 wrong on all six coded files (five mixed, model-bf16).
+- BP2. Each of our files has a lower mean KLD than llama.cpp's file of the same or larger size: the Q8_0-size files (k_Q8_0_k-bf16, m_l_Q8_0_k-bf16_emb and its QAT twin) below Q8_0; the Q6_K-size pair below Q6_K-imat-defemb; the Q4_K_M-size files (pair and k_Q4_K_M_k-exact) below Q4_K_M-imat-defemb; n_4.00 below Q3_K_S-imat-defemb. Each QAT file below its untuned twin.
+- BP3. Our build and the reference build give the same KLD on each file within 10% (no kernel of ours runs on quantized types off Pascal).
+- BP4. Quantized files: our build's rates within 0.95-1.05 of the reference's. Mixed files coded (x3) against uncoded, generation time 1.00-1.30x; model-bf16 coded / plain 1.2-2.0x (section 68: idx8 1.85x; x3 removes about a quarter of the coded time).
+- BP5. Session cost under $0.60.
