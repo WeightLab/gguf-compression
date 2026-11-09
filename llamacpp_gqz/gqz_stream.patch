@@ -148,6 +148,26 @@ index ffbcba366..ef265f64e 100644
          } else {
              // similar to ggml_backend_compare_graph_backend
              for (int j0 = 0; j0 < split->graph.n_nodes; j0++) {
+diff --git a/ggml/src/ggml-cuda/common.cuh b/ggml/src/ggml-cuda/common.cuh
+index fea1cf9c4..90c4b8ee4 100644
+--- a/ggml/src/ggml-cuda/common.cuh
++++ b/ggml/src/ggml-cuda/common.cuh
+@@ -1516,6 +1516,15 @@ struct ggml_backend_cuda_context {
+ 
+     ggml_cuda_stream_context concurrent_stream_context;
+ 
++    // LLAMA_Q8_REUSE: q8_1 copies of mmvq inputs, reused within one graph evaluation (idea from tandem.cpp's GGML_CUDA_Q8_CACHE, ATTRIBUTION.md)
++    struct q8_reuse_entry { const void * base = nullptr; const void * data = nullptr; int64_t ne[4] = {0}; size_t nb[4] = {0}; uint64_t epoch = 0; };
++    static constexpr int    Q8_REUSE_N    = 4;
++    static constexpr size_t Q8_REUSE_SIZE = 4u << 20; // bytes per entry; larger inputs are not kept
++    q8_reuse_entry q8_reuse[Q8_REUSE_N];
++    char *   q8_reuse_mem   = nullptr;
++    int      q8_reuse_next  = 0;
++    uint64_t q8_reuse_epoch = 1;
++
+     ~ggml_backend_cuda_context();
+ 
+     cudaStream_t stream(int device, int stream) {
 diff --git a/ggml/src/ggml-cuda/fattn-common.cuh b/ggml/src/ggml-cuda/fattn-common.cuh
 index 41d948335..8d2dffae6 100644
 --- a/ggml/src/ggml-cuda/fattn-common.cuh
@@ -331,7 +351,7 @@ index bd4a7710f..3696a8a96 100644
          if (use_gqa_opt && gqa_ratio % 8 == 0) {
              launch_fattn_tile_switch_ncols1<DKQ, DV, 8, use_logit_softcap>(ctx, dst);
 diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
-index 2eb5e203e..e4d1a7a1e 100644
+index 2eb5e203e..04855f8d3 100644
 --- a/ggml/src/ggml-cuda/ggml-cuda.cu
 +++ b/ggml/src/ggml-cuda/ggml-cuda.cu
 @@ -4,6 +4,7 @@
@@ -350,7 +370,17 @@ index 2eb5e203e..e4d1a7a1e 100644
  #include <charconv>
  #include <cinttypes>
  #include <condition_variable>
-@@ -830,6 +832,7 @@ static void ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
+@@ -744,6 +746,9 @@ ggml_backend_cuda_context::~ggml_backend_cuda_context() {
+     if (copy_event != nullptr) {
+         CUDA_CHECK(cudaEventDestroy(copy_event));
+     }
++    if (q8_reuse_mem != nullptr) {
++        CUDA_CHECK(cudaFree(q8_reuse_mem));
++    }
+     for (int i = 0; i < GGML_CUDA_MAX_DEVICES; ++i) {
+         for (int j = 0; j < GGML_CUDA_MAX_STREAMS; ++j) {
+             if (streams[i][j] != nullptr) {
+@@ -830,6 +835,7 @@ static void ggml_backend_cuda_buffer_set_tensor(ggml_backend_buffer_t buffer, gg
  }
  
  static void ggml_backend_cuda_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
@@ -358,7 +388,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      ggml_backend_cuda_buffer_context * ctx = (ggml_backend_cuda_buffer_context *) buffer->context;
  
      ggml_cuda_set_device(ctx->device);
-@@ -858,6 +861,7 @@ static void ggml_backend_cuda_buffer_get_tensor_2d(ggml_backend_buffer_t buffer,
+@@ -858,6 +864,7 @@ static void ggml_backend_cuda_buffer_get_tensor_2d(ggml_backend_buffer_t buffer,
  }
  
  static bool ggml_backend_cuda_buffer_cpy_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * src, ggml_tensor * dst) {
@@ -366,7 +396,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      if (ggml_backend_buffer_is_cuda(src->buffer)) {
          ggml_backend_cuda_buffer_context * src_ctx = (ggml_backend_cuda_buffer_context *)src->buffer->context;
          ggml_backend_cuda_buffer_context * dst_ctx = (ggml_backend_cuda_buffer_context *)dst->buffer->context;
-@@ -1494,6 +1498,16 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
+@@ -1494,6 +1501,16 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
      bool is_src0_cont_2 = ggml_is_contiguous_2(src0);
      bool is_src1_cont_2 = ggml_is_contiguous_2(src1);
  
@@ -383,7 +413,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      if (src0->type == compute_type) {
          src0_ptr = (const cuda_t *) src0->data;
      } else {
-@@ -1587,6 +1601,8 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
+@@ -1587,6 +1604,8 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
      const int64_t r2 = ne12/ne02;
      const int64_t r3 = ne13/ne03;
  
@@ -392,7 +422,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      // Theoretically cublasGemmStridedBatchedEx would always work, even for a single matrix.
      // However, for some old NVIDIA and AMD GPUs the strided/Ex GEMM is much slower,
      //     probably because the internal kernel selection logic is suboptimal.
-@@ -1662,6 +1678,8 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
+@@ -1662,6 +1681,8 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
                  CUBLAS_GEMM_DEFAULT_TENSOR_OP));
      }
  
@@ -401,7 +431,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      // Convert output back to F32 if needed
      if (cu_data_type != CUDA_R_32F) {
          const to_fp32_cuda_t to_fp32_cuda = ggml_get_to_fp32_cuda(traits::ggml_type_val);
-@@ -1845,6 +1863,9 @@ static bool ggml_cuda_should_fuse_mul_mat(const ggml_tensor * ffn_up,
+@@ -1845,6 +1866,9 @@ static bool ggml_cuda_should_fuse_mul_mat(const ggml_tensor * ffn_up,
  }
  
  static bool ggml_cuda_should_fuse_mul_mat_vec_f(const ggml_tensor * tensor) {
@@ -411,7 +441,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      ggml_tensor *       src0 = tensor->src[0];
      ggml_tensor *       src1 = tensor->src[1];
      const ggml_tensor * dst  = tensor;
-@@ -1956,6 +1977,13 @@ static bool ggml_cuda_match_shared_expert(const ggml_cgraph * graph, int routed_
+@@ -1956,6 +1980,13 @@ static bool ggml_cuda_match_shared_expert(const ggml_cgraph * graph, int routed_
  static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
      GGML_TENSOR_BINARY_OP_LOCALS
  
@@ -425,7 +455,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      if (ggml_cuda_op_mul_mat_use_fwht(dst) && ggml_cuda_op_fwht(ctx, src1, dst)) {
          return;
      }
-@@ -2014,6 +2042,11 @@ static bool ggml_cuda_mul_mat_id_needs_sync(const ggml_tensor * dst, const int c
+@@ -2014,6 +2045,11 @@ static bool ggml_cuda_mul_mat_id_needs_sync(const ggml_tensor * dst, const int c
      const ggml_tensor * src0 = dst->src[0];
      const ggml_tensor * src1 = dst->src[1];
  
@@ -437,7 +467,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      if (src1->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32) {
          return true;
      }
-@@ -2047,12 +2080,22 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor *
+@@ -2047,12 +2083,22 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor *
      GGML_ASSERT(src1->type == GGML_TYPE_F32);
      GGML_ASSERT(dst->type  == GGML_TYPE_F32);
  
@@ -461,7 +491,7 @@ index 2eb5e203e..e4d1a7a1e 100644
          static_assert(MMVQ_MAX_BATCH_SIZE == MMVF_MAX_BATCH_SIZE);
          if (ne2 <= MMVQ_MAX_BATCH_SIZE) {
              if (ggml_is_quantized(src0->type)) {
-@@ -2081,7 +2124,7 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor *
+@@ -2081,7 +2127,7 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor *
      }
  
      // note: this path should not be reached when recording CUDA graphs, because it requires stream synchronization
@@ -470,7 +500,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      cudaStream_t stream = ctx.stream();
  
      GGML_ASSERT(nb12 % nb11 == 0);
-@@ -2143,6 +2186,10 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor *
+@@ -2143,6 +2189,10 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor *
  
      char * src1_data_cur = (char *) src1_sorted.ptr;
      char *  dst_data_cur = (char *)  dst_sorted.ptr;
@@ -481,7 +511,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      for (int64_t i02 = 0; i02 < ne02; ++i02) {
          if (tokens_per_expert[i02] == 0) {
              continue;
-@@ -2154,6 +2201,10 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor *
+@@ -2154,6 +2204,10 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor *
          src0_slice.op       = GGML_OP_VIEW;
          src0_slice.view_src = dst->src[0]; // non-const pointer to src0
          src0_slice.data     = (char *) src0->data + i02*nb02;
@@ -492,7 +522,7 @@ index 2eb5e203e..e4d1a7a1e 100644
  
          ggml_tensor src1_slice;
          memset(&src1_slice, 0, sizeof(src1_slice));
-@@ -2588,6 +2639,7 @@ static void ggml_backend_cuda_set_tensor_async(ggml_backend_t backend, ggml_tens
+@@ -2588,6 +2642,7 @@ static void ggml_backend_cuda_set_tensor_async(ggml_backend_t backend, ggml_tens
  }
  
  static void ggml_backend_cuda_get_tensor_async(ggml_backend_t backend, const ggml_tensor * tensor, void * data, size_t offset, size_t size) {
@@ -500,7 +530,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
      ggml_backend_buffer_t buf = tensor->view_src ? tensor->view_src->buffer : tensor->buffer;
  
-@@ -2619,6 +2671,7 @@ static void ggml_backend_cuda_get_tensor_2d_async(ggml_backend_t backend, const
+@@ -2619,6 +2674,7 @@ static void ggml_backend_cuda_get_tensor_2d_async(ggml_backend_t backend, const
  }
  
  static bool ggml_backend_cuda_cpy_tensor_async(ggml_backend_t backend_src, ggml_backend_t backend_dst, const ggml_tensor * src, ggml_tensor * dst) {
@@ -508,7 +538,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      ggml_backend_buffer_t buf_src = src->view_src ? src->view_src->buffer : src->buffer;
      ggml_backend_buffer_t buf_dst = dst->view_src ? dst->view_src->buffer : dst->buffer;
  
-@@ -2699,6 +2752,10 @@ static bool ggml_cuda_graph_debug_enabled() {
+@@ -2699,6 +2755,10 @@ static bool ggml_cuda_graph_debug_enabled() {
  static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
  
      bool use_cuda_graph = true;
@@ -519,7 +549,7 @@ index 2eb5e203e..e4d1a7a1e 100644
      // Loop over nodes in GGML graph to obtain info needed for CUDA graph
  
      for (int i = 0; i < cgraph->n_nodes; i++) {
-@@ -4686,8 +4743,41 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+@@ -4686,8 +4746,41 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                      continue;
                  }
  
@@ -561,7 +591,7 @@ index 2eb5e203e..e4d1a7a1e 100644
                  if (nodes_to_skip != 0) {
  #ifdef GGML_CUDA_DEBUG
                      const int last_fused = i + nodes_to_skip;
-@@ -4720,6 +4810,10 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
+@@ -4720,6 +4813,10 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                      GGML_LOG_ERROR("%s: op not supported %s (%s)\n", __func__, node->name, ggml_op_name(node->op));
                  }
                  GGML_ASSERT(ok);
@@ -572,7 +602,7 @@ index 2eb5e203e..e4d1a7a1e 100644
  
                  if (!is_concurrent_event_active) {
                      try_launch_concurrent_event(node);
-@@ -4781,11 +4875,68 @@ static bool ggml_cuda_graph_set_enabled(ggml_backend_cuda_context * cuda_ctx, co
+@@ -4781,10 +4878,68 @@ static bool ggml_cuda_graph_set_enabled(ggml_backend_cuda_context * cuda_ctx, co
  }
  #endif // USE_CUDA_GRAPH
  
@@ -625,7 +655,8 @@ index 2eb5e203e..e4d1a7a1e 100644
      ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
  
      ggml_cuda_set_device(cuda_ctx->device);
- 
++    cuda_ctx->q8_reuse_epoch++; // LLAMA_Q8_REUSE: copies live for one evaluation
++
 +    static bool gqz_keepalive_done = false;
 +    if (!gqz_keepalive_done) {
 +        gqz_keepalive_done = true;
@@ -637,10 +668,9 @@ index 2eb5e203e..e4d1a7a1e 100644
 +        bench_done = true;
 +        gqz_bench(cuda_ctx->stream());
 +    }
-+
+ 
      bool use_cuda_graph             = false;
      bool cuda_graph_update_required = false;
-     const void * graph_key = nullptr;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
 index 000000000..04fad020f
@@ -4911,7 +4941,7 @@ index 33449f905..7f21a0404 100644
      GGML_ASSERT(args.nsamples_y  % args.nsamples_x  == 0);
      const int channel_ratio = args.nchannels_y / args.nchannels_x;
 diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
-index 930f1adc4..ffcde8e2a 100644
+index 930f1adc4..ef0b96852 100644
 --- a/ggml/src/ggml-cuda/mmvq.cu
 +++ b/ggml/src/ggml-cuda/mmvq.cu
 @@ -4,7 +4,12 @@
@@ -5100,6 +5130,64 @@ index 930f1adc4..ffcde8e2a 100644
  }
  static void mul_mat_vec_q_switch_type(
          const void * vx, const ggml_type type_x, const void * vy, const int32_t * ids, const ggml_cuda_mm_fusion_args_device fusion, float * dst,
+@@ -1549,12 +1650,45 @@ void ggml_cuda_mul_mat_vec_q(
+     }
+ 
+     const int64_t ne10_padded = GGML_PAD(ne10, MATRIX_ROW_PADDING);
+-    ggml_cuda_pool_alloc<char> src1_q8_1(ctx.pool(), ne13*ne12 * ne11*ne10_padded * sizeof(block_q8_1)/QK8_1);
+-    {
++    // LLAMA_Q8_REUSE (default off): an input already quantized in this evaluation (same base tensor, address, shape, strides) is not quantized again
++    const size_t q8_size = ne13*ne12 * ne11*ne10_padded * sizeof(block_q8_1)/QK8_1;
++    // off with GGML_CUDA_GRAPH_OPT=1: products may then run on other streams, before the copy they would reuse is written
++    static const bool q8_reuse = getenv("LLAMA_Q8_REUSE") && atoi(getenv("LLAMA_Q8_REUSE")) != 0 && !(getenv("GGML_CUDA_GRAPH_OPT") && atoi(getenv("GGML_CUDA_GRAPH_OPT")) == 1);
++    ggml_cuda_pool_alloc<char> src1_q8_1(ctx.pool());
++    char * q8_d = nullptr;
++    bool q8_hit = false;
++    if (q8_reuse && q8_size <= ggml_backend_cuda_context::Q8_REUSE_SIZE) {
++        if (ctx.q8_reuse_mem == nullptr) {
++            CUDA_CHECK(cudaMalloc(&ctx.q8_reuse_mem, ggml_backend_cuda_context::Q8_REUSE_N * ggml_backend_cuda_context::Q8_REUSE_SIZE));
++        }
++        const ggml_tensor * base = src1;
++        while (base->view_src) { base = base->view_src; }
++        int slot = -1;
++        for (int i = 0; i < ggml_backend_cuda_context::Q8_REUSE_N; ++i) {
++            const auto & e = ctx.q8_reuse[i];
++            if (e.epoch == ctx.q8_reuse_epoch && e.base == base && e.data == src1->data &&
++                memcmp(e.ne, src1->ne, sizeof(e.ne)) == 0 && memcmp(e.nb, src1->nb, sizeof(e.nb)) == 0) {
++                slot = i;
++                q8_hit = true;
++                break;
++            }
++        }
++        if (slot < 0) {
++            slot = ctx.q8_reuse_next;
++            ctx.q8_reuse_next = (ctx.q8_reuse_next + 1) % ggml_backend_cuda_context::Q8_REUSE_N;
++            auto & e = ctx.q8_reuse[slot];
++            e.base = base; e.data = src1->data; e.epoch = ctx.q8_reuse_epoch;
++            memcpy(e.ne, src1->ne, sizeof(e.ne)); memcpy(e.nb, src1->nb, sizeof(e.nb));
++        }
++        q8_d = ctx.q8_reuse_mem + (size_t) slot * ggml_backend_cuda_context::Q8_REUSE_SIZE;
++    } else {
++        q8_d = src1_q8_1.alloc(q8_size);
++    }
++    if (!q8_hit) {
+         const int64_t s11 = src1->nb[1] / ts_src1;
+         const int64_t s12 = src1->nb[2] / ts_src1;
+         const int64_t s13 = src1->nb[3] / ts_src1;
+-        quantize_row_q8_1_cuda(src1_d, nullptr, src1_q8_1.get(), src0->type, ne10, s11, s12, s13, ne10_padded, ne11, ne12, ne13, stream);
++        quantize_row_q8_1_cuda(src1_d, nullptr, q8_d, src0->type, ne10, s11, s12, s13, ne10_padded, ne11, ne12, ne13, stream);
+     }
+ 
+     const int64_t s01 = src0->nb[1] / ts_src0;
+@@ -1580,7 +1714,7 @@ void ggml_cuda_mul_mat_vec_q(
+     const int64_t ids_stride = ids ? ids->nb[1] / ggml_type_size(ids->type) : 0;
+ 
+     mul_mat_vec_q_switch_type(
+-        src0->data, src0->type, src1_q8_1.get(), ids_d, fusion_local, dst_d, ne00,
++        src0->data, src0->type, q8_d, ids_d, fusion_local, dst_d, ne00,
+         ne01,              ncols_dst,     s01, stride_col_y,     stride_col_dst,
+         ne02, nchannels_y, nchannels_dst, s02, stride_channel_y, stride_channel_dst,
+         ne03,              ne3,           s03, s13,              s3,               ids_stride, stream);
 diff --git a/ggml/src/ggml-cuda/quantize.cu b/ggml/src/ggml-cuda/quantize.cu
 index ea089a8c6..18353882d 100644
 --- a/ggml/src/ggml-cuda/quantize.cu
