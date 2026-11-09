@@ -1,0 +1,8 @@
+Transcribed from terminal output (weaker evidence than a data file), 2026-11-09, repo commit 406248c, GTX 1050 Ti.
+Check that the per-GPU default of LLAMA_IDX8_X3_COLS keeps 8 columns below Volta: nothing set,
+llama-batched-bench -m q15-idx8.gguf -c 4096 -npp 128 -ntg 64 -npl 1,4,8 -fa on, LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1. Build exit 0.
+| PP | TG | B | N_KV | T_PP s | S_PP t/s | T_TG s | S_TG t/s | T s | S t/s |
+| 128 | 64 | 1 | 192 | 0.373 | 343.37 | 2.393 | 26.75 | 2.766 | 69.43 |
+| 128 | 64 | 4 | 768 | 0.851 | 601.51 | 6.592 | 38.83 | 7.444 | 103.18 |
+| 128 | 64 | 8 | 1536 | 1.859 | 550.91 | 13.818 | 37.05 | 15.676 | 97.98 |
+Rates at 4 and 8 sequences match section 78's columns-on rates (38.26-38.28, 37.01-37.04), not columns-off (20.89-20.90, 26.01-26.03).
