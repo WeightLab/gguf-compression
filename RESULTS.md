@@ -2414,3 +2414,11 @@ Not explained: granite coded prompts of 512 at depth 0 ran 1,100-3,602 tokens/s,
 All five rented GPUs, coded / plain generation time on Qwen2.5-1.5B BF16 with each GPU's defaults (interleave on where measured with it): GTX 1050 Ti (local) 0.948x of section 55's 1.28x, so about 1.22x; RTX 2000 Ada 1.29x; RTX A5000 1.85x; RTX A6000 1.86x (without the interleave); RTX 5090 2.17x; H100 NVL 2.92x. The more memory bandwidth, the larger the coded cost: the exponent decode sets the coded time there (LLAMACPP_MARGINS.md).
 
 Session cost: balance $10.38 at the start, $7.41 after this pod ($2.97 for six pods; one ran nothing: the first RTX 4090, created without a published ssh port, $0.18).
+
+## 71. The exponent decode is half of the coded time (2026-11-09)
+
+GTX 1050 Ti, repo commit 78d3d06, `results/generation/run_bl.sh`. Predictions BL1-BL2. Data in `results/generation/round49/gen65/`. A measurement build (`mm_libs/nodecode`, wrong output by design): in `v3g16_body` the exponent decode loop is replaced by a constant exponent and no exponent word is read; the sign/mantissa loads (interleaved), products and sums are unchanged. Its time is the floor a free decode would reach.
+
+`llama-gqz-prof -np 32 -n 64 -r 3`, 2 processes, ms per generated token (ranges): Qwen2.5-1.5B plain BF16 39.344-39.555, coded 51.296-51.549, no decode 24.966-25.095; granite coded 15.746-15.935, no decode 9.317-9.432.
+
+No decode / coded: 0.487x (Qwen2.5) and 0.590x (granite); no decode / plain: 0.635x (Qwen2.5). On this GPU the exponent decode is about half of the coded time, and the rest of the coded kernel is faster than plain BF16 (it reads 1 byte per weight where plain reads 2, plus the exponent stream). Sections 64-70 show the coded cost growing with memory bandwidth, so the decode share is larger still on those GPUs (not measured there).

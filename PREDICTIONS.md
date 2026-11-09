@@ -2204,3 +2204,8 @@ Results BG (2026-11-09, RESULTS.md sections 64, 66, 67, 68, 70; GPUs run: RTX A6
 A measurement build (`mm_libs/nodecode`, not a product): in `v3g16_body` the exponent decode loop writes a constant exponent and reads no exponent words; everything else (sign/mantissa loads, interleaved, products, sums) unchanged. Its output is wrong by design; only its time is used, as the floor any faster decode could reach. `run_bl.sh`, GTX 1050 Ti, Qwen2.5-1.5B and granite coded generation (`llama-gqz-prof`, 2 processes).
 - BL1. No-decode / normal coded generation time: 0.55-0.80x on Qwen2.5-1.5B (the decode is 20-45% of the coded time on this GPU) and on granite.
 - BL2. No-decode Qwen2.5 coded generation within 0.85-1.15x of plain BF16 generation with our `mmv_bf16` (the remaining kernel reads 1 byte per weight against 2 but has the same structure).
+
+Results BL (2026-11-09, RESULTS.md section 71; `round49/gen65/`).
+- BL1: missed. No decode / coded 0.487x (Qwen2.5) and 0.590x (granite): the decode is 41-51% of the coded time, more than the predicted 20-45% on Qwen2.5.
+- BL2: missed. No-decode coded 0.635x plain, not 0.85-1.15x: reading half the bytes pays when there is nothing to decode.
+
