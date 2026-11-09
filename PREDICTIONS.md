@@ -2220,3 +2220,6 @@ Results BL (2026-11-09, RESULTS.md section 71; `round49/gen65/`).
 - BM4. granite generation, x3 / idx8 coded time 0.65-0.85x.
 - BM5. Prompts of 512: x3 time 0.90-1.00x of idx8 coded (the slot decode is a smaller part of a prompt).
 - BM6. Load time longer than idx8 coded (host decode and transcode), under 2x.
+
+Note 2026-11-09, after BM1-BM6 ran and before this test: Qwen3-1.7B x3 generated at 433 ms per token (idx8 54 ms). With 14 layers on the GPU x3 is faster than idx8 (Kcur 105 against 120 us per call), so the hypothesis is device memory spilling to host memory under WSL: memory used rose 334 MiB over idx8 for a store 48 MiB larger at 14 layers. Suspected cause: the store allocator abandons the free tail of its 16 MiB block whenever a request does not fit.
+- BM7. With requests of 4 MiB or more allocated on their own (`LLAMA_GQZ_STORE_BLOCKS=1` keeps the old rule): the reserved bytes of the store fall by at least 200 MiB on Qwen3-1.7B x3; x3 with every layer on the GPU then generates under 50 ms per token, faster than idx8, with the same tokens.
