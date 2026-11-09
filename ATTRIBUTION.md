@@ -30,3 +30,8 @@ Revisions and SHA-256 of the files used: `results/model_sha256.txt`, `METHODOLOG
 - **Qwen3-1.7B** ([Qwen/Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B)), revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e, Apache 2.0 (model card and `LICENSE`), read 2026-11-08; section 56. Not redistributed.
 - **OLMoE-1B-7B-0125-Instruct** ([allenai/OLMoE-1B-7B-0125-Instruct](https://huggingface.co/allenai/OLMoE-1B-7B-0125-Instruct)), revision b89a7c4bc24fb9e55ce2543c9458ce0ca5c4650e, Apache 2.0 (model card), read 2026-11-08; section 56. Not redistributed.
 - **idx8-kernels** (our repo, WeightLab): `FusedMoE` in `cuda/kernels.py`, the idea of picking experts on the GPU in one launch, reused for `fused_moe_idx8_v3g16` (section 57).
+
+## Read for review, nothing taken
+
+- **tandem.cpp** ([ewhacc/tandem.cpp](https://github.com/ewhacc/tandem.cpp)), read at commit e1acb8877bfcf92b4ae7c9f0e0f1d896dbf6c683, MIT, "Copyright (c) 2026 ewhacc", read 2026-11-09. Reviewed in RESULTS.md section 76; no code or idea used yet. Ideas listed there as candidates (q8_1 activation reuse, vector kernels to 8 columns, expert deduplication, graphs per shape) are tandem.cpp's; if any is tried, it is credited here.
+- **ITLAB**, "tandem.cpp on AMD: we ported it, but it didn't win" (2026-11-07) and "llama.cpp b12191 vs tandem.cpp expert cache on AMD" (2026-11-08), [itlab.cl](https://itlab.cl/en/tandem-cpp-on-amd-port-rx-9070-xt/), read 2026-11-09: the only independent measurements of tandem.cpp found; their numbers are quoted in section 76.

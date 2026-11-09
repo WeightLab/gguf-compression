@@ -1,0 +1,18 @@
+2026-11-09T09:48:28Z repo commit d7b6536, llama.cpp 8f97d82da + gqz_stream.patch, sm_61; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB; RAM total 23 GiB, available 22 GiB
+columns: | PP | TG | B | N_KV | T_PP s | S_PP t/s | T_TG s | S_TG t/s | T s | S t/s |
+BF16 cache load mode: -lm none (available 22 GiB)
+bb plain_ngl5_r1: exit 0, max mem 3901 MiB, | 512 | 128 | 1 | 640 | 3.202 | 159.89 | 9.342 | 13.70 | 12.544 | 51.02 | 
+bb x3_ngl7_r1: exit 0, max mem 3953 MiB, | 512 | 128 | 1 | 640 | 3.279 | 156.15 | 10.054 | 12.73 | 13.333 | 48.00 | 
+bb cache1024_r1: exit 0, max mem 2458 MiB, | 512 | 128 | 1 | 640 | 2.954 | 173.35 | 36.314 | 3.52 | 39.267 | 16.30 | 
+bb cache2048_r1: exit 0, max mem 3479 MiB, | 512 | 128 | 1 | 640 | 2.581 | 198.34 | 22.392 | 5.72 | 24.974 | 25.63 | 
+bb cache2560_r1: exit 0, max mem 3867 MiB, | 512 | 128 | 1 | 640 | 4.835 | 105.89 | 17.957 | 7.13 | 22.792 | 28.08 | 
+bb q4_ngl10_r1: exit 0, max mem 2758 MiB, | 512 | 128 | 1 | 640 | 0.812 | 630.46 | 3.032 | 42.22 | 3.844 | 166.49 | 
+bb q4_cache2048_r1: exit 0, max mem 2812 MiB, | 512 | 128 | 1 | 640 | 0.867 | 590.66 | 2.850 | 44.92 | 3.716 | 172.21 | 
+bb plain_ngl5_r2: exit 0, max mem 3900 MiB, | 512 | 128 | 1 | 640 | 3.057 | 167.49 | 9.154 | 13.98 | 12.210 | 52.41 | 
+bb x3_ngl7_r2: exit 0, max mem 3952 MiB, | 512 | 128 | 1 | 640 | 3.815 | 134.21 | 10.264 | 12.47 | 14.079 | 45.46 | 
+bb cache1024_r2: exit 0, max mem 2459 MiB, | 512 | 128 | 1 | 640 | 2.658 | 192.61 | 36.040 | 3.55 | 38.698 | 16.54 | 
+bb cache2048_r2: exit 0, max mem 3479 MiB, | 512 | 128 | 1 | 640 | 2.706 | 189.19 | 21.972 | 5.83 | 24.678 | 25.93 | 
+bb cache2560_r2: exit 0, max mem 3866 MiB, | 512 | 128 | 1 | 640 | 2.944 | 173.94 | 17.907 | 7.15 | 20.851 | 30.69 | 
+bb q4_ngl10_r2: exit 0, max mem 2760 MiB, | 512 | 128 | 1 | 640 | 0.799 | 640.61 | 3.068 | 41.72 | 3.867 | 165.49 | 
+bb q4_cache2048_r2: exit 0, max mem 2813 MiB, | 512 | 128 | 1 | 640 | 0.804 | 636.74 | 2.715 | 47.14 | 3.520 | 181.84 | 
+BQ2_DONE

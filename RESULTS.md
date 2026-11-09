@@ -2548,3 +2548,44 @@ GTX 1050 Ti, repo commit bf9f897, `results/generation/run_bo.sh`, SM clock media
 From 8 layers both fall to 38-41 tokens/s in prompts and 3.4-6.0 in generation (`run_bo.log`). The new allocator reserves within 1% of what it uses, but one OLMoE layer coded is about 560 MiB (x3) or 540 (idx8) of store, so 7 layers fill the 4 GiB with the output matrix, KV cache and buffers: the limit of sections 58-59 was the layers' size, not the allocator's waste. The best coded generation at depth 0, x3 at 7 layers (15.23±1.30), is above plain's best of this run (13.48±1.19 at 5 layers) and section 58's 14.88, within the spreads.
 
 Predictions: BO1 held. BO2 held. BO3 missed: the fall comes at 8 layers for both forms (x3 at depth 4,096 already at 7), not 9 or more. BO4 half: 15.23 is above plain's best but under the predicted 15.5-20, and x3 is above idx8 at 7 layers but not at 6.
+
+
+## 76. Review of tandem.cpp, and llama.cpp's own expert cache on OLMoE (2026-11-09)
+
+The author asked (2026-11-09) for a review of tandem.cpp, as with the forks of section 45: what it claims, whether the claims hold, and what could be useful here. Read, not run: [ewhacc/tandem.cpp](https://github.com/ewhacc/tandem.cpp) at commit e1acb88 (2026-11-03), MIT (ATTRIBUTION.md), a patch (`tandem.patch`, 8,731 lines over 35 files) on llama.cpp f5222f25c (2026-10-28). Independent measurements read: ITLAB's two posts of 2026-11-07 and 2026-11-08 (ATTRIBUTION.md). Nothing of tandem.cpp was built or run here.
+
+**What it is.** A patch for MoE models whose experts do not fit the GPU, single user, decode first. The experts stay in host memory; the free GPU memory holds a cache of recently used experts. Its own README states the base: llama.cpp already has that cache (`llama-moe-cache.h` exists before the patch; it is also in our base 8f97d82da, `--moe-cache-mib` with `-cmoe`). tandem.cpp adds: the CPU computing a measured share of the missed experts while the GPU runs the cached ones (Strata's split rule, credited in its README), a lookahead prefetch from the next layer's router, a "doorbell" handing the selected experts to a host thread, pinned copies of the experts, and a set of defaults switched on at start. About 2,600 of the added lines are the cache; much of the rest is specific to Qwen3.8 (gated delta net, hyper-connections, per-layer embeddings, MTP).
+
+**The claims.** Headline: Qwen3.8-Flash-Next IQ3_S with MTP, i5-12400F and RTX 4090, 97.3 against llama.cpp's 29.8 tokens/s (3.3x); 1.4-2.1x on other MoE models. Reading them against their own tables and the independent posts:
+- The 3.3x is against llama.cpp's default placement (`-fit on`: dense layers on the GPU, then whole layers' experts as they fit), not against llama.cpp's expert cache, which existed at the same base. The README's own Strata column (103.6 exact) is above tandem.cpp.
+- ITLAB, on an RX 9070 XT 16 GB with a port of tandem.cpp: tandem.cpp 45.45 tokens/s (5 runs, 34.96-53.43) against llama.cpp b12191's expert cache 32.56 (3 runs, 31.89-33.51), pinned memory on both: about 1.4x, not 3.3x, few runs, spreads that overlap at the low end; pinning helped both engines more than any other setting (about 30% and 36%). Since 2026-11-07 llama.cpp itself computes a share of missed experts on the CPU (PR #30966, `--moe-cache-cpu-share`); ITLAB found no clear gain from it with pinned memory.
+- The README says the results are the author's own; ITLAB reports the author saying in a video that they did not run all tests themselves, and that the AMD path was not ready. Not checked further.
+- Reported as a loss in its own table: DeepSeek-V4.1 from SSD 0.87x llama.cpp.
+So most of the 3.3x is the expert cache and MTP, both available in llama.cpp; tandem.cpp's own additions are worth about 1.4x in the one independent measurement found, on one AMD machine.
+
+**What could serve here** (read from the patch; hypotheses, none tested):
+1. `GGML_CUDA_Q8_CACHE`: llama.cpp quantizes the same activation to q8_1 once per product that reads it (Q, K, V; gate, up); tandem.cpp keeps up to 4 copies per graph evaluation, keyed on tensor, address and shape. It touches only quantized files; a few kernel launches fewer per layer. Cheap to try on the GTX 1050 Ti on the Q4_K_M and Q8_0 files.
+2. `GGML_CUDA_MMVF_MAX=8` and `GGML_CUDA_MOE_DEDUP`: vector kernels up to 8 columns for float weights, and an MoE kernel that reads each expert once for all the tokens that chose it. For us the analogue is a fused coded kernel for 2-8 columns: decode once, multiply by several vectors. That would make speculative decoding (MTP, drafts) and small batches pay the decode once; today a batch above one decodes each layer into the slot.
+3. The expert cache with coded experts: the cache holds about 1.4x more experts if they stay coded (x3 is 0.70 of BF16). Needs the cache to upload coded experts and the MoE kernel to read them from cache slots.
+4. CUDA graphs per batch shape (`GGML_CUDA_GRAPH_KEY_SHAPE`): our coded path turns graphs off (section 32), which section 74 suspects costs 1.2-1.4x on small models off Pascal. Not applicable on Pascal, which has no graphs here.
+Not useful here: the Qwen3.8-specific fusions, the server defaults, the SSD path.
+
+**llama.cpp's own cache on OLMoE** (prediction BQ; first attempt failed, see below). GTX 1050 Ti, 4 Ryzen 3 cores, `llama-batched-bench -c 1024 -npp 512 -ntg 128 -npl 1 -fa on`, `run_bq2.sh`, data `results/generation/round50/gen71/`.
+
+| configuration | GPU memory peak | prompt 512, tokens/s | generation 128, tokens/s |
+|---|---|---|---|
+| plain BF16 -ngl 5 | 3,900-3,901 MiB | 159.89, 167.49 | 13.70, 13.98 |
+| x3 coded -ngl 7 | 3,952-3,953 | 156.15, 134.21 | 12.73, 12.47 |
+| BF16, experts in host memory, cache 1,024 MiB | 2,458-2,459 | 173.35, 192.61 | 3.52, 3.55 |
+| same, cache 2,048 MiB | 3,479 | 198.34, 189.19 | 5.72, 5.83 |
+| same, cache 2,560 MiB | 3,866-3,867 | 105.89, 173.94 | 7.13, 7.15 |
+| Q4_K_M -ngl 10 | 2,758-2,760 | 630.46, 640.61 | 42.22, 41.72 |
+| Q4_K_M, experts in host memory, cache 2,048 MiB | 2,812-2,813 | 590.66, 636.74 | 44.92, 47.14 |
+
+Two runs each; BF16 cache runs with `-lm none` (22 GiB available). On this machine the cache loses in BF16 generation, 0.25-0.52x the rate of plain at 5 layers, and gains 1.07-1.13x on Q4_K_M, whose experts are a quarter of the bytes. Prompts gain 1.1-1.2x at 1,024-2,048 MiB. Our base has no CPU share of the misses, so every miss is an upload over PCIe from this 4-core desktop under WSL; the uploads were not timed. x3 at 7 layers measures 12.47-12.73 here against 15.23±1.30 with `llama-bench` in section 75: different tools and prompts, not reconciled.
+
+**First attempt failed:** `run_bq.sh` gave the cache flags to `llama-gqz-prof`, which has its own argument parser and exits on `-cmoe` (`round50/gen70/`); the rerun used `llama-batched-bench`. BQ4 (same tokens) was dropped with the change of tool.
+
+Predictions: BQ1 missed: 5.72-5.83 tokens/s at 2,048 MiB, under the predicted 8-16 (and under plain, as predicted). BQ2 held: 2,560 MiB generates 2.0x the rate of 1,024. BQ3 held: Q4_K_M with the cache 1.07-1.13x its rate at -ngl 10. BQ4 not tested.
+
+For the expert-cache idea of the review (item 3): on this GPU and CPU the cache only pays when experts are small; coded experts are 0.70 of BF16, still 2.6x Q4_K_M's bytes. Measured on one machine with no CPU share; tandem.cpp's and llama.cpp's newer CPU path were not tried.
