@@ -67,3 +67,5 @@ Niko1221/Strata at 146df3c, MIT, `bench/results/2026-10-12-p40-sm61-kernels/READ
 
 Checked here, nothing to do: `mmv_bf16` and the fused kernel in groups of 16 already load through the read-only path, `LDG.E.CI` (`round23/sass_clean_*.txt`), whose loss cost Strata half its speed on the P40. MoE routing, expert caches and draft heads do not apply to our path. Their warning that a card past its thermal limit loses clock does not fit our two levels, whose clock is constant (section 39).
 
+
+- **Coded weights at 2-8 tokens per step** (2026-11-09). *Done*, RESULTS.md section 78: the x3 kernel by 2-8 vectors decodes once per step; coded is 0.92-0.97x plain BF16 at 2-8 sequences on the GTX 1050 Ti (was 0.38-0.68x with the slot). Default on. Open: the same for idx8 tensors (x3 off) and for experts (MUL_MAT_ID with several tokens still takes the sorted path, one expert decoded at a time); prompts (batches above 8) still decode into the slot; other GPUs not measured.

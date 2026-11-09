@@ -2616,3 +2616,5 @@ GTX 1050 Ti, repo commit c9629a0, `results/generation/run_bs.sh`. Predictions BS
 Ratios on the means of the two runs. With columns off, a step of more than one token decodes every layer into the slot, so 2 sequences generate half the rate of 1. With the kernel, coded stays within 0.92-0.97x plain BF16 at 2-8 sequences, and passes it at 1 (1.06x). Prompts (128 tokens, batches above 8) are unchanged: they take the slot path either way (333-382 against 430-437 tokens/s for plain). One GPU, one model.
 
 Predictions: BS1 held (0 wrong; mutant caught). BS2 held (mean below 0.0001, same top 100%). BS3 half: 1.83x at 4 sequences, under the predicted 2x (2.48x at 2); within 0.7-1.3x plain held (0.92). BS4 held (1.00).
+
+**Default since 2026-11-09** (repo commit 12f7d69, `run_bt.sh`, `round50/gen74/`): `LLAMA_IDX8_X3_COLS` is on unless set to 0; autotune tries 0. With nothing set: 25.87, 32.23 and 38.70 tokens/s at 1, 2 and 4 sequences; with `=0`: 26.01, 12.91, 20.94, as in the table above.

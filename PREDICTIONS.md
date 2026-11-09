@@ -2344,3 +2344,6 @@ Results BS (2026-11-09, RESULTS.md section 78; `round50/gen73/`).
 
 `LLAMA_IDX8_X3_COLS` on by default (`=0` off), from section 78; autotune tries `0`. `run_bt.sh`, GTX 1050 Ti, Qwen2.5-1.5B coded, `llama-batched-bench -npl 1,2,4`.
 - BT1. With nothing set, the rates match section 78's columns-on rates within 3% (2 sequences about 31.8 tokens/s); with `=0`, its columns-off rates (about 12.8).
+
+Results BT (2026-11-09, RESULTS.md section 78; `round50/gen74/`).
+- BT1: held. Default 32.23 tokens/s at 2 sequences (section 78 on: 31.71-31.81, 1.3% above), `=0` 12.91 (12.79-12.81).
