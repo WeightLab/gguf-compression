@@ -2300,3 +2300,5 @@ Prompted by the review of tandem.cpp (the author asked, 2026-11-09): its headlin
 - BQ2. A larger cache is faster: 2,560 MiB above 1,024 MiB by at least 20%.
 - BQ3. Q4_K_M with the cache passes Q4_K_M at its best layer count without it (-ngl 10, section 60) in generation.
 - BQ4. Same tokens as plain BF16 at -ngl 5 (the cache changes where experts are read, not the arithmetic of the CUDA products) on BF16.
+
+Note BQ (2026-11-09, after the run; `round50/gen70/`): the cache runs did not run. `llama-gqz-prof` has its own argument parser and stopped with "unknown argument -cmoe" (exit 2) on every cache and Q4_K_M-cache run; the script assumed it took llama.cpp's common flags. BQ1-BQ4 are untested. The controls ran: OLMoE plain -ngl 5 64.9-66.7 ms per token, x3 -ngl 7 56.6-60.1 ms, same tokens; Q4_K_M -ngl 10 18.9-20.4 ms (one sample 40.9). To be repeated with a tool that takes the common flags.
