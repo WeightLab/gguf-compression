@@ -2393,3 +2393,9 @@ Results BV (2026-11-09, RESULTS.md section 80; `round50/gen75/`, `results/pods/r
 - BV6: held. 1.82x at 4.
 - BV7: missed. 1.23x.
 - BV8: held. About $0.44.
+
+
+## BW. The row kernel's defaults on the GTX 1050 Ti (2026-11-09, before the run)
+
+Patch at section 80's commit (row kernel from 4 columns below Volta, `LLAMA_IDX8_X3_COLS` default 8). `run_bw.sh`, nothing set.
+- BW1. Rates within 3% of section 80's: 2 sequences the old kernel's (`S_TG` about 32.9), 4 and 8 the row kernel's (about 41.8 and 60.7).
