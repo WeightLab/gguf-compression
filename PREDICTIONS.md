@@ -2332,3 +2332,9 @@ Results BR (2026-11-09, RESULTS.md section 77; `round50/gen72/`).
 - BR1: held. Same tokens on all five files.
 - BR2: not resolved. On and off ranges overlap on every file (spread about 1-3%).
 - BR3: held. The mutant changes the tokens on all five files.
+
+Results BS (2026-11-09, RESULTS.md section 78; `round50/gen73/`).
+- BS1: held. 0 wrong with 8 and 3 columns; mutant 1,349,437,074 and 1,028,131,376 wrong.
+- BS2: held. Mean KLD 0.000000, max 0.000055, same top 100%.
+- BS3: half. Columns on / off 1.83x at 4 sequences (predicted at least 2x; 2.48x at 2, 1.42x at 8); on / plain 0.92x, within 0.7-1.3.
+- BS4: held. 1.00x at 1 sequence.

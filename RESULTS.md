@@ -2597,3 +2597,22 @@ GTX 1050 Ti, repo commit fd4fae7, `results/generation/run_br.sh`. Predictions BR
 Same tokens on and off on all five files; the mutant (any copy of the evaluation reused whatever its key) changes them on all five. `llama-gqz-prof -np 32 -n 64 -r 3`, ms per generated token, rounds 0-2 of 2 processes, off / on: Qwen2.5-1.5B Q4_K_M 15.411-15.535 / 15.246-15.508; Q8_0 19.612-19.973 / 19.489-19.975; granite Q4_K_M 6.902-7.186 / 6.887-7.197; granite Q8_0 8.054-8.172 / 8.033-8.280; Qwen3-0.6B Q5_K_M 8.766-8.977 / 8.869-8.918. The ranges overlap on every file: no gain is resolved at this spread (about 1-3%). Kept off by default.
 
 Predictions: BR1 held. BR2: the prediction (0.97-1.00x) is not contradicted, but no gain is shown. BR3 held.
+
+## 78. x3 product by 2-8 vectors with one decode (2026-11-09)
+
+GTX 1050 Ti, repo commit c9629a0, `results/generation/run_bs.sh`. Predictions BS1-BS4. Data in `results/generation/round50/gen73/`. From the tandem.cpp review (section 76, idea 2). `LLAMA_IDX8_X3_COLS=1`: a MUL_MAT over an x3 tensor with 2-8 columns runs `fused_mmvf_x3_c<N>`, which decodes each block of 64 weights once and multiplies it by every column, instead of decoding the layer into the slot and calling llama.cpp's BF16 product. Qwen2.5-1.5B (x3 is the default form, section 75).
+
+**Exact.** Every weight through the kernel with 8 and with 3 columns (column j the basis vector c + j), against the host decode: 197 tensors, 1,543,569,408 weights, 0 wrong in both. The mutant (every column reads column 0) gives 1,349,437,074 and 1,028,131,376 wrong. KLD of columns on against off, `llama-perplexity` with batches of 4 tokens, 4 chunks of 512: mean 0.000000, max 0.000055, same top 100.000%.
+
+**Speed** (`llama-batched-bench -c 4096 -npp 128 -ntg 64 -npl 1,2,4,8 -fa on`; total generation tokens/s over all sequences, run 1 / run 2):
+
+| parallel sequences | plain BF16 | x3, columns off | x3, columns on | on / off | on / plain |
+|---|---|---|---|---|---|
+| 1 | 24.73 / 24.66 | 26.07 / 26.09 | 26.11 / 26.01 | 1.00 | 1.06 |
+| 2 | 33.64 / 33.60 | 12.81 / 12.79 | 31.71 / 31.81 | 2.48 | 0.94 |
+| 4 | 41.43 / 41.41 | 20.90 / 20.89 | 38.26 / 38.28 | 1.83 | 0.92 |
+| 8 | 37.98 / 38.03 | 26.01 / 26.03 | 37.04 / 37.01 | 1.42 | 0.97 |
+
+Ratios on the means of the two runs. With columns off, a step of more than one token decodes every layer into the slot, so 2 sequences generate half the rate of 1. With the kernel, coded stays within 0.92-0.97x plain BF16 at 2-8 sequences, and passes it at 1 (1.06x). Prompts (128 tokens, batches above 8) are unchanged: they take the slot path either way (333-382 against 430-437 tokens/s for plain). One GPU, one model.
+
+Predictions: BS1 held (0 wrong; mutant caught). BS2 held (mean below 0.0001, same top 100%). BS3 half: 1.83x at 4 sequences, under the predicted 2x (2.48x at 2); within 0.7-1.3x plain held (0.92). BS4 held (1.00).
