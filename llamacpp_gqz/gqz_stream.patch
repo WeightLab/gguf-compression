@@ -4012,10 +4012,10 @@ index 000000000..70e4d5ffa
 +}
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..acdb8b46f
+index 000000000..31e1b789a
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,648 @@
+@@ -0,0 +1,672 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -4028,6 +4028,7 @@ index 000000000..acdb8b46f
 +#include <cstdlib>
 +#include <cstring>
 +#include <numeric>
++#include <thread>
 +#include <unordered_map>
 +#include <vector>
 +
@@ -4169,9 +4170,21 @@ index 000000000..acdb8b46f
 +    uint32_t tlo = 0, thi = 0;
 +};
 +
++// runs f(t, i0, i1) over n items split across the host's threads
++template <typename F>
++void x3_parallel(size_t n, F f) {
++    const size_t nt = std::max<size_t>(1, std::min<size_t>(std::thread::hardware_concurrency(), (n + 1023) / 1024));
++    std::vector<std::thread> th;
++    for (size_t t = 0; t < nt; t++) th.emplace_back(f, t, n * t / nt, n * (t + 1) / nt);
++    for (auto & x : th) x.join();
++}
++
 +void x3_build(const uint16_t * w, size_t n_blocks, x3_form & o) {
++    const size_t nt = std::max(1u, std::thread::hardware_concurrency());
++    std::vector<std::vector<uint64_t>> part(nt, std::vector<uint64_t>(256, 0));
++    x3_parallel(n_blocks, [&](size_t t, size_t b0, size_t b1) { for (size_t i = b0 * 64; i < b1 * 64; i++) part[t][(w[i] >> 7) & 0xFF]++; });
 +    std::vector<uint64_t> cnt(256, 0);
-+    for (size_t i = 0; i < n_blocks * 64; i++) cnt[(w[i] >> 7) & 0xFF]++;
++    for (const auto & p : part) for (int e = 0; e < 256; e++) cnt[e] += p[e];
 +    std::vector<int> order(256);
 +    std::iota(order.begin(), order.end(), 0);
 +    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return cnt[a] > cnt[b]; });
@@ -4181,24 +4194,35 @@ index 000000000..acdb8b46f
 +    for (int k = 0; k < 7; k++) { tab[k] = (uint8_t) order[k]; code[order[k]] = (uint8_t) k; }
 +    memcpy(&o.tlo, tab, 4);
 +    memcpy(&o.thi, tab + 4, 4);
-+    const size_t nbp = (n_blocks + 31) / 32 * 32;
++    const size_t nbp = (n_blocks + 31) / 32 * 32, n_sb = nbp / 32;
 +    o.codes.assign(nbp * 6, 0);
-+    o.esc_off.assign(nbp / 32, 0);
-+    o.esc.clear();
-+    for (size_t b = 0; b < n_blocks; b++) {
-+        if (b % 32 == 0) o.esc_off[b / 32] = (uint32_t) o.esc.size();
-+        uint32_t c[6] = {0};
-+        for (int j = 0; j < 64; j++) {
-+            const uint8_t e = (uint8_t) ((w[b * 64 + j] >> 7) & 0xFF);
-+            const uint32_t k = code[e];
-+            if (k == 7) o.esc.push_back(e);
-+            const int g = j >> 3, jj = j & 7;
-+            c[g >> 1] |= (k & 3) << (4 * jj + 2 * (g & 1));
-+            c[4 + (g >> 2)] |= ((k >> 2) & 1) << (4 * jj + (g & 3));
++    o.esc_off.assign(n_sb, 0);
++    // pass 1: escapes per superblock; pass 2: codes and escapes from each superblock's offset
++    std::vector<uint64_t> n_esc(n_sb, 0);
++    x3_parallel(n_sb, [&](size_t, size_t s0, size_t s1) {
++        for (size_t s = s0; s < s1; s++)
++            for (size_t i = s * 2048; i < std::min((s + 1) * 2048, n_blocks * 64); i++) n_esc[s] += code[(w[i] >> 7) & 0xFF] == 7;
++    });
++    uint64_t total = 0;
++    for (size_t s = 0; s < n_sb; s++) { o.esc_off[s] = (uint32_t) total; total += n_esc[s]; }
++    o.esc.assign(std::max<uint64_t>(total, 1), 0);
++    x3_parallel(n_sb, [&](size_t, size_t s0, size_t s1) {
++        for (size_t s = s0; s < s1; s++) {
++            size_t ep = o.esc_off[s];
++            for (size_t b = s * 32; b < std::min((s + 1) * 32, n_blocks); b++) {
++                uint32_t c[6] = {0};
++                for (int j = 0; j < 64; j++) {
++                    const uint8_t e = (uint8_t) ((w[b * 64 + j] >> 7) & 0xFF);
++                    const uint32_t k = code[e];
++                    if (k == 7) o.esc[ep++] = e;
++                    const int g = j >> 3, jj = j & 7;
++                    c[g >> 1] |= (k & 3) << (4 * jj + 2 * (g & 1));
++                    c[4 + (g >> 2)] |= ((k >> 2) & 1) << (4 * jj + (g & 3));
++                }
++                for (int k = 0; k < 6; k++) o.codes[((b >> 5) * 6 + k) * 32 + (b & 31)] = c[k];
++            }
 +        }
-+        for (int k = 0; k < 6; k++) o.codes[((b >> 5) * 6 + k) * 32 + (b & 31)] = c[k];
-+    }
-+    if (o.esc.empty()) o.esc.push_back(0);
++    });
 +}
 +
 +std::unordered_map<const ggml_tensor *, unit> g_fused;

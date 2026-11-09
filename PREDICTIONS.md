@@ -2243,3 +2243,8 @@ Results BM (2026-11-09, RESULTS.md section 72; `round50/gen66/`, `gen67/`).
 - BN4. granite coded prompts of 512 at depth 0, 10 repetitions: without `CUDA_MODULE_LOADING=EAGER` the rate rises over several samples (first under half of the last); with it, the first sample is within 25% of the last. If eager loading changes nothing, the lazy-loading hypothesis of section 70 is refuted.
 - BN5. x3 shows the same warm-up as idx8 in the prompt (the per-expert path decodes into a buffer and calls cuBLAS the same way).
 - BN6. Session cost under $1.6 (one build, no autotune).
+
+## BM8. The x3 builder on the host's threads (2026-11-09, before the run)
+
+`x3_build` in two passes over superblocks (escapes counted, then codes and escapes written from each superblock's offset), on all host threads (4 on the desktop). `run_bm8.sh`, GTX 1050 Ti.
+- BM8. Still exact (GPU check 0 wrong on Qwen2.5 and granite; same tokens); x3 load time on Qwen2.5 down from 15.7-16.2 s to 7-11 s (idx8 4.7-4.8 s).
