@@ -2232,3 +2232,14 @@ Results BM (2026-11-09, RESULTS.md section 72; `round50/gen66/`, `gen67/`).
 - BM5: half. granite 0.943x; Qwen2.5 within the spread between runs (one run faster, one slower).
 - BM6: missed. Load 3.3-4.9x idx8's (single-threaded builder).
 - BM7: held. Qwen3-1.7B x3 reserved 3,656.03 -> 2,345.59 MiB; 39.2-41.1 ms per token against idx8 51.2-54.7; same tokens. The allocator also wasted 1,224 MiB on Qwen2.5 idx8, so section 55's memory figure is corrected.
+
+
+## BN. x3 on an H100 NVL, and the granite prompt warm-up (2026-11-09, before the run)
+
+`results/pods/pod_run_x3.sh` (uploaded as the bundle's `pod_run.sh`), patch at repo commit e5932a0 (x3 and the store allocator of section 72), RunPod secure cloud H100 NVL, Qwen2.5-1.5B and granite as in section 70.
+- BN1. x3 exact: GPU check 0 wrong (product and decode) on both models; same tokens as plain and idx8.
+- BN2. Qwen2.5 generation x3 / idx8 time 0.35-0.60x (section 70: idx8 2.92x plain; the decode is a larger share on faster memory); x3 / plain 1.1-1.8x.
+- BN3. granite generation x3 / idx8 0.40-0.75x.
+- BN4. granite coded prompts of 512 at depth 0, 10 repetitions: without `CUDA_MODULE_LOADING=EAGER` the rate rises over several samples (first under half of the last); with it, the first sample is within 25% of the last. If eager loading changes nothing, the lazy-loading hypothesis of section 70 is refuted.
+- BN5. x3 shows the same warm-up as idx8 in the prompt (the per-expert path decodes into a buffer and calls cuBLAS the same way).
+- BN6. Session cost under $1.6 (one build, no autotune).
