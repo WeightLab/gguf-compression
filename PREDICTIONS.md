@@ -2399,3 +2399,6 @@ Results BV (2026-11-09, RESULTS.md section 80; `round50/gen75/`, `results/pods/r
 
 Patch at section 80's commit (row kernel from 4 columns below Volta, `LLAMA_IDX8_X3_COLS` default 8). `run_bw.sh`, nothing set.
 - BW1. Rates within 3% of section 80's: 2 sequences the old kernel's (`S_TG` about 32.9), 4 and 8 the row kernel's (about 41.8 and 60.7).
+
+Results BW (2026-11-09, `round50/gen76/`).
+- BW1: held. 32.00 / 32.24 at 2 sequences (-2.7%, -2.0%), 42.44 / 41.86 at 4, 59.31 / 59.13 at 8 (-2.3%, -2.6%).
