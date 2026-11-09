@@ -2209,3 +2209,14 @@ Results BL (2026-11-09, RESULTS.md section 71; `round49/gen65/`).
 - BL1: missed. No decode / coded 0.487x (Qwen2.5) and 0.590x (granite): the decode is 41-51% of the coded time, more than the predicted 20-45% on Qwen2.5.
 - BL2: missed. No-decode coded 0.635x plain, not 0.85-1.15x: reading half the bytes pays when there is nothing to decode.
 
+
+
+## BM. Fixed 3-bit exponent code in VRAM, transcoded at load (2026-11-09, before the run)
+
+`LLAMA_IDX8_X3=1` (new, default off): at load the host decodes each BF16 idx8 tensor (`llama_idx8_decode`) and builds, per tensor, a 3-bit code per weight indexing its 7 most frequent exponents; code 7 escapes to an exponent byte stored apart, located by an offset per 32 blocks of 64 weights. The GPU holds only this form and the sign/mantissa bytes (interleaved); the idx8 stream is not uploaded. The file on disk is unchanged. New kernels: product by one vector (plain and experts) and a decode to BF16 (slot and one expert). `run_bm.sh`, GTX 1050 Ti, Qwen2.5-1.5B and granite (BF16 idx8 files of section 55-56), Qwen3-1.7B.
+- BM1. Exact: GPU check 0 wrong weights against the host decode on all three models; same tokens as plain and as idx8 coded.
+- BM2. Size in VRAM of the coded weights 0.70-0.715 of BF16 (estimated 0.701-0.703 plus 1 offset per 32 blocks), against 0.667-0.675 for idx8.
+- BM3. Qwen2.5-1.5B generation, x3 / plain BF16 time 0.75-1.00x (idx8 coded 1.22x; no-decode floor 0.635x, section 71): the decode becomes cheap but the kernel reads 1.375 bytes per weight plus escapes against the floor's 1.
+- BM4. granite generation, x3 / idx8 coded time 0.65-0.85x.
+- BM5. Prompts of 512: x3 time 0.90-1.00x of idx8 coded (the slot decode is a smaller part of a prompt).
+- BM6. Load time longer than idx8 coded (host decode and transcode), under 2x.
