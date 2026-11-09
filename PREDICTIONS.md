@@ -2318,3 +2318,12 @@ From the tandem.cpp review (section 76, idea 1; tandem.cpp's `GGML_CUDA_Q8_CACHE
 - BR1. Same tokens on every file (the reused copy is bit for bit the one a new quantization would write).
 - BR2. Generation time 0.97-1.00x of off: two quantization launches saved per layer, a few microseconds each against 10-30 ms per token.
 - BR3. A mutant that reuses the last copy whatever the key changes the tokens on every file.
+
+
+## BS. x3 product by 2-8 vectors with one decode (2026-11-09, before the run)
+
+From the tandem.cpp review (section 76, idea 2). `LLAMA_IDX8_X3_COLS=1` (default off): a MUL_MAT over an x3 tensor with 2-8 columns runs `fused_mmvf_x3_c<N>` (each block's exponents decoded once, multiplied by every column) instead of decoding the layer into the slot and calling llama.cpp's BF16 product. `run_bs.sh`, GTX 1050 Ti, Qwen2.5-1.5B idx8 (x3 default).
+- BS1. Exact: `X3_COLS_CHECK` with 8 and 3 columns, 0 wrong on all 197 tensors; a mutant that reads column 0 for every column is caught.
+- BS2. KLD of columns on against off, batches of 4 tokens: mean below 0.0001 (only the summation order changes); same top above 99.5%.
+- BS3. `llama-batched-bench -npp 128 -ntg 64`, generation tokens/s at 4 parallel sequences: columns on at least 2x columns off (off decodes every layer into the slot at each step), and within 0.7-1.3x plain BF16.
+- BS4. At 1 sequence, unchanged (the one-column kernel runs either way).
