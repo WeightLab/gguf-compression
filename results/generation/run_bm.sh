@@ -1,7 +1,7 @@
 #!/bin/bash
 # PREDICTIONS BM1-BM6. LLAMA_IDX8_X3=1 (fixed 3-bit exponent code in VRAM, built at load) against idx8 coded and plain BF16.
 set -uo pipefail
-pgrep -f "run_a[yz]2?.sh|run_b[a-m]2?.sh|llama-gqz-prof|llama-perplexity|llama-bench" > /dev/null && { echo "another run is active"; exit 1; }
+pgrep -f "run_a[yz]2?.sh|run_b[a-l]2?.sh|llama-gqz-prof|llama-perplexity|llama-bench" > /dev/null && { echo "another run is active"; exit 1; }
 SRC=${SRC:?}; W=${W:?}; COMMIT=${COMMIT:?}; LC=$SRC/build-cuda/bin; O=$W/gen66; mkdir -p $O; cd $W
 TK=$HOME/cuda-12.6; export PATH=$TK/bin:$PATH LD_LIBRARY_PATH=$TK/lib64:${LD_LIBRARY_PATH:-}
 P=$LC/llama-gqz-prof; PP=$LC/llama-perplexity; BB=$LC/llama-bench; K=$SRC/ggml/src/ggml-cuda/idx8-kernels.inc; A=$W/mm_libs
