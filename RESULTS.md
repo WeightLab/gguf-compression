@@ -2492,3 +2492,37 @@ On this GPU x3 removes about the same share of the coded time as on the GTX 1050
 Eager loading changes nothing, so section 70's hypothesis is refuted. The rate climbs for about 8 prompts and then holds, on the coded paths only, which share the per-expert prompt path of section 59 (one expert decoded into a pool buffer, then llama.cpp's product with a token count that differs per expert). Next hypothesis, not tested: a cost paid once per new product shape, which stops when the token counts per expert seen so far cover those of a new prompt (cuBLAS heuristics per shape, or the pool growing). It was seen on the H100 NVL and SXM and not on the RTX A5000, RTX 5090 or RTX 2000 Ada (section 70).
 
 Predictions: BN1 held. BN2 missed: x3 / idx8 0.718 (predicted 0.35-0.60), x3 / plain 2.02 (predicted 1.1-1.8). BN3 held (0.727). BN4: the warm-up is there without eager loading (first under half of the last, held), and eager loading does not remove it; by its own clause the lazy-loading hypothesis is refuted. BN5 held. BN6 held ($0.84).
+
+
+## 74. mixed-precision-quantization's files on an RTX A5000 (2026-11-09)
+
+RunPod secure cloud, RTX A5000 (sm_86), driver 595.91.07, $0.27/h, 48 minutes (two builds of about 16 minutes each), balance $6.31 -> $6.10 ($0.22). `results/pods/pod_run_mix.sh` as the bundle's `pod_run.sh`, patch at repo commit 5cedc73 (x3 default). Predictions BP1-BP5. Data in `results/pods/a5000_mix/`. Files: Qwen3-0.6B from mixed-precision-quantization's `work/` (sessions K, L, N, QAT runs 3-4) and llama.cpp's from `work/llamacpp_m3/`; SHA-256 in the bundle's `sha256.txt`, checked on the pod. KLD against `model-bf16.gguf` on the same GPU, our build, `llama-perplexity -c 512 -b 512`, 16 chunks of C1p.txt (one text; mixed-precision-quantization's own comparisons use other sets and positions).
+
+| size class | file | bytes | mean KLD | same top % | KLD / llama.cpp's |
+|---|---|---|---|---|---|
+| above Q8_0 | l_T1_k-bf16_emb (session L) | 666,972,160 | 0.001798 | 97.745 | 0.721 of Q8_0 |
+| Q8_0 | k_Q8_0_k-bf16 (session K) | 639,217,664 | 0.002161 | 97.108 | 0.866 |
+| Q8_0 | m_l_Q8_0_k-bf16_emb | 639,217,664 | 0.002160 | 97.108 | 0.866 |
+| Q8_0 | q_m_l_Q8_0_k-bf16_emb-qat | 639,217,664 | 0.002040 | 97.672 | 0.818 |
+| Q8_0 | llama.cpp Q8_0 | 639,446,816 | 0.002494 | 96.765 | 1 |
+| Q6_K | m_l_Q6_K-def_k-only_emb | 495,098,880 | 0.008020 | 94.926 | 0.905 |
+| Q6_K | q_m_l_Q6_K-def_k-only_emb-qat | 495,098,880 | 0.005799 | 95.833 | 0.654 |
+| Q6_K | llama.cpp Q6_K-imat-defemb | 495,107,072 | 0.008865 | 95.098 | 1 |
+| Q4_K_M | k_Q4_K_M_k-exact (session K) | 434,376,704 | 0.043994 | 88.750 | 0.813 |
+| Q4_K_M | m_l_Q4_K_M-def_k-only_emb | 396,701,696 | 0.037052 | 89.877 | 0.684 |
+| Q4_K_M | q_m_l_Q4_K_M-def_k-only_emb-qat | 396,701,696 | 0.025712 | 91.495 | 0.475 |
+| Q4_K_M | llama.cpp Q4_K_M-imat-defemb | 396,704,768 | 0.054138 | 88.137 | 1 |
+| about 4 bpw | n_4.00_k-only_emb (session N) | 304,201,728 | 0.166038 | 77.966 | 0.474 of Q3_K_S |
+| about 4 bpw | llama.cpp Q3_K_S-imat-defemb | 323,075,072 | 0.350195 | 68.995 | 1 |
+
+k_Q4_K_M_k-exact is 37,674,936 bytes larger than llama.cpp's Q4_K_M; the others are within 8,192 bytes of their class or smaller.
+
+**The reference build gives the same mean KLD and same-top share as ours on every file**, to all printed digits, and the coded files (x3) the same as uncoded: on this GPU no kernel of ours changes a quantized product, and coded BF16 tensors decode to the same values.
+
+**Exact.** GPU check of the coded files, product and decode kernels: l_T1 17 BF16 tensors (29,360,128 weights), the three Q8_0-size files 3 tensors each (7,340,032), model-bf16 197 tensors (595,984,384), 0 wrong.
+
+**Speed** (`llama-bench -p 512 -n 128 -r 3 -fa 1`, two runs). Quantized files, ours / reference generation rate 1.004-1.020 on all 15 files: our build is not slower. Files with BF16 tensors coded, generation tokens/s (uncoded ours, x3, idx8 with `LLAMA_IDX8_X3=0`): l_T1 461.56 and 459.36, 383.37 and 374.74, 359.39 and 360.26; k_Q8_0_k-bf16 465.27 and 466.40, 389.31 and 360.20, 368.09 and 343.46; m_l_Q8_0_k-bf16_emb 463.40 and 463.89, 336.00 and 347.75, 345.10 and 368.58; QAT twin 466.13 and 461.79, 386.18 and 377.52, 327.56 and 375.48; model-bf16 325.67 and 323.67, 281.98 and 276.33, 185.94 and 186.08. Coded / uncoded time: 1.20-1.38x on the mixed files although only 3-17 of their tensors are coded (1.2-4.4% of the weights), and 1.16-1.17x (x3) and 1.74-1.75x (idx8) on model-bf16. Hypothesis, not tested: live tensors turn CUDA graphs off (section 32), and on a 0.6B model at 460 tokens/s the launch overhead that graphs remove is a large part of the token time, whatever share of the weights is coded.
+
+**Failed in the run:** `k_Q4_K_M_k-exact` was put in the coded list from its name, but it has no BF16 tensor: `idx8_gguf.py` exported 0 tensors and df11pack stopped (exit 1); its check, coded KLD and coded benches are absent. Its uncoded measurements above are valid.
+
+Predictions: BP1 held on the five coded files (the sixth had nothing to code). BP2 held: every file of ours below llama.cpp's of its class, each QAT file below its untuned twin. BP3 held (equal). BP4 half: quantized files 1.004-1.020 held; mixed coded / uncoded 1.20-1.38x, above 1.00-1.30 on one file (m_l_Q8_0_k-bf16_emb); model-bf16 x3 1.16-1.17x, below the predicted 1.2-2.0 (better). BP5 held ($0.22).

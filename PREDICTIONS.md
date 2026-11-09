@@ -2278,3 +2278,10 @@ The author asked (2026-11-09) to run the mixed files we proposed on a rented GPU
 - BP3. Our build and the reference build give the same KLD on each file within 10% (no kernel of ours runs on quantized types off Pascal).
 - BP4. Quantized files: our build's rates within 0.95-1.05 of the reference's. Mixed files coded (x3) against uncoded, generation time 1.00-1.30x; model-bf16 coded / plain 1.2-2.0x (section 68: idx8 1.85x; x3 removes about a quarter of the coded time).
 - BP5. Session cost under $0.60.
+
+Results BP (2026-11-09, RESULTS.md section 74; `results/pods/a5000_mix/`).
+- BP1: held on the five files with BF16 tensors (0 wrong); k_Q4_K_M_k-exact has none (chosen from its name; conversion exited 1).
+- BP2: held. KLD / llama.cpp's: 0.818-0.866 at the Q8_0 size (l_T1 0.721, larger file), 0.654-0.905 at Q6_K, 0.475-0.813 at Q4_K_M, 0.474 near 4 bpw; each QAT file below its twin.
+- BP3: held. Identical KLD with the reference build.
+- BP4: half. Quantized files 1.004-1.020 held; mixed coded / uncoded 1.20-1.38x (one file above 1.30); model-bf16 x3 1.16-1.17x, under the range.
+- BP5: held. $0.22.

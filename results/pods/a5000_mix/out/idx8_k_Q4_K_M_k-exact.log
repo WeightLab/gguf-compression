@@ -1,0 +1,11 @@
+exported 0 tensors, 0 bytes
+Traceback (most recent call last):
+  File "/workspace/bundle/idx8_gguf.py", line 290, in <module>
+    main()
+  File "/workspace/bundle/idx8_gguf.py", line 286, in main
+    {"export": stage_export, "compress": stage_compress, "pack": stage_pack}[s](a)
+  File "/workspace/bundle/idx8_gguf.py", line 207, in stage_compress
+    subprocess.run(cmd, check=True, stdout=log, stderr=subprocess.STDOUT)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/workspace/bundle/df11pack', 'compress', '--arch', '/workspace/idx8_k_Q4_K_M_k-exact/arch.toml', '--index', 'idx8', '-o', '/workspace/idx8_k_Q4_K_M_k-exact/df11', '/workspace/idx8_k_Q4_K_M_k-exact/st']' returned non-zero exit status 1.
