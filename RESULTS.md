@@ -2526,3 +2526,25 @@ k_Q4_K_M_k-exact is 37,674,936 bytes larger than llama.cpp's Q4_K_M; the others 
 **Failed in the run:** `k_Q4_K_M_k-exact` was put in the coded list from its name, but it has no BF16 tensor: `idx8_gguf.py` exported 0 tensors and df11pack stopped (exit 1); its check, coded KLD and coded benches are absent. Its uncoded measurements above are valid.
 
 Predictions: BP1 held on the five coded files (the sixth had nothing to code). BP2 held: every file of ours below llama.cpp's of its class, each QAT file below its untuned twin. BP3 held (equal). BP4 half: quantized files 1.004-1.020 held; mixed coded / uncoded 1.20-1.38x, above 1.00-1.30 on one file (m_l_Q8_0_k-bf16_emb); model-bf16 x3 1.16-1.17x, below the predicted 1.2-2.0 (better). BP5 held ($0.22).
+
+
+## 75. x3 as the default; OLMoE with the new store allocator (2026-11-09)
+
+GTX 1050 Ti, repo commit bf9f897, `results/generation/run_bo.sh`, SM clock median 1,695 MHz (`clock.csv`). Predictions BO1-BO4. Data in `results/generation/round50/gen69/`. The author chose x3 as the default (2026-11-09): `LLAMA_IDX8_X3` is on whenever `LLAMA_IDX8_FUSED` is, `=0` gives idx8; autotune tries `=0`.
+
+**Default.** Qwen2.5 coded with no `LLAMA_IDX8_X3` set builds 197 x3 tensors and generates at 39.217-41.833 ms per token; with `=0`, 0 x3 tensors and 55.947-59.258 ms (2 processes, rounds 0-2). Same tokens. OLMoE x3 GPU check with `-ngl 2`: 8 tensors, 522,452,992 weights, 0 wrong in both kernels.
+
+**OLMoE** (`llama-bench -p 512 -n 128 -d 0,4096 -r 3 -fa 1`, tokens/s; store used / reserved MiB from the load log):
+
+| configuration | store | prompt d0 | gen d0 | prompt d4096 | gen d4096 |
+|---|---|---|---|---|---|
+| plain -ngl 5 | - | 171.66 | 13.48±1.19 | 133.74 | 5.59 |
+| plain -ngl 6 | - | 120.14 | 8.14 | 103.37 | 6.52 |
+| x3 -ngl 6 | 2,941.11 / 2,951.09 | 179.25 | 13.96 | 175.62 | 6.33 |
+| idx8 -ngl 6 | 2,819.90 / 2,835.14 | 192.51 | 14.54±1.19 | 154.11±33.48 | 7.33 |
+| x3 -ngl 7 | 3,502.09 / 3,527.09 | 146.98 | 15.23±1.30 | 60.94 | 4.88 |
+| idx8 -ngl 7 | 3,357.42 / 3,360.11 | 67.84 | 14.35±1.60 | 147.15 | 6.15 |
+
+From 8 layers both fall to 38-41 tokens/s in prompts and 3.4-6.0 in generation (`run_bo.log`). The new allocator reserves within 1% of what it uses, but one OLMoE layer coded is about 560 MiB (x3) or 540 (idx8) of store, so 7 layers fill the 4 GiB with the output matrix, KV cache and buffers: the limit of sections 58-59 was the layers' size, not the allocator's waste. The best coded generation at depth 0, x3 at 7 layers (15.23±1.30), is above plain's best of this run (13.48±1.19 at 5 layers) and section 58's 14.88, within the spreads.
+
+Predictions: BO1 held. BO2 held. BO3 missed: the fall comes at 8 layers for both forms (x3 at depth 4,096 already at 7), not 9 or more. BO4 half: 15.23 is above plain's best but under the predicted 15.5-20, and x3 is above idx8 at 7 layers but not at 6.

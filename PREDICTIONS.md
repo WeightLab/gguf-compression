@@ -2285,3 +2285,9 @@ Results BP (2026-11-09, RESULTS.md section 74; `results/pods/a5000_mix/`).
 - BP3: held. Identical KLD with the reference build.
 - BP4: half. Quantized files 1.004-1.020 held; mixed coded / uncoded 1.20-1.38x (one file above 1.30); model-bf16 x3 1.16-1.17x, under the range.
 - BP5: held. $0.22.
+
+Results BO (2026-11-09, RESULTS.md section 75; `round50/gen69/`).
+- BO1: held. Default builds 197 x3 tensors, 39.2-41.8 ms; `=0` gives idx8, 55.9-59.3 ms; same tokens.
+- BO2: held. 0 wrong.
+- BO3: missed. Coded OLMoE still falls at 8 layers: a layer is about 540-560 MiB of store; the waste was not the limit.
+- BO4: half. Best coded 15.23±1.30 (x3, 7 layers) above plain's best, below 15.5; x3 above idx8 at 7 layers only.
