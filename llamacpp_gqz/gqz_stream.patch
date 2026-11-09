@@ -4132,7 +4132,7 @@ index 000000000..01eec9adf
 +#undef X3_NC_KERNEL
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..8f71dac9b
+index 000000000..3a07afe2f
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
 @@ -0,0 +1,734 @@
@@ -4423,9 +4423,9 @@ index 000000000..8f71dac9b
 +}
 +
 +// LLAMA_IDX8_MOE (default on): one token through the experts in ids, in one launch, variant 16 only
-+// LLAMA_IDX8_X3_COLS (default off): x3 product by nc vectors (2..8), each block decoded once; shared memory nc times the one-column kernel's
++// LLAMA_IDX8_X3_COLS (default on, =0 off; RESULTS.md section 78): x3 product by nc vectors (2..8), each block decoded once; shared memory nc times the one-column kernel's
 +bool x3_cols_on() {
-+    static const bool on = getenv("LLAMA_IDX8_X3_COLS") && atoi(getenv("LLAMA_IDX8_X3_COLS")) != 0;
++    static const bool on = !getenv("LLAMA_IDX8_X3_COLS") || atoi(getenv("LLAMA_IDX8_X3_COLS")) != 0;
 +    return on;
 +}
 +

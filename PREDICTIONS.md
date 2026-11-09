@@ -2338,3 +2338,9 @@ Results BS (2026-11-09, RESULTS.md section 78; `round50/gen73/`).
 - BS2: held. Mean KLD 0.000000, max 0.000055, same top 100%.
 - BS3: half. Columns on / off 1.83x at 4 sequences (predicted at least 2x; 2.48x at 2, 1.42x at 8); on / plain 0.92x, within 0.7-1.3.
 - BS4: held. 1.00x at 1 sequence.
+
+
+## BT. The columns kernel as the default (2026-11-09, before the run)
+
+`LLAMA_IDX8_X3_COLS` on by default (`=0` off), from section 78; autotune tries `0`. `run_bt.sh`, GTX 1050 Ti, Qwen2.5-1.5B coded, `llama-batched-bench -npl 1,2,4`.
+- BT1. With nothing set, the rates match section 78's columns-on rates within 3% (2 sequences about 31.8 tokens/s); with `=0`, its columns-off rates (about 12.8).

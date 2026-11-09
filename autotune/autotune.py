@@ -38,6 +38,7 @@ KNOBS = [
     ("LLAMA_IDX8_DECODE_T", ["256", "128", "512"], "coded", "pp"),
     ("LLAMA_IDX8_TILES", ["1", "2", "4"], "coded", "pp"),
     ("LLAMA_IDX8_X3", ["-", "0"], "coded", "tg"),
+    ("LLAMA_IDX8_X3_COLS", ["-", "0"], "coded", "tg"),
     ("LLAMA_IDX8_SM_IL", ["-", "0", "1"], "coded", "tg"),
     ("LLAMA_BF16_MMV", ["-", "1", "0"], "plain_16bit", "tg"),
     ("LLAMA_BF16_T", ["32", "64", "128"], "plain_16bit", "tg"),
