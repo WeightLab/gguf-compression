@@ -643,10 +643,10 @@ index 2eb5e203e..e4d1a7a1e 100644
      const void * graph_key = nullptr;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..13d5661be
+index 000000000..04fad020f
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,873 @@
+@@ -0,0 +1,886 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
@@ -882,8 +882,19 @@ index 000000000..13d5661be
 +    std::vector<void *> blocks;
 +    char * cur = nullptr;
 +    size_t left = 0, total = 0;
++    size_t reserved = 0;  // device bytes taken, unused tails of blocks included
 +    void * alloc(size_t bytes) {
 +        bytes = (bytes + 15) & ~(size_t) 15;
++        // large requests get their own allocation, so the current block keeps its free tail; LLAMA_GQZ_STORE_BLOCKS=1: the old rule (every request in blocks)
++        static const bool old_rule = getenv("LLAMA_GQZ_STORE_BLOCKS") && atoi(getenv("LLAMA_GQZ_STORE_BLOCKS")) != 0;
++        if (!old_rule && bytes >= (4ull << 20)) {
++            void * x = nullptr;
++            check(cudaMalloc(&x, bytes));
++            blocks.push_back(x);
++            total += bytes;
++            reserved += bytes;
++            return x;
++        }
 +        if (bytes > left) {
 +            const size_t size = std::max<size_t>(bytes, 16ull << 20);
 +            void * x = nullptr;
@@ -891,6 +902,7 @@ index 000000000..13d5661be
 +            blocks.push_back(x);
 +            cur = (char *) x;
 +            left = size;
++            reserved += size;
 +        }
 +        void * r = cur;
 +        cur += bytes;
@@ -1111,6 +1123,7 @@ index 000000000..13d5661be
 +void gqz_live_sizes(uint64_t & store_bytes, uint64_t & scratch_bytes, int & n_tensors) {
 +    store_bytes = g_live.store.total;
 +    scratch_bytes = g_live.scratch_bytes;
++    fprintf(stderr, "GQZ2 live store: %.2f MiB used, %.2f MiB reserved on the device\n", g_live.store.total / 1048576.0, g_live.store.reserved / 1048576.0);
 +    n_tensors = (int) g_live.group_of.size();
 +}
 +
