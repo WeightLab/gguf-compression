@@ -2302,3 +2302,5 @@ Prompted by the review of tandem.cpp (the author asked, 2026-11-09): its headlin
 - BQ4. Same tokens as plain BF16 at -ngl 5 (the cache changes where experts are read, not the arithmetic of the CUDA products) on BF16.
 
 Note BQ (2026-11-09, after the run; `round50/gen70/`): the cache runs did not run. `llama-gqz-prof` has its own argument parser and stopped with "unknown argument -cmoe" (exit 2) on every cache and Q4_K_M-cache run; the script assumed it took llama.cpp's common flags. BQ1-BQ4 are untested. The controls ran: OLMoE plain -ngl 5 64.9-66.7 ms per token, x3 -ngl 7 56.6-60.1 ms, same tokens; Q4_K_M -ngl 10 18.9-20.4 ms (one sample 40.9). To be repeated with a tool that takes the common flags.
+
+Note BQ, rerun (2026-11-09, before it runs): same predictions BQ1-BQ4, measured with `llama-batched-bench` (takes llama.cpp's common flags; `-npp 512 -ntg 128 -npl 1 -c 1024`, prompt and generation tokens/s), `run_bq2.sh`. Controls in the same tool: plain -ngl 5, x3 -ngl 7, Q4_K_M -ngl 10. BQ4 (same tokens) is not testable with this tool and is dropped.
