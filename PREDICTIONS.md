@@ -2310,3 +2310,11 @@ Results BQ (rerun, 2026-11-09, RESULTS.md section 76; `round50/gen71/`).
 - BQ2: held. 2,560 MiB 7.13-7.15 against 1,024 MiB 3.52-3.55 (2.0x).
 - BQ3: held. Q4_K_M with the cache 44.92-47.14 against -ngl 10 41.72-42.22.
 - BQ4: not tested (dropped with the change of tool).
+
+
+## BR. Reusing the q8_1 activations across products (2026-11-09, before the run)
+
+From the tandem.cpp review (section 76, idea 1; tandem.cpp's `GGML_CUDA_Q8_CACHE`, written again here): `LLAMA_Q8_REUSE=1` (default off) keeps up to 4 q8_1 copies of product inputs per graph evaluation, keyed on the input's base tensor, address, shape and strides, so Q, K and V quantize their shared input once (gate and up are already one fused product at batch 1). `run_br.sh`, GTX 1050 Ti, quantized files: Qwen2.5-1.5B Q4_K_M and Q8_0, granite Q4_K_M and Q8_0, Qwen3-0.6B Q5_K_M; `llama-gqz-prof -np 32 -n 64 -r 3`, 2 processes.
+- BR1. Same tokens on every file (the reused copy is bit for bit the one a new quantization would write).
+- BR2. Generation time 0.97-1.00x of off: two quantization launches saved per layer, a few microseconds each against 10-30 ms per token.
+- BR3. A mutant that reuses the last copy whatever the key changes the tokens on every file.
