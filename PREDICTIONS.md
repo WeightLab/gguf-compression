@@ -2359,3 +2359,10 @@ Results BT (2026-11-09, RESULTS.md section 78; `round50/gen74/`).
 - BU5. Cost under $0.40.
 
 Note BU (2026-11-09, before the run): no RTX A5000, A6000 or A4500 could be created (secure and community); the run goes to the first of RTX 3090, RTX 4090, A40, L40S, RTX 5090, RTX 2000 Ada that can be created. BU2-BU4 are kept as written; for a GPU other than the A5000 the one-sequence baseline of BU2 comes from the same run (no earlier idx8 figure on the 3090, 4090, A40 or L40S).
+
+Results BU (2026-11-09, RESULTS.md section 79; RTX 4090; `results/pods/r4090_cols/`).
+- BU1: held. 0 wrong (1, 8 and 3 columns).
+- BU2: missed, better: x3 / plain 1.05x at one sequence.
+- BU3: missed. Columns on 0.96x columns off at 4 sequences; on / plain 2.29x.
+- BU4: missed. On / plain 4.1x at 8 sequences.
+- BU5: missed. $0.50 (4090 in place of an A5000).

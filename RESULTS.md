@@ -2618,3 +2618,24 @@ Ratios on the means of the two runs. With columns off, a step of more than one t
 Predictions: BS1 held (0 wrong; mutant caught). BS2 held (mean below 0.0001, same top 100%). BS3 half: 1.83x at 4 sequences, under the predicted 2x (2.48x at 2); within 0.7-1.3x plain held (0.92). BS4 held (1.00).
 
 **Default since 2026-11-09** (repo commit 12f7d69, `run_bt.sh`, `round50/gen74/`): `LLAMA_IDX8_X3_COLS` is on unless set to 0; autotune tries 0. With nothing set: 25.87, 32.23 and 38.70 tokens/s at 1, 2 and 4 sequences; with `=0`: 26.01, 12.91, 20.94, as in the table above.
+
+## 79. x3 and the columns kernel on an RTX 4090 (2026-11-09)
+
+RunPod secure cloud, RTX 4090 (sm_89), driver 595.91.07, $0.89/h, 36 minutes, balance $6.09 -> $5.59 ($0.50). No RTX A5000, A6000, A4500 or 3090 could be created (`results/pods/*_cols*/session.log`). `results/pods/pod_run_cols.sh` as the bundle's `pod_run.sh`, patch at repo commit dd49f49. Predictions BU1-BU5. Data in `results/pods/r4090_cols/`. Qwen2.5-1.5B, `llama-batched-bench -c 4096 -npp 128 -ntg 64 -npl 1,2,4,8 -fa on`, total generation tokens/s, run 1 / run 2.
+
+Exact: GPU check 197 tensors, 1,543,569,408 weights, 0 wrong with one column, 8 and 3 columns.
+
+| sequences | plain BF16 | x3, columns on | x3, columns off | idx8 |
+|---|---|---|---|---|
+| 1 | 242.44 / 243.41 | 230.87 / 231.19 | 229.64 / 226.24 | 157.30 / 155.39 |
+| 2 | 422.51 / 420.35 | 367.80 / 368.46 | 183.55 / 180.49 | 167.02 / 168.44 |
+| 4 | 786.32 / 794.48 | 346.39 / 346.54 | 362.47 / 358.02 | 332.20 / 335.66 |
+| 8 | 1,494.24 / 1,499.88 | 365.26 / 365.23 | 705.18 / 706.08 | 652.83 / 654.33 |
+
+- One sequence: x3 / plain time 1.05x, x3 / idx8 0.68x. On this GPU x3 at batch 1 is close to plain BF16 (idx8 1.55x).
+- The columns kernel doubles the rate at 2 sequences (2.02x columns off) and loses at 4 (0.96x) and 8 (0.52x). Its generation time grows nearly in proportion to the columns (0.348, 0.739, 1.402 s for 64 steps at 2, 4, 8), so on this GPU it does not share the decode as on the GTX 1050 Ti (section 78). Not located; the kernel reads each column's activations from global memory once per block of 64 weights and keeps one accumulator per column (hypothesis: load issue or registers, not the decode).
+- With more sequences plain BF16 scales almost linearly (1,494 tokens/s at 8) and every coded path stays near 700: at 8 sequences the slot path is 0.47x plain.
+
+**Default changed:** `LLAMA_IDX8_X3_COLS` is now the largest column count the kernel takes, default 8 below Volta (section 78) and 2 on newer GPUs (this run), 0 off. Two GPUs measured; other Volta-or-newer GPUs take 2 untested. Removed from autotune's switches: autotune measures one sequence, where the kernel does not run.
+
+Predictions: BU1 held. BU2 missed on the good side: 1.05x, under 1.15-1.45. BU3 missed: 0.96x columns off at 4 sequences, on / plain 2.29x. BU4 missed: on / plain 4.1x at 8. BU5 missed: $0.50 against under $0.40 (a 4090 at $0.89/h in place of an A5000 at $0.27).
