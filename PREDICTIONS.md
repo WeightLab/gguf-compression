@@ -2259,3 +2259,12 @@ Results BN (2026-11-09, RESULTS.md section 73; H100 80GB HBM3 SXM, the NVL had n
 - BN4: refuted hypothesis. The warm-up is unchanged with `CUDA_MODULE_LOADING=EAGER` (first sample 1,792 against 1,778 tokens/s, plateau about 7,200 in both).
 - BN5: held. x3 warms up the same way (1,952 to about 10,100).
 - BN6: held. $0.84.
+
+
+## BO. x3 as the default, and OLMoE with the store allocator of section 72 (2026-11-09, before the run)
+
+The author chose x3 as the default (2026-11-09): `LLAMA_IDX8_X3` is on with `LLAMA_IDX8_FUSED`, `=0` gives idx8; autotune tries `0`. `run_bo.sh`, GTX 1050 Ti. OLMoE-1B-7B BF16 and idx8 as in sections 56-59, `llama-bench -p 512 -n 128 -d 0,4096 -r 3 -fa 1`.
+- BO1. With no `LLAMA_IDX8_X3` set, coded runs build the x3 form (X3_SIZE lines with `LLAMA_IDX8_X3_SIZE=1`) and match section 72's x3 speed on Qwen2.5; `LLAMA_IDX8_X3=0` gives idx8's speed; same tokens.
+- BO2. OLMoE x3 GPU check with `-ngl 2`: 0 wrong.
+- BO3. With the new allocator coded OLMoE holds its rate at 2 or more layers beyond section 59's 7 at depth 0 (falls no earlier than 9 layers), for idx8 and x3.
+- BO4. The best coded generation at depth 0 passes plain's best (14.88 tokens/s at `-ngl 5`, section 58): 15.5-20 tokens/s, x3 above idx8.

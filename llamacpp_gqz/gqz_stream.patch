@@ -4012,7 +4012,7 @@ index 000000000..70e4d5ffa
 +}
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..31e1b789a
+index 000000000..a03634800
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
 @@ -0,0 +1,672 @@
@@ -4428,7 +4428,7 @@ index 000000000..31e1b789a
 +    // experts: each must start on a superblock of 32 blocks of 64 weights
 +    const bool experts = moe_on && f.ne2 > 1 && !f.f16 && (f.ne0 * f.ne1) % (64 * 32) == 0;
 +    unit u = {};
-+    // LLAMA_IDX8_X3 (default off): f.bf16 is the host decode (llama-gqz.cpp); only the x3 form and the interleaved sign/mantissa bytes go to the GPU
++    // LLAMA_IDX8_X3 (default on, =0 off; llama-gqz.cpp): f.bf16 is the host decode; only the x3 form and the interleaved sign/mantissa bytes go to the GPU
 +    u.x3 = f.bf16 && getenv("LLAMA_IDX8_FUSED") && fused_variant() == 16 && !f.f16 && f.n_sm == f.n_lengths * 64 && f.ne0 % 64 == 0 && (f.ne2 == 1 || experts) && f.ne3 == 1;
 +    std::vector<uint32_t> table, words;
 +    if (!u.x3) {
@@ -6139,10 +6139,10 @@ index 000000000..9751f94fa
 +__attribute__((visibility("default"))) void gqz_live_reset();
 diff --git a/src/llama-gqz.cpp b/src/llama-gqz.cpp
 new file mode 100644
-index 000000000..8f64a5b78
+index 000000000..27daeafd1
 --- /dev/null
 +++ b/src/llama-gqz.cpp
-@@ -0,0 +1,755 @@
+@@ -0,0 +1,756 @@
 +#include "llama-gqz.h"
 +#include "llama-idx8.h"
 +#ifdef LLAMA_GQZ_CUDA
@@ -6789,9 +6789,10 @@ index 000000000..8f64a5b78
 +    f.luts = v.luts; f.exponent = v.exponent; f.sm = v.sm; f.lengths = v.lengths;
 +    f.n_exponent = v.n_exponent; f.n_sm = v.n_sm; f.n_lengths = v.n_lengths; f.n_superblocks = v.n_superblocks; f.n_esc = v.n_esc;
 +    f.superblocks = v.superblocks; f.esc_blocks = v.esc_blocks; f.esc_lengths = v.esc_lengths;
-+    // LLAMA_IDX8_X3: the fixed 3-bit form is built from the host decode (idx8-live.cu x3_build)
++    // LLAMA_IDX8_X3 (default on with LLAMA_IDX8_FUSED, RESULTS.md section 72; =0 off): the fixed 3-bit form is built from the host decode (idx8-live.cu x3_build)
++    static const bool x3_on = !getenv("LLAMA_IDX8_X3") || atoi(getenv("LLAMA_IDX8_X3")) != 0;
 +    std::vector<uint16_t> bf16;
-+    if (getenv("LLAMA_IDX8_X3") && atoi(getenv("LLAMA_IDX8_X3")) != 0 && !v.f16 && v.block == 64) {
++    if (x3_on && getenv("LLAMA_IDX8_FUSED") && !v.f16 && v.block == 64) {
 +        bf16.resize((size_t) llama_idx8_nelements(v));
 +        const std::string err = llama_idx8_decode(v, bf16.data(), (int) std::max(1u, std::thread::hardware_concurrency()));
 +        if (!err.empty()) return err;
