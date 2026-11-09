@@ -2366,3 +2366,20 @@ Results BU (2026-11-09, RESULTS.md section 79; RTX 4090; `results/pods/r4090_col
 - BU3: missed. Columns on 0.96x columns off at 4 sequences; on / plain 2.29x.
 - BU4: missed. On / plain 4.1x at 8 sequences.
 - BU5: missed. $0.50 (4090 in place of an A5000).
+
+
+## BV. One warp per row for the x3 product by 2-8 vectors (2026-11-09, before the run)
+
+Hypothesis (from section 79): `fused_mmvf_x3_c*` reads each x column as 16 bytes per lane at a 256-byte stride (one block of 64 weights per lane), so each load touches 32 cache lines; on the RTX 4090 that cost, paid once per column, sets the time (a constant 5.6e11 weight-columns/s at 2, 4 and 8 columns). New kernel `fused_mmvf_x3_r*` (`LLAMA_IDX8_X3_ROWS`, default 1 on Volta and newer, 0 below; 2 also for one column): one warp per output row, lane l takes weights 2l and 2l+1 of each block, so a warp reads 256 contiguous bytes of each column; escapes located by two ballots per block from a per-row offset (`esc_row`, 4 bytes per row); no shared memory.
+
+GTX 1050 Ti (`run_bv.sh`, Qwen2.5-1.5B coded, `llama-batched-bench -npl 1,2,4,8`, two runs):
+- BV1. Exact: GPU check 0 wrong with `LLAMA_IDX8_X3_ROWS=2` (one column, 8 and 3 columns); two mutants (every column reads column 0; the escape count drops the odd weights) each give wrong weights.
+- BV2. 2-8 sequences: rows / old columns kernel time 0.9-1.3x (this GPU is limited by memory, and the new kernel spends more instructions per weight on the decode).
+- BV3. One sequence, `=2`: rows / `fused_mmvf_x3` time 0.95-1.4x.
+
+RTX 4090 or the cheapest Volta-or-newer GPU available (pod, `LLAMA_IDX8_X3_COLS=8`):
+- BV4. Exact as BV1.
+- BV5. 8 sequences: rows kernel at least 1.5x the slot path's rate (section 79: 705 tokens/s on the 4090), and generation time no longer in proportion to the columns (time at 8 / time at 2 under 2.5; section 79: 4.0).
+- BV6. 4 sequences: rows kernel at least 1.3x the slot path.
+- BV7. One sequence, `=2`: rows / `fused_mmvf_x3` time 0.9-1.2x.
+- BV8. Cost under $0.60.
