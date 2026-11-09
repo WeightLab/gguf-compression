@@ -4200,10 +4200,10 @@ index 000000000..244af5f7f
 +#undef X3_ROWS_KERNEL
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..de3cefe50
+index 000000000..f89b9a915
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,789 @@
+@@ -0,0 +1,788 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -4471,12 +4471,12 @@ index 000000000..de3cefe50
 +    return true;
 +}
 +
-+int x3_rows_mode();
++int x3_rows_min();
 +void rows_launch(const unit & u, int nc, const float * x, long long x_stride, float * y, long long y_stride, cudaStream_t stream);
 +
 +void fused_launch(const unit & u, const float * x, float * y, cudaStream_t stream) {
 +#define IDX8_FUSED_ARGS u.luts, u.n_luts, u.words, u.sm, u.lengths, u.superblocks, u.esc_blocks, u.esc_lens, u.n_esc, u.minlen
-+    if (u.x3 && x3_rows_mode() >= 2 && u.x3_esc_row) {
++    if (u.x3 && x3_rows_min() <= 1 && u.x3_esc_row) {
 +        rows_launch(u, 1, x, 0, y, 0, stream);
 +        return;
 +    }
@@ -4503,27 +4503,26 @@ index 000000000..de3cefe50
 +}
 +
 +// LLAMA_IDX8_MOE (default on): one token through the experts in ids, in one launch, variant 16 only
-+// LLAMA_IDX8_X3_COLS=N: x3 product by 2..N vectors, each block decoded once (0 off); shared memory nc times the one-column kernel's. Default 8 below Volta
-+// (GTX 1050 Ti, RESULTS.md section 78: faster at 2-8), 2 on newer GPUs (RTX 4090, section 79: faster at 2, slower at 4 and 8 than the slot path)
++// LLAMA_IDX8_X3_COLS=N: x3 product by 2..N vectors, each block decoded once (0 off), default 8. Up to section 79 the default was 2 on Volta and
++// newer, where fused_mmvf_x3_c* lost at 4 and 8; the row kernel (x3_rows_min) wins there (section 80)
 +int x3_cols_max() {
-+    static const int n = [] {
-+        if (getenv("LLAMA_IDX8_X3_COLS")) return std::clamp(atoi(getenv("LLAMA_IDX8_X3_COLS")), 0, 8);
-+        int major = 0;
-+        cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
-+        return major > 0 && major < 7 ? 8 : 2;
-+    }();
++    static const int n = getenv("LLAMA_IDX8_X3_COLS") ? std::clamp(atoi(getenv("LLAMA_IDX8_X3_COLS")), 0, 8) : 8;
 +    return n;
 +}
 +bool x3_cols_on() { return x3_cols_max() >= 2; }
 +
-+// LLAMA_IDX8_X3_ROWS: 1 the products by 2..8 vectors in fused_mmvf_x3_r* (one warp per row), 2 also the product by one vector, 0 x3_body kernels only.
-+// Default 1 on Volta and newer (hypothesis from section 79, see PREDICTIONS), 0 below
-+int x3_rows_mode() {
++// the smallest column count taken by fused_mmvf_x3_r* (one warp per row; 9: never). LLAMA_IDX8_X3_ROWS: 1 from 2 columns, 2 from 1 column, 0 never.
++// Default from 2 on Volta and newer (RTX 4090, RESULTS.md section 80: 1.8x and 1.6x the slot path at 4 and 8 columns, 0.97x fused_mmvf_x3_c2 at 2),
++// from 4 below (GTX 1050 Ti: 0.94x and 0.62x fused_mmvf_x3_c* time at 4 and 8, 1.20x at 2). Never one column by default (1.23x and 1.86x x3_body time)
++int x3_rows_min() {
 +    static const int m = [] {
-+        if (getenv("LLAMA_IDX8_X3_ROWS")) return atoi(getenv("LLAMA_IDX8_X3_ROWS"));
++        if (getenv("LLAMA_IDX8_X3_ROWS")) {
++            const int v = atoi(getenv("LLAMA_IDX8_X3_ROWS"));
++            return v == 1 ? 2 : v == 2 ? 1 : 9;
++        }
 +        int major = 0;
 +        cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
-+        return major >= 7 ? 1 : 0;
++        return major >= 7 ? 2 : 4;
 +    }();
 +    return m;
 +}
@@ -4546,7 +4545,7 @@ index 000000000..de3cefe50
 +}
 +
 +void fused_nc_launch(const unit & u, int nc, const float * x, long long x_stride, float * y, long long y_stride, cudaStream_t stream) {
-+    if (x3_rows_mode() >= 1 && u.x3_esc_row) { rows_launch(u, nc, x, x_stride, y, y_stride, stream); return; }
++    if (nc >= x3_rows_min() && u.x3_esc_row) { rows_launch(u, nc, x, x_stride, y, y_stride, stream); return; }
 +    const size_t shared = u.shared * (size_t) nc;
 +#define X3_NC_ARGS u.x3_codes, u.x3_esc_off, u.x3_esc, u.sm, u.x3_tlo, u.x3_thi, u.n_blocks, u.in_features, x, x_stride, y, y_stride, u.passes, u.n_tiles
 +    switch (nc) {

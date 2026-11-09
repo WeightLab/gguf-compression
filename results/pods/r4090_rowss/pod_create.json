@@ -1,0 +1,49 @@
+{
+  "containerDiskInGb": 50,
+  "costPerHr": 0.89,
+  "createdAt": "2026-11-09 14:03:47.094 +0000 UTC",
+  "desiredStatus": "RUNNING",
+  "env": {
+    "MAXH": "1",
+    "PUBLIC_KEY": "<ssh public key removed>\n<ssh public key removed>"
+  },
+  "gpuCount": 1,
+  "id": "dn0uxi2h872w29",
+  "imageName": "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404",
+  "lastStatusChange": "Rented by User: Mon Nov 09 2026 14:03:47 GMT+0000 (Coordinated Universal Time)",
+  "machine": {
+    "diskThroughputMBps": 3214,
+    "gpuId": "NVIDIA GeForce RTX 4090",
+    "location": "US",
+    "maxDownloadSpeedMbps": 5562,
+    "maxUploadSpeedMbps": 5904,
+    "reservedCountVersion": 622373,
+    "secureCloud": true,
+    "supportPublicIp": true
+  },
+  "memoryInGb": 31,
+  "name": "gqz-r4090_rowss",
+  "ports": [
+    "8888/http",
+    "22/tcp"
+  ],
+  "runtimeStatus": "running",
+  "ssh": {
+    "id": "dn0uxi2h872w29",
+    "ip": "<pod ip>",
+    "name": "gqz-r4090_rowss",
+    "port": 11107,
+    "ssh_command": "ssh -i ~/.runpod/ssh/runpodctl-ssh-key root@<pod ip> -p 11107",
+    "ssh_key": {
+      "exists": true,
+      "fingerprint": "SHA256:<removed>",
+      "in_account": true,
+      "path": "~/.runpod/ssh/runpodctl-ssh-key",
+      "source": "runpodctl doctor"
+    }
+  },
+  "uptimeSeconds": 18,
+  "vcpuCount": 12,
+  "volumeInGb": 0,
+  "volumeMountPath": "/workspace"
+}

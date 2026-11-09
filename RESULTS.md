@@ -2639,3 +2639,42 @@ Exact: GPU check 197 tensors, 1,543,569,408 weights, 0 wrong with one column, 8 
 **Default changed:** `LLAMA_IDX8_X3_COLS` is now the largest column count the kernel takes, default 8 below Volta (section 78) and 2 on newer GPUs (this run), 0 off. Two GPUs measured; other Volta-or-newer GPUs take 2 untested. Removed from autotune's switches: autotune measures one sequence, where the kernel does not run.
 
 Predictions: BU1 held. BU2 missed on the good side: 1.05x, under 1.15-1.45. BU3 missed: 0.96x columns off at 4 sequences, on / plain 2.29x. BU4 missed: on / plain 4.1x at 8. BU5 missed: $0.50 against under $0.40 (a 4090 at $0.89/h in place of an A5000 at $0.27).
+
+## 80. One warp per row for the x3 product by 2-8 vectors (2026-11-09)
+
+Section 79 left open why `fused_mmvf_x3_c*` takes time in proportion to the columns on the RTX 4090 (5.6e11 weight-columns/s at 2, 4 and 8, estimated from its times). Reading the kernel: each lane holds one block of 64 weights and reads that block's 64 activations of each column as float4 at a 256-byte stride between lanes, so every load touches 32 cache lines, once per column (hypothesis, not profiled: nvprof does not run under WSL2 and no profiler was used on the pod). New kernel `fused_mmvf_x3_r1..r8` (`idx8-kernels.inc`): one warp per output row; lane l takes weights 2l and 2l+1 of each block, so a warp reads 256 contiguous bytes of each column per block; the escapes before a lane come from two ballots per block and a per-row offset (`esc_row`, 4 bytes per row, built at load); no shared memory, no warp scan. Switch `LLAMA_IDX8_X3_ROWS` (as run here: 1 for 2-8 columns, 2 also for one column, 0 off). Predictions BV1-BV8.
+
+**GTX 1050 Ti** (`run_bv.sh`, repo commit f6305a4, data `results/generation/round50/gen75/`). Qwen2.5-1.5B coded, `llama-batched-bench -c 4096 -npp 128 -ntg 64 -npl 1,2,4,8 -fa on`; generation time of 64 steps in s, run 1 / run 2.
+
+Exact with `=2`: 197 tensors, 1,543,569,408 weights, 0 wrong with one column, 8 and 3 columns. Mutants: every column reads column 0: 0 wrong with one column (as it must), 1,349,437,074 wrong at 8 columns and 1,028,131,376 at 3; escape count without the odd weights: 30,453,558 wrong at 1, 8 and 3 columns.
+
+| sequences | plain BF16 | x3, old columns kernel (then default) | x3, rows `=1` | x3, rows `=2` |
+|---|---|---|---|---|
+| 1 | 2.573 / 2.584 | 2.371 / 2.446 | 2.439 / 2.455 | 4.494 / 4.482 |
+| 2 | 3.779 / 3.812 | 3.886 / 3.891 | 4.686 / 4.661 | 4.649 / 4.657 |
+| 4 | 5.974 / 6.140 | 6.587 / 6.498 | 6.125 / 6.115 | 5.963 / 6.083 |
+| 8 | 13.317 / 13.202 | 13.727 / 13.687 | 8.364 / 8.514 | 8.500 / 8.369 |
+
+- Rows / old columns kernel time (means of the two runs): 1.20x at 2 sequences, 0.94x at 4, 0.62x at 8. Rows / plain BF16: 1.23x, 1.01x, 0.64x.
+- One column (`=2`): 1.86x `fused_mmvf_x3` time. Hypothesis: on this GPU the row kernel is limited by instructions (about 15 per weight for the decode, estimated from the source, against about 3 in `x3_body`); at 8 columns the decode is shared and the activations are read in full lines.
+
+**RTX 4090** (RunPod secure, sm_89, driver 595.91.07, $0.89/h, 32 minutes, balance $5.554 -> $5.119, about $0.44; no RTX 3090 or A5000 could be created, `results/pods/*_rows*/session.log`). `results/pods/pod_run_rows.sh` as the bundle's `pod_run.sh`, patch at repo commit 29fff58. Data `results/pods/r4090_rowss/`. Same model and command; total generation tokens/s, run 1 / run 2; all coded runs with `LLAMA_IDX8_X3_COLS=8` except the slot path (`=0`).
+
+Exact with `=2`: 197 tensors, 1,543,569,408 weights, 0 wrong with one column, 8 and 3 columns.
+
+| sequences | plain BF16 | x3, rows `=1` | x3, rows `=2` | x3, old columns kernel | x3, slot path |
+|---|---|---|---|---|---|
+| 1 | 243.77 / 243.76 | 231.66 / 230.72 | 188.12 / 188.95 | 229.42 / 230.94 | 230.33 / 228.58 |
+| 2 | 423.16 / 422.56 | 352.92 / 352.92 | 352.67 / 353.10 | 362.23 / 362.16 | 181.44 / 181.66 |
+| 4 | 789.98 / 790.08 | 656.70 / 657.02 | 657.82 / 658.86 | 340.61 / 340.91 | 360.87 / 361.33 |
+| 8 | 1,490.66 / 1,500.22 | 1,116.71 / 1,116.46 | 1,118.44 / 1,119.58 | 360.36 / 360.65 | 702.87 / 702.93 |
+
+- 8 sequences: rows 1.59x the slot path's rate, 3.10x the old columns kernel's; rows / plain time 1.34x (section 79: 2.1x for the best coded path).
+- 4 sequences: rows 1.82x the slot path; rows / plain time 1.20x.
+- 2 sequences: rows 0.97x the old columns kernel's rate.
+- Generation time at 8 / time at 2: 1.26 (0.458 / 0.363 s; old kernel 4.0). The cost per column is gone on this GPU; the hypothesis of the first paragraph fits, but no counter was read.
+- One column (`=2`): 1.23x `fused_mmvf_x3` time.
+
+**Defaults changed** (patch after this section): `LLAMA_IDX8_X3_COLS` default 8 on every GPU; the row kernel takes 2-8 columns on Volta and newer and 4-8 below (2-3 stay in `fused_mmvf_x3_c*`, faster there on the GTX 1050 Ti), never one column. `LLAMA_IDX8_X3_ROWS=0/1/2` as above overrides. Two GPUs measured; others untested. Checked on the GTX 1050 Ti with nothing set: see the note below when it runs.
+
+Predictions: BV1 held. BV2 held at 2 and 4 sequences (1.20x, 0.94x), missed on the good side at 8 (0.62x, under 0.9). BV3 missed: 1.86x. BV4 held. BV5 held: 1.59x the slot path; time ratio 1.26. BV6 held: 1.82x. BV7 missed: 1.23x, over 1.2. BV8 held: about $0.44.

@@ -2383,3 +2383,13 @@ RTX 4090 or the cheapest Volta-or-newer GPU available (pod, `LLAMA_IDX8_X3_COLS=
 - BV6. 4 sequences: rows kernel at least 1.3x the slot path.
 - BV7. One sequence, `=2`: rows / `fused_mmvf_x3` time 0.9-1.2x.
 - BV8. Cost under $0.60.
+
+Results BV (2026-11-09, RESULTS.md section 80; `round50/gen75/`, `results/pods/r4090_rowss/`).
+- BV1: held. 0 wrong; both mutants wrong (1.35e9 and 3.05e7 weights).
+- BV2: held at 2 (1.20x) and 4 sequences (0.94x); missed on the good side at 8 (0.62x).
+- BV3: missed. 1.86x.
+- BV4: held. 0 wrong (RTX 4090).
+- BV5: held. 1.59x the slot path at 8 sequences; time at 8 / at 2 1.26.
+- BV6: held. 1.82x at 4.
+- BV7: missed. 1.23x.
+- BV8: held. About $0.44.
