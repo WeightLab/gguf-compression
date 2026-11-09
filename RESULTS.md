@@ -2464,3 +2464,31 @@ With the new rule Qwen3-1.7B x3 runs at 39.2-41.1 ms per token, same tokens; the
 Predictions: BM1 held (0 wrong, same tokens). BM2 held (0.702-0.704). BM3 held (0.963). BM4 held (0.773). BM5 half: granite 0.943x held; Qwen2.5 within the spread between runs, neither shown. BM6 missed: load 3.3-4.9x idx8's, not under 2x. BM7 held: reserved down 1,310.44 MiB on Qwen3-1.7B x3, 39.2-41.1 ms per token, faster than idx8 (51.2-54.7), same tokens.
 
 Not tested: x3 on any other GPU (the exponent decode is the larger share of the coded time on faster memory, section 70, so the gain should be larger there; a prediction, not a measurement), F16 files (x3 is off for them), prompts at depth, OLMoE.
+
+
+## 73. x3 on an H100 SXM, and the granite prompt warm-up (2026-11-09)
+
+RunPod secure cloud, H100 80GB HBM3 (SXM, sm_90), driver 595.91.07, 160 host threads, $3.99/h, 13 minutes, balance $7.23 -> $6.40 ($0.84). The H100 NVL of section 70 had no stock (`results/pods/h100nvl_x3/session.log`). `results/pods/pod_run_x3.sh` as the bundle's `pod_run.sh`, patch at repo commit e5932a0 (before the threaded builder of BM8). Predictions BN1-BN6. Data in `results/pods/h100sxm_x3/`.
+
+**Exact.** GPU check, product and decode kernels: Qwen2.5 1,543,569,408 weights, granite 1,333,791,744, 0 wrong. Same tokens as plain and idx8.
+
+**Generation** (`llama-gqz-prof -np 32 -n 64`, ms per token, rounds 0-2 of 2 processes):
+
+| model | plain BF16 | idx8 coded | x3 coded | x3 / plain | x3 / idx8 |
+|---|---|---|---|---|---|
+| Qwen2.5-1.5B | 2.446-2.460 | 6.915-6.973 | 4.948-4.992 | 2.02 | 0.718 |
+| granite | 1.428-1.439 | 3.611-3.651 | 2.633-2.639 | 1.84 | 0.727 |
+
+`llama-bench` generation of 128 agrees: Qwen2.5 plain 437.49 and 438.56 tokens/s, idx8 148.69 and 148.77, x3 210.82 and 209.62; granite plain 717.54 and 719.49, idx8 279.68 and 280.59, x3 381.66 and 384.54. Prompts of 512 at depth 0, Qwen2.5: idx8 33,568.53 and 33,472.24, x3 32,813.70 and 32,509.73 tokens/s (plain 53,599.26 and 53,734.98, its first sample of each run near 34,000).
+
+On this GPU x3 removes about the same share of the coded time as on the GTX 1050 Ti (0.72x against 0.72-0.77x), so coded stays 2x plain. The exponent decode is therefore not the only cost that grows with memory bandwidth; on the H100 the kernel's other work (sign/mantissa loads, the code words, the products) is itself about 2x plain BF16's product. Not located further.
+
+**The granite prompt warm-up is not lazy module loading.** `llama-bench -p 512 -n 0 -r 10`, tokens/s per sample (`run.log`):
+- idx8: 1,778 2,862 4,002 4,928 5,711 5,889 6,424 7,220 7,175 6,910 (second run alike);
+- idx8 with `CUDA_MODULE_LOADING=EAGER`: 1,792 2,991 4,112 5,191 5,821 6,230 6,430 7,354 7,312 7,110 (second run alike);
+- x3: 1,952 3,299 4,753 6,240 7,318 8,046 8,799 10,085 10,142 9,656;
+- plain: 25,021 then 36,278-36,808.
+
+Eager loading changes nothing, so section 70's hypothesis is refuted. The rate climbs for about 8 prompts and then holds, on the coded paths only, which share the per-expert prompt path of section 59 (one expert decoded into a pool buffer, then llama.cpp's product with a token count that differs per expert). Next hypothesis, not tested: a cost paid once per new product shape, which stops when the token counts per expert seen so far cover those of a new prompt (cuBLAS heuristics per shape, or the pool growing). It was seen on the H100 NVL and SXM and not on the RTX A5000, RTX 5090 or RTX 2000 Ada (section 70).
+
+Predictions: BN1 held. BN2 missed: x3 / idx8 0.718 (predicted 0.35-0.60), x3 / plain 2.02 (predicted 1.1-1.8). BN3 held (0.727). BN4: the warm-up is there without eager loading (first under half of the last, held), and eager loading does not remove it; by its own clause the lazy-loading hypothesis is refuted. BN5 held. BN6 held ($0.84).

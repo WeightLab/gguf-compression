@@ -1,0 +1,50 @@
+{
+  "containerDiskInGb": 50,
+  "costPerHr": 3.99,
+  "createdAt": "2026-11-09 07:00:28.237 +0000 UTC",
+  "desiredStatus": "RUNNING",
+  "env": {
+    "MAXH": "1",
+    "PUBLIC_KEY": "<ssh public key removed>\n<ssh public key removed>"
+  },
+  "gpuCount": 1,
+  "id": "fsd7g8lg05121t",
+  "imageName": "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404",
+  "lastStatusChange": "Rented by User: Mon Nov 09 2026 07:00:28 GMT+0000 (Coordinated Universal Time)",
+  "machine": {
+    "dataCenterId": "EUR-IS-3",
+    "diskThroughputMBps": 10701,
+    "gpuId": "NVIDIA H100 80GB HBM3",
+    "location": "IS",
+    "maxDownloadSpeedMbps": 759,
+    "maxUploadSpeedMbps": 854,
+    "reservedCountVersion": 162011,
+    "secureCloud": true,
+    "supportPublicIp": true
+  },
+  "memoryInGb": 188,
+  "name": "gqz-h100sxm_x3",
+  "ports": [
+    "8888/http",
+    "22/tcp"
+  ],
+  "runtimeStatus": "running",
+  "ssh": {
+    "id": "fsd7g8lg05121t",
+    "ip": "<pod ip>",
+    "name": "gqz-h100sxm_x3",
+    "port": 11100,
+    "ssh_command": "ssh -i ~/.runpod/ssh/runpodctl-ssh-key root@<pod ip> -p 11100",
+    "ssh_key": {
+      "exists": true,
+      "fingerprint": "SHA256:<removed>",
+      "in_account": true,
+      "path": "~/.runpod/ssh/runpodctl-ssh-key",
+      "source": "runpodctl doctor"
+    }
+  },
+  "uptimeSeconds": 15,
+  "vcpuCount": 20,
+  "volumeInGb": 0,
+  "volumeMountPath": "/workspace"
+}

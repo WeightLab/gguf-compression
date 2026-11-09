@@ -2251,3 +2251,11 @@ Results BM (2026-11-09, RESULTS.md section 72; `round50/gen66/`, `gen67/`).
 
 Results BM8 (2026-11-09, RESULTS.md section 72; `round50/gen68/`).
 - BM8: half. Exact (0 wrong, same tokens) held; load 12.4-13.2 s on Qwen2.5, not 7-11 s: missed.
+
+Results BN (2026-11-09, RESULTS.md section 73; H100 80GB HBM3 SXM, the NVL had no stock; `results/pods/h100sxm_x3/`).
+- BN1: held. 0 wrong on both models, product and decode; same tokens.
+- BN2: missed. x3 / idx8 0.718, x3 / plain 2.02.
+- BN3: held. 0.727.
+- BN4: refuted hypothesis. The warm-up is unchanged with `CUDA_MODULE_LOADING=EAGER` (first sample 1,792 against 1,778 tokens/s, plateau about 7,200 in both).
+- BN5: held. x3 warms up the same way (1,952 to about 10,100).
+- BN6: held. $0.84.
