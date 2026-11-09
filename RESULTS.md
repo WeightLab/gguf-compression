@@ -2363,3 +2363,17 @@ RunPod community cloud, RTX 5090 32 GB, driver 595.99.02, 64 host cores, $0.69/h
 - Coded / plain generation time with IL: 2.17x (Qwen2.5) and 2.38x (granite). Across the four GPUs so far, the faster the memory the larger this ratio (GTX 1050 Ti 1.28x, RTX 2000 Ada 1.22-1.29x, RTX A6000 1.86-1.96x without IL, RTX 5090 2.17-2.38x): the exponent decode, not the bytes read, sets the coded time on fast memory. No existing switch moves it; it is the next lead for those GPUs (LLAMACPP_MARGINS.md).
 - Exactness: GPU check 197 and 169 tensors, 0 wrong; same tokens; KLD against the CPU 0.000059-0.00006 (Qwen2.5) and 0.00023-0.00042 (granite).
 - Noise: repeated defaults within 0.0-1.8% here.
+
+## 68. RTX A5000 (Ampere, sm_86) on RunPod; the interleave becomes the default (2026-11-09)
+
+RunPod secure cloud, RTX A5000 24 GB, driver 595.91.07, 96 host cores, $0.27/h, 43 minutes (about $0.19; builds 698 and 679 s). Same scripts as sections 66-67. Data in `results/pods/a5000_s3/`. An A100 (PCIe and SXM, community) had no stock with the requested settings at 23:16 UTC.
+
+| model | plain gen d0 (defaults) | reference gen | coded gen d0, defaults → `LLAMA_IDX8_SM_IL=1` | confirmed coded settings |
+|---|---|---|---|---|
+| Qwen2.5-1.5B BF16 | 178.48 | 177.33 | 88.93 → 96.68 (0.920x time) | IL kept (prompts 1.008-1.012x) |
+| granite BF16 (MoE) | 410.87 | 406.66 | 212.98 → 224.47 (0.949x) | rejected: prompt at depth 4,096 1.021x |
+| Qwen2.5-1.5B Q4_K_M | 355.79 | 351.10 | - | defaults |
+
+Plain matches the reference; `LLAMA_BF16_MMV=1` would cost 25% (132.63 against 177.45). Coded / plain generation time with IL: 1.85x (Qwen2.5) and 1.83x (granite), close to the A6000's. GPU checks 0 wrong; same tokens.
+
+The interleave (section 65) has now lowered coded generation time on every GPU measured: GTX 1050 Ti 0.933-0.965x (Pascal), RTX A5000 0.920-0.949x (Ampere), RTX 2000 Ada 0.918-0.924x (Ada), RTX 5090 0.953-0.955x (Blackwell); prompts move by at most about 2% (0.986-1.021x across these runs). Decision (repo commit after this section): `LLAMA_IDX8_SM_IL` on by default on every GPU; `=0` turns it off.

@@ -1,0 +1,26 @@
+[2026-11-08T23:18:02Z] gpu: NVIDIA RTX A5000, 8.6, 595.91.07, 24564 MiB, 2100 MHz; cpu: 96 x  Intel(R) Xeon(R) Gold 6342 CPU @ 2.80GHz; disk 50G free
+[2026-11-08T23:18:02Z] nvcc: Cuda compilation tools, release 12.8, V12.8.93
+[2026-11-08T23:18:03Z] == llama.cpp at 8f97d82da, reference and patched
+[2026-11-08T23:29:52Z] reference build exit 0, 698 s
+[2026-11-08T23:41:11Z] patched build exit 0, 679 s
+[2026-11-08T23:41:11Z] == models
+[2026-11-08T23:41:27Z] pip exit 0
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  12%|█▎        | 1/8 [00:00<00:01,  5.44it/s]Fetching 8 files:  38%|███▊      | 3/8 [00:00<00:00,  9.43it/s]Fetching 8 files: 100%|██████████| 8/8 [00:06<00:00,  1.23it/s]Fetching 8 files: 100%|██████████| 8/8 [00:06<00:00,  1.23it/s]
+downloaded Qwen/Qwen2.5-1.5B-Instruct 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+[2026-11-08T23:41:51Z] convert q15 exit 0
+[2026-11-08T23:42:16Z] idx8 q15 exit 0
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:  89%|████████▉ | 8/9 [00:00<00:00, 21.02it/s]Fetching 9 files: 100%|██████████| 9/9 [00:05<00:00,  1.68it/s]
+downloaded ibm-granite/granite-3.1-1b-a400m-instruct 0da7a48b0276d500ce5922fd2b33944091fc6c09
+[2026-11-08T23:42:38Z] convert granite exit 0
+[2026-11-08T23:42:53Z] idx8 granite exit 0
+[2026-11-08T23:43:23Z] quantize exit 0
+2672669056 granite-bf16.gguf
+1801451552 granite-idx8.gguf
+986048128 q15-Q4_K_M.gguf
+3093668992 q15-bf16.gguf
+2085294688 q15-idx8.gguf
+[2026-11-08T23:43:33Z] == autotune
+[2026-11-08T23:52:59Z] autotune q15_bf16: exit 0, 566 s; alerts: 5
+[2026-11-08T23:57:51Z] autotune granite_bf16: exit 0, 292 s; alerts: 5
+[2026-11-08T23:59:22Z] autotune q15_q4km: exit 0, 91 s; alerts: 5
+[2026-11-08T23:59:22Z] ALL_DONE

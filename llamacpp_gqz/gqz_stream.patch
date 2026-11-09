@@ -3845,10 +3845,10 @@ index 000000000..62d7ab6c8
 +}
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..36a41cffa
+index 000000000..0ca6f2536
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,559 @@
+@@ -0,0 +1,555 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -4180,13 +4180,9 @@ index 000000000..36a41cffa
 +    u.words = (const u32 *) gqz_live_up(words.data(), words.size() * 4);
 +    // LLAMA_IDX8_SM_IL (default off): the sign/mantissa bytes interleaved in 8-byte units across each group of 32 blocks, for the
 +    // kernels in groups of 16 (BF16); every kernel that reads them here takes the interleaved form (the _il kernels)
-+    // default: on below Volta (RESULTS.md section 65: 0.93-0.97x generation time on a GTX 1050 Ti); elsewhere off until measured
-+    static const bool il_on = [] {
-+        if (getenv("LLAMA_IDX8_SM_IL")) return atoi(getenv("LLAMA_IDX8_SM_IL")) != 0;
-+        int major = 0;
-+        cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
-+        return major > 0 && major < 7;
-+    }();
++    // default on: 0.92-0.97x coded generation time on Pascal, Ampere, Ada and Blackwell (RESULTS.md sections 65-68; prompts within
++    // about 2%); LLAMA_IDX8_SM_IL=0 turns it off
++    static const bool il_on = !getenv("LLAMA_IDX8_SM_IL") || atoi(getenv("LLAMA_IDX8_SM_IL")) != 0;
 +    const bool il = il_on && getenv("LLAMA_IDX8_FUSED") && fused_variant() == 16 && !f.f16 && f.block == 64 && f.n_sm == f.n_lengths * 64;
 +    std::vector<uint8_t> sm_interleaved;
 +    if (il) {
