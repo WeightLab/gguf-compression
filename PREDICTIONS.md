@@ -2185,3 +2185,9 @@ v2 (repo b61a388): a switch needs the larger of 2% and twice the measured noise 
 - BK1. OLMoE coded: v2 chooses no switch, or its confirmation rejects them; `LLAMA_IDX8_T=128` is not kept.
 - BK2. granite plain: `LLAMA_BF16_MMV_MOE=1` still chosen (a 30% gain is far above the noise), confirmed 0.65-0.80x.
 - BK3. Qwen3-1.7B plain: with the new default (`mmv_bf16` off on rows of 2,048) autotune keeps the defaults, and `LLAMA_BF16_MMV=1` measures slower. Coded: `LLAMA_IDX8_SM_IL` unset (now on below Volta) measures within noise of `=1` and faster than `=0`.
+
+Results BK (2026-11-09, RESULTS.md section 69; `round49/gen64/`).
+- BK1: held. OLMoE coded: nothing kept (`LLAMA_IDX8_T` needed 76.6% after a 38.3% noise; a prompt switch that passed the floor was dropped at confirmation).
+- BK2: held. 0.681x.
+- BK3: held. Qwen3-1.7B plain kept the defaults (`LLAMA_BF16_MMV=1` 18.20 against 24.59); coded interleave default 19.82, `=1` 19.83, `=0` 18.54.
+

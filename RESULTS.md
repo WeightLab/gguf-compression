@@ -2377,3 +2377,22 @@ RunPod secure cloud, RTX A5000 24 GB, driver 595.91.07, 96 host cores, $0.27/h, 
 Plain matches the reference; `LLAMA_BF16_MMV=1` would cost 25% (132.63 against 177.45). Coded / plain generation time with IL: 1.85x (Qwen2.5) and 1.83x (granite), close to the A6000's. GPU checks 0 wrong; same tokens.
 
 The interleave (section 65) has now lowered coded generation time on every GPU measured: GTX 1050 Ti 0.933-0.965x (Pascal), RTX A5000 0.920-0.949x (Ampere), RTX 2000 Ada 0.918-0.924x (Ada), RTX 5090 0.953-0.955x (Blackwell); prompts move by at most about 2% (0.986-1.021x across these runs). Decision (repo commit after this section): `LLAMA_IDX8_SM_IL` on by default on every GPU; `=0` turns it off.
+
+## 69. Does autotune reach the manual conclusions? v1 and v2 on models analysed by hand (2026-11-09)
+
+Asked by the author: run autotune on models already analysed by hand and check its conclusions. GTX 1050 Ti. v1: `results/generation/run_bj.sh` (repo 7b80e3e), data `round49/gen63/`; v2 with the new defaults (sections 65-66): `run_bk.sh` (f8c8f1c), data `round49/gen64/`. Predictions BJ and BK, written from the manual sections before the runs.
+
+| model | manual conclusion (section) | v1 | v2 |
+|---|---|---|---|
+| granite plain | expert floor `LLAMA_BF16_MMV_MOE=1`: 0.712x time (58) | chosen, confirmed 0.683x | chosen, confirmed 0.681x |
+| granite coded | defaults (57-59) | defaults | defaults |
+| Qwen3-0.6B plain and coded | defaults: `mmv_bf16` faster on 1,024-wide rows (38); variant 16, 256 threads (33-45) | defaults (`mmv_bf16` 54.17 against 47.68; variant 16 45.56 against 37.97) | - |
+| Qwen3-1.7B plain, 26 layers | `mmv_bf16` slower on 2,048-wide rows (62-63) | (section 62: turned it off, 0.751x) | the new default has it off; `=1` 18.20 against 24.59 tokens/s |
+| Qwen3-1.7B coded | interleave faster (65) | - | default (now on) 19.82 = `=1` 19.83; `=0` 18.54 |
+| OLMoE, layers in host memory | 4-6 plain and 5-7 coded GPU layers; differences inside the spread (58-61) | plain 5, coded 7, spills flagged at 6 and 8; but four coded switches kept on a confirmed 4.8% gain | plain 5, coded 7, spills flagged; nothing kept |
+
+Where v1 went wrong, and why v2 does not: on OLMoE coded, generation samples spread 33-41%, and v1 kept `LLAMA_IDX8_T=128` (slower on every other model) and three prompt switches on a 4.8% confirmed gain. v2 measured the default twice: for `LLAMA_IDX8_T` the two measures differed by 38.3% (one slow sample), so a value needed 76.6%; one prompt switch passed the 2% floor by 0.03% and the confirmation, which found under 2%, kept the defaults.
+
+Checks on every run: GPU check 0 wrong (granite 169 tensors, Qwen3-1.7B 197, OLMoE's GPU layers 43); plain and coded tokens equal; KLD against the CPU with no alert (granite 0.00028 plain and 0.00044 coded; Qwen3-1.7B 0.000042 and 0.00006; OLMoE 0.000062 and 0.000094).
+
+Reading: on these six cases autotune v2 reaches the manual conclusions, including the two where the defaults were not the best (the expert floor, `mmv_bf16` on long rows), and it no longer takes noise for a gain where the manual work found none. Limits: one GPU here (sections 64-68 add four others, where it found the `mmv_bf16` and interleave defaults to change); it searches existing switches only (README).
