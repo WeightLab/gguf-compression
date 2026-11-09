@@ -2589,3 +2589,11 @@ Two runs each; BF16 cache runs with `-lm none` (22 GiB available). On this machi
 Predictions: BQ1 missed: 5.72-5.83 tokens/s at 2,048 MiB, under the predicted 8-16 (and under plain, as predicted). BQ2 held: 2,560 MiB generates 2.0x the rate of 1,024. BQ3 held: Q4_K_M with the cache 1.07-1.13x its rate at -ngl 10. BQ4 not tested.
 
 For the expert-cache idea of the review (item 3): on this GPU and CPU the cache only pays when experts are small; coded experts are 0.70 of BF16, still 2.6x Q4_K_M's bytes. Measured on one machine with no CPU share; tandem.cpp's and llama.cpp's newer CPU path were not tried.
+
+## 77. Reusing the q8_1 activations across products: no measurable gain (2026-11-09)
+
+GTX 1050 Ti, repo commit fd4fae7, `results/generation/run_br.sh`. Predictions BR1-BR3. Data in `results/generation/round50/gen72/` (SHA-256 of the files in `sha256.txt`). From the tandem.cpp review (section 76, idea 1; tandem.cpp's `GGML_CUDA_Q8_CACHE`, written again here, ATTRIBUTION.md): `LLAMA_Q8_REUSE=1` (default off) keeps up to 4 q8_1 copies of `mmvq` inputs per graph evaluation, keyed on base tensor, address, shape and strides; off with `GGML_CUDA_GRAPH_OPT=1`, where products may run on other streams.
+
+Same tokens on and off on all five files; the mutant (any copy of the evaluation reused whatever its key) changes them on all five. `llama-gqz-prof -np 32 -n 64 -r 3`, ms per generated token, rounds 0-2 of 2 processes, off / on: Qwen2.5-1.5B Q4_K_M 15.411-15.535 / 15.246-15.508; Q8_0 19.612-19.973 / 19.489-19.975; granite Q4_K_M 6.902-7.186 / 6.887-7.197; granite Q8_0 8.054-8.172 / 8.033-8.280; Qwen3-0.6B Q5_K_M 8.766-8.977 / 8.869-8.918. The ranges overlap on every file: no gain is resolved at this spread (about 1-3%). Kept off by default.
+
+Predictions: BR1 held. BR2: the prediction (0.97-1.00x) is not contradicted, but no gain is shown. BR3 held.

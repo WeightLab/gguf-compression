@@ -2327,3 +2327,8 @@ From the tandem.cpp review (section 76, idea 2). `LLAMA_IDX8_X3_COLS=1` (default
 - BS2. KLD of columns on against off, batches of 4 tokens: mean below 0.0001 (only the summation order changes); same top above 99.5%.
 - BS3. `llama-batched-bench -npp 128 -ntg 64`, generation tokens/s at 4 parallel sequences: columns on at least 2x columns off (off decodes every layer into the slot at each step), and within 0.7-1.3x plain BF16.
 - BS4. At 1 sequence, unchanged (the one-column kernel runs either way).
+
+Results BR (2026-11-09, RESULTS.md section 77; `round50/gen72/`).
+- BR1: held. Same tokens on all five files.
+- BR2: not resolved. On and off ranges overlap on every file (spread about 1-3%).
+- BR3: held. The mutant changes the tokens on all five files.
