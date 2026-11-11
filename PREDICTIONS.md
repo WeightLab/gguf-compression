@@ -2492,3 +2492,22 @@ Results BY (2026-11-11, `round51/gen78/`, RESULTS.md section 82).
 - BY4: held, 6 of 6 (0.689, 0.732, 0.835; 0.779, 0.937, 0.881).
 - BY5: held (Qwen2.5-1.5B Q6_K 0.791; Qwen3-1.7B 0.999-1.002).
 - BY6: held (0.837).
+
+## BZ. Rows per block at one column below Volta, as a default (2026-11-11, before the run)
+
+Known before writing: section 82 (4 warps with 4 rows per block 0.767-0.904 of 1 warp on single products from K
+2048, slower at K 1024; the 4-row fused gate/up kernel at 4 warps is the slow one on Qwen2.5-1.5B Q6_K). Run
+`run_bz.sh`: libraries at 1, 2, 4 warps with 2 or 4 rows per block at every K (`small_k`'s choice overridden),
+from section 81's source; single products at K 1536, 2048, 6144, 8960 (the models' row lengths), N 4096, with nw1,
+nw2, nw4 too, 3 rounds; six models per token with nw1 and nw1r4, nw2r2, nw4r4b, 3 rounds in turn.
+
+- BZ1. A row's sum does not change with the rows per block: each row variant's output bytes (`out_fnv`) equal those
+  of the library with the same warps and one row, on all 12 shapes.
+- BZ2. Single products: for each type the fastest row variant is at most 0.92 of nw1 at K 2048, and at most 0.95 at
+  K 6144 and 8960.
+- BZ3. At K 1536 no row variant is more than 5 % faster than nw1 on Q6_K.
+- BZ4. Per token, the fastest of nw1r4, nw2r2, nw4r4b at most 0.95 of nw1 on each Qwen3-1.7B file; on Qwen2.5-1.5B
+  Q6_K nw4r4b at least 1.05 of nw1.
+- BZ5. nw1r4's generated tokens equal nw1's on all six models.
+
+Estimate: 45-60 min of the desktop.
