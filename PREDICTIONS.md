@@ -2402,3 +2402,47 @@ Patch at section 80's commit (row kernel from 4 columns below Volta, `LLAMA_IDX8
 
 Results BW (2026-11-09, `round50/gen76/`).
 - BW1: held. 32.00 / 32.24 at 2 sequences (-2.7%, -2.0%), 42.44 / 41.86 at 4, 59.31 / 59.13 at 8 (-2.3%, -2.6%).
+
+## BX. Why one warp per row is faster in `mmvq` on Pascal: row length, row count, loop use (2026-11-11, before the run)
+
+Section 36 set 1 warp per block at one column below Volta (0.69-0.89 of the 4-warp table's time per token on 8
+files) and left the cause unlocated; its first hypothesis, idle threads, was rejected on one count (a Q8_0 row of 64
+blocks fills 128 threads). Known before writing: section 36's per-token ratios; mixed-precision-quantization's
+stock-build control of 2026-11-11 (pure Qwen3-1.7B files on the GPU, stock / patched 1.305 Q4_K, 1.186 Q5_K, 1.090
+Q6_K, 1.142 Q8_0, the whole token). None of this run's data.
+
+The hypothesis written now, from reading `mul_mat_vec_q` (`mmvq.cu`): a block of `nw` warps covers `nw * s` weight
+blocks per iteration of its K loop (`s` = vdr * 32 / qi: 2 for Q4_K and Q6_K, 8 for Q8_0; vdr is 2 for all three in
+this tree), so a row of `b` = K / qk weight blocks leaves part of the last iteration idle unless `nw * s` divides
+`b`. At 4 warps a Qwen2.5-1.5B row of K 1536 uses 6 of 8 slots on Q4_K and Q6_K and 48 of 64 on Q8_0; a Qwen3-1.7B
+row of K 2048 or 6144 uses all of them. That would explain why Q6_K gained 0.689 per token on Qwen2.5-1.5B and only
+1/1.090 = 0.917 on Qwen3-1.7B. It does not explain Q4_K's 1/1.305 = 0.766 on Qwen3-1.7B with every slot used, so a
+second cost is assumed: per block (the shared-memory sum and barrier of 4 warps, which 1 warp skips) against work per
+warp, smaller as the loop grows. Upstream's own GB10 path reasons the same way about odd trip counts
+(`should_halve_iters`).
+
+Run: `run_bx.sh` (`mmvq_shapes/mmvq_shapes.cpp`: one MUL_MAT of one column, M copies of the matrix in one graph for
+at least 64 MB read per compute, 21 timed computes per process, median; the time includes each node's q8_1
+quantization of the vector). Libraries built at 1, 2 and 4 warps from the patched tree (`GQZ_MMVQ_NWARPS`), 3 rounds
+in rotating order. Types Q4_K, Q6_K, Q8_0; K 512-16384 at N 4096 (14 lengths), N 256-65536 at K 2048. Table
+`mmvq_shapes_table.py` (tests `test_mmvq_shapes_table.py`, 3 mutants). Ratio = time at 1 warp / time at 4 warps,
+median over rounds of each round's ratio; "use4" = share of the 4-warp loop's slots with a block to read.
+
+- BX1. Loop use: for each type, over K 1536-12288 at N 4096, the mean ratio of shapes with use4 below 1 is lower than
+  that of shapes with use4 = 1 by at least 0.08.
+- BX2. Loop length: for each type the ratio at K 16384 is at least 0.03 above the ratio at K 2048 (less gain as each
+  warp's loop grows).
+- BX3. K 2048, N 4096 (Qwen3-1.7B's hidden size): Q4_K 0.65-0.85, Q6_K 0.80-0.97, Q8_0 0.75-0.95.
+- BX4. K 1536, N 4096 (Qwen2.5-1.5B's): Q6_K at most 0.78, Q8_0 at most 0.85.
+- BX5. Row count: at K 2048 the ratio moves by at most 0.06 over N 1024-65536, for each type.
+- BX6. Registers (`cuobjdump --dump-resource-usage`): for each type the 1-warp kernel uses at least as many registers
+  as the 4-warp one (launch bounds of 32 against 128 threads).
+- BX7. 2 warps lie between: on shapes whose 2-warp loop uses every slot, ratio(1 warp) <= ratio(2 warps) <= 1.00 on
+  at least 80 %.
+- BX8. Check: every library within 0.02 relative L2 of the host sum in double on every shape (the vector is rounded
+  to 8 bits on the GPU); the mutant that drops one K block above 0.02 on all 6 shapes it runs.
+
+If BX1 and BX2 hold, the gain is located in the loop's shape (use of the last iteration, and a cost per block
+amortized by loop length), and a card's best warp count follows from K, qk, vdr and the cost per block, which can be
+measured per card. If neither holds, the cause is elsewhere (occupancy, latency), and phase 2 tests those.
+Estimate: 30-45 min of the desktop.
