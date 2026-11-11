@@ -29,7 +29,7 @@ restore() { cp $O/mmvq.cu.orig $K_SRC; cp $A/orig/$LIB $LC/$LIB; local s=$(sha25
 WIDTH="512 1024 1536 2048 2304 2560 3072 4096 5120 6144 8192 8960 12288 16384"   # K at N 4096
 ROWS="256 1024 16384 65536"                                                      # N at K 2048
 TYPES="q4_K q6_K q8_0"
-run() { local lib=$1 t=$2 k=$3 n=$4 r=$5 out=$O/bx_${lib}_${t}_K${k}_N${n}_r$r
+run() { local lib=$1 t=$2 k=$3 n=$4 r=$5; local out=$O/bx_${lib}_${t}_K${k}_N${n}_r$r
   env LD_LIBRARY_PATH=$A/$lib:$LC:$LD_LIBRARY_PATH LLAMA_MMVQ_LOG=1 $O/mmvq_shapes $t $k $n $O/wcache > $out.json 2> $out.err; local rc=$?
   echo "$lib $t K $k N $n r$r: exit $rc, $(grep -o '"us_median": [0-9.]*' $out.json), $(grep -o '"rel_l2": [0-9.e+-]*' $out.json), $(grep -m1 -o 'threads [0-9]*, rows per block [0-9]*, small_k [0-9]' $out.err)"; }
 {
