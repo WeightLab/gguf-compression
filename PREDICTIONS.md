@@ -2511,3 +2511,10 @@ nw2, nw4 too, 3 rounds; six models per token with nw1 and nw1r4, nw2r2, nw4r4b, 
 - BZ5. nw1r4's generated tokens equal nw1's on all six models.
 
 Estimate: 45-60 min of the desktop.
+
+Results BZ (2026-11-11, `round51/gen79/`, RESULTS.md section 83).
+- BZ1: held, 12 of 12 shapes (output bytes equal to the same-warp, one-row library).
+- BZ2: held (fastest row variant / nw1 at K 2048: 0.789, 0.827, 0.867; at K 6144 and 8960: 0.743-0.869).
+- BZ3: missed (Q6_K at K 1536: nw1r4 0.832, 17 % faster).
+- BZ4: held (Qwen3-1.7B: nw2r2 0.918, 0.945, 0.894; Qwen2.5-1.5B Q6_K nw4r4b 1.459).
+- BZ5: held, 6 of 6.

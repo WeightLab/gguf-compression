@@ -1652,6 +1652,8 @@ Per token, 1 warp (32 threads per block) against llama.cpp's table (4 warps, 128
 
 The two columns come from two sessions (`round13`, `round14`), not in turn; within `round13` the same ratios are 0.696-0.894 (`round13/table.txt`), and the new default is 0.998-1.003 of that 1-warp library in turn (`round14/table.txt`). 2 warps is fastest on the two Q8_0 files at width 2048-2304, by 0.9-1.6%, and slower elsewhere; 8 warps is 1.32-3.33x (`round12/`). `MMVQ_PARAMETERS_PASCAL` sets 1 warp at one column on Q8_0, Q6_K, Q5_K, Q4_K, IQ4_XS, the types in these files. Other types and 2-8 columns keep the table. `GQZ_MMVQ_NWARPS` in `mmvq.cu` sweeps it.
 
+*Note 2026-11-11:* located on this GPU in sections 81-83 (work per block, not idle threads or the cross-warp sum).
+
 Why it is faster is not located. The prediction's reason, idle threads in the block, was wrong: Q8_0 has two threads per K block, so a row of 64 fills 128. Not tested: the warp reduction and shared memory of each row, which 1 warp does not use.
 
 **Tokens and logits change, and this is not an error of the sum, on the evidence below.** Warps change only how partial sums group, yet tokens differ on most files and KLD against the table is 0.0006-0.0018 at 510 positions.
@@ -2807,3 +2809,64 @@ current 1-warp default from K 2048).
 Predictions: BY1 missed at K 2048 (0.926 Q4_K, 0.974 Q8_0, against at most 0.85), held at K 8192 (0.997-1.018);
 BY2 held on 2 of 3 (Q4_K 0.876, Q8_0 0.886; Q6_K 0.843, faster than the range); BY3 held; BY4 held on 6 of 6; BY5
 held (0.791; Qwen3 0.999-1.002); BY6 held (0.837).
+
+## 83. Rows per block at one column below Volta (2026-11-11)
+
+Same GPU, repo commit 5523461, `run_bz.sh`. Predictions BZ1-BZ5 (before the run, same commit). Data
+`results/generation/round51/gen79/` (`run_bz.log`, `bz_*.json`, `*_r{1,2,3}.out`, `bz_table.json` from
+`bz_table.py`, `res_*.txt`, `clock.csv`; SM clock median 1,670 MHz, 1,303-1,708). Six libraries from section 81's
+source with 1, 2 or 4 warps and 2 or 4 rows per block at one column for every K (`small_k`'s choice overridden),
+with section 81's nw1, nw2, nw4. The shared build was put back and checked (sha256 225db1da... before and after).
+Measured unless labelled.
+
+**Exact.** Each row variant's output bytes equal those of the library with the same warps and one row, on all 12
+shapes (FNV-1a of the output); with 1 warp and 4 rows the generated tokens equal 1 warp's on all six models.
+
+**Single products** (N 4096, time / nw1, median of 3 rounds of per-round ratios; `bz_table.json`):
+
+| type, K | nw1r2 | nw1r4 | nw2r2 | nw2r4 | nw4r4 | best |
+|---|---|---|---|---|---|---|
+| Q4_K 1536 | 0.820 | 0.799 | 1.077 | 0.999 | 0.953 | 0.799 |
+| Q4_K 2048 | 0.824 | 0.789 | 0.875 | 0.822 | 0.894 | 0.789 |
+| Q4_K 6144 | 0.810 | 0.766 | 0.829 | 0.776 | 0.786 | 0.766 |
+| Q4_K 8960 | 0.812 | 0.752 | 0.796 | 0.743 | 0.749 | 0.743 |
+| Q6_K 1536 | 0.888 | 0.832 | 0.926 | 0.877 | 0.965 | 0.832 |
+| Q6_K 2048 | 0.901 | 0.855 | 0.870 | 0.848 | 0.827 | 0.827 |
+| Q6_K 6144 | 0.860 | 0.815 | 0.855 | 0.794 | 0.850 | 0.794 |
+| Q6_K 8960 | 0.873 | 0.827 | 0.844 | 0.802 | 0.807 | 0.802 |
+| Q8_0 1536 | 0.895 | 0.878 | 0.897 | 0.887 | 0.901 | 0.878 |
+| Q8_0 2048 | 0.878 | 0.879 | 0.867 | 0.868 | 0.889 | 0.867 |
+| Q8_0 6144 | 0.906 | 0.877 | 0.915 | 0.894 | 0.866 | 0.866 |
+| Q8_0 8960 | 0.888 | 0.869 | 0.878 | 0.893 | 0.902 | 0.869 |
+
+Every shape has a row variant at 0.743-0.878 of the current 1-warp default; 1 warp with 4 rows is within 0.012 of
+the best on 9 of 12.
+
+**Whole models gain less** (per token / nw1, median of 3 rounds of round 1):
+
+| model | nw1r4 | nw2r2 | nw4r4 |
+|---|---|---|---|
+| Qwen2.5-1.5B Q4_K_M | 0.981 | 1.009 | 1.359 |
+| Qwen2.5-1.5B Q6_K | 1.059 | 0.977 | 1.459 |
+| Qwen2.5-1.5B Q8_0 | 0.989 | 0.941 | 1.111 |
+| Qwen3-1.7B pure Q4_K | 0.948 | 0.918 | 1.138 |
+| Qwen3-1.7B pure Q6_K | 0.973 | 0.945 | 1.176 |
+| Qwen3-1.7B pure Q8_0 | 0.957 | 0.894 | 0.973 |
+
+2 warps with 2 rows is the best of the three on 5 of 6 files (0.894-0.977), and 1.009 on Qwen2.5-1.5B Q4_K_M.
+The single products here are unfused; in the models gate and up run fused. With 4 rows the fused kernels take more
+registers (Q6_K 128 at 1 warp and at 4 warps, Q4_K 91-92, Q8_0 72; 2 warps with 2 rows: 72, 63, 56; `res_*.txt`),
+which fits 4 rows losing on Qwen2.5-1.5B Q6_K, whose fused gate/up node is most of the token (section 82). That is a
+hypothesis: fused products were not timed alone.
+
+So on this card the 1-warp default is not the best point: more rows per block are faster on every single product
+measured, and 2 warps with 2 rows is 2-11 % faster per token on 5 of 6 files. No default is changed in this section:
+a choice by type, K and fusion, and a check on more files (IQ4_XS, Q5_K, other families), come first.
+
+Predictions: BZ1 held (12 of 12); BZ2 held (best at K 2048 0.789, 0.827, 0.867; at K 6144 and 8960 0.743-0.869);
+BZ3 missed (Q6_K at K 1536: 0.832 with 1 warp and 4 rows); BZ4 held (Qwen3-1.7B best 0.918, 0.945, 0.894;
+Qwen2.5-1.5B Q6_K with 4 warps and 4 rows 1.459); BZ5 held (6 of 6).
+
+Sections 81-83 together answer section 36's open question on this GPU: a 4-warp block with one row has too little
+work for its cost per block; 1 warp gains by giving each block a longer loop, and more rows per block gain more. The
+sum across warps is a small part. The idea of a per-card table of rows per warp is also Strata's (`ATTRIBUTION.md`).
