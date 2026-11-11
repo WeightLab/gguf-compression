@@ -2741,3 +2741,68 @@ The first launch stopped before any timing: the runner's `local lib=... out=$O/b
 before assigning it (`gen77_failed_unbound/`, fixed in fc90330). While writing the table's mutants, two mutant
 runs read a stale `.pyc` (same size, same second) and passed or failed wrongly; they were rerun without bytecode
 caching (`PYTHONDONTWRITEBYTECODE=1`).
+
+## 82. The per-block cost of 4-warp `mmvq` blocks, and the 1-warp gain in whole models (2026-11-11)
+
+Same GPU, repo commit 72ec976, `run_by.sh`. Predictions BY1-BY6 (before the run, same commit). Data
+`results/generation/round51/gen78/` (`run_by.log`, `by_*.json`, per-token `*_r{1,2,3}.out`, per-node
+`prof_*.err.gz`, `by_table.json` from `by_table.py`, `res_*.txt`, `clock.csv`; SM clock median 1,683 MHz over the
+run, 1,303-1,708). Two libraries built from section 81's source: `nw4nored` (warps 1-3 return after their loop, no
+shared-memory sum and no wait; wrong by design, relative L2 0.73-0.89 on every shape) and `nw4r4` (4 warps, 4 rows
+per block at every K, llama.cpp's `small_k` form forced; within 5.11e-3 to 5.39e-3 of the host sum on every shape).
+The shared build was put back and checked (library sha256 225db1da... before and after). Measured unless labelled.
+
+**The sum across warps is a small part of the cost; more rows per block remove it.** Single products, N 4096, median
+of 3 rounds of per-round ratios (`by_table.json`):
+
+| type, K | 1 warp / 4 | no cross-warp sum / 4 | 4 warps 4 rows / 4 | 4 warps 4 rows / 1 warp |
+|---|---|---|---|---|
+| Q4_K 2048 | 0.635 | 0.926 | 0.558 | 0.876 |
+| Q4_K 4096 | 0.960 | 0.954 | 0.773 | 0.809 |
+| Q4_K 8192 | 1.034 | 0.997 | 0.780 | 0.767 |
+| Q6_K 2048 | 0.821 | 0.982 | 0.688 | 0.843 |
+| Q6_K 8192 | 1.035 | 1.003 | 0.811 | 0.790 |
+| Q8_0 1024 | 0.500 | 0.921 | 0.466 | 0.929 |
+| Q8_0 2048 | 0.679 | 0.974 | 0.620 | 0.886 |
+| Q8_0 8192 | 1.092 | 1.018 | 0.994 | 0.904 |
+
+Removing the sum and its wait saves 1.8-12 % (0.880-1.018 over the 15 shapes); a block of 4 warps given 4 rows is
+faster than both 1 warp and 4 warps with one row at every K from 2048 on all three types (0.767-0.904 of 1 warp). At K
+1024 4 rows per block are slower than 1 warp on Q6_K (1.190) and Q4_K (1.046). Registers do not decide it: the 4-row
+Q6_K kernel takes 96 registers (5 blocks, 20 warps per SM, estimate) and is still 0.843 of 1 warp at K 2048.
+
+So, located by intervention on this GPU: a block of one row at one column has a cost of its own that a short loop
+does not amortize; the cross-warp sum is under an eighth of it. What the rest is (block launch and retirement,
+the wait for the block's slowest warp, the latency of its first loads) is not separated: no counters under WSL2
+(section 38). Four rows per block also share each loaded block of the vector across 4 rows, a second effect this
+run does not separate from the first.
+
+**Whole models** (per token, median of round 1, 3 rounds in turn; ratio = median of per-round ratios):
+
+| model | 1 warp / 4 warps | 4 warps without `small_k` / 4 warps | section 36 or the stock control |
+|---|---|---|---|
+| Qwen2.5-1.5B Q6_K | 0.689 | 0.791 | 0.689 |
+| Qwen2.5-1.5B Q4_K_M | 0.732 | 0.980 | 0.732 |
+| Qwen2.5-1.5B Q8_0 | 0.835 | 0.999 | 0.829 |
+| Qwen3-1.7B pure Q4_K | 0.779 | 1.002 | 1/1.305 = 0.766 |
+| Qwen3-1.7B pure Q6_K | 0.937 | 1.000 | 1/1.090 = 0.917 |
+| Qwen3-1.7B pure Q8_0 | 0.881 | 0.999 | 1/1.142 = 0.876 |
+
+On Qwen2.5-1.5B Q6_K most of the gain is one kernel: its rows of K 1536 take `small_k` at 4 warps, and the fused
+gate/up product then runs a 4-row kernel at 128 registers and 3,072 bytes of shared memory (section 81). Turning
+`small_k` off alone gives 0.791; in the per-node profile the fused gate/up node carries 0.837 of the MUL_MAT time
+difference between 4 warps and 1 (15,195 against 8,648 us per token). On the other files `small_k` changes nothing
+(0.980-1.002) and the gain spreads over the products of K 1536-2048.
+
+The per-node profiles (a wait after each node) are weaker evidence than the per-token times: on Qwen2.5-1.5B Q4_K_M
+they sum to more at 1 warp than at 4 (30,794 against 24,455 us per token) while the token is faster at 1 warp (14.87
+against 20.30 ms). Only the Q6_K profile, whose direction the `small_k` run confirms, is used above.
+
+What this says for other GPUs (hypothesis): the useful quantity is work per block, from rows per block or the loop
+length per warp, not the warp count itself, and the best point depends on the card's cost per block and on K. The
+next step on this card is 4 warps with several rows per block in whole models (single products: 0.767-0.904 of the
+current 1-warp default from K 2048).
+
+Predictions: BY1 missed at K 2048 (0.926 Q4_K, 0.974 Q8_0, against at most 0.85), held at K 8192 (0.997-1.018);
+BY2 held on 2 of 3 (Q4_K 0.876, Q8_0 0.886; Q6_K 0.843, faster than the range); BY3 held; BY4 held on 6 of 6; BY5
+held (0.791; Qwen3 0.999-1.002); BY6 held (0.837).

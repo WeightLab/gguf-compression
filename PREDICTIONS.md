@@ -2483,3 +2483,12 @@ turn of nw1, nw4 and nw4 with `LLAMA_MMVQ_SMALL_K=0`; one per-node profile of ea
   difference nw4 - nw1.
 
 Estimate: 35-50 min of the desktop.
+
+Results BY (2026-11-11, `round51/gen78/`, RESULTS.md section 82).
+- BY1: missed at K 2048 (nw4nored / nw4 0.926 Q4_K, 0.974 Q8_0, against at most 0.85): the cross-warp sum is a small
+  part; held at K 8192 (0.997, 1.003, 1.018).
+- BY2: held on 2 of 3 (nw4r4 / nw1 0.876 Q4_K, 0.886 Q8_0); Q6_K 0.843, below the range (faster).
+- BY3: held (nw4r4 5.11e-3 to 5.39e-3; nw4nored 0.73-0.89 on every shape).
+- BY4: held, 6 of 6 (0.689, 0.732, 0.835; 0.779, 0.937, 0.881).
+- BY5: held (Qwen2.5-1.5B Q6_K 0.791; Qwen3-1.7B 0.999-1.002).
+- BY6: held (0.837).

@@ -1,0 +1,269 @@
+2026-11-11T22:45:52Z repo commit 72ec976; llama.cpp 8f97d82da + gqz_stream.patch (32 changed files); NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB
+original library sha256 225db1da1d80da771f50ad95152cfe42e69dcea6df2bd1b39a0ba438ce34a3e0; current 225db1da1d80da771f50ad95152cfe42e69dcea6df2bd1b39a0ba438ce34a3e0
+1adf0b11065d8ad2 q15_q4km Qwen2.5-1.5B-Instruct-Q4_K_M.gguf
+1b01b4ea4ccdd5aa q15_q6 Qwen2.5-1.5B-Instruct-Q6_K.gguf
+7185d306cf45956c q15_q8 Qwen2.5-1.5B-Instruct-Q8_0.gguf
+fecf860633884869 q3_q4k aq_pure_Q4_K.gguf
+3817120e7e46fdcc q3_q6k aq_pure_Q6_K.gguf
+057a7c30d799d95c q3_q8 aq_pure_Q8_0.gguf
+build nw4nored: exit 0, 75 s
+nw4nored: 8ff63a2584e1de1c
+build nw4r4: exit 0, 70 s
+nw4r4: 2044a9ff884a7008
+restored: library sha256 225db1da1d80da771f50ad95152cfe42e69dcea6df2bd1b39a0ba438ce34a3e0 (same as at the start)
+res nw4nored: 634 lines
+res nw4r4: 634 lines
+nw4 q4_K K 1024 N 4096 r1: exit 0, "us_median": 47.7330, "rel_l2": 5.322051e-03, threads 128, rows per block 4, small_k 1
+nw4nored q4_K K 1024 N 4096 r1: exit 0, "us_median": 47.1925, "rel_l2": 7.270880e-01, threads 128, rows per block 4, small_k 1
+nw4r4 q4_K K 1024 N 4096 r1: exit 0, "us_median": 47.8405, "rel_l2": 5.322051e-03, threads 128, rows per block 4, small_k 1
+nw1 q4_K K 1024 N 4096 r1: exit 0, "us_median": 46.5698, "rel_l2": 5.322051e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 2048 N 4096 r1: exit 0, "us_median": 125.2473, "rel_l2": 5.303632e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 2048 N 4096 r1: exit 0, "us_median": 115.9583, "rel_l2": 8.639271e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 2048 N 4096 r1: exit 0, "us_median": 73.4433, "rel_l2": 5.303632e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 2048 N 4096 r1: exit 0, "us_median": 79.1267, "rel_l2": 5.303632e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 3072 N 4096 r1: exit 0, "us_median": 158.7942, "rel_l2": 5.112805e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 3072 N 4096 r1: exit 0, "us_median": 148.0691, "rel_l2": 8.087320e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 3072 N 4096 r1: exit 0, "us_median": 106.3608, "rel_l2": 5.112805e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 3072 N 4096 r1: exit 0, "us_median": 116.8292, "rel_l2": 5.112805e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 4096 N 4096 r1: exit 0, "us_median": 164.1176, "rel_l2": 5.262991e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 4096 N 4096 r1: exit 0, "us_median": 156.5553, "rel_l2": 8.571426e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 4096 N 4096 r1: exit 0, "us_median": 127.4625, "rel_l2": 5.262991e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 4096 N 4096 r1: exit 0, "us_median": 157.5291, "rel_l2": 5.262994e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 8192 N 4096 r1: exit 0, "us_median": 298.0082, "rel_l2": 5.385561e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 8192 N 4096 r1: exit 0, "us_median": 297.0688, "rel_l2": 8.602129e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 8192 N 4096 r1: exit 0, "us_median": 229.9688, "rel_l2": 5.385561e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 8192 N 4096 r1: exit 0, "us_median": 299.6585, "rel_l2": 5.385560e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 1024 N 4096 r1: exit 0, "us_median": 71.0921, "rel_l2": 5.334920e-03, threads 128, rows per block 4, small_k 1
+nw4nored q6_K K 1024 N 4096 r1: exit 0, "us_median": 63.4792, "rel_l2": 7.270253e-01, threads 128, rows per block 4, small_k 1
+nw4r4 q6_K K 1024 N 4096 r1: exit 0, "us_median": 71.6787, "rel_l2": 5.334920e-03, threads 128, rows per block 4, small_k 1
+nw1 q6_K K 1024 N 4096 r1: exit 0, "us_median": 59.5054, "rel_l2": 5.334922e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 2048 N 4096 r1: exit 0, "us_median": 139.0858, "rel_l2": 5.295048e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 2048 N 4096 r1: exit 0, "us_median": 148.7500, "rel_l2": 8.637707e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 2048 N 4096 r1: exit 0, "us_median": 104.9000, "rel_l2": 5.295048e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 2048 N 4096 r1: exit 0, "us_median": 121.4700, "rel_l2": 5.295050e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 3072 N 4096 r1: exit 0, "us_median": 192.2571, "rel_l2": 5.109943e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 3072 N 4096 r1: exit 0, "us_median": 168.7846, "rel_l2": 8.089631e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 3072 N 4096 r1: exit 0, "us_median": 146.1036, "rel_l2": 5.109943e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 3072 N 4096 r1: exit 0, "us_median": 167.2656, "rel_l2": 5.109946e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 4096 N 4096 r1: exit 0, "us_median": 213.8034, "rel_l2": 5.265273e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 4096 N 4096 r1: exit 0, "us_median": 219.9450, "rel_l2": 8.562728e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 4096 N 4096 r1: exit 0, "us_median": 179.4650, "rel_l2": 5.265273e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 4096 N 4096 r1: exit 0, "us_median": 223.3000, "rel_l2": 5.265272e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 8192 N 4096 r1: exit 0, "us_median": 418.2447, "rel_l2": 5.374723e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 8192 N 4096 r1: exit 0, "us_median": 419.5277, "rel_l2": 8.591046e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 8192 N 4096 r1: exit 0, "us_median": 343.8417, "rel_l2": 5.374723e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 8192 N 4096 r1: exit 0, "us_median": 432.7583, "rel_l2": 5.374722e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 1024 N 4096 r1: exit 0, "us_median": 122.8792, "rel_l2": 5.335390e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 1024 N 4096 r1: exit 0, "us_median": 113.2026, "rel_l2": 8.898328e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 1024 N 4096 r1: exit 0, "us_median": 57.7099, "rel_l2": 5.335390e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 1024 N 4096 r1: exit 0, "us_median": 62.2474, "rel_l2": 5.335392e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 2048 N 4096 r1: exit 0, "us_median": 167.9334, "rel_l2": 5.296245e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 2048 N 4096 r1: exit 0, "us_median": 164.9427, "rel_l2": 8.804156e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 2048 N 4096 r1: exit 0, "us_median": 106.0354, "rel_l2": 5.296245e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 2048 N 4096 r1: exit 0, "us_median": 120.9885, "rel_l2": 5.296246e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 3072 N 4096 r1: exit 0, "us_median": 217.5403, "rel_l2": 5.107473e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 3072 N 4096 r1: exit 0, "us_median": 215.7070, "rel_l2": 8.664517e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 3072 N 4096 r1: exit 0, "us_median": 163.5792, "rel_l2": 5.107473e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 3072 N 4096 r1: exit 0, "us_median": 177.1917, "rel_l2": 5.107471e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 4096 N 4096 r1: exit 0, "us_median": 218.9688, "rel_l2": 5.265465e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 4096 N 4096 r1: exit 0, "us_median": 229.6480, "rel_l2": 8.569258e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 4096 N 4096 r1: exit 0, "us_median": 222.7272, "rel_l2": 5.265465e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 4096 N 4096 r1: exit 0, "us_median": 254.6270, "rel_l2": 5.265462e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 8192 N 4096 r1: exit 0, "us_median": 419.6040, "rel_l2": 5.377869e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 8192 N 4096 r1: exit 0, "us_median": 427.3500, "rel_l2": 8.594397e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 8192 N 4096 r1: exit 0, "us_median": 412.4545, "rel_l2": 5.377869e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 8192 N 4096 r1: exit 0, "us_median": 458.0125, "rel_l2": 5.377866e-03, threads 32, rows per block 1, small_k 0
+nw4nored q4_K K 1024 N 4096 r2: exit 0, "us_median": 41.8822, "rel_l2": 7.270880e-01, threads 128, rows per block 4, small_k 1
+nw4r4 q4_K K 1024 N 4096 r2: exit 0, "us_median": 48.7793, "rel_l2": 5.322051e-03, threads 128, rows per block 4, small_k 1
+nw1 q4_K K 1024 N 4096 r2: exit 0, "us_median": 46.6141, "rel_l2": 5.322051e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 1024 N 4096 r2: exit 0, "us_median": 48.7824, "rel_l2": 5.322051e-03, threads 128, rows per block 4, small_k 1
+nw4nored q4_K K 2048 N 4096 r2: exit 0, "us_median": 117.4923, "rel_l2": 8.639271e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 2048 N 4096 r2: exit 0, "us_median": 70.6994, "rel_l2": 5.303632e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 2048 N 4096 r2: exit 0, "us_median": 80.7155, "rel_l2": 5.303632e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 2048 N 4096 r2: exit 0, "us_median": 126.7261, "rel_l2": 5.303632e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 3072 N 4096 r2: exit 0, "us_median": 144.1458, "rel_l2": 8.087320e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 3072 N 4096 r2: exit 0, "us_median": 100.7783, "rel_l2": 5.112805e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 3072 N 4096 r2: exit 0, "us_median": 119.0841, "rel_l2": 5.112805e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 3072 N 4096 r2: exit 0, "us_median": 148.6742, "rel_l2": 5.112805e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 4096 N 4096 r2: exit 0, "us_median": 153.8969, "rel_l2": 8.571426e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 4096 N 4096 r2: exit 0, "us_median": 126.2824, "rel_l2": 5.262991e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 4096 N 4096 r2: exit 0, "us_median": 155.4437, "rel_l2": 5.262994e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 4096 N 4096 r2: exit 0, "us_median": 163.2812, "rel_l2": 5.262991e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 8192 N 4096 r2: exit 0, "us_median": 290.0333, "rel_l2": 8.602129e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 8192 N 4096 r2: exit 0, "us_median": 227.9750, "rel_l2": 5.385561e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 8192 N 4096 r2: exit 0, "us_median": 302.2937, "rel_l2": 5.385560e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 8192 N 4096 r2: exit 0, "us_median": 292.3938, "rel_l2": 5.385561e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 1024 N 4096 r2: exit 0, "us_median": 62.8742, "rel_l2": 7.270253e-01, threads 128, rows per block 4, small_k 1
+nw4r4 q6_K K 1024 N 4096 r2: exit 0, "us_median": 70.8996, "rel_l2": 5.334920e-03, threads 128, rows per block 4, small_k 1
+nw1 q6_K K 1024 N 4096 r2: exit 0, "us_median": 59.6658, "rel_l2": 5.334922e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 1024 N 4096 r2: exit 0, "us_median": 71.4175, "rel_l2": 5.334920e-03, threads 128, rows per block 4, small_k 1
+nw4nored q6_K K 2048 N 4096 r2: exit 0, "us_median": 136.0516, "rel_l2": 8.637707e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 2048 N 4096 r2: exit 0, "us_median": 94.1417, "rel_l2": 5.295048e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 2048 N 4096 r2: exit 0, "us_median": 113.7858, "rel_l2": 5.295050e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 2048 N 4096 r2: exit 0, "us_median": 138.5633, "rel_l2": 5.295048e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 3072 N 4096 r2: exit 0, "us_median": 168.8893, "rel_l2": 8.089631e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 3072 N 4096 r2: exit 0, "us_median": 144.7286, "rel_l2": 5.109943e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 3072 N 4096 r2: exit 0, "us_median": 166.8857, "rel_l2": 5.109946e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 3072 N 4096 r2: exit 0, "us_median": 176.4846, "rel_l2": 5.109943e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 4096 N 4096 r2: exit 0, "us_median": 236.3240, "rel_l2": 8.562728e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 4096 N 4096 r2: exit 0, "us_median": 194.8432, "rel_l2": 5.265273e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 4096 N 4096 r2: exit 0, "us_median": 235.8040, "rel_l2": 5.265272e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 4096 N 4096 r2: exit 0, "us_median": 242.8640, "rel_l2": 5.265273e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 8192 N 4096 r2: exit 0, "us_median": 455.6077, "rel_l2": 8.591046e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 8192 N 4096 r2: exit 0, "us_median": 369.0727, "rel_l2": 5.374723e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 8192 N 4096 r2: exit 0, "us_median": 467.2077, "rel_l2": 5.374722e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 8192 N 4096 r2: exit 0, "us_median": 456.4740, "rel_l2": 5.374723e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 1024 N 4096 r2: exit 0, "us_median": 123.4020, "rel_l2": 8.898328e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 1024 N 4096 r2: exit 0, "us_median": 57.9505, "rel_l2": 5.335390e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 1024 N 4096 r2: exit 0, "us_median": 62.3734, "rel_l2": 5.335392e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 1024 N 4096 r2: exit 0, "us_median": 132.8307, "rel_l2": 5.335390e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 2048 N 4096 r2: exit 0, "us_median": 166.1229, "rel_l2": 8.804156e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 2048 N 4096 r2: exit 0, "us_median": 105.8865, "rel_l2": 5.296245e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 2048 N 4096 r2: exit 0, "us_median": 115.8781, "rel_l2": 5.296246e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 2048 N 4096 r2: exit 0, "us_median": 170.7291, "rel_l2": 5.296245e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 3072 N 4096 r2: exit 0, "us_median": 207.0445, "rel_l2": 8.664517e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 3072 N 4096 r2: exit 0, "us_median": 161.8680, "rel_l2": 5.107473e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 3072 N 4096 r2: exit 0, "us_median": 180.5070, "rel_l2": 5.107471e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 3072 N 4096 r2: exit 0, "us_median": 219.4347, "rel_l2": 5.107473e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 4096 N 4096 r2: exit 0, "us_median": 221.2375, "rel_l2": 8.569258e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 4096 N 4096 r2: exit 0, "us_median": 226.6918, "rel_l2": 5.265465e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 4096 N 4096 r2: exit 0, "us_median": 251.5793, "rel_l2": 5.265462e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 4096 N 4096 r2: exit 0, "us_median": 229.6937, "rel_l2": 5.265465e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 8192 N 4096 r2: exit 0, "us_median": 425.0585, "rel_l2": 8.594397e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 8192 N 4096 r2: exit 0, "us_median": 419.9250, "rel_l2": 5.377869e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 8192 N 4096 r2: exit 0, "us_median": 464.3835, "rel_l2": 5.377866e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 8192 N 4096 r2: exit 0, "us_median": 422.4455, "rel_l2": 5.377869e-03, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 1024 N 4096 r3: exit 0, "us_median": 48.6371, "rel_l2": 5.322051e-03, threads 128, rows per block 4, small_k 1
+nw1 q4_K K 1024 N 4096 r3: exit 0, "us_median": 46.3991, "rel_l2": 5.322051e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 1024 N 4096 r3: exit 0, "us_median": 48.1503, "rel_l2": 5.322051e-03, threads 128, rows per block 4, small_k 1
+nw4nored q4_K K 1024 N 4096 r3: exit 0, "us_median": 47.6034, "rel_l2": 7.270880e-01, threads 128, rows per block 4, small_k 1
+nw4r4 q4_K K 2048 N 4096 r3: exit 0, "us_median": 70.3267, "rel_l2": 5.303632e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 2048 N 4096 r3: exit 0, "us_median": 80.5750, "rel_l2": 5.303632e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 2048 N 4096 r3: exit 0, "us_median": 126.9767, "rel_l2": 5.303632e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 2048 N 4096 r3: exit 0, "us_median": 115.5733, "rel_l2": 8.639271e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 3072 N 4096 r3: exit 0, "us_median": 96.4517, "rel_l2": 5.112805e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 3072 N 4096 r3: exit 0, "us_median": 119.8634, "rel_l2": 5.112805e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 3072 N 4096 r3: exit 0, "us_median": 148.5000, "rel_l2": 5.112805e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 3072 N 4096 r3: exit 0, "us_median": 145.2274, "rel_l2": 8.087320e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 4096 N 4096 r3: exit 0, "us_median": 123.3834, "rel_l2": 5.262991e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 4096 N 4096 r3: exit 0, "us_median": 155.5125, "rel_l2": 5.262994e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 4096 N 4096 r3: exit 0, "us_median": 159.7291, "rel_l2": 5.262991e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 4096 N 4096 r3: exit 0, "us_median": 155.1344, "rel_l2": 8.571426e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q4_K K 8192 N 4096 r3: exit 0, "us_median": 235.3313, "rel_l2": 5.385561e-03, threads 128, rows per block 4, small_k 0
+nw1 q4_K K 8192 N 4096 r3: exit 0, "us_median": 300.1852, "rel_l2": 5.385560e-03, threads 32, rows per block 1, small_k 0
+nw4 q4_K K 8192 N 4096 r3: exit 0, "us_median": 290.4000, "rel_l2": 5.385561e-03, threads 128, rows per block 1, small_k 0
+nw4nored q4_K K 8192 N 4096 r3: exit 0, "us_median": 300.1395, "rel_l2": 8.602129e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 1024 N 4096 r3: exit 0, "us_median": 71.7659, "rel_l2": 5.334920e-03, threads 128, rows per block 4, small_k 1
+nw1 q6_K K 1024 N 4096 r3: exit 0, "us_median": 60.3304, "rel_l2": 5.334922e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 1024 N 4096 r3: exit 0, "us_median": 71.3533, "rel_l2": 5.334920e-03, threads 128, rows per block 4, small_k 1
+nw4nored q6_K K 1024 N 4096 r3: exit 0, "us_median": 61.5909, "rel_l2": 7.270253e-01, threads 128, rows per block 4, small_k 1
+nw4r4 q6_K K 2048 N 4096 r3: exit 0, "us_median": 95.7825, "rel_l2": 5.295048e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 2048 N 4096 r3: exit 0, "us_median": 113.6025, "rel_l2": 5.295050e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 2048 N 4096 r3: exit 0, "us_median": 139.1958, "rel_l2": 5.295048e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 2048 N 4096 r3: exit 0, "us_median": 136.7392, "rel_l2": 8.637707e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 3072 N 4096 r3: exit 0, "us_median": 142.8690, "rel_l2": 5.109943e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 3072 N 4096 r3: exit 0, "us_median": 163.6511, "rel_l2": 5.109946e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 3072 N 4096 r3: exit 0, "us_median": 178.1344, "rel_l2": 5.109943e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 3072 N 4096 r3: exit 0, "us_median": 166.0477, "rel_l2": 8.089631e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 4096 N 4096 r3: exit 0, "us_median": 182.8932, "rel_l2": 5.265273e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 4096 N 4096 r3: exit 0, "us_median": 218.4416, "rel_l2": 5.265272e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 4096 N 4096 r3: exit 0, "us_median": 211.5482, "rel_l2": 5.265273e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 4096 N 4096 r3: exit 0, "us_median": 215.0866, "rel_l2": 8.562728e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q6_K K 8192 N 4096 r3: exit 0, "us_median": 338.9223, "rel_l2": 5.374723e-03, threads 128, rows per block 4, small_k 0
+nw1 q6_K K 8192 N 4096 r3: exit 0, "us_median": 435.9970, "rel_l2": 5.374722e-03, threads 32, rows per block 1, small_k 0
+nw4 q6_K K 8192 N 4096 r3: exit 0, "us_median": 418.1220, "rel_l2": 5.374723e-03, threads 128, rows per block 1, small_k 0
+nw4nored q6_K K 8192 N 4096 r3: exit 0, "us_median": 419.9250, "rel_l2": 8.591046e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 1024 N 4096 r3: exit 0, "us_median": 58.1453, "rel_l2": 5.335390e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 1024 N 4096 r3: exit 0, "us_median": 62.2989, "rel_l2": 5.335392e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 1024 N 4096 r3: exit 0, "us_median": 124.7010, "rel_l2": 5.335390e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 1024 N 4096 r3: exit 0, "us_median": 113.9646, "rel_l2": 8.898328e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 2048 N 4096 r3: exit 0, "us_median": 102.4947, "rel_l2": 5.296245e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 2048 N 4096 r3: exit 0, "us_median": 115.6834, "rel_l2": 5.296246e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 2048 N 4096 r3: exit 0, "us_median": 171.6000, "rel_l2": 5.296245e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 2048 N 4096 r3: exit 0, "us_median": 167.1886, "rel_l2": 8.804156e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 3072 N 4096 r3: exit 0, "us_median": 158.4917, "rel_l2": 5.107473e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 3072 N 4096 r3: exit 0, "us_median": 179.2083, "rel_l2": 5.107471e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 3072 N 4096 r3: exit 0, "us_median": 221.1000, "rel_l2": 5.107473e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 3072 N 4096 r3: exit 0, "us_median": 208.4805, "rel_l2": 8.664517e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 4096 N 4096 r3: exit 0, "us_median": 225.6375, "rel_l2": 5.265465e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 4096 N 4096 r3: exit 0, "us_median": 253.8938, "rel_l2": 5.265462e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 4096 N 4096 r3: exit 0, "us_median": 238.9250, "rel_l2": 5.265465e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 4096 N 4096 r3: exit 0, "us_median": 240.0750, "rel_l2": 8.569258e-01, threads 128, rows per block 1, small_k 0
+nw4r4 q8_0 K 8192 N 4096 r3: exit 0, "us_median": 446.2995, "rel_l2": 5.377869e-03, threads 128, rows per block 4, small_k 0
+nw1 q8_0 K 8192 N 4096 r3: exit 0, "us_median": 463.0085, "rel_l2": 5.377866e-03, threads 32, rows per block 1, small_k 0
+nw4 q8_0 K 8192 N 4096 r3: exit 0, "us_median": 427.4875, "rel_l2": 5.377869e-03, threads 128, rows per block 1, small_k 0
+nw4nored q8_0 K 8192 N 4096 r3: exit 0, "us_median": 455.3540, "rel_l2": 8.594397e-01, threads 128, rows per block 1, small_k 0
+q15_q4km_nw4_r1: exit 0, tokens 71e1a9dd131d, round 1 gen n=128 total_ms 2582.005 median_token_ms 20.142 llama_decod
+q15_q4km_nw4sk0_r1: exit 0, tokens 71e1a9dd131d, round 1 gen n=128 total_ms 2524.521 median_token_ms 19.685 llama_decod
+q15_q4km_nw1_r1: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 1902.968 median_token_ms 14.846 llama_decod
+q15_q6_nw4_r1: exit 0, tokens c1fa397aae7e, round 1 gen n=128 total_ms 3288.824 median_token_ms 25.705 llama_decod
+q15_q6_nw4sk0_r1: exit 0, tokens c1fa397aae7e, round 1 gen n=128 total_ms 2609.431 median_token_ms 20.334 llama_decod
+q15_q6_nw1_r1: exit 0, tokens 5c57018e07f0, round 1 gen n=128 total_ms 2270.911 median_token_ms 17.717 llama_decod
+q15_q8_nw4_r1: exit 0, tokens 7d28b43a1b48, round 1 gen n=128 total_ms 2934.518 median_token_ms 22.880 llama_decod
+q15_q8_nw4sk0_r1: exit 0, tokens 7d28b43a1b48, round 1 gen n=128 total_ms 2932.315 median_token_ms 22.848 llama_decod
+q15_q8_nw1_r1: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2456.360 median_token_ms 19.107 llama_decod
+q3_q4k_nw4_r1: exit 0, tokens a4849459a8a0, round 1 gen n=128 total_ms 2449.070 median_token_ms 19.096 llama_decod
+q3_q4k_nw4sk0_r1: exit 0, tokens a4849459a8a0, round 1 gen n=128 total_ms 2452.970 median_token_ms 19.140 llama_decod
+q3_q4k_nw1_r1: exit 0, tokens 192f02b9cd2a, round 1 gen n=128 total_ms 1912.816 median_token_ms 14.910 llama_decod
+q3_q6k_nw4_r1: exit 0, tokens 2291b65b94b4, round 1 gen n=128 total_ms 2738.163 median_token_ms 21.364 llama_decod
+q3_q6k_nw4sk0_r1: exit 0, tokens 2291b65b94b4, round 1 gen n=128 total_ms 2816.001 median_token_ms 21.521 llama_decod
+q3_q6k_nw1_r1: exit 0, tokens 2e46e7c48533, round 1 gen n=128 total_ms 2559.707 median_token_ms 20.013 llama_decod
+q3_q8_nw4_r1: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 3175.334 median_token_ms 24.728 llama_decod
+q3_q8_nw4sk0_r1: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 3165.884 median_token_ms 24.695 llama_decod
+q3_q8_nw1_r1: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 2793.582 median_token_ms 21.778 llama_decod
+q15_q4km_nw4sk0_r2: exit 0, tokens 71e1a9dd131d, round 1 gen n=128 total_ms 2596.351 median_token_ms 19.905 llama_decod
+q15_q4km_nw1_r2: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 1908.841 median_token_ms 14.868 llama_decod
+q15_q4km_nw4_r2: exit 0, tokens 71e1a9dd131d, round 1 gen n=128 total_ms 2604.605 median_token_ms 20.304 llama_decod
+q15_q6_nw4sk0_r2: exit 0, tokens c1fa397aae7e, round 1 gen n=128 total_ms 2623.852 median_token_ms 20.482 llama_decod
+q15_q6_nw1_r2: exit 0, tokens 5c57018e07f0, round 1 gen n=128 total_ms 2277.107 median_token_ms 17.756 llama_decod
+q15_q6_nw4_r2: exit 0, tokens c1fa397aae7e, round 1 gen n=128 total_ms 3442.183 median_token_ms 26.057 llama_decod
+q15_q8_nw4sk0_r2: exit 0, tokens 7d28b43a1b48, round 1 gen n=128 total_ms 2944.656 median_token_ms 22.972 llama_decod
+q15_q8_nw1_r2: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2457.533 median_token_ms 19.155 llama_decod
+q15_q8_nw4_r2: exit 0, tokens 7d28b43a1b48, round 1 gen n=128 total_ms 2943.032 median_token_ms 22.942 llama_decod
+q3_q4k_nw4sk0_r2: exit 0, tokens a4849459a8a0, round 1 gen n=128 total_ms 2450.702 median_token_ms 19.107 llama_decod
+q3_q4k_nw1_r2: exit 0, tokens 192f02b9cd2a, round 1 gen n=128 total_ms 1928.940 median_token_ms 15.000 llama_decod
+q3_q4k_nw4_r2: exit 0, tokens a4849459a8a0, round 1 gen n=128 total_ms 2466.750 median_token_ms 19.244 llama_decod
+q3_q6k_nw4sk0_r2: exit 0, tokens 2291b65b94b4, round 1 gen n=128 total_ms 2739.867 median_token_ms 21.369 llama_decod
+q3_q6k_nw1_r2: exit 0, tokens 2e46e7c48533, round 1 gen n=128 total_ms 2552.388 median_token_ms 19.883 llama_decod
+q3_q6k_nw4_r2: exit 0, tokens 2291b65b94b4, round 1 gen n=128 total_ms 2775.872 median_token_ms 21.625 llama_decod
+q3_q8_nw4sk0_r2: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 3227.978 median_token_ms 25.154 llama_decod
+q3_q8_nw1_r2: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 2796.636 median_token_ms 21.794 llama_decod
+q3_q8_nw4_r2: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 3169.724 median_token_ms 24.722 llama_decod
+q15_q4km_nw1_r3: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 1923.410 median_token_ms 14.977 llama_decod
+q15_q4km_nw4_r3: exit 0, tokens 71e1a9dd131d, round 1 gen n=128 total_ms 2647.399 median_token_ms 20.502 llama_decod
+q15_q4km_nw4sk0_r3: exit 0, tokens 71e1a9dd131d, round 1 gen n=128 total_ms 2617.578 median_token_ms 20.410 llama_decod
+q15_q6_nw1_r3: exit 0, tokens 5c57018e07f0, round 1 gen n=128 total_ms 2287.940 median_token_ms 17.822 llama_decod
+q15_q6_nw4_r3: exit 0, tokens c1fa397aae7e, round 1 gen n=128 total_ms 3316.973 median_token_ms 25.824 llama_decod
+q15_q6_nw4sk0_r3: exit 0, tokens c1fa397aae7e, round 1 gen n=128 total_ms 2633.261 median_token_ms 20.527 llama_decod
+q15_q8_nw1_r3: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 2519.547 median_token_ms 19.729 llama_decod
+q15_q8_nw4_r3: exit 0, tokens 7d28b43a1b48, round 1 gen n=128 total_ms 2990.255 median_token_ms 23.230 llama_decod
+q15_q8_nw4sk0_r3: exit 0, tokens 7d28b43a1b48, round 1 gen n=128 total_ms 2950.494 median_token_ms 22.994 llama_decod
+q3_q4k_nw1_r3: exit 0, tokens 192f02b9cd2a, round 1 gen n=128 total_ms 1919.924 median_token_ms 14.962 llama_decod
+q3_q4k_nw4_r3: exit 0, tokens a4849459a8a0, round 1 gen n=128 total_ms 2466.731 median_token_ms 19.265 llama_decod
+q3_q4k_nw4sk0_r3: exit 0, tokens a4849459a8a0, round 1 gen n=128 total_ms 2533.618 median_token_ms 19.757 llama_decod
+q3_q6k_nw1_r3: exit 0, tokens 2e46e7c48533, round 1 gen n=128 total_ms 2600.543 median_token_ms 20.260 llama_decod
+q3_q6k_nw4_r3: exit 0, tokens 2291b65b94b4, round 1 gen n=128 total_ms 2763.840 median_token_ms 21.570 llama_decod
+q3_q6k_nw4sk0_r3: exit 0, tokens 2291b65b94b4, round 1 gen n=128 total_ms 2761.914 median_token_ms 21.575 llama_decod
+q3_q8_nw1_r3: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 2809.492 median_token_ms 21.897 llama_decod
+q3_q8_nw4_r3: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 3277.584 median_token_ms 25.544 llama_decod
+q3_q8_nw4sk0_r3: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 3177.551 median_token_ms 24.786 llama_decod
+prof_q15_q4km_nw1: exit 0, tokens afe5bccd4339, round 1 gen n=128 total_ms 6672.119 median_token_ms 39.348 llama_decod
+prof_q15_q4km_nw4: exit 0, tokens 71e1a9dd131d, round 1 gen n=128 total_ms 5208.842 median_token_ms 40.396 llama_decod
+prof_q15_q4km_nw4sk0: exit 0, tokens 71e1a9dd131d, round 1 gen n=128 total_ms 5027.416 median_token_ms 38.472 llama_decod
+prof_q15_q6_nw1: exit 0, tokens 5c57018e07f0, round 1 gen n=128 total_ms 4802.140 median_token_ms 36.895 llama_decod
+prof_q15_q6_nw4: exit 0, tokens c1fa397aae7e, round 1 gen n=128 total_ms 5885.310 median_token_ms 46.010 llama_decod
+prof_q15_q6_nw4sk0: exit 0, tokens c1fa397aae7e, round 1 gen n=128 total_ms 4966.598 median_token_ms 38.630 llama_decod
+prof_q15_q8_nw1: exit 0, tokens ee1d31424ca4, round 1 gen n=128 total_ms 5065.194 median_token_ms 39.113 llama_decod
+prof_q15_q8_nw4: exit 0, tokens 7d28b43a1b48, round 1 gen n=128 total_ms 5381.600 median_token_ms 41.760 llama_decod
+prof_q15_q8_nw4sk0: exit 0, tokens 7d28b43a1b48, round 1 gen n=128 total_ms 5340.594 median_token_ms 41.471 llama_decod
+prof_q3_q4k_nw1: exit 0, tokens 192f02b9cd2a, round 1 gen n=128 total_ms 4437.568 median_token_ms 33.714 llama_decod
+prof_q3_q4k_nw4: exit 0, tokens a4849459a8a0, round 1 gen n=128 total_ms 5175.772 median_token_ms 40.549 llama_decod
+prof_q3_q4k_nw4sk0: exit 0, tokens a4849459a8a0, round 1 gen n=128 total_ms 5039.293 median_token_ms 38.657 llama_decod
+prof_q3_q6k_nw1: exit 0, tokens 2e46e7c48533, round 1 gen n=128 total_ms 5202.389 median_token_ms 40.107 llama_decod
+prof_q3_q6k_nw4: exit 0, tokens 2291b65b94b4, round 1 gen n=128 total_ms 5190.829 median_token_ms 40.324 llama_decod
+prof_q3_q6k_nw4sk0: exit 0, tokens 2291b65b94b4, round 1 gen n=128 total_ms 5226.941 median_token_ms 40.468 llama_decod
+prof_q3_q8_nw1: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 5773.066 median_token_ms 44.789 llama_decod
+prof_q3_q8_nw4: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 5709.655 median_token_ms 44.509 llama_decod
+prof_q3_q8_nw4sk0: exit 0, tokens 30921775ce30, round 1 gen n=128 total_ms 5943.896 median_token_ms 45.390 llama_decod
+final library sha256 225db1da1d80da771f50ad95152cfe42e69dcea6df2bd1b39a0ba438ce34a3e0
+BY_DONE
