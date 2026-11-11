@@ -2766,7 +2766,8 @@ of 3 rounds of per-round ratios (`by_table.json`):
 | Q8_0 2048 | 0.679 | 0.974 | 0.620 | 0.886 |
 | Q8_0 8192 | 1.092 | 1.018 | 0.994 | 0.904 |
 
-Removing the sum and its wait saves 1.8-12 % (0.880-1.018 over the 15 shapes); a block of 4 warps given 4 rows is
+Removing the sum and its wait gives 0.880-1.018 of the 4-warp time over the 15 shapes (at most 12 % saved, none from K
+4096); a block of 4 warps given 4 rows is
 faster than both 1 warp and 4 warps with one row at every K from 2048 on all three types (0.767-0.904 of 1 warp). At K
 1024 4 rows per block are slower than 1 warp on Q6_K (1.190) and Q4_K (1.046). Registers do not decide it: the 4-row
 Q6_K kernel takes 96 registers (5 blocks, 20 warps per SM, estimate) and is still 0.843 of 1 warp at K 2048.
