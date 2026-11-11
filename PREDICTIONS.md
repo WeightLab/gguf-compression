@@ -2457,3 +2457,29 @@ Results BX (2026-11-11, `round51/gen77/`, RESULTS.md section 81).
 - BX6: held (registers equal, 46, 56, 64).
 - BX7: missed (6 of 13, 1 of 13, 4 of 16).
 - BX8: held (5.11e-3 to 5.62e-3; mutant 0.146-0.416 on 6 of 6).
+
+## BY. The per-block cost of 4-warp `mmvq` blocks, and the 1-warp gain in whole models (2026-11-11, before the run)
+
+Known before writing: section 81 (BX): the gain follows iterations per thread at 4 warps; 4 warps with 4 rows per
+block (`small_k`, K 512-1536 on Q4_K and Q6_K) are as fast as 1 warp; registers equal unfused, but the 4-warp
+`small_k` kernels with gate and up fused take 92-128 registers. Section 36's per-token ratios (Qwen2.5-1.5B Q6_K
+0.689, Q4_K_M 0.732, Q8_0 0.829) and the stock-build control (Qwen3-1.7B pure, 1/1.305, 1/1.090, 1/1.142).
+
+Run `run_by.sh`: two libraries built from the same source as section 81's: `nw4nored` (warps 1-3 return after their
+loop, warp 0 sums only its part; wrong by design, timing only) and `nw4r4` (4 rows per block at every K). Single
+products at K 1024-8192, N 4096, three types, 3 rounds with nw1 and nw4. Then six models (Qwen2.5-1.5B Q4_K_M, Q6_K,
+Q8_0; Qwen3-1.7B pure Q4_K, Q6_K, Q8_0), `llama-gqz-prof -np 32 -n 128`, median ms per token of round 1, 3 rounds in
+turn of nw1, nw4 and nw4 with `LLAMA_MMVQ_SMALL_K=0`; one per-node profile of each.
+
+- BY1. The cross-warp sum is a large part of the cost: nw4nored / nw4 at most 0.85 at K 2048 on Q4_K and Q8_0; at
+  K 8192 within 0.95-1.05 on all three types.
+- BY2. More rows per block remove the cost: nw4r4 / nw1 within 0.85-1.15 at K 2048 on each type.
+- BY3. Check: nw4r4 within 0.02 relative L2 of the host sum on every shape; nw4nored above 0.02 on every shape.
+- BY4. Per token, nw1 / nw4: Qwen2.5-1.5B Q6_K 0.62-0.78, Q4_K_M 0.65-0.82, Q8_0 0.75-0.90; Qwen3-1.7B Q4_K
+  0.70-0.85, Q6_K 0.85-0.97, Q8_0 0.80-0.93.
+- BY5. `small_k` off at 4 warps, per token / nw4: Qwen2.5-1.5B Q6_K at most 0.92 (its fused 4-row kernel at 128
+  registers is the slow one); Qwen3-1.7B files 0.98-1.02 (no row of K 2048 or 6144 takes `small_k`).
+- BY6. In Qwen2.5-1.5B Q6_K's profile the fused ffn gate/up node carries at least half of the summed MUL_MAT time
+  difference nw4 - nw1.
+
+Estimate: 35-50 min of the desktop.
