@@ -2678,3 +2678,63 @@ Exact with `=2`: 197 tensors, 1,543,569,408 weights, 0 wrong with one column, 8 
 **Defaults changed** (patch after this section): `LLAMA_IDX8_X3_COLS` default 8 on every GPU; the row kernel takes 2-8 columns on Volta and newer and 4-8 below (2-3 stay in `fused_mmvf_x3_c*`, faster there on the GTX 1050 Ti), never one column. `LLAMA_IDX8_X3_ROWS=0/1/2` as above overrides. Two GPUs measured; others untested. Checked on the GTX 1050 Ti with nothing set (`run_bw.sh`, repo commit 3bbb0d6, `round50/gen76/`): `S_TG` 32.00 / 32.24 at 2 sequences, 42.44 / 41.86 at 4, 59.31 / 59.13 at 8, within 3% of the old kernel at 2 and the row kernel at 4 and 8 above (BW1 held).
 
 Predictions: BV1 held. BV2 held at 2 and 4 sequences (1.20x, 0.94x), missed on the good side at 8 (0.62x, under 0.9). BV3 missed: 1.86x. BV4 held. BV5 held: 1.59x the slot path; time ratio 1.26. BV6 held: 1.82x. BV7 missed: 1.23x, over 1.2. BV8 held: about $0.44.
+
+## 81. Why one warp per row is faster in `mmvq` on Pascal: loop length, not loop use (2026-11-11)
+
+One GTX 1050 Ti (driver 560.94, WSL2), patched tree at llama.cpp 8f97d82da, repo commit fc90330, `run_bx.sh`.
+Predictions BX1-BX8 (commit 694bbea, before the run). Data `results/generation/round51/gen77/` (`run_bx.log`,
+`bx_*.json` per process, `bx_table.txt` and `bx_table.json` from `mmvq_shapes_table.py`, `res_*.txt` from
+`cuobjdump --dump-resource-usage`, `clock.csv`). Measured unless labelled.
+
+Method: `mmvq_shapes/mmvq_shapes.cpp` runs one MUL_MAT of one column through ggml's CUDA backend, M copies of the
+matrix per graph (at least 64 MB read per compute), 21 timed computes per process, median; the time includes each
+node's launch and its q8_1 quantization of the vector. Libraries built from the same source at 1, 2 and 4 warps per
+block (`GQZ_MMVQ_NWARPS`), 3 rounds in rotating order, Q4_K, Q6_K, Q8_0, K 512-16384 at N 4096 and N 256-65536 at K
+2048 (498 processes, 0 failed). Ratio = 1 warp / 4 warps, median of the per-round ratios. The mmvq.cu and the
+library of the shared build were put back after the builds (library sha256 225db1da..., the same as before). SM
+clock under load 1,303 MHz median (1-s samples, maximum 1,404), memory 3,504 MHz: lower than the 1,582-1,708 of the
+generation runs of sections 48-55; ratios are of libraries run in turn at the same clock.
+
+Check: every library within 5.11e-3 to 5.62e-3 relative L2 of the host sum in double on every shape (the vector is
+rounded to 8 bits on the GPU); the mutant that drops one K block gives 0.146-0.416 on all 6 shapes it ran.
+
+**The gain follows how many iterations each thread of a 4-warp block makes, not how full its last iteration is.**
+At N 4096 (`bx_table.txt`; it4 = iterations of the K loop at 4 warps):
+
+| it4 | Q4_K | Q6_K | Q8_0 |
+|---|---|---|---|
+| 1 | 0.631 (K 2048) | 0.825 (K 2048) | 0.507 (K 1024) |
+| 2 | 0.588-0.983 (K 2304-4096) | 0.840-0.994 (K 2304-4096) | 0.707 (K 2048) |
+| 3 | 0.923, 1.017 (K 5120, 6144) | 0.990, 1.008 | 0.690-0.833 (K 2304-3072) |
+| 4 or more | 1.006-1.054 | 1.002-1.038 | 1.003-1.142 |
+
+At K 4096 and above one warp is no faster, and on Q8_0 it is slower at most lengths (1.003-1.142 at K 4096-16384; 1.003 at 8960). The shapes where a
+4-warp row fits in one iteration with threads to spare (K 512-1536 on Q4_K and Q6_K) take llama.cpp's `small_k`
+form, 4 rows per block: there 4 warps are as fast as one or faster (Q4_K 1.144, 0.948, 1.052; Q6_K at K 1536
+1.049). The same block size with one row per block (K 2048) is 1.59x one warp on Q4_K. So the cost is per block of 4
+warps doing one short row, and it goes when the block gets more work, from more rows or a longer loop.
+
+Without the per-node part (a line fitted to time against N at K 2048, N 1024-65536): per row, 1 warp / 4 warps is
+0.600 on Q4_K, 0.806 on Q6_K, 0.664 on Q8_0 (17.2, 24.5, 25.2 ns against 28.7, 30.4, 37.9 ns per row; intercepts
+4.5-15.3 us per node). The ratio is nearer 1 at small N because the per-node time is a larger share (BX5).
+
+Not occupancy, from the static counts: registers are equal at 1 and 4 warps for each type (Q6_K 46, Q4_K 56, Q8_0 64,
+unfused kernels), so by Pascal's limits (64 K registers, 32 blocks, 2,048 threads per SM; estimate) 4 warps hold as
+many or more warps per SM (Q6_K 40 against 32). The fused kernels (gate and up in one launch) differ: at 4 warps
+Q6_K takes 96 registers and 1,536 bytes of shared memory against 46 and none at 1 warp; this run does not time them.
+
+Not explained yet: section 36 measured 0.689 per token on Qwen2.5-1.5B Q6_K, whose rows are K 1536 and 8960, where a
+single product here gives no gain (1.049, 1.032). The model's fused gate/up products and the nodes' share are the
+next check. What the per-block cost is (the shared-memory sum and barrier, or the block's own latency) is not
+separated here either; section 82 tests both by intervention.
+
+Predictions: BX1 held on 1 of 3 (Q8_0 0.247; Q4_K 0.078, Q6_K 0.025) and its reasoning rejected: at equal it4 the
+ratio rises with K, not with idle slots; BX2 held on 3 of 3 (rise 0.405, 0.189, 0.347, against at least 0.03);
+BX3 held on 1 of 3 (Q6_K 0.825; Q4_K 0.631 and Q8_0 0.707 below their ranges); BX4 held on 1 of 2 (Q8_0 0.570;
+Q6_K 1.049, `small_k`); BX5 missed on 3 of 3 (spread 0.11, 0.09, 0.08, the per-node time); BX6 held (equal); BX7
+missed (2 warps between on 6 of 13, 1 of 13, 4 of 16 shapes); BX8 held.
+
+The first launch stopped before any timing: the runner's `local lib=... out=$O/bx_${lib}...` expanded `${lib}`
+before assigning it (`gen77_failed_unbound/`, fixed in fc90330). While writing the table's mutants, two mutant
+runs read a stale `.pyc` (same size, same second) and passed or failed wrongly; they were rerun without bytecode
+caching (`PYTHONDONTWRITEBYTECODE=1`).

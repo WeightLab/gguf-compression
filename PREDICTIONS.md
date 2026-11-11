@@ -2446,3 +2446,14 @@ If BX1 and BX2 hold, the gain is located in the loop's shape (use of the last it
 amortized by loop length), and a card's best warp count follows from K, qk, vdr and the cost per block, which can be
 measured per card. If neither holds, the cause is elsewhere (occupancy, latency), and phase 2 tests those.
 Estimate: 30-45 min of the desktop.
+
+Results BX (2026-11-11, `round51/gen77/`, RESULTS.md section 81).
+- BX1: held on 1 of 3 (Q8_0 difference 0.247; Q4_K 0.078, Q6_K 0.025), and the reasoning rejected: the gain follows
+  iterations per thread at 4 warps, and at equal iterations the ratio rises with K, not with idle slots.
+- BX2: held, 3 of 3 (K 2048 to 16384: 0.631 to 1.037, 0.825 to 1.014, 0.707 to 1.054).
+- BX3: held on 1 of 3. Q6_K 0.825; Q4_K 0.631 and Q8_0 0.707, more gain than the ranges.
+- BX4: held on 1 of 2. Q8_0 0.570; Q6_K 1.049 (4 warps take `small_k` there).
+- BX5: missed, 3 of 3 (spread 0.11, 0.09, 0.08): the per-node time weighs more at small N.
+- BX6: held (registers equal, 46, 56, 64).
+- BX7: missed (6 of 13, 1 of 13, 4 of 16).
+- BX8: held (5.11e-3 to 5.62e-3; mutant 0.146-0.416 on 6 of 6).
