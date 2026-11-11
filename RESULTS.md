@@ -2720,8 +2720,11 @@ Without the per-node part (a line fitted to time against N at K 2048, N 1024-655
 
 Not occupancy, from the static counts: registers are equal at 1 and 4 warps for each type (Q6_K 46, Q4_K 56, Q8_0 64,
 unfused kernels), so by Pascal's limits (64 K registers, 32 blocks, 2,048 threads per SM; estimate) 4 warps hold as
-many or more warps per SM (Q6_K 40 against 32). The fused kernels (gate and up in one launch) differ: at 4 warps
-Q6_K takes 96 registers and 1,536 bytes of shared memory against 46 and none at 1 warp; this run does not time them.
+many or more warps per SM (Q6_K 40 against 32). The `small_k` kernels at 4 warps differ (4 rows per block): Q6_K 96
+registers and 1,536 bytes of shared memory, and with gate and up fused (`has_fusion`) 128 registers and 3,072 bytes,
+so 4 blocks, 16 warps per SM (estimate), against 56 registers and 32 warps at 1 warp; Q4_K fused 92, Q8_0 fused 72.
+This run times only unfused products. (A first version of this paragraph, in commit 4320282, read the `small_k`
+flag of the kernel name as the fusion flag.)
 
 Not explained yet: section 36 measured 0.689 per token on Qwen2.5-1.5B Q6_K, whose rows are K 1536 and 8960, where a
 single product here gives no gain (1.049, 1.032). The model's fused gate/up products and the nodes' share are the
