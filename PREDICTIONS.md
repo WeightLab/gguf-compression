@@ -2806,3 +2806,10 @@ gemma-2-2b-it Q4_K_M and Qwen2.5-1.5B Q4_K_M, two runs each, alternated, `--no-k
 - RV4. The second look keeps gemma-2-2b-it's PLAIN 1x4 in both runs (a gain of about 13 % in RU).
 
 Estimate: 40-60 min of the desktop.
+
+Results RV (2026-11-12, `results/generation/mmvq_rt/desktop_rv1/`, section 89). The run took about 40 min.
+- RV1: held on gemma-2-2b-it (PLAIN 1x4, FUSED 1x2 in both runs); missed on Qwen2.5-1.5B (PLAIN default in run 1,
+  1x4 in run 2; FUSED 1x2 in both).
+- RV2: held on gemma-2-2b-it; on Qwen2.5-1.5B held in run 1, missed in run 2 (PLAIN 1x4).
+- RV3: held (gemma-2-2b-it 0.882 and 0.883; Qwen2.5-1.5B 0.930 and 0.909).
+- RV4: held (second look 44.35 against 40.32 and 44.12 against 40.09).

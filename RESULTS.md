@@ -3186,3 +3186,23 @@ Measured (`out/at_*/report.md`; time tuned / defaults, best process's median):
   Ti (same file, same text and context), so q8_0-q4_0 (0.014272) fell over the 0.01 threshold.
 - Section 84b's A40 rule (plain at most 4 warps with 1-4 rows, fused 4x1) differs from what autotune chose here; the
   A5000 and A40 share the chip but not the memory or clocks, and 84b timed single products, not whole models.
+
+## 89. autotune: a tie rule and a second look; two runs per file (2026-11-12)
+
+After section 88's flips between runs. `autotune.py`: `choose()` treats the values that beat the default by the needed
+gain and lie within that gain of the best one as tied, and takes the first in `KNOBS`' order; a value other than the
+default is then measured again against the default in 3 new processes and kept only if `choose()` keeps it again.
+`test_autotune.py` checks both with section 88's numbers (two mutants fail it). Replaying `choose()` on section 88's
+stored measures gives PLAIN 1x4 in both RTX A5000 gemma-2-2b-it runs (they had chosen 2x2, then 1x4). Predictions RV;
+script `results/generation/mmvq_rt/run_rv.sh`; data `desktop_rv1/`; GTX 1050 Ti, section 87's build, two files, two
+runs each, alternated (measured):
+
+| file | run 1 | run 2 | tg at depth 0, time tuned / defaults |
+|---|---|---|---|
+| gemma-2-2b-it Q4_K_M | PLAIN 1x4, FUSED 1x2 | PLAIN 1x4, FUSED 1x2 | 0.882, 0.883 |
+| Qwen2.5-1.5B Q4_K_M | FUSED 1x2 | PLAIN 1x4, FUSED 1x2 | 0.930, 0.909 |
+
+Clear gains are now found the same way twice (gemma-2-2b-it's 1x4, about 10 % in both looks; FUSED 1x2, 3-7 %).
+A gain near the 2 % floor still flips: Qwen2.5-1.5B's PLAIN 1x4 measured +1.8 % against a needed 3.0 % in run 1
+(the default's processes 62.39, 67.54, 66.53) and +2.4 % then +2.0 % in run 2. Such a choice changes the speed by
+about 2 % either way; making it repeatable would need a margin on both sides of the floor or more processes.
