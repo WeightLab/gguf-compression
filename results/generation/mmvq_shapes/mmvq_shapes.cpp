@@ -9,7 +9,8 @@
 // values in reverse row order, so the two matrices differ. The time is per pair.
 //
 // K: row length (weights per row, the product's inner dimension); N: rows. M copies of the matrix (distinct buffers,
-// same values) go in one graph so that the weights read per compute are at least 64 MB, larger than the L2. Each round
+// same values) go in one graph so that the weights read per compute are at least 64 MB, larger than the L2
+// (MMVQ_MIN_MB and MMVQ_MAX_COPIES, defaults 64 and 64, raise this for GPUs with a larger L2). Each round
 // computes the graph once and times it on the host (ggml_backend_graph_compute waits for the GPU); the time per product
 // is the round's time / M. It includes each node's quantization of the vector to q8_1, as generation does.
 // Check: copy 0's output against the host sum in double of the dequantized weights times the F32 vector (relative L2);
@@ -64,7 +65,9 @@ int main(int argc, char ** argv) {
 
     const size_t row_bytes = ggml_row_size(type, K);
     const size_t w_bytes   = row_bytes * N;
-    const int    M         = (int) std::min<size_t>(64, std::max<size_t>(1, (64u << 20) / (w_bytes * (glu ? 2 : 1)) + 1));
+    const size_t min_mb    = getenv("MMVQ_MIN_MB") ? (size_t) atoll(getenv("MMVQ_MIN_MB")) : 64;
+    const size_t max_cp    = getenv("MMVQ_MAX_COPIES") ? (size_t) atoll(getenv("MMVQ_MAX_COPIES")) : 64;
+    const int    M = (int) std::min<size_t>(max_cp, std::max<size_t>(1, (min_mb << 20) / (w_bytes * (glu ? 2 : 1)) + 1));
 
     // weights: N(0,1) values, quantized once and kept in the cache dir so every library reads the same bytes
     std::vector<uint8_t> q(w_bytes);

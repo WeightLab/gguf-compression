@@ -2547,3 +2547,56 @@ orig, rule, ca0, w2r2, w1r4, 3 rounds.
 
 Estimate: 1.5-2 h of the desktop (13 builds of about 70 s; about 1,700 single products of about 0.5 s; 210 model
 runs of 7-10 s).
+
+## CB. Section 84 on the GENERIC table: one Ampere and one Ada GPU (2026-11-12, before the run)
+
+Known before writing: predictions CA (the desktop run had not finished). Run `results/pods/pod_run_cb.sh` on a rented
+RTX 3090 (sm_86) and RTX 4090 (sm_89): the same libraries, shapes, rule procedure and configurations as CA, built for
+the pod's GPU from `gqz_stream.patch` and `mmvq_ca.patch`; orig here is llama.cpp's GENERIC table (4 warps at one
+column, small_k's rows when K is short). Working set per compute at least 256 MB (the 4090's L2 is 72 MB). Per token
+on the eight bartowski files (Qwen2.5-1.5B and gemma-2-2b-it, Q4_K_M, Q6_K, Q8_0, IQ4_XS).
+
+- CB1. ca0's output bytes equal orig's on all 45 shapes, and its time is 0.97-1.03 of orig's on at least 40, on each GPU.
+- CB2. As CA2 on each GPU (bytes of w<W>r<R> equal w<W>r1's; the mutant fails on the gate/up pairs only).
+- CB3. On each GPU, for at least 3 of the 5 types, a variant's geometric mean over the plain shapes is at most 0.95
+  of orig's.
+- CB4. On each GPU the chosen plain variant differs from the GTX 1050 Ti's (CA) for at least 2 of the 5 types.
+- CB5. Per token the rule is 0.93-1.01 of orig on all 8 files on each GPU, and its median over the 8 files is
+  closer to 1 than the rule's median on the desktop's 14 files.
+- CB6. ca0 per token 0.98-1.02 of orig, with the same tokens, on 8 of 8 files on each GPU.
+
+## KA. KV cache types in llama.cpp on the GTX 1050 Ti (2026-11-12, before the run)
+
+Known before writing: llama.cpp 8f97d82da keeps K and V in f16 by default, with flash attention `auto`; for a
+quantized K or V it applies a Hadamard rotation (K: the largest power of two dividing the head size; V: 64) unless
+`LLAMA_ATTN_ROT_DISABLE=1`; the default build compiles the flash-attention vector kernel for the K-V pairs q4_0-q4_0,
+q8_0-q8_0, f16-f16, bf16-bf16 only (`GGML_CUDA_FA_QUANTS`), and other pairs convert K and V to f16 on every call. No
+measurement seen. Run `results/kv/run_ka.sh` with the stock build on Qwen3-1.7B pure Q6_K (`aq_pure_Q6_K.gguf`; Q8_0
+plus an 8k f16 cache does not fit the 4 GB), texts L1 (English) and L3 (code) of the mixed-precision repo's long-context
+set, contexts 4096 and 8192 (16,384 scored tokens each), KLD against the f16 cache's logits; llama-bench pp512 and
+tg64 at depths 0, 4096, 8192.
+
+- KA1. Control: f16 against its own base, mean KLD under 1e-5 and same top token on at least 99.9 % of positions.
+- KA2. q8_0 (rotated): mean KLD at most 0.003 on all four text-context pairs.
+- KA3. q4_0 (rotated): mean KLD 0.01-0.06, at least 5 times q8_0's, on all four.
+- KA4. Without the rotation q4_0's KLD is at least 1.3 times the rotated one's on all four; for q8_0 the two differ
+  by under 0.002.
+- KA5. The cache size in the log follows the formats' bits per value: q8_0 8.5/16 and q4_0 4.5/16 of f16's.
+- KA6. tg64 at depth 8192, rate / f16's: q8_0 and q4_0 at least 0.95; q8_0-q4_0 and q5_1 (no compiled kernel) at most
+  0.8.
+- KA7. f16 with flash attention off: tg64 at depth 8192 at most 0.9 of f16 with it on.
+- KA8. bf16 mean KLD at most 0.002 on all four.
+
+Estimate: about 1 h of the desktop after CA.
+
+## KB. KV cache types on the rented GPUs (2026-11-12, before the run)
+
+As KA, in `pod_run_cb.sh` on the RTX 3090 and RTX 4090: Qwen3-1.7B Q8_0 (Qwen/Qwen3-1.7B-GGUF), WikiText-2 test,
+contexts 4096, 16384, 32768 (16,384 scored tokens each), depths 0, 4096, 16384, 32768.
+
+- KB1. KA1, KA2 (q8_0 at most 0.003), KA4 and KA5 hold at all three contexts on both GPUs.
+- KB2. q4_0's KLD at context 32768 is at least its KLD at 4096.
+- KB3. tg64 at depth 32768 (the f16 cache read per token, 3.8 GB, is twice the weights): q8_0 at least 1.1 times
+  f16's rate and q4_0 at least q8_0's; the pairs without a compiled kernel at most 0.7 of f16's.
+
+Estimate: each pod about 75 min, about $0.30 (3090) and $0.45 (4090).
