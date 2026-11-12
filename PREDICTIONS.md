@@ -2695,3 +2695,26 @@ Results KD (2026-11-12, `results/kv/desktop/kd1/`, section 86). The runs took ab
 - KD6: missed in the first run: exit 0 and the table, but no suggestion, because the cache size was read from a log line
   llama.cpp does not print at its default verbosity (section 85 had said so). Fixed by estimating the size from the
   header; the rerun suggests on all three models.
+
+## RT. Warps and rows per block at one column chosen at run time; autotune tries them (2026-11-12, before the run)
+
+At the author's request (2026-11-12): section 84's rule stays off by default and autotune should find it. The rule was
+compile-time (`GQZ_CA_*` macros); `results/generation/mmvq_rt/apply_mmvq_rt.py` makes it two run-time switches in our
+tree's `mmvq.cu`, `LLAMA_MMVQ_PLAIN=WxR` and `LLAMA_MMVQ_FUSED=WxR` (W, R in 1, 2, 4; nine kernels per type and fusion
+compiled ahead; Q8_0, Q6_K, Q5_K, Q4_K, IQ4_XS at one column on the GENERIC and PASCAL tables; unset = as before).
+autotune gains the two switches (values `-`, 1x4, 1x2, 2x2, 4x1 and `-`, 1x2, 1x1, 2x1, 4x1). Run `run_rt.sh` on the
+desktop: a mutant build (plain products launched with R rows of grid but one row in the kernel), then the real build,
+both checked by `rt_check.py` on 5 types x 3 shapes (2 plain, 1 gate/up pair) against the old library (build-kdold,
+section 86); then autotune (`--no-kld --no-kv`) on Qwen2.5-1.5B Q4_K_M, gemma-2-2b-it Q4_K_M, Qwen3-1.7B pure Q6_K.
+
+- RT1. Unset, the output bytes equal the old library's on all 15 cases.
+- RT2. Each of the nine pairs: the log shows 32W threads and R rows with the right fusion flag, set by the variable of
+  its mode; relative L2 under 1e-2; equal bytes across R at one W; the other mode's variable and an invalid value
+  (3x1, with a warning) change nothing. All checks pass on the real build.
+- RT3. The mutant fails rt_check (plain products with R 2 or 4).
+- RT4. autotune picks `LLAMA_MMVQ_PLAIN=1x4` on all three files (section 84's plain rule).
+- RT5. autotune picks `LLAMA_MMVQ_FUSED` 1x2 or keeps the default on all three, never 2x1 or 4x1.
+- RT6. Confirmed generation at depth 0, time tuned / defaults within 0.03 of section 84's rule column (0.902, 0.886,
+  0.932) on each file.
+
+Estimate: 60-100 min of the desktop (two builds of about 10-15 min each, 330 product runs, three autotune runs).

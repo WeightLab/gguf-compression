@@ -21,7 +21,9 @@ class FakeRunner:
     def bench(self, tag, model, env, args, reps=3, bin_dir=None):
         key = tuple(
             sorted(
-                (k, v) for k, v in env.items() if k.startswith(("LLAMA_BF16", "GQZ"))
+                (k, v)
+                for k, v in env.items()
+                if k.startswith(("LLAMA_BF16", "GQZ", "LLAMA_MMVQ"))
             )
         )
         rate = self.table.get(key, 100.0)
@@ -61,6 +63,16 @@ fails += "LLAMA_BF16_MMV" in chosen
 # the same 4% with a quiet measure: taken (over the 2% floor)
 chosen, _ = run({(("LLAMA_BF16_MMV", "0"),): 104.0})
 fails += chosen.get("LLAMA_BF16_MMV") != "0"
+# warps x rows switches: tried on a file with one of their types, skipped on a BF16 file
+t.KNOBS[:] = ALL
+only("LLAMA_MMVQ_PLAIN")
+r = FakeRunner({(("LLAMA_MMVQ_PLAIN", "1x4"),): 110.0})
+q4k = {**FACTS, "types": {"Q4_K": 1, "F32": 1}}
+chosen, mnotes = t.tune(r, "m", q4k, False, ["-ngl", "99"], {})
+fails += chosen.get("LLAMA_MMVQ_PLAIN") != "1x4"
+chosen, mnotes = t.tune(FakeRunner({}), "m", FACTS, False, ["-ngl", "99"], {})
+fails += bool(mnotes) or "LLAMA_MMVQ_PLAIN" in chosen
+t.KNOBS[:] = ALL
 print("tune rules:", "FAIL" if fails else "ok", notes[0])
 
 # KV suggestions (numbers shaped like section 85's Qwen3-1.7B on the GTX 1050 Ti): q4_0 K too lossy, q8_0-q4_0 smaller

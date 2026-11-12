@@ -43,12 +43,22 @@ KNOBS = [
     ("LLAMA_BF16_MMV", ["-", "1", "0"], "plain_16bit", "tg"),
     ("LLAMA_BF16_T", ["32", "64", "128"], "plain_16bit", "tg"),
     ("LLAMA_BF16_MMV_MOE", ["0", "1"], "plain_bf16_moe", "tg"),
+    # warps x rows per block at one column for Q8_0, Q6_K, Q5_K, Q4_K, IQ4_XS (RESULTS.md sections 84, 87); plain first
+    ("LLAMA_MMVQ_PLAIN", ["-", "1x4", "1x2", "2x2", "4x1"], "mmvq_types", "tg"),
+    ("LLAMA_MMVQ_FUSED", ["-", "1x2", "1x1", "2x1", "4x1"], "mmvq_types", "tg"),
     ("GQZ_FA_G6", ["-", "0", "1"], "gqa6", "tg_deep"),
     ("GQZ_FA_SCAN_MIN", ["-", "256", "1024"], "all", "pp"),
     ("GQZ_FA_STRIDE", ["-", "128", "256"], "all", "pp"),
     ("GQZ_FA_PB_MAX", ["-", "-1", "2"], "all", "pp"),
 ]
 LIVE = {"LLAMA_GQZ_LIVE": "2", "LLAMA_IDX8_FUSED": "1"}
+MMVQ_TYPES = (
+    "Q8_0",
+    "Q6_K",
+    "Q5_K",
+    "Q4_K",
+    "IQ4_XS",
+)  # the types LLAMA_MMVQ_PLAIN / _FUSED act on
 
 # KV cache types (-ctk, -ctv) tried on the plain file; the first is llama.cpp's default. They change the results, so they
 # are suggested in the report, never applied. q8_0-q4_0 needs the pair compiled (GGML_CUDA_FA_QUANTS, our patch's default
@@ -302,6 +312,7 @@ def applies(scope, f, coded):
         "plain_16bit": not coded and any(t in f["types"] for t in ("BF16", "F16")),
         "plain_bf16_moe": not coded and f["n_expert"] > 0 and "BF16" in f["types"],
         "gqa6": f["gqa"] == 6,
+        "mmvq_types": any(t in f["types"] for t in MMVQ_TYPES),
         "all": True,
     }[scope]
 
