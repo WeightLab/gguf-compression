@@ -2518,3 +2518,32 @@ Results BZ (2026-11-11, `round51/gen79/`, RESULTS.md section 83).
 - BZ3: missed (Q6_K at K 1536: nw1r4 0.832, 17 % faster).
 - BZ4: held (Qwen3-1.7B: nw2r2 0.918, 0.945, 0.894; Qwen2.5-1.5B Q6_K nw4r4b 1.459).
 - BZ5: held, 6 of 6.
+
+## CA. Warps and rows per block by type, plain and fused products apart, on the GTX 1050 Ti (2026-11-12, before the run)
+
+Known before writing: section 83 (single plain products: a row variant at 0.743-0.878 of the 1-warp default on 12
+shapes, 1 warp with 4 rows within 0.012 of the best on 9; per token 2 warps with 2 rows 0.894-1.009 on six files;
+with 4 rows the fused gate/up kernels take more registers, a hypothesis for why 4 rows lose per token). Run
+`run_ca.sh` with `mmvq_ca/mmvq_ca.patch` (four macros: warps and rows at one column for plain products and for
+products with fusion, by type, on the GENERIC and PASCAL tables). Phase A: Q4_K, Q5_K, Q6_K, Q8_0, IQ4_XS; six plain
+shapes and three gate/up pairs (`mmvq_shapes ... glu`, which the backend fuses), with orig, ca0 (the patch, every
+macro 0), w1r1, w1r2, w1r4, w1r8, w2r1, w2r2, w2r4, w4r1, w4r2, w4r4, 3 rounds; a mutant (mutf). `ca_table.py choose`
+sets the rule. Phase B: the rule's single products against orig, 3 rounds; per token on 14 files (Qwen2.5-1.5B and
+gemma-2-2b-it Q4_K_M, Q6_K, Q8_0, IQ4_XS; Qwen3-1.7B pure Q4_K, Q5_K, Q6_K, Q8_0 and the C3 Q4_K_M, Q5_K_M) with
+orig, rule, ca0, w2r2, w1r4, 3 rounds.
+
+- CA1. The patch with every macro 0 changes nothing: ca0's output bytes equal orig's on all 45 shapes and its time
+  is 0.97-1.03 of orig's on at least 43.
+- CA2. Rows do not change a row's sum: every w<W>r<R> with R > 1 has the output bytes of w<W>r1 on all 45 shapes,
+  plain and fused. The mutant fails the relative-L2 check on the three gate/up pairs and passes on the plain shapes.
+- CA3. Plain products: for Q4_K, Q6_K and Q8_0 the chosen variant has 1 warp and 4 or 8 rows, with a geometric
+  mean of time / orig of 0.75-0.90.
+- CA4. Fused gate/up: on Q6_K the chosen variant has at most 2 rows, and w1r4's geometric mean is above w2r2's.
+  For each of the five types the chosen fused variant is at most 0.95 of orig.
+- CA5. Per token the rule is at most 0.97 of orig on at least 10 of 14 files and above 1.01 on none; it is within
+  0.01 of the best of w2r2 and w1r4, or faster, on at least 11 of 14.
+- CA6. ca0 per token 0.98-1.02 of orig on all 14 files, with the same generated tokens.
+- CA7. Where every type of a file runs with 1 warp under the rule, its generated tokens equal orig's.
+
+Estimate: 1.5-2 h of the desktop (13 builds of about 70 s; about 1,700 single products of about 0.5 s; 210 model
+runs of 7-10 s).
