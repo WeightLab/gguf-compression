@@ -68,4 +68,8 @@ It searches the switches that exist. A new model or GPU can need work no search 
 longer than 1,024 threads, a kernel for experts, experts out of the decode slot. The alerts are meant to show when that is
 the case, not to fix it.
 
-Only on one GTX 1050 Ti so far; the defaults and the value lists were set on that GPU.
+The defaults and the value lists were set on one GTX 1050 Ti. Earlier versions also ran on rented GPUs: RTX A6000,
+RTX 2000 Ada, RTX 5090, RTX A5000, H100 NVL (RESULTS.md sections 64, 66-68, 70; `results/pods/*/out/*/report.md`). The version
+with the best of three processes, the warps x rows switches and the KV step: GTX 1050 Ti (sections 86, 87) and section
+88's rented GPU.
+*Note 2026-11-12:* this paragraph said "only on one GTX 1050 Ti so far", which the pod runs above had made stale.

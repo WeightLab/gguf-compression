@@ -2750,3 +2750,24 @@ Results RU (2026-11-12, `results/generation/mmvq_rt/desktop_ru1/`, section 87). 
 - RU2: held (1x2 on all three).
 - RU3: settings kept on all three; time tuned / defaults at depth 0 0.863 on gemma-2-2b-it (held), 0.957 on
   Qwen2.5-1.5B (missed by 0.007), 0.982 on Qwen3-1.7B (missed by 0.002).
+
+## AT. autotune of section 87 on one rented Ampere GPU (2026-11-12, before the run)
+
+The author asked whether autotune can be expected to work on any machine. The version of section 87 (best of three
+processes, `LLAMA_MMVQ_PLAIN` / `LLAMA_MMVQ_FUSED`, KV step) has run only on the GTX 1050 Ti. One RTX A6000 (GA102,
+the A40's chip; community cloud, secure if none), `results/pods/pod_run_at.sh`: our patch built for the GPU, autotune
+(with the CPU KLD, KV step) on Qwen2.5-1.5B-Instruct Q4_K_M, gemma-2-2b-it Q4_K_M, Qwen3-1.7B Q8_0, and gemma-2-2b-it
+Q4_K_M a second time.
+
+- AT1. All four runs exit 0 with no failed-run alert.
+- AT2. The noise of the two MMVQ switches (gap between the default's two best processes) is at most 2 % on every run.
+- AT3. `LLAMA_MMVQ_PLAIN`: default kept on all three files, or a value with under 5 % gain; never 1x4 (section 84b:
+  llama.cpp's table near the best for plain products on Ampere, 1x4 slower per token).
+- AT4. Confirmed generation at depth 0, time tuned / defaults, between 0.93 and 1.00 on every file (section 84b's A40
+  rules: 0.951-1.003 per token on the Q4_K_M files).
+- AT5. The KV step suggests a type at least 98 % as fast as f16 at depth 8192 on all three files (section 85: quantized
+  caches faster than f16 at depth on the A40 and RTX 4090); never q4_0 K on the two Qwen files.
+- AT6. The second gemma-2-2b-it run chooses the same switches and the same KV suggestions as the first.
+- AT7. Tuned KLD against the CPU within the alert threshold (1.5 x defaults' + 0.0005) on all files.
+
+Estimate: 60-90 min of the pod (about 15 of them the build), under $0.9.
