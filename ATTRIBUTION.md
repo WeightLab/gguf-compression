@@ -32,6 +32,8 @@ Revisions and SHA-256 of the files used: `results/model_sha256.txt`, `METHODOLOG
 - **Qwen3-1.7B** ([Qwen/Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B)), revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e, Apache 2.0 (model card and `LICENSE`), read 2026-11-08; section 56. Not redistributed.
 - **OLMoE-1B-7B-0125-Instruct** ([allenai/OLMoE-1B-7B-0125-Instruct](https://huggingface.co/allenai/OLMoE-1B-7B-0125-Instruct)), revision b89a7c4bc24fb9e55ce2543c9458ce0ca5c4650e, Apache 2.0 (model card), read 2026-11-08; section 56. Not redistributed.
 - **idx8-kernels** (our repo, WeightLab): `FusedMoE` in `cuda/kernels.py`, the idea of picking experts on the GPU in one launch, reused for `fused_moe_idx8_v3g16` (section 57).
+- **DeepSeek-Coder-V2-Lite-Instruct** ([deepseek-ai/DeepSeek-Coder-V2-Lite-Instruct](https://huggingface.co/deepseek-ai/DeepSeek-Coder-V2-Lite-Instruct)), revision e434a23f91ba5b4923cf6c9d9a238eb4a08e3a11, DeepSeek License Agreement (model card: `license: other`, `license_name: deepseek-license`), read 2026-11-12; GGUF Q4_K_M by bartowski ([bartowski/DeepSeek-Coder-V2-Lite-Instruct-GGUF](https://huggingface.co/bartowski/DeepSeek-Coder-V2-Lite-Instruct-GGUF), revision 8f248fa2072348f77a8bc37754e470de1f61866e); section 90. Not redistributed.
+- **Qwen2.5-Coder-14B-Instruct** ([Qwen/Qwen2.5-Coder-14B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct)), revision aedcc2d42b622764e023cf882b6652e646b95671, Apache 2.0 (model card), read 2026-11-12; GGUF Q4_K_M by bartowski ([bartowski/Qwen2.5-Coder-14B-Instruct-GGUF](https://huggingface.co/bartowski/Qwen2.5-Coder-14B-Instruct-GGUF), revision 5b379ec4bf71bafecb5f9081ad28b19939128988); section 90. Not redistributed.
 
 ## Read for review, nothing taken
 

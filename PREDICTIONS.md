@@ -2813,3 +2813,23 @@ Results RV (2026-11-12, `results/generation/mmvq_rt/desktop_rv1/`, section 89). 
 - RV2: held on gemma-2-2b-it; on Qwen2.5-1.5B held in run 1, missed in run 2 (PLAIN 1x4).
 - RV3: held (gemma-2-2b-it 0.882 and 0.883; Qwen2.5-1.5B 0.930 and 0.909).
 - RV4: held (second look 44.35 against 40.32 and 44.12 against 40.09).
+
+## MZ. autotune on two files split between GPU and CPU (2026-11-12, before the run)
+
+At the author's request: autotune on models that do not fit the GTX 1050 Ti's 4 GB, one MoE and one dense, Q4_K_M.
+DeepSeek-Coder-V2-Lite-Instruct Q4_K_M (16B, 2.4B active, 27 layers, 10.36 GB) and Qwen2.5-Coder-14B-Instruct Q4_K_M
+(48 layers, 8.99 GB), bartowski's files (ATTRIBUTION.md). `results/autotune_split/run_mz.sh` on the desktop (4 cores,
+23 GiB in WSL): autotune as of repo d9c7824 (CPU KLD on, KV step at depth 4096), then the MoE with all layers on the GPU
+and the experts of the first N layers on the CPU (`-ncmoe`, which autotune does not try) against autotune's placement.
+
+- MZ1. Both runs exit 0; placement takes the layer ladder (the files are over 80 % of the GPU's memory).
+- MZ2. Qwen2.5-Coder-14B: chosen layers on the GPU 16-21 of 48 (autotune's guess 18), generation 3-6 tokens/s.
+- MZ3. DeepSeek-Coder-V2-Lite: chosen layers 6-11 of 27 (guess 8), generation 8-20 tokens/s.
+- MZ4. For the MoE, the best `-ngl 99 -ncmoe N` generates at least 1.2x autotune's placement (hypothesis: attention
+  and shared weights on the GPU cost less memory than whole layers; the usual practice for MoE models).
+- MZ5. The MMVQ switches gain under 5 % on both files when confirmed (most of the time is the CPU's).
+- MZ6. Tuned KLD within the alert threshold of the defaults' on both.
+- MZ7. KV step: q4_0 K not suggested on Qwen2.5-Coder-14B (sections 85-86: 4-bit K breaks Qwen2.5 models). For
+  DeepSeek-V2's compressed attention (MLA) no prediction on the types; the step finishes without a failed run.
+
+Estimate: 3-5 h of the desktop.
