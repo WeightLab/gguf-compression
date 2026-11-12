@@ -37,3 +37,9 @@ Since 2026-11-12 `gqz_stream.patch` adds q8_0-q4_0 to the default `GGML_CUDA_FA_
 attention's vector kernel; without it llama.cpp converts that pair to f16, `RESULTS.md` section 85). A build directory
 configured before then keeps its cached list: pass `-DGGML_CUDA_FA_QUANTS="q4_0-q4_0;q8_0-q8_0;q8_0-q4_0;f16-f16;bf16-bf16"`.
 The KV cache stays f16 unless `-ctk`/`-ctv` say otherwise; `autotune` tests the types and suggests them (section 86).
+
+Since 2026-11-12 `mmvq.cu` reads `LLAMA_MMVQ_PLAIN=WxR` and `LLAMA_MMVQ_FUSED=WxR` (W warps, R rows per block, each 1, 2
+or 4) for Q8_0, Q6_K, Q5_K, Q4_K and IQ4_XS at one column on the GENERIC and PASCAL tables, for plain products and for
+products with fusion (gate, bias, scale); unset, the table and `small_k` decide as before. The nine kernels per type and
+fusion are compiled ahead (`results/generation/mmvq_rt/apply_mmvq_rt.py` made the change; `RESULTS.md` sections 84, 87).
+`LLAMA_MMVQ_LOG=1` prints "set by" on the launches they set. `autotune` tries them.

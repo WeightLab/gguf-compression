@@ -3115,3 +3115,42 @@ the RTX 4090 and A40. The whole run on Qwen3-1.7B kept the defaults for the thre
 
 Not done: the rows per block of section 84 are compile-time macros (`GQZ_CA_*` in `mmvq_ca.patch`), not switches the
 patch reads at run time, so autotune cannot try them yet.
+
+## 87. Warps and rows per block at run time; autotune tries them (2026-11-12)
+
+At the author's request: section 84's rule stays off by default, and autotune should find it. Predictions RT and RU;
+code `results/generation/mmvq_rt/` (`apply_mmvq_rt.py`, now in `gqz_stream.patch`; `rt_check.py`; `run_rt.sh`,
+`run_ru.sh`); data `results/generation/mmvq_rt/desktop_{rt1,ru1}/`; one GTX 1050 Ti.
+
+**The switches.** `LLAMA_MMVQ_PLAIN=WxR` (plain products) and `LLAMA_MMVQ_FUSED=WxR` (products with a gate, bias or
+scale), W warps and R rows per block, each 1, 2 or 4, for Q8_0, Q6_K, Q5_K, Q4_K and IQ4_XS at one column on the
+GENERIC and PASCAL tables. The kernel took W and R as compile-time constants, so the nine pairs are compiled ahead per
+type and fusion (two template parameters) and one is chosen at launch. Unset, nothing changes. Build of `mmvq.cu`'s
+target 79 s on the desktop.
+
+**Checks** (`rt_check.py`, 5 types x 3 shapes: K 2048 N 1024 and K 8960 N 1536 plain, a gate/up pair K 1536 N 8960;
+measured): unset, the output bytes equal the old library's (section 86's build-kdold) on 15 of 15; for each pair the
+launch log shows 32W threads and R rows with the right fusion flag, the relative L2 against the host is under 1e-2, and
+the bytes are equal across R at one W; the other mode's variable and an invalid value (3x1, which prints a warning)
+change nothing: 0 failed checks in 180 runs. A mutant (plain products launched with a grid of R rows per block and a
+kernel that computes one) fails 90 checks.
+
+**autotune** (`--no-kld --no-kv`, generation of 64 tokens at depth 0; values `-`, 1x4, 1x2, 2x2, 4x1 for plain and
+`-`, 1x2, 1x1, 2x1, 4x1 for fused). The first run (RT, one process per value) missed the rule: on this GPU some
+processes run every setting a few percent slower, and single samples fall to about half rate, with every setting
+(`desktop_rt1/at_*/runs.jsonl`). gemma-2-2b-it's default ran at 40.1 and 37.3 tokens/s in two processes, so the
+needed gain became 14.3 % and 1x4 (44.1) was refused. autotune now runs each value in 3 processes, alternated, counts
+the best process's median, and takes the noise from the gap between the default's two best processes; confirmation
+likewise (`ROUNDS`). Second run (measured; time tuned / defaults from the confirmation's best processes):
+
+| file | chosen | tg at depth 0 | tg at 4096 | pp 512 at 0 | section 84, rule per token |
+|---|---|---|---|---|---|
+| gemma-2-2b-it Q4_K_M | PLAIN 1x4, FUSED 1x2 | 0.863 | 0.903 | 0.960 | 0.886 |
+| Qwen2.5-1.5B Q4_K_M | FUSED 1x2 | 0.957 | 0.949 | 1.004 | 0.902 |
+| Qwen3-1.7B pure Q6_K | FUSED 1x2 | 0.982 | 0.976 | 0.981 | 0.932 |
+
+On the two Qwen files 1x4 for plain products measured 2.4 % and 3.4 % over the default and was refused, under the
+noise of that measure (6.8 % and 3.8 % needed). Fused 1x2 was chosen on all three, as in section 84's rule. The
+prompt is not computed by these kernels; its ratios are noise. The best-of-processes rule assumes the slow processes
+are a disturbance outside the setting (hypothesis, as in section 84; not located). More processes per value would
+lower the needed gain at a proportional cost in time; not tried.

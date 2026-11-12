@@ -2742,3 +2742,11 @@ and build as RT (`run_ru.sh`, autotune only, `--no-kld --no-kv`).
 - RU2. `LLAMA_MMVQ_FUSED` 1x2 or the default on all three, never 2x1 or 4x1.
 - RU3. The tuned settings are kept (no loss alert) on all three, with confirmed generation at depth 0, time tuned /
   defaults, at most 0.95 on the two Q4_K_M files and at most 0.98 on Qwen3-1.7B Q6_K.
+
+Results RU (2026-11-12, `results/generation/mmvq_rt/desktop_ru1/`, section 87). The run took about 27 min.
+- RU1: held on gemma-2-2b-it Q4_K_M (1x4); missed on Qwen2.5-1.5B Q4_K_M (default kept: 1x4 at 69.53 against 67.89,
+  2.4 %, under the 6.8 % needed after the default's processes gave 61.70, 67.89, 65.58) and on Qwen3-1.7B Q6_K (default
+  kept: 1x4 at 52.95 against 51.23, 3.4 %, under 3.8 %).
+- RU2: held (1x2 on all three).
+- RU3: settings kept on all three; time tuned / defaults at depth 0 0.863 on gemma-2-2b-it (held), 0.957 on
+  Qwen2.5-1.5B (missed by 0.007), 0.982 on Qwen3-1.7B (missed by 0.002).
