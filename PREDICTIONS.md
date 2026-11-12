@@ -2611,3 +2611,22 @@ contexts 4096, 16384, 32768 (16,384 scored tokens each), depths 0, 4096, 16384, 
   f16's rate and q4_0 at least q8_0's; the pairs without a compiled kernel at most 0.7 of f16's.
 
 Estimate: each pod about 75 min, about $0.30 (3090) and $0.45 (4090).
+
+## KC. Compiling the K-V pairs the default build lacks, and K/V sensitivity on two more families (2026-11-12, before the run)
+
+Known before writing: the pods' KB runs and the first half of the desktop's KA run (Qwen3-1.7B: q8_0 KLD 0.002-0.003,
+q4_0 0.24-0.35, q8_0 K with q4_0 V 0.005-0.008, all with the rotation; the pairs without a compiled kernel at 0.51-0.53
+of f16's generation rate at depth 32768 on the pods). Run `results/kv/run_kc.sh`: the stock tree built again in
+`build-faq` with `GGML_CUDA_FA_QUANTS` plus q8_0-q4_0 and q8_0-q5_1; llama-bench on the KA model (Qwen3-1.7B pure Q6_K)
+at depths 0, 4096, 8192 with both builds; KLD on L1 at context 4096 (8 chunks) for q8_0, q4_0, q8_0 K with q4_0 V
+and q4_0 K with q8_0 V on Qwen3-1.7B, Qwen2.5-1.5B Q8_0 and gemma-2-2b-it Q6_K, stock build, and the two new pairs
+with the new build on Qwen3-1.7B.
+
+- KC1. With q8_0-q4_0 compiled, no fallback warning, and q8_0 K with q4_0 V generates at depth 8192 at least 0.95 of
+  q8_0's rate (both with the new build).
+- KC2. The new build's KLD for q8_0 K with q4_0 V on Qwen3-1.7B is within 10 % of the stock build's.
+- KC3. q8_0 K with q5_1 V has a KLD at most that of q8_0 K with q4_0 V.
+- KC4. K is the sensitive half on all three families: q4_0 K with q8_0 V has at least 5 times the KLD of q8_0 K with
+  q4_0 V.
+
+Estimate: 45-75 min of the desktop (most of it the build).
