@@ -32,3 +32,8 @@ Below Volta with DP4A, on Q8_0, Q6_K, Q4_K and IQ4_XS (section 37): `mmvq` at 1 
 
 Build with `-DGGML_OPENCL=ON -DGGML_OPENCL_USE_ADRENO_KERNELS=OFF`; `results/intel/build_cl.sh` has the whole line. On Intel the attention reductions and the block reads are on by default: `GQZ_CL_FA=0 GQZ_CL_1ROW=0` gives llama.cpp's kernels. `LLAMA_IDX8_CL=1` with an F16 or BF16 idx8 file keeps weights coded on the device; `GQZ_CL_BF16=1` keeps plain BF16 matrices as BF16 instead of converting them to F16 (section 44); `LLAMA_IDX8_CHECK=1` compares each weight through basis vectors.
 
+
+Since 2026-11-12 `gqz_stream.patch` adds q8_0-q4_0 to the default `GGML_CUDA_FA_QUANTS` (K q8_0, V q4_0 in flash
+attention's vector kernel; without it llama.cpp converts that pair to f16, `RESULTS.md` section 85). A build directory
+configured before then keeps its cached list: pass `-DGGML_CUDA_FA_QUANTS="q4_0-q4_0;q8_0-q8_0;q8_0-q4_0;f16-f16;bf16-bf16"`.
+The KV cache stays f16 unless `-ctk`/`-ctv` say otherwise; `autotune` tests the types and suggests them (section 86).

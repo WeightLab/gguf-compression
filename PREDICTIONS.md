@@ -2662,3 +2662,24 @@ Results KC (2026-11-12, `results/kv/desktop/kc1/`, section 85). The run took abo
 - KC2: held (0.008264 in both builds).
 - KC3: held (0.003990).
 - KC4: held on Qwen3-1.7B (41x) and Qwen2.5-1.5B (974x); missed on gemma-2-2b-it (1.57x).
+
+## KD. q8_0-q4_0 compiled into our build; autotune suggests KV cache types (2026-11-12, before the run)
+
+At the author's request (2026-11-12): no rows-per-block rule made default (autotune should find such settings), the pair
+q8_0-q4_0 compiled into our patch's build, and autotune made to test KV cache types and suggest them. Changes:
+`gqz_stream.patch` adds q8_0-q4_0 to the default `GGML_CUDA_FA_QUANTS`; `autotune.py` gains a KV step (`KV_TYPES`,
+`kv_choose`, `kv_cache`, `--kv-only`, `--no-kv`). Run `results/kv/run_kd.sh` on the desktop: llama-bench f16 on
+Qwen3-1.7B pure Q6_K before and after rebuilding `build-cuda` with the new list; then autotune on Qwen3-1.7B (whole run,
+`--no-kld`), and `--kv-only` on Qwen2.5-1.5B Q8_0 and gemma-2-2b-it Q6_K, text C1p.txt.
+
+- KD1. After the rebuild no pair of `KV_TYPES` raises the "converted to f16" alert, on all three models.
+- KD2. f16 generation rate after the rebuild within 3 % of before, at depth 0 and 4096 (only kernel instances added).
+- KD3. q4_0-q4_0 is not suggested on the two Qwen models (KLD over 0.01) and is suggested on gemma-2-2b-it (section 85:
+  0.005 at context 4096).
+- KD4. On Qwen3-1.7B the smallest suggestion is q8_0-q4_0, and no type is suggested as at least 98 % of f16's speed at
+  depth 8192 (section 85, new build: q8_0-q8_0 0.963, q8_0-q4_0 0.914 of f16).
+- KD5. The KLD of q8_0-q8_0 and q8_0-q4_0 on Qwen3-1.7B at context 2048 on C1p is within a factor 2 of section 85's
+  (0.0024 and 0.0083 at context 4096 on L1).
+- KD6. The whole run on Qwen3-1.7B finishes with exit 0, the KV table in report.md and the suggestion in best_plain.env.
+
+Estimate: 50-80 min of the desktop (about 25 of them the build).

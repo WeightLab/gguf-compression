@@ -7,7 +7,8 @@ Every setting tried is an environment switch the patch already reads (see KNOBS)
 3. switches: one at a time from the defaults, kept only when the median time improves by at least MIN_GAIN;
 4. confirmation: defaults against the chosen settings, rounds alternated, at depth 0 and 4,096 when the context allows;
 5. checks: idx8 weights on the GPU (coded files), KLD against a CPU reference, generated tokens;
-6. report.md (what was chosen and every alert), best_plain.env and best_coded.env, runs.jsonl (every run, raw samples).
+6. KV cache types (KV_TYPES, plain file): speed at depth, KLD against the f16 cache, cache size; suggested, never applied;
+7. report.md (what was chosen and every alert), best_plain.env and best_coded.env, runs.jsonl (every run, raw samples).
 
 Alerts flag what needs a person: a run that failed, a fall in speed when one more layer goes to the GPU (memory spilled),
 wrong weights, a KLD worse than the defaults', wide spreads, or no gain at all. RESULTS.md section 62 has the first runs.
@@ -18,6 +19,7 @@ wrong weights, a KLD worse than the defaults', wide spreads, or no gain at all. 
 import argparse
 import json
 import os
+import re
 import shutil
 import statistics as st
 import struct
@@ -48,6 +50,14 @@ KNOBS = [
     ("GQZ_FA_PB_MAX", ["-", "-1", "2"], "all", "pp"),
 ]
 LIVE = {"LLAMA_GQZ_LIVE": "2", "LLAMA_IDX8_FUSED": "1"}
+
+# KV cache types (-ctk, -ctv) tried on the plain file; the first is llama.cpp's default. They change the results, so they
+# are suggested in the report, never applied. q8_0-q4_0 needs the pair compiled (GGML_CUDA_FA_QUANTS, our patch's default
+# list has it since 2026-11-12); without it flash attention converts K and V to f16 (RESULTS.md section 85).
+KV_TYPES = [("f16", "f16"), ("q8_0", "q8_0"), ("q8_0", "q4_0"), ("q4_0", "q4_0")]
+KV_KLD_MAX = 0.01  # a KV type is suggested only below this mean KLD against the f16 cache (our threshold)
+FA_FALLBACK = "converting K and V to f16"
+KV_SIZE = re.compile(r"llama_kv_cache: size = +([0-9.]+) MiB")
 
 GGUF_SCALAR = {
     0: "<B",
@@ -168,6 +178,7 @@ class Runner:
         self.out.mkdir(parents=True, exist_ok=True)
         self.log = open(self.out / "runs.jsonl", "a")  # noqa: SIM115 - open for the whole run, closed at exit
         self.alerts: list[str] = []
+        self.last_err = ""
 
     def run(self, tag, cmd, env=None, timeout=3600, parse=None):
         """One command; stdout and stderr kept in logs/, a line in runs.jsonl (with parse(stdout)'s fields)."""
@@ -218,7 +229,7 @@ class Runner:
             "jsonl",
             *args,
         ]
-        rc, out, _err = self.run(
+        rc, out, err = self.run(
             tag,
             cmd,
             env,
@@ -226,6 +237,7 @@ class Runner:
                 "samples": {f"{k[0]}@{k[1]}": v for k, v in bench_samples(o).items()}
             },
         )
+        self.last_err = err
         return bench_samples(out) if rc == 0 else {}
 
 
@@ -459,6 +471,134 @@ def tokens(r, a, model, env, ngl, tag):
     return next((x for x in out.splitlines() if x.startswith("tokens")), "")
 
 
+def kv_choose(rows, tol=MIN_GAIN, kld_max=KV_KLD_MAX):
+    """From the KV rows ({(k, v): {mib, kld, deep, compiled}}, deep = generation rate at depth / f16's), the suggestions:
+    (smallest cache among the types at least as fast as f16 within tol, smallest cache at any speed). Only compiled types
+    under kld_max that are smaller than f16 count; None where none qualifies."""
+    f16 = rows.get(("f16", "f16"), {}).get("mib")
+    ok = [
+        (x["mib"], -x["deep"], kv)
+        for kv, x in rows.items()
+        if kv != ("f16", "f16")
+        and x.get("compiled")
+        and x.get("kld") is not None
+        and x["kld"] < kld_max
+        and x.get("mib") is not None
+        and (f16 is None or x["mib"] < f16)
+        and x.get("deep") is not None
+    ]
+    fast = [o for o in ok if -o[1] >= 1 - tol]
+    return (min(fast)[2] if fast else None, min(ok)[2] if ok else None)
+
+
+def kv_cache(r, a, model, f, args, env):
+    """KV cache types on the plain file: generation at depth 0 and kv_depth, KLD against the f16 cache on the GPU, the
+    cache's size as llama.cpp reports it. Returns the report lines; suggestions only, nothing applied."""
+    depth = min(a.kv_depth, max(0, (f["n_ctx_train"] or a.kv_depth) - 128))
+    pp = Path(a.bin) / "llama-perplexity"
+    common = [
+        "-f",
+        a.text,
+        "-c",
+        str(a.kv_ctx),
+        "--chunks",
+        str(a.kv_chunks),
+        "-fa",
+        "on",
+        *args,
+    ]
+    base = r.out / "kv_base.kld"
+    r.run(
+        "kv_kld_base",
+        [str(pp), "-m", str(model), *common, "--kl-divergence-base", str(base)],
+        env,
+    )
+    rows = {}
+    for k, v in KV_TYPES:
+        res = r.bench(
+            f"kv_bench_{k}_{v}",
+            model,
+            env,
+            [*args, "-ctk", k, "-ctv", v, "-p", "0", "-n", "64", "-d", f"0,{depth}"],
+        )
+        row = {
+            "compiled": FA_FALLBACK not in r.last_err,
+            "tg0": med(res.get(("tg", 0), [])),
+            "tgd": med(res.get(("tg", depth), [])),
+            "kld": 0.0 if (k, v) == ("f16", "f16") else None,
+            "top": None,
+            "mib": None,
+        }
+        cmd = [
+            str(pp),
+            "-m",
+            str(model),
+            *common,
+            "-ctk",
+            k,
+            "-ctv",
+            v,
+            "--kl-divergence-base",
+            str(base),
+        ]
+        if (k, v) != ("f16", "f16"):
+            cmd.append("--kl-divergence")
+        _rc, out, err = r.run(f"kv_kld_{k}_{v}", cmd, env)
+        for line in (out + err).splitlines():
+            s = line.strip()
+            if s.startswith("Mean    KLD:") and (k, v) != ("f16", "f16"):
+                row["kld"] = float(s.split()[2])
+            elif s.startswith("Same top p:"):
+                row["top"] = float(s.split()[3])
+        m = KV_SIZE.search(err)
+        row["mib"] = float(m.group(1)) if m else None
+        if not row["compiled"] or FA_FALLBACK in err:
+            row["compiled"] = False
+            r.alerts.append(
+                f"KV {k}-{v}: flash attention has no kernel for this pair in this build and converts K and V to f16 (slow); "
+                f'rebuild with -DGGML_CUDA_FA_QUANTS="...;{k}-{v}" to use it'
+            )
+        rows[(k, v)] = row
+    f16 = rows[("f16", "f16")]
+    for row in rows.values():
+        row["deep"] = row["tgd"] / f16["tgd"] if f16["tgd"] and row["tgd"] else None
+    fast, small = kv_choose(rows)
+    rep = [
+        "## KV cache types (suggestions, not applied)",
+        "",
+        (
+            f"KLD against the f16 cache on the GPU, {a.kv_chunks} chunks of {a.kv_ctx} tokens; generation of 64 tokens "
+            f"at depth 0 and {depth}; cache size from llama.cpp's log at context {a.kv_ctx}. Suggested only under KLD "
+            f"{KV_KLD_MAX}."
+        ),
+        "",
+        f"| -ctk -ctv | cache MiB | mean KLD | same top % | tg at 0 (tokens/s) | tg at {depth} | rate at {depth} / f16 | kernel |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for (k, v), x in rows.items():
+        deep = "" if x["deep"] is None else f"{x['deep']:.3f}"
+        kernel = "compiled" if x["compiled"] else "converted to f16"
+        rep.append(
+            f"| {k} {v} | {x['mib']} | {x['kld']} | {x['top']} | {x['tg0']:.2f} | {x['tgd']:.2f} | {deep} | {kernel} |"
+        )
+    rep.append("")
+    if fast:
+        rep.append(
+            f"Suggested: `-ctk {fast[0]} -ctv {fast[1]}`: cache {rows[fast]['mib']} MiB against {f16['mib']}, "
+            f"KLD {rows[fast]['kld']}, rate at depth {depth} {rows[fast]['deep']:.3f} of f16's."
+        )
+    if small and small != fast:
+        rep.append(
+            f"{'Smaller still' if fast else 'Smallest'}, slower at depth: `-ctk {small[0]} -ctv {small[1]}`: cache "
+            f"{rows[small]['mib']} MiB, KLD {rows[small]['kld']}, rate at depth {depth} {rows[small]['deep']:.3f} of f16's."
+        )
+    if not fast and not small:
+        rep.append(f"No KV type under KLD {KV_KLD_MAX}: keep f16.")
+    rep.append("")
+    base.unlink(missing_ok=True)
+    return rep, fast, small
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -483,8 +623,25 @@ def main():
         action="store_true",
         help="skip the CPU reference (slow for large models on a slow CPU)",
     )
+    ap.add_argument(
+        "--no-kv", action="store_true", help="skip the KV cache types (-ctk, -ctv)"
+    )
+    ap.add_argument(
+        "--kv-only",
+        action="store_true",
+        help="placement and KV cache types of the plain file only",
+    )
+    ap.add_argument(
+        "--kv-depth",
+        type=int,
+        default=8192,
+        help="depth of the KV speed test (capped by the model's context)",
+    )
+    ap.add_argument("--kv-ctx", type=int, default=2048, help="context of the KV KLD")
+    ap.add_argument("--kv-chunks", type=int, default=2, help="chunks of the KV KLD")
     a = ap.parse_args()
     r = Runner(a)
+    kv_fast = kv_small = None
     smi = shutil.which("nvidia-smi")
     gpu = (
         subprocess.run(
@@ -526,6 +683,11 @@ def main():
             f"- placement: {' '.join(args)} {env}",
             "",
         ]
+        if a.kv_only:
+            lines, kv_fast, kv_small = kv_cache(r, a, path, f, args, env)
+            report += lines
+            best[kind] = (args, env, env)
+            break
         tuned, notes = tune(r, path, f, coded, args, env)
         report += [f"- {n}" for n in notes] + [""]
         acc = confirm(r, path, f, args, env, tuned)
@@ -580,9 +742,12 @@ def main():
                 r.alerts.append(
                     f"coded: {wrong} wrong weights in {n_t} checked tensors"
                 )
-        best[kind] = (args, env, tuned)
         report.append("")
-    if not a.no_kld:
+        if not coded and not a.no_kv:
+            lines, kv_fast, kv_small = kv_cache(r, a, path, f, args, tuned)
+            report += lines
+        best[kind] = (args, env, tuned)
+    if not a.no_kld and not a.kv_only:
         kld(r, a, files["plain"], {}, True, None, "kld_cpu_base")
         rows = []
         for kind, (args, default_env, tuned) in best.items():
@@ -621,9 +786,13 @@ def main():
     report += ["", "## Alerts", ""] + ([f"- {x}" for x in r.alerts] or ["- none"])
     (r.out / "report.md").write_text("\n".join(report) + "\n")
     for kind, (args, _default_env, tuned) in best.items():
-        lines = [f"# {files[kind].name}: llama.cpp arguments {' '.join(args)}"] + [
-            f"{k}={v}" for k, v in sorted(tuned.items())
+        lines = [f"# {files[kind].name}: llama.cpp arguments {' '.join(args)}"]
+        lines += [
+            f"# KV cache suggested (not applied, see report.md): -ctk {x[0]} -ctv {x[1]}"
+            for x in dict.fromkeys((kv_fast, kv_small))
+            if x and kind == "plain"
         ]
+        lines += [f"{k}={v}" for k, v in sorted(tuned.items())]
         (r.out / f"best_{kind}.env").write_text("\n".join(lines) + "\n")
     print((r.out / "report.md").read_text())
 

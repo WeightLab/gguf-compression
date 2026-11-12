@@ -21,7 +21,15 @@ What it does, in order:
    - coded files: `LLAMA_IDX8_CHECK` with the chosen settings (every weight on the GPU against the decoder);
    - KLD against a CPU reference of the plain file (`CUDA_VISIBLE_DEVICES=`, `-ngl 0`, batches of 1), defaults and chosen;
    - generated tokens, plain against coded.
-6. Output in `--out`:
+6. KV cache types (`KV_TYPES`: f16, q8_0-q8_0, q8_0-q4_0, q4_0-q4_0 for K-V), on the plain file with the chosen
+   settings: generation at depth 0 and `--kv-depth` (8,192, capped by the model's context), KLD against the f16 cache on
+   the GPU (`--kv-chunks` 2 of `--kv-ctx` 2,048 tokens), and the cache size llama.cpp logs. They change the results, so
+   they are suggested, never applied. Two suggestions at most, among the types under KLD 0.01 (`KV_KLD_MAX`, our
+   threshold; RESULTS.md section 85 has 0.002-0.008 for q8_0 K and 0.35-6.3 for q4_0 K on Qwen models): the smallest
+   cache that generates at depth at least 98% as fast as f16, and the smallest cache at any speed. A pair without a
+   flash-attention kernel in the build (llama.cpp then converts K and V to f16, slow) is never suggested and raises an
+   alert. Our patch compiles q8_0-q4_0 since 2026-11-12 (`GGML_CUDA_FA_QUANTS` default in `gqz_stream.patch`).
+7. Output in `--out`:
    - `report.md`, with an Alerts section;
    - `best_plain.env` and `best_coded.env`;
    - `runs.jsonl`, every command with its environment, exit code and raw samples;
@@ -47,6 +55,7 @@ python3 autotune/autotune.py --bin BUILD/bin --model M-bf16.gguf --coded M-idx8.
 - `--ref-bin` (optional): llama.cpp without the patch at the same base commit, for one comparison line in the report.
 - `--no-kld`: skips the CPU reference, which is slow for large models on a slow CPU.
 - `--kld-ctx`: tokens of the KLD (256 by default).
+- `--no-kv`: skips the KV cache types; `--kv-only`: placement and KV cache types of the plain file, nothing else.
 
 Python 3 standard library only. `test_autotune.py` checks the choice rules with a fake `llama-bench` (no GPU).
 

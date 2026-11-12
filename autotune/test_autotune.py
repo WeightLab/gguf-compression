@@ -62,4 +62,31 @@ fails += "LLAMA_BF16_MMV" in chosen
 chosen, _ = run({(("LLAMA_BF16_MMV", "0"),): 104.0})
 fails += chosen.get("LLAMA_BF16_MMV") != "0"
 print("tune rules:", "FAIL" if fails else "ok", notes[0])
-sys.exit(1 if fails else 0)
+
+# KV suggestions (numbers shaped like section 85's Qwen3-1.7B on the GTX 1050 Ti): q4_0 K too lossy, q8_0-q4_0 smaller
+# but slower at depth, q8_0-q8_0 as fast as f16
+F16, Q8, Q8Q4, Q4 = ("f16", "f16"), ("q8_0", "q8_0"), ("q8_0", "q4_0"), ("q4_0", "q4_0")
+
+
+def kv_rows(**over):
+    rows = {
+        F16: {"mib": 448.0, "kld": 0.0, "deep": 1.0, "compiled": True},
+        Q8: {"mib": 238.0, "kld": 0.0024, "deep": 0.99, "compiled": True},
+        Q8Q4: {"mib": 182.0, "kld": 0.0083, "deep": 0.91, "compiled": True},
+        Q4: {"mib": 126.0, "kld": 0.35, "deep": 1.02, "compiled": True},
+    }
+    for kv, d in over.items():
+        rows[{"q8": Q8, "q8q4": Q8Q4, "q4": Q4}[kv]].update(d)
+    return rows
+
+
+kv_fails = 0
+kv_fails += t.kv_choose(kv_rows()) != (Q8, Q8Q4)
+# the pair not compiled (flash attention converts to f16): never suggested
+kv_fails += t.kv_choose(kv_rows(q8q4={"compiled": False})) != (Q8, Q8)
+# a family where 4-bit K holds (gemma-2 in section 85): the smallest, as fast, is suggested
+kv_fails += t.kv_choose(kv_rows(q4={"kld": 0.005})) != (Q4, Q4)
+# nothing under the KLD threshold: no suggestion
+kv_fails += t.kv_choose(kv_rows(q8={"kld": 0.02}, q8q4={"kld": 0.03})) != (None, None)
+print("kv rules:", "FAIL" if kv_fails else "ok")
+sys.exit(1 if fails or kv_fails else 0)
