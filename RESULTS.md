@@ -2870,3 +2870,66 @@ Qwen2.5-1.5B Q6_K with 4 warps and 4 rows 1.459); BZ5 held (6 of 6).
 Sections 81-83 together answer section 36's open question on this GPU: a 4-warp block with one row has too little
 work for its cost per block; 1 warp gains by giving each block a longer loop, and more rows per block gain more. The
 sum across warps is a small part. The idea of a per-card table of rows per warp is also Strata's (`ATTRIBUTION.md`).
+
+## 84. Warps and rows per block by type, plain and fused products apart (2026-11-12)
+
+GTX 1050 Ti, repo commit c80d841, `run_ca.sh` with `mmvq_ca/mmvq_ca.patch` on section 81's source. Predictions CA1-CA7
+(same commit, before the run). Data `results/generation/round51/gen80/` (`run_ca.log`, `ca_*.json` and `.err`,
+`*_r{1,2,3}.out`, `ca_table.json` from `ca_table.py`, `ca_rule.h`, `res_*.txt`, `clock.csv`; SM clock median 1,657
+MHz). The patch adds four macros: warps and rows per block at one column on the GENERIC and PASCAL tables, for plain
+products and for products with fusion (gate, bias or scale in the kernel), by type, for Q4_K, Q5_K, Q6_K, Q8_0,
+IQ4_XS; 0 keeps the table. Single products: six plain shapes and three gate/up pairs that the backend fuses
+(`mmvq_shapes ... glu`, new), 3 rounds, time per product / orig's (the build's default, 1 warp, 1 row), median of
+per-round ratios. The shared build was put back and checked (sha256 225db1da... before and after). Measured unless
+labelled.
+
+**The rule** (`ca_rule.h`, chosen by `ca_table.py choose` before phase B: per type and mode the valid variant with the
+lowest geometric mean of time / orig): plain products 1 warp with 4 rows for all five types (geometric means 0.778
+IQ4_XS to 0.885 Q8_0); fused gate/up 1 warp with 2 rows (Q4_K 0.873, Q5_K 0.936, Q6_K 0.960, Q8_0 0.957), IQ4_XS
+unchanged (1 warp, 1 row, 1.000). Fused products lose with 4 rows (geometric means 0.988-1.207) and with 2 or 4 warps
+(0.967-1.882), which fits section 83's hypothesis that the fused kernel's registers set the limit there; registers
+are in `res_*.txt`, not timed apart from the fusion.
+
+**Exact.** Every variant with more than one row gives the output bytes of the same warps with one row, on all 45
+shapes; the patch with every macro 0 (ca0) gives orig's bytes on all 45. The mutant (host sizes the grid of a fused
+product as a plain one) fails the relative-L2 check on the three gate/up pairs (0.85-0.89) and passes on the six plain
+shapes.
+
+**Per token** (`llama-gqz-prof`, 128 tokens, median token time / orig's, median of 3 rounds of per-round ratios):
+
+| file | rule | w1r4 everywhere | w2r2 everywhere | ca0 |
+|---|---|---|---|---|
+| Qwen2.5-1.5B Q4_K_M | 0.902 | 0.973 | 1.006 | 1.003 |
+| Qwen2.5-1.5B Q6_K | 0.951 | 1.010 | 0.984 | 1.000 |
+| Qwen2.5-1.5B Q8_0 | 0.955 | 0.988 | 0.955 | 0.997 |
+| Qwen2.5-1.5B IQ4_XS | 0.982 | 1.071 | 1.084 | 1.005 |
+| gemma-2-2b-it Q4_K_M | 0.886 | 0.929 | 0.937 | 0.996 |
+| gemma-2-2b-it Q6_K | 0.914 | 0.946 | 0.947 | 0.999 |
+| gemma-2-2b-it Q8_0 | 0.949 | 0.956 | 0.955 | 0.996 |
+| gemma-2-2b-it IQ4_XS | 0.916 | 0.973 | 1.020 | 0.997 |
+| Qwen3-1.7B pure Q4_K | 0.899 | 0.941 | 0.921 | 1.004 |
+| Qwen3-1.7B pure Q5_K | 0.923 | 0.982 | 0.930 | 0.998 |
+| Qwen3-1.7B pure Q6_K | 0.932 | 0.976 | 0.933 | 0.996 |
+| Qwen3-1.7B pure Q8_0 | 0.956 | 0.972 | 0.948 | 1.004 |
+| Qwen3-1.7B C3 Q4_K_M | 0.909 | 0.961 | 0.935 | 1.013 |
+| Qwen3-1.7B C3 Q5_K_M | 0.921 | 1.006 | 0.945 | 1.010 |
+
+The rule is faster than the current default on all 14 files (0.886-0.982, median 0.922) and gives the same generated
+tokens on all 14 (it keeps 1 warp, so each row's sum is unchanged). It is the fastest of the three on 12 of 14 and
+within 0.008 of 2 warps with 2 rows on the other two (Q8_0 files).
+
+**Single products, the rule against orig** (phase B, 3 more rounds): plain 0.729-1.270 by the median of 21 computes,
+fused 0.844-0.997. The two plain shapes above 1 (Q4_K K 2048 N 1024: 1.270; Q5_K K 1536 N 1536: 1.185) are short
+products (25-45 µs) whose computes fall in two modes about 10 µs apart within one process; the median flips between
+them (rule at K 2048: medians 34.3, 24.0, 34.0 µs, minimums 24.5, 23.7, 23.8; orig minimums 26.1-26.4). By the minimum
+of each process the rule is 0.736-0.929 on the 30 plain shapes and 0.855-1.029 on the 15 fused (the ones near 1 are
+IQ4_XS, which the rule leaves as it is). The same bimodality puts ca0 outside 0.97-1.03 on 4 of 45 shapes (0.762-1.076
+by median, 0.94-1.03 by minimum) with the same bytes as orig. Not located; it was not seen in sections 81-83's
+products, which were at least 64 MB too.
+
+No default is changed in this section. Predictions: CA1 missed (bytes 45 of 45, time within 0.97-1.03 on 41 of 45, not
+43; the bimodal short products); CA2 held; CA3 held (1 warp, 4 rows; 0.821, 0.859, 0.885); CA4 partly missed (Q6_K's
+fused choice has 2 rows and w1r4's geometric mean 1.074 is above w2r2's 0.996, as predicted; but the fused choice is
+above 0.95 of orig on Q6_K 0.960, Q8_0 0.957 and IQ4_XS 1.000); CA5 held (at most 0.97 on 13 of 14, none above
+1.01; within 0.01 of the better uniform variant or faster on 14 of 14); CA6 held (0.996-1.013, same tokens 14 of 14);
+CA7 held (14 of 14).

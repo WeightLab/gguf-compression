@@ -2548,6 +2548,17 @@ orig, rule, ca0, w2r2, w1r4, 3 rounds.
 Estimate: 1.5-2 h of the desktop (13 builds of about 70 s; about 1,700 single products of about 0.5 s; 210 model
 runs of 7-10 s).
 
+Results CA (2026-11-12, `round51/gen80/`, RESULTS.md section 84). The run took 1 h 50 min.
+- CA1: missed. Output bytes equal on 45 of 45; time 0.97-1.03 on 41 of 45 (0.762-1.076 by median, 0.94-1.03 by the
+  minimum of each process): some short products run in two modes within one process.
+- CA2: held, 45 of 45; the mutant fails on the three gate/up pairs (relative L2 0.85-0.89) only.
+- CA3: held (1 warp with 4 rows on all five types; Q4_K 0.821, Q6_K 0.859, Q8_0 0.885).
+- CA4: partly missed. Q6_K's fused choice has 2 rows, and w1r4's geometric mean (1.074) is above w2r2's (0.996); but
+  the fused choice is above 0.95 on Q6_K (0.960), Q8_0 (0.957) and IQ4_XS (1.000).
+- CA5: held (at most 0.97 on 13 of 14, none above 1.01; within 0.01 of the better uniform variant or faster on 14).
+- CA6: held (0.996-1.013, same tokens on 14 of 14).
+- CA7: held (1 warp for every type; same tokens on 14 of 14).
+
 ## CB. Section 84 on the GENERIC table: one Ampere and one Ada GPU (2026-11-12, before the run)
 
 Known before writing: predictions CA (the desktop run had not finished). Run `results/pods/pod_run_cb.sh` on a rented
