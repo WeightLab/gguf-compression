@@ -2933,3 +2933,50 @@ fused choice has 2 rows and w1r4's geometric mean 1.074 is above w2r2's 0.996, a
 above 0.95 of orig on Q6_K 0.960, Q8_0 0.957 and IQ4_XS 1.000); CA5 held (at most 0.97 on 13 of 14, none above
 1.01; within 0.01 of the better uniform variant or faster on 14 of 14); CA6 held (0.996-1.013, same tokens 14 of 14);
 CA7 held (14 of 14).
+
+### 84b. The same study on one Ampere and one Ada GPU (GENERIC table)
+
+RunPod secure cloud: RTX 4090 (sm_89, $0.89/h, 72 min) and A40 (sm_86, $0.59/h, 78 min), both driver 595.91.07,
+CUDA 12.8; balance $5.05 -> $3.16 for both. No RTX 3090 or A6000 could be created on community or secure cloud
+(`results/pods/{r3090_cb,r3090_cbs,a6000_cb,a6000_cbs}/session.log`), so the A40 (GA102, the 3090's chip) stands for
+Ampere. `results/pods/pod_run_cb.sh`, repo commit 1c6e9e2, predictions CB1-CB6. Data
+`results/pods/{r4090_cbs,a40_cbs}/out/` (`ca_table.json`, `ca_rule.h`, `bench.log`, `run.log`; SM clock median 2,520
+and 1,740 MHz). Same libraries, shapes and rule procedure as above, with at least 256 MB of weights per compute; orig is
+llama.cpp's GENERIC table: 4 warps at one column, and small_k's rows (as many as warps) when K is short.
+
+Exact on both: ca0's bytes equal orig's on 45 of 45 shapes (time 0.998-1.002); more rows keep the bytes of one row on
+all 45; the mutant fails on the three gate/up pairs only.
+
+**The default is near the best for plain products here.** Best geometric mean over the plain shapes per type
+(variant / orig): 4090 0.967-0.995, A40 0.958-0.997; per token, the 1050 Ti's 1 warp with 4 rows everywhere is
+1.001-1.103 on these GPUs.
+The rules differ by GPU (`ca_rule.h`): plain 2 or 4 warps with 1, 2 or 4 rows; fused 4 warps with 1 row on the A40
+and 1 or 2 warps with 1 row on the 4090. Fused geometric means: A40 0.838-1.000, 4090 0.899-0.994; the largest gain
+is IQ4_XS's, where orig's small_k puts 4 rows per block on all three gate/up shapes (`bench.log`) and the rule 1.
+
+Per token (median of 3 rounds of per-round ratios to orig; * = generated tokens differ from orig's, expected wherever
+the warps change):
+
+| file | 4090 rule | 4090 w2r2 | 4090 w1r4 | A40 rule | A40 w2r2 | A40 w1r4 |
+|---|---|---|---|---|---|---|
+| Qwen2.5-1.5B Q4_K_M | 0.993* | 0.998* | 1.042* | 0.951 | 0.997 | 1.044* |
+| Qwen2.5-1.5B Q6_K | 1.006* | 0.991* | 1.058* | 0.933 | 0.988* | 1.032* |
+| Qwen2.5-1.5B Q8_0 | 1.008* | 1.014* | 1.095* | 1.004 | 1.021* | 1.103* |
+| Qwen2.5-1.5B IQ4_XS | 0.954 | 0.957* | 1.029* | 0.907 | 0.932* | 1.007* |
+| gemma-2-2b-it Q4_K_M | 0.981* | 0.993* | 1.001* | 1.003 | 1.000* | 1.030 |
+| gemma-2-2b-it Q6_K | 0.981* | 0.990* | 1.024* | 0.987 | 1.004 | 1.030 |
+| gemma-2-2b-it Q8_0 | 0.996* | 0.998* | 1.034* | 0.996* | 1.018* | 1.065* |
+| gemma-2-2b-it IQ4_XS | 0.973 | 1.014* | 1.032* | 0.949 | 1.036* | 1.054* |
+
+The per-card rules gain 0-9 % per token (medians 0.987 on the 4090, 0.969 on the A40, against 0.922 on the 1050 Ti),
+and lose up to 0.8 % on two 4090 files. ca0 is 0.986-1.012 with the same tokens on 8 of 8 on both.
+
+**What carries over.** The mechanism (work per block against a cost per block) is general, but the best point is per
+card: the 1050 Ti wants 1 warp and 4 rows for plain products, the Ampere and Ada GPUs keep about llama.cpp's 4 warps
+with one row. Fused gate/up products take at most 2 rows per block in all three rules (1 on the A40 and 4090, 2 on
+the 1050 Ti except IQ4_XS). Each card's rule was chosen and checked on the same products (selection and test overlap on the single
+products; the per-token runs are separate). Two GPUs of each newer generation were not measured.
+
+Predictions: CB1 held on both; CB2 held on both; CB3 missed on both (no type at 0.95 or below for plain products; best
+0.967 and 0.958); CB4 held (all five types differ on both); CB5 held on the 4090 (0.954-1.008, median 0.987) and missed
+low on the A40 (0.907 on Qwen2.5-1.5B IQ4_XS, under 0.93; the rest 0.933-1.004, median 0.969); CB6 held on both.

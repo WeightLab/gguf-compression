@@ -1,0 +1,158 @@
+[2026-11-12T05:13:06Z] gpu: NVIDIA A40, 8.6, 595.91.07, 46068 MiB, 1740 MHz; cpu: 96 x  Intel(R) Xeon(R) Gold 6342 CPU @ 2.80GHz; disk 50G free
+[2026-11-12T05:13:06Z] nvcc: Cuda compilation tools, release 12.8, V12.8.93; g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0
+[2026-11-12T05:13:06Z] repo commit 1c6e9e2
+[2026-11-12T05:13:06Z] == downloads (in the background)
+[2026-11-12T05:13:12Z] == llama.cpp at 8f97d82da, stock and patched
+/workspace/bundle/gqz_stream.patch:1565: new blank line at EOF.
++
+warning: 1 line adds whitespace errors.
+[2026-11-12T05:27:34Z] patched build exit 0, 850 s
+[2026-11-12T05:27:34Z] == section 84 on this GPU
+[2026-11-12T05:27:35Z] library libggml-cuda.so.0.27.0, orig 621764caafa5ce44, mmvq.cu 42ea16c6c3574916
+[2026-11-12T05:27:35Z] bench build: exit 0
+[2026-11-12T05:40:08Z] build ca0: exit 0, 753 s
+[2026-11-12T05:42:45Z] build w1r1: exit 0, 155 s
+[2026-11-12T05:42:48Z] stock build exit 0, 914 s
+[2026-11-12T05:43:47Z] build w1r2: exit 0, 61 s
+[2026-11-12T05:44:50Z] build w1r4: exit 0, 63 s
+[2026-11-12T05:45:57Z] build w1r8: exit 0, 66 s
+[2026-11-12T05:46:52Z] build w2r1: exit 0, 54 s
+[2026-11-12T05:47:47Z] build w2r2: exit 0, 54 s
+[2026-11-12T05:48:43Z] build w2r4: exit 0, 56 s
+[2026-11-12T05:49:38Z] build w4r1: exit 0, 54 s
+[2026-11-12T05:50:35Z] build w4r2: exit 0, 56 s
+[2026-11-12T05:51:33Z] build w4r4: exit 0, 57 s
+[2026-11-12T05:52:27Z] build mutf: exit 0, 54 s
+GGML_CUDA_FA_ALL_QUANTS:BOOL=OFF
+GGML_CUDA_FA_QUANTS:STRING=q4_0-q4_0;q8_0-q8_0;f16-f16;bf16-bf16
+[2026-11-12T05:52:27Z] phase A
+[2026-11-12T06:08:12Z] choose: exit 0
+[2026-11-12T06:09:06Z] build rule: exit 0, 54 s
+[2026-11-12T06:09:07Z] phase B
+[2026-11-12T06:11:30Z] downloads exit 0
+[2026-11-12T06:11:48Z] q15_q4km_rule_r1: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 399.894 median_token_ms 3.081 llama_decode_
+[2026-11-12T06:11:50Z] q15_q4km_ca0_r1: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 414.752 median_token_ms 3.202 llama_decode_
+[2026-11-12T06:11:52Z] q15_q4km_w2r2_r1: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 419.815 median_token_ms 3.238 llama_decode_
+[2026-11-12T06:11:54Z] q15_q4km_w1r4_r1: exit 0, tokens 543a65f4dbce, round 1 gen n=128 total_ms 444.040 median_token_ms 3.426 llama_decode_
+[2026-11-12T06:11:56Z] q15_q4km_orig_r1: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 419.409 median_token_ms 3.247 llama_decode_
+[2026-11-12T06:11:58Z] q15_q6_rule_r1: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 445.484 median_token_ms 3.466 llama_decode_
+[2026-11-12T06:12:00Z] q15_q6_ca0_r1: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 478.552 median_token_ms 3.710 llama_decode_
+[2026-11-12T06:12:02Z] q15_q6_w2r2_r1: exit 0, tokens f317d1d07e1b, round 1 gen n=128 total_ms 466.393 median_token_ms 3.619 llama_decode_
+[2026-11-12T06:12:05Z] q15_q6_w1r4_r1: exit 0, tokens f455e27de418, round 1 gen n=128 total_ms 494.561 median_token_ms 3.834 llama_decode_
+[2026-11-12T06:12:07Z] q15_q6_orig_r1: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 479.507 median_token_ms 3.717 llama_decode_
+[2026-11-12T06:12:09Z] q15_q8_rule_r1: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 539.228 median_token_ms 4.183 llama_decode_
+[2026-11-12T06:12:11Z] q15_q8_ca0_r1: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 529.397 median_token_ms 4.110 llama_decode_
+[2026-11-12T06:12:14Z] q15_q8_w2r2_r1: exit 0, tokens 4baf7967d929, round 1 gen n=128 total_ms 547.223 median_token_ms 4.250 llama_decode_
+[2026-11-12T06:12:16Z] q15_q8_w1r4_r1: exit 0, tokens 4baf7967d929, round 1 gen n=128 total_ms 590.313 median_token_ms 4.584 llama_decode_
+[2026-11-12T06:12:19Z] q15_q8_orig_r1: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 536.624 median_token_ms 4.169 llama_decode_
+[2026-11-12T06:12:21Z] q15_iq4_rule_r1: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 378.028 median_token_ms 2.912 llama_decode_
+[2026-11-12T06:12:23Z] q15_iq4_ca0_r1: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 414.277 median_token_ms 3.195 llama_decode_
+[2026-11-12T06:12:25Z] q15_iq4_w2r2_r1: exit 0, tokens a35be1827466, round 1 gen n=128 total_ms 386.257 median_token_ms 2.988 llama_decode_
+[2026-11-12T06:12:27Z] q15_iq4_w1r4_r1: exit 0, tokens 2d22be569e80, round 1 gen n=128 total_ms 418.759 median_token_ms 3.223 llama_decode_
+[2026-11-12T06:12:29Z] q15_iq4_orig_r1: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 414.073 median_token_ms 3.210 llama_decode_
+[2026-11-12T06:12:32Z] g2_q4km_rule_r1: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 627.170 median_token_ms 4.868 llama_decode_
+[2026-11-12T06:12:35Z] g2_q4km_ca0_r1: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 642.583 median_token_ms 4.949 llama_decode_
+[2026-11-12T06:12:38Z] g2_q4km_w2r2_r1: exit 0, tokens eef0a79cfb1a, round 1 gen n=128 total_ms 620.809 median_token_ms 4.815 llama_decode_
+[2026-11-12T06:12:41Z] g2_q4km_w1r4_r1: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 641.955 median_token_ms 4.957 llama_decode_
+[2026-11-12T06:12:44Z] g2_q4km_orig_r1: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 619.167 median_token_ms 4.813 llama_decode_
+[2026-11-12T06:12:47Z] g2_q6_rule_r1: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 710.416 median_token_ms 5.522 llama_decode_
+[2026-11-12T06:12:50Z] g2_q6_ca0_r1: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 710.769 median_token_ms 5.516 llama_decode_
+[2026-11-12T06:12:54Z] g2_q6_w2r2_r1: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 722.592 median_token_ms 5.620 llama_decode_
+[2026-11-12T06:12:57Z] g2_q6_w1r4_r1: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 734.286 median_token_ms 5.707 llama_decode_
+[2026-11-12T06:13:00Z] g2_q6_orig_r1: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 720.924 median_token_ms 5.597 llama_decode_
+[2026-11-12T06:13:03Z] g2_q8_rule_r1: exit 0, tokens 22a7c0342a22, round 1 gen n=128 total_ms 844.649 median_token_ms 6.562 llama_decode_
+[2026-11-12T06:13:07Z] g2_q8_ca0_r1: exit 0, tokens b7446babbe4a, round 1 gen n=128 total_ms 832.927 median_token_ms 6.482 llama_decode_
+[2026-11-12T06:13:10Z] g2_q8_w2r2_r1: exit 0, tokens 06576a7dd668, round 1 gen n=128 total_ms 846.735 median_token_ms 6.582 llama_decode_
+[2026-11-12T06:13:14Z] g2_q8_w1r4_r1: exit 0, tokens 078ebf932c22, round 1 gen n=128 total_ms 890.600 median_token_ms 6.930 llama_decode_
+[2026-11-12T06:13:17Z] g2_q8_orig_r1: exit 0, tokens b7446babbe4a, round 1 gen n=128 total_ms 844.652 median_token_ms 6.565 llama_decode_
+[2026-11-12T06:13:20Z] g2_iq4_rule_r1: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 551.720 median_token_ms 4.283 llama_decode_
+[2026-11-12T06:13:23Z] g2_iq4_ca0_r1: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 574.573 median_token_ms 4.439 llama_decode_
+[2026-11-12T06:13:25Z] g2_iq4_w2r2_r1: exit 0, tokens a70c99ddd809, round 1 gen n=128 total_ms 593.445 median_token_ms 4.590 llama_decode_
+[2026-11-12T06:13:28Z] g2_iq4_w1r4_r1: exit 0, tokens 3346440a450d, round 1 gen n=128 total_ms 613.460 median_token_ms 4.757 llama_decode_
+[2026-11-12T06:13:31Z] g2_iq4_orig_r1: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 570.081 median_token_ms 4.429 llama_decode_
+[2026-11-12T06:13:33Z] q15_q4km_ca0_r2: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 419.417 median_token_ms 3.247 llama_decode_
+[2026-11-12T06:13:35Z] q15_q4km_w2r2_r2: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 419.327 median_token_ms 3.234 llama_decode_
+[2026-11-12T06:13:37Z] q15_q4km_w1r4_r2: exit 0, tokens 543a65f4dbce, round 1 gen n=128 total_ms 438.877 median_token_ms 3.388 llama_decode_
+[2026-11-12T06:13:39Z] q15_q4km_orig_r2: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 419.189 median_token_ms 3.245 llama_decode_
+[2026-11-12T06:13:41Z] q15_q4km_rule_r2: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 399.363 median_token_ms 3.087 llama_decode_
+[2026-11-12T06:13:43Z] q15_q6_ca0_r2: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 472.757 median_token_ms 3.669 llama_decode_
+[2026-11-12T06:13:45Z] q15_q6_w2r2_r2: exit 0, tokens f317d1d07e1b, round 1 gen n=128 total_ms 475.425 median_token_ms 3.684 llama_decode_
+[2026-11-12T06:13:47Z] q15_q6_w1r4_r2: exit 0, tokens f455e27de418, round 1 gen n=128 total_ms 495.404 median_token_ms 3.832 llama_decode_
+[2026-11-12T06:13:50Z] q15_q6_orig_r2: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 473.170 median_token_ms 3.662 llama_decode_
+[2026-11-12T06:13:52Z] q15_q6_rule_r2: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 439.809 median_token_ms 3.415 llama_decode_
+[2026-11-12T06:13:55Z] q15_q8_ca0_r2: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 536.242 median_token_ms 4.166 llama_decode_
+[2026-11-12T06:13:58Z] q15_q8_w2r2_r2: exit 0, tokens 4baf7967d929, round 1 gen n=128 total_ms 547.230 median_token_ms 4.250 llama_decode_
+[2026-11-12T06:14:00Z] q15_q8_w1r4_r2: exit 0, tokens 4baf7967d929, round 1 gen n=128 total_ms 592.879 median_token_ms 4.594 llama_decode_
+[2026-11-12T06:14:02Z] q15_q8_orig_r2: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 536.840 median_token_ms 4.164 llama_decode_
+[2026-11-12T06:14:05Z] q15_q8_rule_r2: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 538.882 median_token_ms 4.179 llama_decode_
+[2026-11-12T06:14:07Z] q15_iq4_ca0_r2: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 412.170 median_token_ms 3.198 llama_decode_
+[2026-11-12T06:14:09Z] q15_iq4_w2r2_r2: exit 0, tokens a35be1827466, round 1 gen n=128 total_ms 387.824 median_token_ms 2.986 llama_decode_
+[2026-11-12T06:14:12Z] q15_iq4_w1r4_r2: exit 0, tokens 2d22be569e80, round 1 gen n=128 total_ms 415.401 median_token_ms 3.222 llama_decode_
+[2026-11-12T06:14:14Z] q15_iq4_orig_r2: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 409.889 median_token_ms 3.156 llama_decode_
+[2026-11-12T06:14:16Z] q15_iq4_rule_r2: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 369.798 median_token_ms 2.858 llama_decode_
+[2026-11-12T06:14:18Z] g2_q4km_ca0_r2: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 618.945 median_token_ms 4.810 llama_decode_
+[2026-11-12T06:14:21Z] g2_q4km_w2r2_r2: exit 0, tokens eef0a79cfb1a, round 1 gen n=128 total_ms 619.972 median_token_ms 4.819 llama_decode_
+[2026-11-12T06:14:24Z] g2_q4km_w1r4_r2: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 638.137 median_token_ms 4.957 llama_decode_
+[2026-11-12T06:14:27Z] g2_q4km_orig_r2: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 627.325 median_token_ms 4.863 llama_decode_
+[2026-11-12T06:14:30Z] g2_q4km_rule_r2: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 613.708 median_token_ms 4.769 llama_decode_
+[2026-11-12T06:14:33Z] g2_q6_ca0_r2: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 709.371 median_token_ms 5.519 llama_decode_
+[2026-11-12T06:14:36Z] g2_q6_w2r2_r2: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 717.961 median_token_ms 5.579 llama_decode_
+[2026-11-12T06:14:39Z] g2_q6_w1r4_r2: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 733.878 median_token_ms 5.707 llama_decode_
+[2026-11-12T06:14:42Z] g2_q6_orig_r2: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 710.638 median_token_ms 5.516 llama_decode_
+[2026-11-12T06:14:45Z] g2_q6_rule_r2: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 710.206 median_token_ms 5.524 llama_decode_
+[2026-11-12T06:14:48Z] g2_q8_ca0_r2: exit 0, tokens b7446babbe4a, round 1 gen n=128 total_ms 832.659 median_token_ms 6.480 llama_decode_
+[2026-11-12T06:14:52Z] g2_q8_w2r2_r2: exit 0, tokens 06576a7dd668, round 1 gen n=128 total_ms 858.285 median_token_ms 6.673 llama_decode_
+[2026-11-12T06:14:55Z] g2_q8_w1r4_r2: exit 0, tokens 078ebf932c22, round 1 gen n=128 total_ms 890.510 median_token_ms 6.929 llama_decode_
+[2026-11-12T06:14:59Z] g2_q8_orig_r2: exit 0, tokens b7446babbe4a, round 1 gen n=128 total_ms 837.629 median_token_ms 6.507 llama_decode_
+[2026-11-12T06:15:03Z] g2_q8_rule_r2: exit 0, tokens 22a7c0342a22, round 1 gen n=128 total_ms 832.742 median_token_ms 6.474 llama_decode_
+[2026-11-12T06:15:06Z] g2_iq4_ca0_r2: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 570.807 median_token_ms 4.434 llama_decode_
+[2026-11-12T06:15:09Z] g2_iq4_w2r2_r2: exit 0, tokens a70c99ddd809, round 1 gen n=128 total_ms 605.869 median_token_ms 4.693 llama_decode_
+[2026-11-12T06:15:12Z] g2_iq4_w1r4_r2: exit 0, tokens 3346440a450d, round 1 gen n=128 total_ms 611.032 median_token_ms 4.758 llama_decode_
+[2026-11-12T06:15:15Z] g2_iq4_orig_r2: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 582.163 median_token_ms 4.513 llama_decode_
+[2026-11-12T06:15:18Z] g2_iq4_rule_r2: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 552.027 median_token_ms 4.284 llama_decode_
+[2026-11-12T06:15:20Z] q15_q4km_w2r2_r3: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 427.281 median_token_ms 3.251 llama_decode_
+[2026-11-12T06:15:22Z] q15_q4km_w1r4_r3: exit 0, tokens 543a65f4dbce, round 1 gen n=128 total_ms 437.097 median_token_ms 3.367 llama_decode_
+[2026-11-12T06:15:24Z] q15_q4km_orig_r3: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 424.824 median_token_ms 3.245 llama_decode_
+[2026-11-12T06:15:26Z] q15_q4km_rule_r3: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 401.681 median_token_ms 3.091 llama_decode_
+[2026-11-12T06:15:28Z] q15_q4km_ca0_r3: exit 0, tokens b6b43b6af09f, round 1 gen n=128 total_ms 418.496 median_token_ms 3.240 llama_decode_
+[2026-11-12T06:15:30Z] q15_q6_w2r2_r3: exit 0, tokens f317d1d07e1b, round 1 gen n=128 total_ms 467.444 median_token_ms 3.620 llama_decode_
+[2026-11-12T06:15:32Z] q15_q6_w1r4_r3: exit 0, tokens f455e27de418, round 1 gen n=128 total_ms 487.328 median_token_ms 3.781 llama_decode_
+[2026-11-12T06:15:35Z] q15_q6_orig_r3: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 472.920 median_token_ms 3.664 llama_decode_
+[2026-11-12T06:15:37Z] q15_q6_rule_r3: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 445.375 median_token_ms 3.462 llama_decode_
+[2026-11-12T06:15:39Z] q15_q6_ca0_r3: exit 0, tokens e14f52395e2d, round 1 gen n=128 total_ms 471.448 median_token_ms 3.661 llama_decode_
+[2026-11-12T06:15:41Z] q15_q8_w2r2_r3: exit 0, tokens 4baf7967d929, round 1 gen n=128 total_ms 554.880 median_token_ms 4.306 llama_decode_
+[2026-11-12T06:15:44Z] q15_q8_w1r4_r3: exit 0, tokens 4baf7967d929, round 1 gen n=128 total_ms 596.524 median_token_ms 4.638 llama_decode_
+[2026-11-12T06:15:46Z] q15_q8_orig_r3: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 532.547 median_token_ms 4.114 llama_decode_
+[2026-11-12T06:15:49Z] q15_q8_rule_r3: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 544.207 median_token_ms 4.198 llama_decode_
+[2026-11-12T06:15:51Z] q15_q8_ca0_r3: exit 0, tokens d23def2a8bfb, round 1 gen n=128 total_ms 530.203 median_token_ms 4.114 llama_decode_
+[2026-11-12T06:15:53Z] q15_iq4_w2r2_r3: exit 0, tokens a35be1827466, round 1 gen n=128 total_ms 379.897 median_token_ms 2.936 llama_decode_
+[2026-11-12T06:15:55Z] q15_iq4_w1r4_r3: exit 0, tokens 2d22be569e80, round 1 gen n=128 total_ms 410.509 median_token_ms 3.171 llama_decode_
+[2026-11-12T06:15:57Z] q15_iq4_orig_r3: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 410.591 median_token_ms 3.150 llama_decode_
+[2026-11-12T06:15:59Z] q15_iq4_rule_r3: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 373.270 median_token_ms 2.868 llama_decode_
+[2026-11-12T06:16:01Z] q15_iq4_ca0_r3: exit 0, tokens 0aab238f9b9d, round 1 gen n=128 total_ms 407.153 median_token_ms 3.150 llama_decode_
+[2026-11-12T06:16:04Z] g2_q4km_w2r2_r3: exit 0, tokens eef0a79cfb1a, round 1 gen n=128 total_ms 622.997 median_token_ms 4.836 llama_decode_
+[2026-11-12T06:16:06Z] g2_q4km_w1r4_r3: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 650.406 median_token_ms 5.048 llama_decode_
+[2026-11-12T06:16:09Z] g2_q4km_orig_r3: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 622.487 median_token_ms 4.833 llama_decode_
+[2026-11-12T06:16:12Z] g2_q4km_rule_r3: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 624.068 median_token_ms 4.848 llama_decode_
+[2026-11-12T06:16:15Z] g2_q4km_ca0_r3: exit 0, tokens db006035474e, round 1 gen n=128 total_ms 630.926 median_token_ms 4.893 llama_decode_
+[2026-11-12T06:16:18Z] g2_q6_w2r2_r3: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 721.535 median_token_ms 5.611 llama_decode_
+[2026-11-12T06:16:21Z] g2_q6_w1r4_r3: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 746.261 median_token_ms 5.801 llama_decode_
+[2026-11-12T06:16:24Z] g2_q6_orig_r3: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 724.023 median_token_ms 5.632 llama_decode_
+[2026-11-12T06:16:27Z] g2_q6_rule_r3: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 709.592 median_token_ms 5.520 llama_decode_
+[2026-11-12T06:16:30Z] g2_q6_ca0_r3: exit 0, tokens dcd2ef6bfaa0, round 1 gen n=128 total_ms 711.840 median_token_ms 5.522 llama_decode_
+[2026-11-12T06:16:34Z] g2_q8_w2r2_r3: exit 0, tokens 06576a7dd668, round 1 gen n=128 total_ms 848.530 median_token_ms 6.604 llama_decode_
+[2026-11-12T06:16:38Z] g2_q8_w1r4_r3: exit 0, tokens 078ebf932c22, round 1 gen n=128 total_ms 903.872 median_token_ms 7.032 llama_decode_
+[2026-11-12T06:16:42Z] g2_q8_orig_r3: exit 0, tokens b7446babbe4a, round 1 gen n=128 total_ms 834.705 median_token_ms 6.488 llama_decode_
+[2026-11-12T06:16:45Z] g2_q8_rule_r3: exit 0, tokens 22a7c0342a22, round 1 gen n=128 total_ms 833.420 median_token_ms 6.462 llama_decode_
+[2026-11-12T06:16:49Z] g2_q8_ca0_r3: exit 0, tokens b7446babbe4a, round 1 gen n=128 total_ms 845.656 median_token_ms 6.570 llama_decode_
+[2026-11-12T06:16:52Z] g2_iq4_w2r2_r3: exit 0, tokens a70c99ddd809, round 1 gen n=128 total_ms 602.833 median_token_ms 4.674 llama_decode_
+[2026-11-12T06:16:54Z] g2_iq4_w1r4_r3: exit 0, tokens 3346440a450d, round 1 gen n=128 total_ms 613.692 median_token_ms 4.762 llama_decode_
+[2026-11-12T06:16:58Z] g2_iq4_orig_r3: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 583.762 median_token_ms 4.530 llama_decode_
+[2026-11-12T06:17:00Z] g2_iq4_rule_r3: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 553.440 median_token_ms 4.287 llama_decode_
+[2026-11-12T06:17:03Z] g2_iq4_ca0_r3: exit 0, tokens 0e9ad02e69bc, round 1 gen n=128 total_ms 581.690 median_token_ms 4.514 llama_decode_
+[2026-11-12T06:17:03Z] table: exit 0
+[2026-11-12T06:17:03Z] == section 85 on this GPU
+[2026-11-12T06:17:03Z] wiki.txt 173c87a53759e020
+[2026-11-12T06:30:08Z] run_ka: KA_DONE
+[2026-11-12T06:30:08Z] ka table: exit 0
+[2026-11-12T06:30:08Z] ALL_DONE

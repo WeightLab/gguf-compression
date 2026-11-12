@@ -2576,6 +2576,16 @@ on the eight bartowski files (Qwen2.5-1.5B and gemma-2-2b-it, Q4_K_M, Q6_K, Q8_0
   closer to 1 than the rule's median on the desktop's 14 files.
 - CB6. ca0 per token 0.98-1.02 of orig, with the same tokens, on 8 of 8 files on each GPU.
 
+Results CB (2026-11-12, `results/pods/{r4090_cbs,a40_cbs}/`, RESULTS.md section 84b). No RTX 3090 could be created;
+an A40 (same GA102 chip) ran in its place.
+- CB1: held on both (bytes 45 of 45; time 0.998-1.002).
+- CB2: held on both.
+- CB3: missed on both (best plain geometric mean per type 0.967-0.995 on the 4090, 0.958-0.997 on the A40).
+- CB4: held (all five types differ from the 1050 Ti's choice on both).
+- CB5: held on the 4090 (0.954-1.008, median 0.987); missed on the A40 (0.907 on Qwen2.5-1.5B IQ4_XS, under 0.93;
+  median 0.969, closer to 1 than the desktop's 0.922 as predicted).
+- CB6: held on both (0.986-1.012, same tokens 8 of 8).
+
 ## KA. KV cache types in llama.cpp on the GTX 1050 Ti (2026-11-12, before the run)
 
 Known before writing: llama.cpp 8f97d82da keeps K and V in f16 by default, with flash attention `auto`; for a
