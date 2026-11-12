@@ -2548,7 +2548,7 @@ orig, rule, ca0, w2r2, w1r4, 3 rounds.
 Estimate: 1.5-2 h of the desktop (13 builds of about 70 s; about 1,700 single products of about 0.5 s; 210 model
 runs of 7-10 s).
 
-Results CA (2026-11-12, `round51/gen80/`, RESULTS.md section 84). The run took 1 h 50 min.
+Results CA (2026-11-12, `round51/gen80/`, RESULTS.md section 84). The run took about 1 h 10 min.
 - CA1: missed. Output bytes equal on 45 of 45; time 0.97-1.03 on 41 of 45 (0.762-1.076 by median, 0.94-1.03 by the
   minimum of each process): some short products run in two modes within one process.
 - CA2: held, 45 of 45; the mutant fails on the three gate/up pairs (relative L2 0.85-0.89) only.
@@ -2610,6 +2610,16 @@ tg64 at depths 0, 4096, 8192.
 
 Estimate: about 1 h of the desktop after CA.
 
+Results KA (2026-11-12, `results/kv/desktop/ka1/`, RESULTS.md section 85). The run took about 1 h.
+- KA1: held (KLD 0.000000; same top token 99.994-100 %).
+- KA2: held (0.002218-0.002850).
+- KA3: missed (q4_0 0.283-0.348).
+- KA4: partly missed (q4_0 without rotation 4.4-6.6 times the rotated; q8_0's two differ by 0.0048-0.0077).
+- KA5: not checked (the cache size is not printed at the default log level).
+- KA6: held (q8_0 1.001, q4_0 0.959, q8_0-q4_0 0.593, q5_1 0.479).
+- KA7: held (0.418).
+- KA8: held (0.001382-0.001726).
+
 ## KB. KV cache types on the rented GPUs (2026-11-12, before the run)
 
 As KA, in `pod_run_cb.sh` on the RTX 3090 and RTX 4090: Qwen3-1.7B Q8_0 (Qwen/Qwen3-1.7B-GGUF), WikiText-2 test,
@@ -2621,6 +2631,12 @@ contexts 4096, 16384, 32768 (16,384 scored tokens each), depths 0, 4096, 16384, 
   f16's rate and q4_0 at least q8_0's; the pairs without a compiled kernel at most 0.7 of f16's.
 
 Estimate: each pod about 75 min, about $0.30 (3090) and $0.45 (4090).
+
+Results KB (2026-11-12, `results/pods/{r4090_cbs,a40_cbs}/out/kv/`, section 85; the A40 ran in place of the 3090).
+- KB1: partly missed (KA1, KA2 and the q4_0 half of KA4 held on both; q8_0 with and without rotation differ by
+  0.0026-0.0051; KA5 not checked).
+- KB2: missed on both (q4_0 at 32k 0.250, at 4k 0.275 and 0.278).
+- KB3: held (q8_0 1.283, 1.240; q4_0 1.482, 1.329; pairs without a kernel 0.513-0.531).
 
 ## KC. Compiling the K-V pairs the default build lacks, and K/V sensitivity on two more families (2026-11-12, before the run)
 
@@ -2640,3 +2656,9 @@ with the new build on Qwen3-1.7B.
   q4_0 V.
 
 Estimate: 45-75 min of the desktop (most of it the build).
+
+Results KC (2026-11-12, `results/kv/desktop/kc1/`, section 85). The run took about 40 min.
+- KC1: missed by 0.001 (no fallback warning; q8_0-q4_0 at depth 8192 0.949 of q8_0's rate; 1.83x the default build's).
+- KC2: held (0.008264 in both builds).
+- KC3: held (0.003990).
+- KC4: held on Qwen3-1.7B (41x) and Qwen2.5-1.5B (974x); missed on gemma-2-2b-it (1.57x).

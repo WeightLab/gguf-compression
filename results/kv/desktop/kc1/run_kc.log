@@ -1,0 +1,32 @@
+2026-11-12T07:10:46Z repo commit cfaefd3; llama.cpp 8f97d82da (0 changed files); NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB, 1923 MHz; nvcc release 12.6
+3817120e7e46fdcc aq_pure_Q6_K.gguf
+7185d306cf45956c Qwen2.5-1.5B-Instruct-Q8_0.gguf
+f82c5c2230a8b452 gemma-2-2b-it-Q6_K.gguf
+build with FA quants q4_0-q4_0;q8_0-q8_0;f16-f16;bf16-bf16;q8_0-q4_0;q8_0-q5_1: exit 0, 775 s
+== speed 07:24:02
+bench old_f16_f16: exit 0, "n_depth": 0 "avg_ts": 842.046503 "n_depth": 0 "avg_ts": 44.582873 "n_depth": 4096 "avg_ts": 465.615104 "n_depth": 4096 "avg_ts": 37.142927 "n_depth": 8192 "avg_ts": 317.455380 "n_depth": 8192 "avg_ts": 31.779871
+bench old_q8_0_q8_0: exit 0, "n_depth": 0 "avg_ts": 860.707257 "n_depth": 0 "avg_ts": 44.907038 "n_depth": 4096 "avg_ts": 363.846003 "n_depth": 4096 "avg_ts": 34.553917 "n_depth": 8192 "avg_ts": 319.071539 "n_depth": 8192 "avg_ts": 25.483277
+bench old_q8_0_q4_0: exit 0, "n_depth": 0 "avg_ts": 819.592746 "n_depth": 0 "avg_ts": 41.879219 "n_depth": 4096 "avg_ts": 459.128381 "n_depth": 4096 "avg_ts": 22.357021 "n_depth": 8192 "avg_ts": 318.562437 "n_depth": 8192 "avg_ts": 16.195528
+bench new_f16_f16: exit 0, "n_depth": 0 "avg_ts": 829.156358 "n_depth": 0 "avg_ts": 44.940940 "n_depth": 4096 "avg_ts": 486.060811 "n_depth": 4096 "avg_ts": 36.926239 "n_depth": 8192 "avg_ts": 332.508849 "n_depth": 8192 "avg_ts": 32.472770
+bench new_q8_0_q8_0: exit 0, "n_depth": 0 "avg_ts": 815.958969 "n_depth": 0 "avg_ts": 35.238477 "n_depth": 4096 "avg_ts": 468.968696 "n_depth": 4096 "avg_ts": 36.470528 "n_depth": 8192 "avg_ts": 321.371590 "n_depth": 8192 "avg_ts": 31.303091
+bench new_q8_0_q4_0: exit 0, "n_depth": 0 "avg_ts": 817.475432 "n_depth": 0 "avg_ts": 42.682744 "n_depth": 4096 "avg_ts": 358.243272 "n_depth": 4096 "avg_ts": 35.758115 "n_depth": 8192 "avg_ts": 263.375750 "n_depth": 8192 "avg_ts": 29.689013
+bench new_q8_0_q5_1: exit 0, "n_depth": 0 "avg_ts": 839.492066 "n_depth": 0 "avg_ts": 43.475166 "n_depth": 4096 "avg_ts": 450.370740 "n_depth": 4096 "avg_ts": 28.298593 "n_depth": 8192 "avg_ts": 315.922147 "n_depth": 8192 "avg_ts": 28.367413
+== KLD, context 4096, L1 07:30:55
+base_q3: exit 0, , 
+kld_q8_q3: exit 0, Mean    KLD:   0.002448, Same top p: 98.028
+kld_q4_q3: exit 0, Mean    KLD:   0.348341, Same top p: 79.928
+kld_q8q4_q3: exit 0, Mean    KLD:   0.008264, Same top p: 96.440, FA converts K and V to f16
+kld_q4q8_q3: exit 0, Mean    KLD:   0.336985, Same top p: 79.904, FA converts K and V to f16
+kld_q8q4new_q3: exit 0, Mean    KLD:   0.008264, Same top p: 96.440
+kld_q8q51new_q3: exit 0, Mean    KLD:   0.003990, Same top p: 97.673
+base_q25: exit 0, , 
+kld_q8_q25: exit 0, Mean    KLD:   0.002934, Same top p: 97.197
+kld_q4_q25: exit 0, Mean    KLD:   6.314516, Same top p:  4.751
+kld_q8q4_q25: exit 0, Mean    KLD:   0.006455, Same top p: 96.043, FA converts K and V to f16
+kld_q4q8_q25: exit 0, Mean    KLD:   6.287123, Same top p:  4.794, FA converts K and V to f16
+base_g2: exit 0, , 
+kld_q8_g2: exit 0, Mean    KLD:   0.000682, Same top p: 98.911
+kld_q4_g2: exit 0, Mean    KLD:   0.005127, Same top p: 96.301
+kld_q8q4_g2: exit 0, Mean    KLD:   0.002395, Same top p: 97.711, FA converts K and V to f16
+kld_q4q8_g2: exit 0, Mean    KLD:   0.003750, Same top p: 97.069, FA converts K and V to f16
+KC_DONE

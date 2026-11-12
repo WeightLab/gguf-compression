@@ -2980,3 +2980,99 @@ products; the per-token runs are separate). Two GPUs of each newer generation we
 Predictions: CB1 held on both; CB2 held on both; CB3 missed on both (no type at 0.95 or below for plain products; best
 0.967 and 0.958); CB4 held (all five types differ on both); CB5 held on the 4090 (0.954-1.008, median 0.987) and missed
 low on the A40 (0.907 on Qwen2.5-1.5B IQ4_XS, under 0.93; the rest 0.933-1.004, median 0.969); CB6 held on both.
+
+## 85. KV cache types in llama.cpp: quality, speed, memory (2026-11-12)
+
+Stock llama.cpp 8f97d82da. Desktop GTX 1050 Ti (`results/kv/run_ka.sh`, repo commit 1c6e9e2; `run_kc.sh`, cfaefd3) and
+the two rented GPUs of section 84b (RTX 4090, A40; `pod_run_cb.sh`). Predictions KA, KB, KC (before each run). Data
+`results/kv/desktop/{ka1,kc1}/` and `results/pods/{r4090_cbs,a40_cbs}/out/kv/` (`run_ka.log`, `kld_*.out`,
+`bench_*.jsonl`, `ka_table.txt` from `ka_table.py`, `clock.csv`). Measured unless labelled.
+
+**What llama.cpp does by default** (read in the source): K and V in f16; flash attention `auto` (on where supported);
+for a quantized K or V, a Hadamard rotation of each head (K: the largest power of two dividing the head size, 128 here;
+V: 64), off only with `LLAMA_ATTN_ROT_DISABLE=1`; the CUDA build compiles flash attention's vector kernel, the one used
+to generate tokens, for the K-V pairs q4_0-q4_0, q8_0-q8_0, f16-f16, bf16-bf16 only (`GGML_CUDA_FA_QUANTS`), and any
+other pair converts K and V to f16 on every call, with a warning.
+
+**Quality.** Mean KLD of the next-token distribution against the f16 cache's, 16,384 scored tokens per cell, flash
+attention on. Qwen3-1.7B: pure Q6_K on the desktop (Q8_0 plus an 8k f16 cache does not fit 4 GB), Qwen/Qwen3-1.7B-GGUF
+Q8_0 on the pods. Texts: desktop L1 (English) and L3 (code) of the mixed-precision repo's long-context set; pods
+WikiText-2 test. Context c: the second half of each c-token chunk is scored.
+
+| K / V | 1050 Ti L1 4k | L1 8k | L3 4k | L3 8k | 4090 4k | 16k | 32k | A40 4k | 16k | 32k |
+|---|---|---|---|---|---|---|---|---|---|---|
+| f16 (control) | 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.00000 | 0.00000 | 0.00000 | 0.00000 | 0.00000 | 0.00000 |
+| bf16 | 0.001726 | 0.001655 | 0.001678 | 0.001382 | 0.00167 | 0.00159 | 0.00152 | 0.00166 | 0.00156 | 0.00152 |
+| q8_0 | 0.002448 | 0.002218 | 0.002850 | 0.002659 | 0.00235 | 0.00206 | 0.00174 | 0.00227 | 0.00203 | 0.00191 |
+| q8_0, no rotation | 0.010105 | 0.007371 | 0.008354 | 0.007467 | 0.00743 | 0.00645 | 0.00455 | 0.00715 | 0.00595 | 0.00450 |
+| q8_0 / q4_0 | 0.008264 | 0.007375 | 0.008169 | 0.007279 | 0.00762 | 0.00660 | 0.00541 | 0.00805 | 0.00667 | 0.00566 |
+| q5_1 | 0.033880 | 0.030190 | 0.046109 | 0.045315 | 0.03166 | 0.02705 | 0.02127 | 0.02937 | 0.02678 | 0.02230 |
+| q4_0 | 0.348341 | 0.282555 | 0.302592 | 0.294368 | 0.27501 | 0.24876 | 0.25032 | 0.27787 | 0.24342 | 0.25030 |
+| q4_0, no rotation | 1.548675 | 1.867643 | 1.413716 | 1.902450 | 1.52518 | 2.44945 | 1.41901 | 1.52855 | 2.43992 | 1.41213 |
+
+On this model q8_0 costs about 0.002, the rotation cuts q8_0's KLD 2.4-4.1 times and q4_0's 4.4-10.0 times, and q4_0 is
+far off even rotated (same top token on 79.9-83.9 % of positions). 4 bits on V alone (q8_0 / q4_0) costs 0.005-0.008.
+
+**K is the sensitive half, by family** (`run_kc.sh`, L1, context 4096, stock build; Qwen2.5-1.5B-Instruct Q8_0 and
+gemma-2-2b-it Q6_K from bartowski):
+
+| model | q8_0 / q8_0 | q8_0 / q4_0 | q4_0 / q8_0 | q4_0 / q4_0 |
+|---|---|---|---|---|
+| Qwen3-1.7B (pure Q6_K) | 0.002448 | 0.008264 | 0.336985 | 0.348341 |
+| Qwen2.5-1.5B (Q8_0) | 0.002934 | 0.006455 | 6.287123 | 6.314516 |
+| gemma-2-2b-it (Q6_K) | 0.000682 | 0.002395 | 0.003750 | 0.005127 |
+
+A 4-bit K breaks Qwen2.5-1.5B (KLD 6.29, same top token on 4.8 % of positions) and Qwen3-1.7B; gemma-2-2b takes it
+(0.0038). V at 4 bits costs 0.002-0.008 on all three. Why K differs by family was not measured (hypothesis: a few
+large K channels in the Qwen models, which a 4-bit block with one scale per 32 values cannot hold).
+
+**Speed.** llama-bench tg64 (64 generated tokens after `depth` tokens of context), rate / the f16 cache's, same build
+and GPU, 3 repetitions:
+
+| K / V | 1050 Ti, depth 8192 | 4090, depth 32768 | A40, depth 32768 |
+|---|---|---|---|
+| f16, tokens/s | 31.5 | 146.2 | 92.9 |
+| f16, flash attention off | 0.418 | 0.899 | 0.704 |
+| bf16 | 0.631 | 0.983 | 0.444 |
+| q8_0 | 1.001 | 1.283 | 1.240 |
+| q8_0, no rotation | 0.793 (one repetition at 17.3, the others 29.2, 28.4) | 1.291 | 1.241 |
+| q4_0 | 0.959 | 1.482 | 1.329 |
+| q8_0 / q4_0 (not compiled) | 0.593 | 0.531 | 0.523 |
+| q5_1 (not compiled) | 0.479 | 0.513 | 0.515 |
+
+At 32k tokens the f16 cache read per generated token (3.76 GB) is about twice the weights, so the smaller caches are
+faster on the newer GPUs; on the 1050 Ti at 8k q8_0 equals f16. The pairs without a compiled kernel run at about half
+speed at depth. Prompt processing (pp512) with any cache is 0.78-1.04 of f16's except with flash attention off on the
+newer GPUs (0.145-0.254 at depth 16-32k). bf16 is slow at depth on the 1050 Ti and the A40 but not on the 4090 (not
+located). The desktop's timings have single slow repetitions (also f16 without flash attention: 14.2, 14.2, 11.1).
+
+**Compiling the missing pair** (`run_kc.sh`: the stock tree built again with `GGML_CUDA_FA_QUANTS` plus q8_0-q4_0 and
+q8_0-q5_1, 775 s on the desktop): no fallback warning; q8_0 / q4_0 generates at depth 8192 at 29.7 tokens/s against
+16.2 with the default build (1.83x), 0.949 of q8_0's 31.3 and 0.914 of f16's 32.5 in the same build; at depth 4096
+35.8 against 22.4. Its KLD is unchanged (0.008264 in both builds). q8_0 / q5_1 in the new build: KLD 0.003990, 28.4
+tokens/s at depth 8192.
+
+**Memory** (computed from the formats, not read from the log, which does not print it at the default level): per
+token Qwen3-1.7B keeps 28 layers x 8 KV heads x 128 values for K and for V; f16 114,688 bytes; q8_0 0.531 of that
+(8.5 bits per value), q8_0 / q4_0 0.406, q5_1 0.375, q4_0 0.281. At 32,768 tokens: f16 3.76 GB, q8_0 2.00 GB,
+q8_0 / q4_0 1.53 GB, q4_0 1.06 GB.
+
+**What to use, on this evidence** (three models, KLD only; no downstream task was measured):
+- `-ctk q8_0 -ctv q8_0` (rotation on, as by default): about half the memory, KLD about 0.002 on the Qwen models,
+  generation as fast as f16 or faster at long context. Safe on all three GPUs.
+- q8_0 K with q4_0 V: 0.41 of f16's memory at KLD 0.005-0.008, but only with a build that compiles the pair
+  (`-DGGML_CUDA_FA_QUANTS="q4_0-q4_0;q8_0-q8_0;f16-f16;bf16-bf16;q8_0-q4_0"`); with the default build it runs at about
+  half speed.
+- Not q4_0 for K on Qwen-family models; not `LLAMA_ATTN_ROT_DISABLE`; not flash attention off; not bf16 on Pascal.
+
+Predictions:
+- KA: KA1 held (KLD 0.000000, same top token 99.994-100 %); KA2 held (0.002218-0.002850); KA3 missed (q4_0 0.283-0.348,
+  not 0.01-0.06); KA4 partly missed (q4_0 without rotation 4.4-6.6 times the rotated KLD, held; q8_0 differs by
+  0.0048-0.0077, not under 0.002); KA5 not checked (the log does not print the size); KA6 held (q8_0 1.001, q4_0 0.959,
+  the two pairs without a kernel 0.593 and 0.479); KA7 held (0.418); KA8 held (0.001382-0.001726).
+- KB: KB1 partly missed (KA1, KA2 and the q4_0 half of KA4 hold on both GPUs at all three contexts; q8_0 with and
+  without rotation differ by 0.0026-0.0051; KA5 not checked); KB2 missed on both (q4_0 at 32k 0.250 against 0.275 and
+  0.278 at 4k); KB3 held (q8_0 1.283 and 1.240; q4_0 1.482 and 1.329; pairs without a kernel 0.513-0.531).
+- KC: KC1 missed by 0.001 (no fallback; q8_0 / q4_0 at 0.949 of q8_0's rate, under 0.95); KC2 held (equal KLD);
+  KC3 held (0.003990 against 0.008264); KC4 held on Qwen3-1.7B (41 times) and Qwen2.5-1.5B (974 times), missed on
+  gemma-2-2b (1.57 times).

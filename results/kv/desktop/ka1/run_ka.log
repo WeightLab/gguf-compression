@@ -1,0 +1,51 @@
+2026-11-12T06:08:08Z repo commit 1c6e9e2; llama.cpp 8f97d82da (0 changed files); NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB, 1923 MHz
+3817120e7e46fdcc aq_pure_Q6_K.gguf; L1 c6ef9fd77d56ee91 L3 e67e67eb93d70be0 
+FA quants compiled: GGML_CUDA_FA_ALL_QUANTS:BOOL=OFF GGML_CUDA_FA_QUANTS:STRING=q4_0-q4_0;q8_0-q8_0;f16-f16;bf16-bf16 GGML_CUDA_FA_ALL_QUANTS:BOOL=OFF GGML_CUDA_FA_QUANTS:STRING=q4_0-q4_0;q8_0-q8_0;f16-f16;bf16-bf16 
+== KLD 06:08:11
+base_L1_c4096: exit 0, , , 
+kld_f16_L1_c4096: exit 0, Mean    KLD:   0.000000, Same top p: 100.000, 
+kld_bf16_L1_c4096: exit 0, Mean    KLD:   0.001726, Same top p: 98.192, 
+kld_q8_L1_c4096: exit 0, Mean    KLD:   0.002448, Same top p: 98.028, 
+kld_q8norot_L1_c4096: exit 0, Mean    KLD:   0.010105, Same top p: 96.299, 
+kld_q4_L1_c4096: exit 0, Mean    KLD:   0.348341, Same top p: 79.928, 
+kld_q4norot_L1_c4096: exit 0, Mean    KLD:   1.548675, Same top p: 51.343, 
+kld_q8q4_L1_c4096: exit 0, Mean    KLD:   0.008264, Same top p: 96.440, , FA converts K and V to f16
+kld_q51_L1_c4096: exit 0, Mean    KLD:   0.033880, Same top p: 92.971, , FA converts K and V to f16
+base_L3_c4096: exit 0, , , 
+kld_f16_L3_c4096: exit 0, Mean    KLD:   0.000000, Same top p: 99.994, 
+kld_bf16_L3_c4096: exit 0, Mean    KLD:   0.001678, Same top p: 98.815, 
+kld_q8_L3_c4096: exit 0, Mean    KLD:   0.002850, Same top p: 98.431, 
+kld_q8norot_L3_c4096: exit 0, Mean    KLD:   0.008354, Same top p: 97.502, 
+kld_q4_L3_c4096: exit 0, Mean    KLD:   0.302592, Same top p: 83.561, 
+kld_q4norot_L3_c4096: exit 0, Mean    KLD:   1.413716, Same top p: 60.436, 
+kld_q8q4_L3_c4096: exit 0, Mean    KLD:   0.008169, Same top p: 97.374, , FA converts K and V to f16
+kld_q51_L3_c4096: exit 0, Mean    KLD:   0.046109, Same top p: 94.297, , FA converts K and V to f16
+base_L1_c8192: exit 0, , , 
+kld_f16_L1_c8192: exit 0, Mean    KLD:   0.000000, Same top p: 99.994, 
+kld_bf16_L1_c8192: exit 0, Mean    KLD:   0.001655, Same top p: 98.040, 
+kld_q8_L1_c8192: exit 0, Mean    KLD:   0.002218, Same top p: 97.784, 
+kld_q8norot_L1_c8192: exit 0, Mean    KLD:   0.007371, Same top p: 96.459, 
+kld_q4_L1_c8192: exit 0, Mean    KLD:   0.282555, Same top p: 80.336, 
+kld_q4norot_L1_c8192: exit 0, Mean    KLD:   1.867643, Same top p: 46.050, 
+kld_q8q4_L1_c8192: exit 0, Mean    KLD:   0.007375, Same top p: 96.630, , FA converts K and V to f16
+kld_q51_L1_c8192: exit 0, Mean    KLD:   0.030190, Same top p: 93.248, , FA converts K and V to f16
+base_L3_c8192: exit 0, , , 
+kld_f16_L3_c8192: exit 0, Mean    KLD:   0.000000, Same top p: 99.994, 
+kld_bf16_L3_c8192: exit 0, Mean    KLD:   0.001382, Same top p: 98.767, 
+kld_q8_L3_c8192: exit 0, Mean    KLD:   0.002659, Same top p: 98.419, 
+kld_q8norot_L3_c8192: exit 0, Mean    KLD:   0.007467, Same top p: 97.521, 
+kld_q4_L3_c8192: exit 0, Mean    KLD:   0.294368, Same top p: 83.889, 
+kld_q4norot_L3_c8192: exit 0, Mean    KLD:   1.902450, Same top p: 53.468, 
+kld_q8q4_L3_c8192: exit 0, Mean    KLD:   0.007279, Same top p: 97.485, , FA converts K and V to f16
+kld_q51_L3_c8192: exit 0, Mean    KLD:   0.045315, Same top p: 94.359, , FA converts K and V to f16
+== speed 07:00:15
+bench f16nofa: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 827.817201 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 40.776147 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 471.662363 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 21.316561 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 326.406678 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 13.169105
+bench f16: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 820.784683 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 43.849098 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 459.830953 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 36.523855 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 327.765054 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 31.486680
+bench bf16: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 819.734670 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 34.149505 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 478.750854 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 26.803924 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 320.218858 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 19.874601
+bench q8: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 807.477704 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 42.609061 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 446.936794 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 37.958841 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 306.622940 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 31.514937
+bench q8norot: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 815.819208 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 40.589870 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 367.245949 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 32.974969 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 313.513966 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 24.976643
+bench q4: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 816.031872 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 43.104295 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 451.719393 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 35.274803 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 331.916950 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 30.186210
+bench q4norot: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 821.741067 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 33.241075 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 469.005119 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 35.071200 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 325.516233 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 29.538683
+bench q8q4: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 812.913993 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 41.582325 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 446.535180 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 26.531942 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 260.010209 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 18.663857
+bench q51: exit 0, "n_prompt": 512, "n_gen": 0, "n_depth": 0 "avg_ts": 837.788276 "n_prompt": 0, "n_gen": 64, "n_depth": 0 "avg_ts": 41.345597 "n_prompt": 512, "n_gen": 0, "n_depth": 4096 "avg_ts": 356.495957 "n_prompt": 0, "n_gen": 64, "n_depth": 4096 "avg_ts": 22.236693 "n_prompt": 512, "n_gen": 0, "n_depth": 8192 "avg_ts": 265.657179 "n_prompt": 0, "n_gen": 64, "n_depth": 8192 "avg_ts": 15.071566
+KA_DONE
