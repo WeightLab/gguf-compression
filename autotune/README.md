@@ -11,12 +11,14 @@ What it does, in order:
    around an estimate, with pinned host memory and without (`GGML_CUDA_NO_PINNED=1`). The ladder stops when one more
    layer drops the rate under 60% of the previous count (memory spilled; RESULTS.md sections 56, 58).
 3. Switches (`KNOBS` in `autotune.py`), one at a time from the defaults, each judged on the measure it acts on:
-   generation at depth 0, generation at depth 4,096, or a prompt of 512. After its values, the default is measured
-   again; a value is kept when it raises the median rate by at least 2% (`MIN_GAIN`) or twice the difference between
-   the two measures of the default, whichever is larger (section 64 saw 5% between two runs of one setting).
-4. Confirmation: defaults against the chosen settings, 2 rounds alternated, prompt 512 and generation 128 at depth 0 and
-   4,096 (when the model's context allows). The chosen settings are kept only if some test gains 2% and none loses more
-   than 2%; otherwise the defaults are kept and an alert says why.
+   generation at depth 0, generation at depth 4,096, or a prompt of 512. Each value runs in 3 processes (`ROUNDS`), the
+   values alternated, and counts by its best process's median: on the GTX 1050 Ti some processes run every setting
+   in a slower mode (sections 84, 87). A value is kept when it beats the default by at least 2% (`MIN_GAIN`) or twice
+   the gap between the default's two best processes, whichever is larger. Since 2026-11-12 the switches include
+   `LLAMA_MMVQ_PLAIN` and `LLAMA_MMVQ_FUSED`, warps x rows per block at one column (section 87).
+4. Confirmation: defaults against the chosen settings, 3 processes each, alternated, prompt 512 and generation 128 at
+   depth 0 and 4,096 (when the model's context allows), compared by the best process's median. The chosen settings are
+   kept only if some test gains 2% and none loses more than 2%; otherwise the defaults are kept and an alert says why.
 5. Checks:
    - coded files: `LLAMA_IDX8_CHECK` with the chosen settings (every weight on the GPU against the decoder);
    - KLD against a CPU reference of the plain file (`CUDA_VISIBLE_DEVICES=`, `-ngl 0`, batches of 1), defaults and chosen;

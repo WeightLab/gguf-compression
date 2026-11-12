@@ -2718,3 +2718,27 @@ section 86); then autotune (`--no-kld --no-kv`) on Qwen2.5-1.5B Q4_K_M, gemma-2-
   0.932) on each file.
 
 Estimate: 60-100 min of the desktop (two builds of about 10-15 min each, 330 product runs, three autotune runs).
+
+Results RT (2026-11-12, `results/generation/mmvq_rt/desktop_rt1/`, section 87). The run took about 20 min.
+- RT1: held (table bytes equal to the old library's on 15 of 15).
+- RT2: held (0 failed checks in 180 runs).
+- RT3: held (90 failed checks, the plain products with R 2 or 4).
+- RT4: missed on two of three: Qwen2.5-1.5B Q4_K_M picked 1x4; gemma-2-2b-it Q4_K_M kept the default although 1x4
+  measured 44.1 against 40.1 tokens/s, because the default's second process ran at 37.3 (noise 7.1 %, gain needed
+  14.3 %); Qwen3-1.7B Q6_K picked 2x2 (1x4 measured 47.5-51.1 in one process).
+- RT5: held (1x2 on Qwen2.5-1.5B; the default on the other two).
+- RT6: missed on all three (0.986, 0.989, 0.971): the confirmation of Qwen2.5-1.5B lost 13 % on the prompt in one
+  process (the switches do not act on it) and kept the defaults. Single samples at about half rate, and processes
+  whose every sample is a few percent slower, appear with every setting.
+
+## RU. autotune with the best of three processes (2026-11-12, before the run)
+
+After RT: tune() measures each value in 3 processes, alternated, and takes the best process's median; the noise is the
+gap between the default's two best processes; confirm() runs 3 processes each and compares the best. Same three files
+and build as RT (`run_ru.sh`, autotune only, `--no-kld --no-kv`).
+
+- RU1. `LLAMA_MMVQ_PLAIN=1x4` on Qwen2.5-1.5B Q4_K_M and gemma-2-2b-it Q4_K_M; on Qwen3-1.7B pure Q6_K one of 1x4,
+  1x2, 2x2.
+- RU2. `LLAMA_MMVQ_FUSED` 1x2 or the default on all three, never 2x1 or 4x1.
+- RU3. The tuned settings are kept (no loss alert) on all three, with confirmed generation at depth 0, time tuned /
+  defaults, at most 0.95 on the two Q4_K_M files and at most 0.98 on Qwen3-1.7B Q6_K.

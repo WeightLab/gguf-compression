@@ -4,7 +4,7 @@ Every setting tried is an environment switch the patch already reads (see KNOBS)
 
 1. conditions: GPU, driver, host memory, the model's GGUF header (read here, the model is not loaded);
 2. placement: layers on the GPU (and pinned host memory or not) when the model does not fit, plain and coded;
-3. switches: one at a time from the defaults, kept only when the median time improves by at least MIN_GAIN;
+3. switches: one at a time from the defaults, each in ROUNDS processes (best process counts), kept above the noise;
 4. confirmation: defaults against the chosen settings, rounds alternated, at depth 0 and 4,096 when the context allows;
 5. checks: idx8 weights on the GPU (coded files), KLD against a CPU reference, generated tokens;
 6. KV cache types (KV_TYPES, plain file): speed at depth, KLD against the f16 cache, cache size; suggested, never applied;
@@ -26,6 +26,7 @@ import subprocess
 import time
 from pathlib import Path
 
+ROUNDS = 3  # processes per setting in tune() and confirm(), alternated
 MIN_GAIN = (
     0.02  # a switch is kept when it lowers the median time by at least this fraction
 )
@@ -357,8 +358,11 @@ def placement(r, model, f, coded, vram_mib):
     return ["-ngl", str(ngl)], env, notes
 
 
-def tune(r, model, f, coded, args, env):
-    """One switch at a time from the defaults; each kept only with a gain of at least MIN_GAIN in median time."""
+def tune(r, model, f, coded, args, env, rounds=None):
+    """One switch at a time from the defaults. Each value is measured in `rounds` processes, the values alternated; its rate
+    is the best process's median, since some processes run every setting in a slower mode (sections 84, 87). A value is
+    kept when it beats the default by MIN_GAIN or twice the gap between the default's two best processes."""
+    rounds = rounds or ROUNDS
     deep = f["n_ctx_train"] >= 4608
     obj_args = {
         "tg": ["-p", "0", "-n", "64"],
@@ -381,17 +385,16 @@ def tune(r, model, f, coded, args, env):
             res = r.bench(f"knob_{name}_{v}{tag}", model, e, [*args, *obj_args[obj]])
             return med(res.get(key, []))
 
-        for v in values:
-            rates[v] = measure(v, "")
-        # the default measured again: the noise of this measure, here, now (section 64: 5% between two runs of one setting)
-        again = measure(values[0], "_again")
-        noise = (
-            abs(again - rates[values[0]]) / rates[values[0]]
-            if rates[values[0]]
-            else 1.0
-        )
+        per = {v: [] for v in values}
+        for i in range(rounds):
+            for v in values:
+                per[v].append(measure(v, f"_r{i + 1}"))
+        rates = {v: max(x) for v, x in per.items()}
+        # the noise of this measure, here, now: the gap between the default's two best processes
+        top = sorted(per[values[0]], reverse=True)
+        noise = (top[0] - top[1]) / top[0] if len(top) > 1 and top[0] else 1.0
         need = max(MIN_GAIN, 2 * noise)
-        base = max(rates[values[0]], again)
+        base = rates[values[0]]
         best_val, best_rate = values[0], base
         for v in values[1:]:
             if rates[v] > base * (1 + need) and rates[v] > best_rate:
@@ -403,15 +406,18 @@ def tune(r, model, f, coded, args, env):
                 chosen[name] = best_val
         notes.append(
             f"{name} ({obj}): "
-            + ", ".join(f"{v}: {x:.2f}" for v, x in rates.items())
-            + f", default again {again:.2f} (noise {100 * noise:.1f}%, gain needed {100 * need:.1f}%) -> {best_val}"
+            + ", ".join(f"{v}: {'/'.join(f'{x:.2f}' for x in per[v])}" for v in values)
+            + f" (per process; noise {100 * noise:.1f}%, gain needed {100 * need:.1f}%) -> {best_val}"
         )
     return chosen, notes
 
 
-def confirm(r, model, f, args, default_env, tuned_env, rounds=2):
+def confirm(r, model, f, args, default_env, tuned_env, rounds=None):
+    """Defaults against the chosen settings, processes alternated; returns each test's per-process medians."""
+    rounds = rounds or ROUNDS
     depths = "0,4096" if f["n_ctx_train"] >= 4608 else "0"
     acc = {"default": {}, "tuned": {}}
+    per = {"default": {}, "tuned": {}}
     for i in range(rounds):
         for kind, e in (("default", default_env), ("tuned", tuned_env)):
             res = r.bench(
@@ -422,13 +428,14 @@ def confirm(r, model, f, args, default_env, tuned_env, rounds=2):
             )
             for k, v in res.items():
                 acc[kind].setdefault(k, []).extend(v)
+                per[kind].setdefault(k, []).append(med(v))
     for kind, tests in acc.items():
         for k, v in tests.items():
             if spread(v) > 0.10:
                 r.alerts.append(
                     f"{kind} {k[0]} at depth {k[1]}: samples spread {100 * spread(v):.0f}% ({min(v):.2f}-{max(v):.2f} tokens/s)"
                 )
-    return acc
+    return per
 
 
 def kld(r, a, model, env, base, ngl, tag):
@@ -741,12 +748,12 @@ def main():
         report += [f"- {n}" for n in notes] + [""]
         acc = confirm(r, path, f, args, env, tuned)
         report.append(
-            "| test | defaults (tokens/s, median) | tuned | time tuned / defaults |"
+            "| test | defaults (tokens/s, best process's median) | tuned | time tuned / defaults |"
         )
         report.append("|---|---|---|---|")
         gain, loss = False, False
         for k in sorted(acc["default"]):
-            d, t = med(acc["default"][k]), med(acc["tuned"].get(k, []))
+            d, t = max(acc["default"][k]), max(acc["tuned"].get(k, []) or [0.0])
             ratio = d / t if t else 9.0
             gain |= ratio < 1 - MIN_GAIN
             loss |= ratio > 1 + MIN_GAIN

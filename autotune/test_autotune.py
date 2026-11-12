@@ -29,7 +29,9 @@ class FakeRunner:
         rate = self.table.get(key, 100.0)
         n = self.seen.get(key, 0)
         self.seen[key] = n + 1
-        if n:
+        if isinstance(rate, list):  # one rate per process, in order
+            rate = rate[n % len(rate)]
+        elif n:
             rate *= self.repeat_factor
         test = "pp" if "512" in args else "tg"
         return {(test, 0): [rate] * 3}
@@ -62,6 +64,19 @@ chosen, notes = run({(("LLAMA_BF16_MMV", "0"),): 104.0}, repeat=0.95)
 fails += "LLAMA_BF16_MMV" in chosen
 # the same 4% with a quiet measure: taken (over the 2% floor)
 chosen, _ = run({(("LLAMA_BF16_MMV", "0"),): 104.0})
+fails += chosen.get("LLAMA_BF16_MMV") != "0"
+# two process modes (section 87, gemma-2-2b-it Q4_K_M: the default at 40.1 and 37.3 in two processes), the switch's
+# value also slow in some processes: the best process counts, so its 10% gain over the default's fast mode is taken
+# (with medians of processes it would be 1%)
+t.KNOBS[:] = ALL
+only("LLAMA_BF16_MMV")
+chosen, _ = run(
+    {
+        (): [40.1, 40.1, 37.3],
+        (("LLAMA_BF16_MMV", "1"),): 40.0,
+        (("LLAMA_BF16_MMV", "0"),): [44.1, 40.5, 40.5],
+    }
+)
 fails += chosen.get("LLAMA_BF16_MMV") != "0"
 # warps x rows switches: tried on a file with one of their types, skipped on a BF16 file
 t.KNOBS[:] = ALL
