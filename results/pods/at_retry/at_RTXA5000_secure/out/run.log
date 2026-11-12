@@ -1,0 +1,36 @@
+[2026-11-12T16:29:18Z] gpu: NVIDIA RTX A5000, 8.6, 595.91.07, 24564 MiB, 2100 MHz; cpu: 96 x  Intel(R) Xeon(R) Gold 6342 CPU @ 2.80GHz; disk 50G free
+[2026-11-12T16:29:18Z] nvcc: Cuda compilation tools, release 12.8, V12.8.93; g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0
+[2026-11-12T16:29:18Z] repo commit 8b997a4; C1p.txt ec721025fca8c707
+[2026-11-12T16:29:18Z] == downloads (in the background)
+[2026-11-12T16:29:24Z] == llama.cpp at 8f97d82da + gqz_stream.patch
+[2026-11-12T16:45:26Z] build exit 0, 949 s; GGML_CUDA_FA_QUANTS:STRING=q4_0-q4_0;q8_0-q8_0;q8_0-q4_0;f16-f16;bf16-bf16
+[2026-11-12T16:45:26Z] downloads exit 0
+1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370  Qwen2.5-1.5B-Instruct-Q4_K_M.gguf
+061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a  Qwen3-1.7B-Q8_0.gguf
+e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787  gemma-2-2b-it-Q4_K_M.gguf
+[2026-11-12T16:45:30Z] autotune q15_q4km start
+[2026-11-12T16:48:39Z] autotune q15_q4km: exit 0
+- LLAMA_MMVQ_PLAIN (tg): -: 353.56/353.27/350.62, 1x4: 357.24/353.07/350.63, 1x2: 356.35/355.93/356.04, 2x2: 355.39/354.59/354.72, 4x1: 352.02/349.83/352.29 (per process; noise 0.1%, gain needed 2.0%) -> -
+- LLAMA_MMVQ_FUSED (tg): -: 352.11/354.51/354.29, 1x2: 365.39/362.62/360.75, 1x1: 336.93/340.60/340.34, 2x1: 360.71/359.77/356.74, 4x1: 356.85/355.36/351.28 (per process; noise 0.1%, gain needed 2.0%) -> 1x2
+Smallest, slower at depth: `-ctk q8_0 -ctv q8_0`: cache 29.8 MiB, KLD 0.009186, rate at depth 8192 0.808 of f16's.
+LLAMA_MMVQ_FUSED=1x2
+[2026-11-12T16:48:39Z] autotune g2_q4km start
+[2026-11-12T16:52:46Z] autotune g2_q4km: exit 0
+- LLAMA_MMVQ_PLAIN (tg): -: 229.47/231.95/231.12, 1x4: 239.35/239.00/238.81, 1x2: 232.87/231.94/232.29, 2x2: 239.40/239.39/239.09, 4x1: 231.70/229.21/231.20 (per process; noise 0.4%, gain needed 2.0%) -> 2x2
+- LLAMA_MMVQ_FUSED (tg): -: 239.57/234.30/238.96, 1x2: 241.87/239.71/243.17, 1x1: 234.12/233.49/233.34, 2x1: 241.56/240.12/241.85, 4x1: 232.89/235.67/236.35 (per process; noise 0.3%, gain needed 2.0%) -> -
+Suggested: `-ctk q4_0 -ctv q4_0`: cache 58.5 MiB against 208.0, KLD 0.008309, rate at depth 8064 0.990 of f16's.
+LLAMA_MMVQ_PLAIN=2x2
+[2026-11-12T16:52:46Z] autotune q3_q8 start
+[2026-11-12T16:56:22Z] autotune q3_q8: exit 0
+- LLAMA_MMVQ_PLAIN (tg): -: 258.99/259.93/261.53, 1x4: 262.55/261.13/260.55, 1x2: 259.81/261.45/260.25, 2x2: 261.96/264.15/264.26, 4x1: 260.26/261.26/260.82 (per process; noise 0.6%, gain needed 2.0%) -> -
+- LLAMA_MMVQ_FUSED (tg): -: 260.67/256.92/259.88, 1x2: 255.36/250.80/254.79, 1x1: 253.99/251.01/251.13, 2x1: 260.97/257.37/258.44, 4x1: 258.15/260.06/257.95 (per process; noise 0.3%, gain needed 2.0%) -> -
+Suggested: `-ctk q8_0 -ctv q8_0`: cache 119.0 MiB against 224.0, KLD 0.002429, rate at depth 8192 0.992 of f16's.
+Smaller still, slower at depth: `-ctk q8_0 -ctv q4_0`: cache 91.0 MiB, KLD 0.008362, rate at depth 8192 0.971 of f16's.
+[2026-11-12T16:56:22Z] autotune g2_q4km_again start
+[2026-11-12T17:00:22Z] autotune g2_q4km_again: exit 0
+- LLAMA_MMVQ_PLAIN (tg): -: 231.97/226.14/232.77, 1x4: 239.68/231.75/239.34, 1x2: 232.13/230.41/232.36, 2x2: 239.30/238.95/237.51, 4x1: 228.81/232.44/230.01 (per process; noise 0.3%, gain needed 2.0%) -> 1x4
+- LLAMA_MMVQ_FUSED (tg): -: 237.34/238.99/238.49, 1x2: 237.53/243.18/242.84, 1x1: 234.22/237.97/236.36, 2x1: 242.19/242.00/245.19, 4x1: 235.29/238.54/238.65 (per process; noise 0.2%, gain needed 2.0%) -> 2x1
+Smallest, slower at depth: `-ctk q4_0 -ctv q4_0`: cache 58.5 MiB, KLD 0.008309, rate at depth 8064 0.975 of f16's.
+LLAMA_MMVQ_FUSED=2x1
+LLAMA_MMVQ_PLAIN=1x4
+[2026-11-12T17:00:22Z] ALL_DONE

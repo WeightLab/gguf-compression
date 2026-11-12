@@ -2771,3 +2771,21 @@ Q4_K_M a second time.
 - AT7. Tuned KLD against the CPU within the alert threshold (1.5 x defaults' + 0.0005) on all files.
 
 Estimate: 60-90 min of the pod (about 15 of them the build), under $0.9.
+
+*Note 2026-11-12, before any result:* no RTX A6000 could be created (community or secure), nor an A5000, RTX 4090, RTX
+5090 or RTX PRO 4500 at 16:27-16:28 UTC (`results/pods/{a6000_at_c,a6000_at_s,a5000_at_s,a5000_at_c,r4090_at_c,
+r4090_at_s,r5090_at_c,pro4500_at_s}/session.log`); `pod_retry.sh` then created an RTX A5000 (Ampere, GA102, secure)
+at 16:29. The predictions are unchanged; their references to the A40 compare across two GA102 cards.
+
+Results AT (2026-11-12, `results/pods/at_retry/at_RTXA5000_secure/`, section 88). Pod 32 min, about $0.14.
+- AT1: held (four exits 0; the only alerts are sample spreads of the prompt, 11-21 %).
+- AT2: held (0.1-0.6 %).
+- AT3: partly missed: default on the two Qwen files; on gemma-2-2b-it 2x2 (+3.2 %) in the first run and 1x4 (+3.0 %,
+  tied with 2x2 at 239.3) in the second, so "never 1x4" missed; all gains under 5 %.
+- AT4: held (0.964, 0.971, 1.000, 0.939).
+- AT5: missed on two of three: Qwen2.5-1.5B no type at 98 % (all quantized caches 0.80-0.82 of f16 at depth 8192);
+  gemma-2-2b-it q4_0-q4_0 at 0.990 in the first run and 0.975 in the second; Qwen3-1.7B q8_0-q8_0 at 0.992 (held).
+  q4_0 K never suggested on the Qwen files (held).
+- AT6: missed: the second gemma-2-2b-it run chose PLAIN 1x4 and FUSED 2x1 (first: 2x2 and the default); its KV
+  suggestion was the same type, q4_0-q4_0, as the smallest rather than as fast.
+- AT7: held (tuned KLD 0.012131, 0.007093, 0.002204, 0.006669 against defaults' 0.012715, 0.006875, 0.002204, 0.006875).

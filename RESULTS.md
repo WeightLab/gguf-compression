@@ -3154,3 +3154,35 @@ noise of that measure (6.8 % and 3.8 % needed). Fused 1x2 was chosen on all thre
 prompt is not computed by these kernels; its ratios are noise. The best-of-processes rule assumes the slow processes
 are a disturbance outside the setting (hypothesis, as in section 84; not located). More processes per value would
 lower the needed gain at a proportional cost in time; not tried.
+
+## 88. autotune of section 87 on a rented Ampere GPU (2026-11-12)
+
+The author asked whether autotune can be expected to work on any machine. Predictions AT; script
+`results/pods/pod_run_at.sh` (our patch at 8f97d82, autotune of repo 8b997a4, CPU KLD and KV step on); data
+`results/pods/at_retry/at_RTXA5000_secure/`. RunPod secure cloud, RTX A5000 24 GB (sm_86, GENERIC table), driver
+595.91.07, CUDA 12.8, 96 host cores, $0.27/h, 32 min (build 949 s, autotune 15 min for four runs; balance $3.16 ->
+$3.03). Eight earlier creations (A6000, A5000, RTX 4090, RTX 5090, RTX PRO 4500; community and secure) failed for lack
+of machines within two minutes; `results/pods/pod_retry.sh` retries a list of GPUs every 10 minutes.
+
+Measured (`out/at_*/report.md`; time tuned / defaults, best process's median):
+
+| file | chosen | tg at 0 | tg at 4096 | KLD vs CPU, defaults -> tuned | KV suggestion (rate at depth ~8k / f16) |
+|---|---|---|---|---|---|
+| Qwen2.5-1.5B Q4_K_M | FUSED 1x2 | 0.964 | 0.963 | 0.012715 -> 0.012131 | smallest: q8_0-q8_0 (0.808), KLD 0.009186 |
+| gemma-2-2b-it Q4_K_M | PLAIN 2x2 | 0.971 | 0.978 | 0.006875 -> 0.007093 | q4_0-q4_0 (0.990), KLD 0.008309 |
+| Qwen3-1.7B Q8_0 | defaults | 1.000 | 1.000 | 0.002204 -> 0.002204 | q8_0-q8_0 (0.992); smallest q8_0-q4_0 (0.971) |
+| gemma-2-2b-it Q4_K_M, again | PLAIN 1x4, FUSED 2x1 | 0.939 | 0.954 | 0.006875 -> 0.006669 | smallest: q4_0-q4_0 (0.975) |
+
+- It ran unchanged on this GPU: four exits 0, no failed run, tuned KLD within the defaults' on all four.
+- The measure is quieter than on the GTX 1050 Ti: the gap between the default's two best processes was 0.1-0.6 %
+  (2-7 % on the desktop), so the 2 % floor decides. Gains found: 3-6 % in generation, none on Qwen3-1.7B Q8_0.
+- The choice is not stable when values tie: on the same file, PLAIN 2x2 then 1x4 (239.4 against 239.3 tokens/s in
+  the second run), and FUSED default then 2x1 (2x1 measured +1.0 % in the first run, +2.6 % in the second). Between two
+  runs a setting moved by about 2 %, more than the 0.1-0.6 % gap between processes within a run, which therefore
+  underestimates the noise that matters for a choice. Both runs' settings were faster than the defaults when
+  confirmed (0.971, 0.939).
+- KV: on this GPU the quantized caches were not faster than f16 at depth about 8k (0.80-0.99; section 85 had them
+  faster at 32k on the A40 and RTX 4090). On Qwen2.5-1.5B q8_0's KLD was 0.009186 here against 0.004898 on the GTX 1050
+  Ti (same file, same text and context), so q8_0-q4_0 (0.014272) fell over the 0.01 threshold.
+- Section 84b's A40 rule (plain at most 4 warps with 1-4 rows, fused 4x1) differs from what autotune chose here; the
+  A5000 and A40 share the chip but not the memory or clocks, and 84b timed single products, not whole models.
