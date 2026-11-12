@@ -2789,3 +2789,20 @@ Results AT (2026-11-12, `results/pods/at_retry/at_RTXA5000_secure/`, section 88)
 - AT6: missed: the second gemma-2-2b-it run chose PLAIN 1x4 and FUSED 2x1 (first: 2x2 and the default); its KV
   suggestion was the same type, q4_0-q4_0, as the smallest rather than as fast.
 - AT7: held (tuned KLD 0.012131, 0.007093, 0.002204, 0.006669 against defaults' 0.012715, 0.006875, 0.002204, 0.006875).
+
+## RV. autotune with a tie rule and a second look, run twice per file (2026-11-12, before the run)
+
+After section 88 (choices flipped between two runs on one file): `choose()` treats values within the needed gain of
+the best qualifying one as tied and takes the first in KNOBS' order; a value other than the default is measured again
+against the default in new processes and kept only if `choose()` keeps it again. Known before the run: replaying
+`choose()` on the stored first-stage measures gives PLAIN 1x4 in both RTX A5000 gemma-2-2b-it runs (they had chosen
+2x2 and 1x4) and still FUSED default then 2x1 there. Run `run_rv.sh` on the desktop (GTX 1050 Ti, section 87's build):
+gemma-2-2b-it Q4_K_M and Qwen2.5-1.5B Q4_K_M, two runs each, alternated, `--no-kld --no-kv`.
+
+- RV1. Each file gets the same switches in both runs.
+- RV2. gemma-2-2b-it: PLAIN 1x4 and FUSED 1x2; Qwen2.5-1.5B: FUSED 1x2, PLAIN default (as in RU).
+- RV3. Confirmed generation at depth 0, time tuned / defaults, at most 0.90 on gemma-2-2b-it and at most 0.97 on
+  Qwen2.5-1.5B, in both runs.
+- RV4. The second look keeps gemma-2-2b-it's PLAIN 1x4 in both runs (a gain of about 13 % in RU).
+
+Estimate: 40-60 min of the desktop.

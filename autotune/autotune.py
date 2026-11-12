@@ -358,10 +358,28 @@ def placement(r, model, f, coded, vram_mib):
     return ["-ngl", str(ngl)], env, notes
 
 
+def choose(per, values):
+    """The value to keep from per-process rates ({value: [rate per process]}, values[0] the default): (value, noise,
+    gain needed). A value's rate is its best process's median (some processes run every setting slower, sections 84,
+    87); noise is the gap between the default's two best processes; a value must beat the default by
+    max(MIN_GAIN, 2 x noise). Values within that margin of the best qualifying one tie, and the first in KNOBS' order
+    among them is taken, so near-equal values do not flip between runs (section 88)."""
+    rates = {v: max(x) for v, x in per.items()}
+    top = sorted(per[values[0]], reverse=True)
+    noise = (top[0] - top[1]) / top[0] if len(top) > 1 and top[0] else 1.0
+    need = max(MIN_GAIN, 2 * noise)
+    base = rates[values[0]]
+    ok = [v for v in values[1:] if rates[v] > base * (1 + need)]
+    if not ok:
+        return values[0], noise, need
+    best = max(rates[v] for v in ok)
+    return next(v for v in ok if rates[v] >= best / (1 + need)), noise, need
+
+
 def tune(r, model, f, coded, args, env, rounds=None):
-    """One switch at a time from the defaults. Each value is measured in `rounds` processes, the values alternated; its rate
-    is the best process's median, since some processes run every setting in a slower mode (sections 84, 87). A value is
-    kept when it beats the default by MIN_GAIN or twice the gap between the default's two best processes."""
+    """One switch at a time from the defaults. Each value is measured in `rounds` processes, the values alternated, and
+    choose() picks one; a value other than the default is measured again against the default in new processes and kept
+    only if choose() keeps it again."""
     rounds = rounds or ROUNDS
     deep = f["n_ctx_train"] >= 4608
     obj_args = {
@@ -374,7 +392,6 @@ def tune(r, model, f, coded, args, env, rounds=None):
         if not applies(scope, f, coded):
             continue
         key = ("pp" if obj == "pp" else "tg", 4096 if obj == "tg_deep" and deep else 0)
-        rates = {}
 
         def measure(v, tag, name=name, obj=obj, key=key):
             e = dict(chosen)
@@ -389,26 +406,31 @@ def tune(r, model, f, coded, args, env, rounds=None):
         for i in range(rounds):
             for v in values:
                 per[v].append(measure(v, f"_r{i + 1}"))
-        rates = {v: max(x) for v, x in per.items()}
-        # the noise of this measure, here, now: the gap between the default's two best processes
-        top = sorted(per[values[0]], reverse=True)
-        noise = (top[0] - top[1]) / top[0] if len(top) > 1 and top[0] else 1.0
-        need = max(MIN_GAIN, 2 * noise)
-        base = rates[values[0]]
-        best_val, best_rate = values[0], base
-        for v in values[1:]:
-            if rates[v] > base * (1 + need) and rates[v] > best_rate:
-                best_val, best_rate = v, rates[v]
+        best_val, noise, need = choose(per, values)
+        note = (
+            f"{name} ({obj}): "
+            + ", ".join(f"{v}: {'/'.join(f'{x:.2f}' for x in per[v])}" for v in values)
+            + f" (per process; noise {100 * noise:.1f}%, gain needed {100 * need:.1f}%) -> {best_val}"
+        )
+        if best_val != values[0]:
+            # the choice measured again in new processes, an independent second look (section 88: a gain moved by about
+            # 2 % between two runs, more than the gap between processes within one)
+            again = {values[0]: [], best_val: []}
+            for i in range(rounds):
+                for v in (values[0], best_val):
+                    again[v].append(measure(v, f"_check{i + 1}"))
+            kept, _n2, need2 = choose(again, [values[0], best_val])
+            note += (
+                f"; again {values[0]}: {'/'.join(f'{x:.2f}' for x in again[values[0]])}, "
+                f"{best_val}: {'/'.join(f'{x:.2f}' for x in again[best_val])} (gain needed {100 * need2:.1f}%) -> {kept}"
+            )
+            best_val = kept
         if best_val != values[0]:
             if best_val == "-":
                 chosen.pop(name, None)
             else:
                 chosen[name] = best_val
-        notes.append(
-            f"{name} ({obj}): "
-            + ", ".join(f"{v}: {'/'.join(f'{x:.2f}' for x in per[v])}" for v in values)
-            + f" (per process; noise {100 * noise:.1f}%, gain needed {100 * need:.1f}%) -> {best_val}"
-        )
+        notes.append(note)
     return chosen, notes
 
 

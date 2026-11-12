@@ -78,6 +78,31 @@ chosen, _ = run(
     }
 )
 fails += chosen.get("LLAMA_BF16_MMV") != "0"
+# ties (section 88, RTX A5000, gemma-2-2b-it Q4_K_M, two runs): 1x4 and 2x2 within 0.1 % of each other; the first in
+# KNOBS' order is taken in both runs (the second run had taken 2x2, then 1x4)
+V = ["-", "1x4", "1x2", "2x2", "4x1"]
+run1 = {
+    "-": [229.47, 231.95, 231.12],
+    "1x4": [239.35, 239.00, 238.81],
+    "1x2": [232.87, 231.94, 232.29],
+    "2x2": [239.40, 239.39, 239.09],
+    "4x1": [231.70, 229.21, 231.20],
+}
+run2 = {
+    "-": [231.97, 226.14, 232.77],
+    "1x4": [239.68, 231.75, 239.34],
+    "1x2": [232.13, 230.41, 232.36],
+    "2x2": [239.30, 238.95, 237.51],
+    "4x1": [228.81, 232.44, 230.01],
+}
+fails += t.choose(run1, V)[0] != "1x4" or t.choose(run2, V)[0] != "1x4"
+# a gain that does not hold when measured again in new processes is dropped
+t.KNOBS[:] = ALL
+only("LLAMA_BF16_MMV")
+chosen, _ = run(
+    {(("LLAMA_BF16_MMV", "0"),): [110.0, 110.0, 110.0, 100.0, 100.0, 100.0]}
+)
+fails += "LLAMA_BF16_MMV" in chosen
 # warps x rows switches: tried on a file with one of their types, skipped on a BF16 file
 t.KNOBS[:] = ALL
 only("LLAMA_MMVQ_PLAIN")
