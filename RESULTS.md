@@ -3077,3 +3077,41 @@ Predictions:
 - KC: KC1 missed by 0.001 (no fallback; q8_0 / q4_0 at 0.949 of q8_0's rate, under 0.95); KC2 held (equal KLD);
   KC3 held (0.003990 against 0.008264); KC4 held on Qwen3-1.7B (41 times) and Qwen2.5-1.5B (974 times), missed on
   gemma-2-2b (1.57 times).
+
+## 86. q8_0-q4_0 compiled into our build; autotune suggests KV cache types (2026-11-12)
+
+At the author's request: the rows-per-block rule of section 84 stays off by default, q8_0 K with q4_0 V is compiled into
+our patch's build, and autotune tests KV cache types and suggests them. Predictions KD; data
+`results/kv/desktop/kd1/`; script `results/kv/run_kd.sh`; one GTX 1050 Ti, llama.cpp 8f97d82 + `gqz_stream.patch`.
+
+**Build.** `gqz_stream.patch` now sets the default `GGML_CUDA_FA_QUANTS` to
+`q4_0-q4_0;q8_0-q8_0;q8_0-q4_0;f16-f16;bf16-bf16`; the desktop's `build-cuda` was rebuilt with it (607 s). The KV cache
+stays f16 unless `-ctk`/`-ctv` say otherwise. f16 speed of the two builds (Qwen3-1.7B pure Q6_K, generation of 64 tokens,
+measured): one pair of runs before and after the rebuild differed (41.4 against 35.8 tokens/s at depth 4096); three
+alternated rounds against the old list rebuilt in a separate directory (`alt/`) gave equal rates at 4096 and 0.82-0.89 at
+8192; eight alternated rounds at depth 8192 alone (`alt2/`) gave per-round medians of 33.8-34.0 tokens/s in both builds,
+with one sample at about 17 tokens/s in each. We read this as no difference between the builds and a second, slower mode
+of some processes when one process runs several depths (hypothesis; not located).
+
+**autotune** (`autotune/autotune.py`, step 6, README): on the plain file, with the chosen settings, f16, q8_0-q8_0,
+q8_0-q4_0 and q4_0-q4_0 are measured for generation at depth 0 and 8,192, KLD against the f16 cache on the GPU (2 chunks
+of 2,048 tokens of C1p.txt) and cache size (estimated from the header). It suggests, never applies, among the types under
+KLD 0.01 (our threshold): the smallest cache at least 98 % as fast as f16 at depth, and the smallest at any speed. A pair
+the build does not compile raises an alert. `test_autotune.py` checks the choice and the size (by hand: Qwen3-1.7B at
+4,096 tokens, 448 MiB f16, 182 MiB q8_0-q4_0); five mutants fail it. The first run read the size from a log line that
+llama.cpp does not print at its default verbosity and so suggested nothing (KD6); the rerun (`rerun/`) uses the estimate.
+
+| model | KLD q8_0-q8_0 | q8_0-q4_0 | q4_0-q4_0 | rate at depth 8192 / f16 (q8/q8, q8/q4, q4/q4), two runs | suggested |
+|---|---|---|---|---|---|
+| Qwen3-1.7B pure Q6_K | 0.002461 | 0.007569 | 0.428874 | 0.913-0.976, 0.930-0.970, 0.936-0.974 | `-ctk q8_0 -ctv q4_0` (slower at depth) |
+| Qwen2.5-1.5B Q8_0 | 0.004898 | 0.009114 | 5.890163 | 0.841-0.889, 0.863-0.865, 0.816-0.904 | `-ctk q8_0 -ctv q4_0` (slower at depth) |
+| gemma-2-2b-it Q6_K (depth 8064) | 0.000748 | 0.002871 | 0.006321 | 0.685-0.803, 0.711-0.759, 0.699-0.739 | `-ctk q4_0 -ctv q4_0` (slower at depth) |
+
+Measured, `rerun/*/report.md` and `q3/report.md` (the first run's speed column; KLD was identical in both runs).
+On this GPU every quantized cache generated slower than f16 at depth 8192 (0.69-0.98), so autotune suggests them for
+memory only; section 85 had q8_0 at 1.00 at depth 8192 on this GPU (KA6), and 1.24-1.28 at 32,768 on
+the RTX 4090 and A40. The whole run on Qwen3-1.7B kept the defaults for the three flash-attention switches (none gained
+2 %).
+
+Not done: the rows per block of section 84 are compile-time macros (`GQZ_CA_*` in `mmvq_ca.patch`), not switches the
+patch reads at run time, so autotune cannot try them yet.

@@ -1,0 +1,65 @@
+2026-11-12T10:21:45Z rerun after the cache-size fix; libggml-cuda 867b76f920464d2b
+bench f16 after 1: exit 0, "n_depth": 0 "avg_ts": 50.242774 "samples_ts": [ 48.8509, 50.5266, 50.5366, 50.6301, 50.6697 ] "n_depth": 4096 "avg_ts": 38.766348 "samples_ts": [ 41.2804, 40.0887, 36.7487, 37.8807, 37.8332 ]
+bench f16 after 2: exit 0, "n_depth": 0 "avg_ts": 46.243814 "samples_ts": [ 46.2512, 46.2626, 46.2433, 46.2097, 46.2523 ] "n_depth": 4096 "avg_ts": 37.876675 "samples_ts": [ 37.8383, 37.8693, 37.8583, 37.9155, 37.902 ]
+bench f16 after 3: exit 0, "n_depth": 0 "avg_ts": 46.191987 "samples_ts": [ 46.2147, 46.1676, 46.2451, 46.1159, 46.2167 ] "n_depth": 4096 "avg_ts": 37.784424 "samples_ts": [ 37.7303, 37.8331, 37.742, 37.7842, 37.8325 ]
+== autotune --kv-only q3: exit 0
+## KV cache types (suggestions, not applied)
+
+KLD against the f16 cache on the GPU, 2 chunks of 2048 tokens; generation of 64 tokens at depth 0 and 8192; cache size estimated from the header at context 2048 (all layers, full attention). Suggested only under KLD 0.01.
+
+| -ctk -ctv | cache MiB (estimated) | mean KLD | same top % | tg at 0 (tokens/s) | tg at 8192 | rate at 8192 / f16 | kernel |
+|---|---|---|---|---|---|---|---|
+| f16 f16 | 224.0 | 0.0 | None | 50.42 | 35.08 | 1.000 | compiled |
+| q8_0 q8_0 | 119.0 | 0.002461 | 98.045 | 45.40 | 32.03 | 0.913 | compiled |
+| q8_0 q4_0 | 91.0 | 0.007569 | 96.725 | 44.27 | 32.63 | 0.930 | compiled |
+| q4_0 q4_0 | 63.0 | 0.428874 | 76.344 | 47.74 | 32.84 | 0.936 | compiled |
+
+Smallest, slower at depth: `-ctk q8_0 -ctv q4_0`: cache 91.0 MiB, KLD 0.007569, rate at depth 8192 0.930 of f16's.
+
+
+## Alerts
+
+- none
+# aq_pure_Q6_K.gguf: llama.cpp arguments -ngl 99
+# KV cache suggested (not applied, see report.md): -ctk q8_0 -ctv q4_0
+== autotune --kv-only q25: exit 0
+## KV cache types (suggestions, not applied)
+
+KLD against the f16 cache on the GPU, 2 chunks of 2048 tokens; generation of 64 tokens at depth 0 and 8192; cache size estimated from the header at context 2048 (all layers, full attention). Suggested only under KLD 0.01.
+
+| -ctk -ctv | cache MiB (estimated) | mean KLD | same top % | tg at 0 (tokens/s) | tg at 8192 | rate at 8192 / f16 | kernel |
+|---|---|---|---|---|---|---|---|
+| f16 f16 | 56.0 | 0.0 | None | 52.49 | 45.21 | 1.000 | compiled |
+| q8_0 q8_0 | 29.8 | 0.004898 | 96.579 | 45.84 | 38.00 | 0.841 | compiled |
+| q8_0 q4_0 | 22.8 | 0.009114 | 95.455 | 49.38 | 39.00 | 0.863 | compiled |
+| q4_0 q4_0 | 15.8 | 5.890163 | 4.448 | 47.73 | 36.91 | 0.816 | compiled |
+
+Smallest, slower at depth: `-ctk q8_0 -ctv q4_0`: cache 22.8 MiB, KLD 0.009114, rate at depth 8192 0.863 of f16's.
+
+
+## Alerts
+
+- none
+# Qwen2.5-1.5B-Instruct-Q8_0.gguf: llama.cpp arguments -ngl 99
+# KV cache suggested (not applied, see report.md): -ctk q8_0 -ctv q4_0
+== autotune --kv-only g2: exit 0
+## KV cache types (suggestions, not applied)
+
+KLD against the f16 cache on the GPU, 2 chunks of 2048 tokens; generation of 64 tokens at depth 0 and 8064; cache size estimated from the header at context 2048 (all layers, full attention). Suggested only under KLD 0.01.
+
+| -ctk -ctv | cache MiB (estimated) | mean KLD | same top % | tg at 0 (tokens/s) | tg at 8064 | rate at 8064 / f16 | kernel |
+|---|---|---|---|---|---|---|---|
+| f16 f16 | 208.0 | 0.0 | None | 31.85 | 27.27 | 1.000 | compiled |
+| q8_0 q8_0 | 110.5 | 0.000748 | 98.338 | 30.06 | 18.68 | 0.685 | compiled |
+| q8_0 q4_0 | 84.5 | 0.002871 | 96.823 | 29.75 | 19.38 | 0.711 | compiled |
+| q4_0 q4_0 | 58.5 | 0.006321 | 95.112 | 31.31 | 19.07 | 0.699 | compiled |
+
+Smallest, slower at depth: `-ctk q4_0 -ctv q4_0`: cache 58.5 MiB, KLD 0.006321, rate at depth 8064 0.699 of f16's.
+
+
+## Alerts
+
+- none
+# gemma-2-2b-it-Q6_K.gguf: llama.cpp arguments -ngl 99
+# KV cache suggested (not applied, see report.md): -ctk q4_0 -ctv q4_0
+KD2_DONE

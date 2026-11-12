@@ -19,7 +19,6 @@ wrong weights, a KLD worse than the defaults', wide spreads, or no gain at all. 
 import argparse
 import json
 import os
-import re
 import shutil
 import statistics as st
 import struct
@@ -57,7 +56,29 @@ LIVE = {"LLAMA_GQZ_LIVE": "2", "LLAMA_IDX8_FUSED": "1"}
 KV_TYPES = [("f16", "f16"), ("q8_0", "q8_0"), ("q8_0", "q4_0"), ("q4_0", "q4_0")]
 KV_KLD_MAX = 0.01  # a KV type is suggested only below this mean KLD against the f16 cache (our threshold)
 FA_FALLBACK = "converting K and V to f16"
-KV_SIZE = re.compile(r"llama_kv_cache: size = +([0-9.]+) MiB")
+KV_BYTES = {
+    "f16": 2.0,
+    "bf16": 2.0,
+    "q8_0": 34 / 32,
+    "q4_0": 18 / 32,
+}  # bytes per element (ggml block sizes)
+
+
+def kv_mib(f, k, v, ctx):
+    """Estimated cache size in MiB at ctx tokens: every layer, full attention (an over-estimate for sliding-window
+    layers). llama.cpp logs the real size only above the default verbosity. None when the header lacks a dimension."""
+    if not (
+        f.get("n_layer")
+        and f.get("kv_heads")
+        and f.get("key_len")
+        and f.get("value_len")
+    ):
+        return None
+    per_tok = f["kv_heads"] * (
+        f["key_len"] * KV_BYTES[k] + f["value_len"] * KV_BYTES[v]
+    )
+    return round(f["n_layer"] * per_tok * ctx / 2**20, 1)
+
 
 GGUF_SCALAR = {
     0: "<B",
@@ -150,6 +171,7 @@ def model_facts(g: dict) -> dict:
         kv.get(f"{arch}.attention.head_count"),
         kv.get(f"{arch}.attention.head_count_kv"),
     )
+    emb = kv.get(f"{arch}.embedding_length")
     types: dict = {}
     for t in g["tensors"]:
         types[t["type"]] = types.get(t["type"], 0) + t["bytes"]
@@ -169,6 +191,19 @@ def model_facts(g: dict) -> dict:
             for k, v in sorted(types.items(), key=lambda kv: -kv[1])
         },
         "size": g["size"],
+        "kv_heads": kv_heads if isinstance(kv_heads, int) else 0,
+        "key_len": kv.get(f"{arch}.attention.key_length")
+        or (
+            emb // heads
+            if isinstance(emb, int) and isinstance(heads, int) and heads
+            else 0
+        ),
+        "value_len": kv.get(f"{arch}.attention.value_length")
+        or (
+            emb // heads
+            if isinstance(emb, int) and isinstance(heads, int) and heads
+            else 0
+        ),
     }
 
 
@@ -514,6 +549,10 @@ def kv_cache(r, a, model, f, args, env):
         env,
     )
     rows = {}
+    if kv_mib(f, "f16", "f16", 1) is None:
+        r.alerts.append(
+            "KV: the header lacks a dimension for the cache size; no KV type suggested"
+        )
     for k, v in KV_TYPES:
         res = r.bench(
             f"kv_bench_{k}_{v}",
@@ -550,8 +589,7 @@ def kv_cache(r, a, model, f, args, env):
                 row["kld"] = float(s.split()[2])
             elif s.startswith("Same top p:"):
                 row["top"] = float(s.split()[3])
-        m = KV_SIZE.search(err)
-        row["mib"] = float(m.group(1)) if m else None
+        row["mib"] = kv_mib(f, k, v, a.kv_ctx)
         if not row["compiled"] or FA_FALLBACK in err:
             row["compiled"] = False
             r.alerts.append(
@@ -568,11 +606,11 @@ def kv_cache(r, a, model, f, args, env):
         "",
         (
             f"KLD against the f16 cache on the GPU, {a.kv_chunks} chunks of {a.kv_ctx} tokens; generation of 64 tokens "
-            f"at depth 0 and {depth}; cache size from llama.cpp's log at context {a.kv_ctx}. Suggested only under KLD "
+            f"at depth 0 and {depth}; cache size estimated from the header at context {a.kv_ctx} (all layers, full attention). Suggested only under KLD "
             f"{KV_KLD_MAX}."
         ),
         "",
-        f"| -ctk -ctv | cache MiB | mean KLD | same top % | tg at 0 (tokens/s) | tg at {depth} | rate at {depth} / f16 | kernel |",
+        f"| -ctk -ctv | cache MiB (estimated) | mean KLD | same top % | tg at 0 (tokens/s) | tg at {depth} | rate at {depth} / f16 | kernel |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for (k, v), x in rows.items():

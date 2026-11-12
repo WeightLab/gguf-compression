@@ -2683,3 +2683,15 @@ Qwen3-1.7B pure Q6_K before and after rebuilding `build-cuda` with the new list;
 - KD6. The whole run on Qwen3-1.7B finishes with exit 0, the KV table in report.md and the suggestion in best_plain.env.
 
 Estimate: 50-80 min of the desktop (about 25 of them the build).
+
+Results KD (2026-11-12, `results/kv/desktop/kd1/`, section 86). The runs took about 75 min, the extra checks included.
+- KD1: held (no "converted to f16" alert on any of the three models).
+- KD2: missed as stated, then not confirmed as a loss: the single before/after pair gave 47.5 -> 49.7 tokens/s at depth 0
+  and 41.4 -> 35.8 at 4096; three alternated rounds with a rebuilt old-list build gave equal rates at 4096 and 0.82-0.89 at
+  8192; eight more alternated rounds at depth 8192 alone gave per-round medians of 33.8-34.0 in both builds.
+- KD3: held (q4_0-q4_0 KLD 0.43 and 5.89 on the Qwen models, not suggested; 0.0063 on gemma-2-2b-it, suggested).
+- KD4: held (smallest suggestion q8_0-q4_0; at depth 8192 q8_0-q8_0 at 0.976 and 0.913 of f16 in two runs, under 0.98).
+- KD5: held (0.002461 against 0.0024; 0.007569 against 0.0083).
+- KD6: missed in the first run: exit 0 and the table, but no suggestion, because the cache size was read from a log line
+  llama.cpp does not print at its default verbosity (section 85 had said so). Fixed by estimating the size from the
+  header; the rerun suggests on all three models.

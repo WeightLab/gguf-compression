@@ -88,5 +88,11 @@ kv_fails += t.kv_choose(kv_rows(q8q4={"compiled": False})) != (Q8, Q8)
 kv_fails += t.kv_choose(kv_rows(q4={"kld": 0.005})) != (Q4, Q4)
 # nothing under the KLD threshold: no suggestion
 kv_fails += t.kv_choose(kv_rows(q8={"kld": 0.02}, q8q4={"kld": 0.03})) != (None, None)
+# cache size from the header: Qwen3-1.7B (28 layers, 8 KV heads of 128) at 4096 tokens, by hand:
+# 28 x 8 x (128 x 2 + 128 x 2) bytes x 4096 = 448 MiB in f16; (128 x 34/32 + 128 x 18/32) bytes gives 182 MiB for q8_0-q4_0
+QWEN3 = {"n_layer": 28, "kv_heads": 8, "key_len": 128, "value_len": 128}
+kv_fails += t.kv_mib(QWEN3, "f16", "f16", 4096) != 448.0
+kv_fails += t.kv_mib(QWEN3, "q8_0", "q4_0", 4096) != 182.0
+kv_fails += t.kv_mib({**QWEN3, "kv_heads": 0}, "f16", "f16", 4096) is not None
 print("kv rules:", "FAIL" if kv_fails else "ok")
 sys.exit(1 if fails or kv_fails else 0)
