@@ -2862,6 +2862,7 @@ hypothesis: fused products were not timed alone.
 So on this card the 1-warp default is not the best point: more rows per block are faster on every single product
 measured, and 2 warps with 2 rows is 2-11 % faster per token on 5 of 6 files. No default is changed in this section:
 a choice by type, K and fusion, and a check on more files (IQ4_XS, Q5_K, other families), come first.
+*Note 2026-11-12:* done in section 84 (rule by type and fusion, 14 files, three families) and 84b (Ampere, Ada).
 
 Predictions: BZ1 held (12 of 12); BZ2 held (best at K 2048 0.789, 0.827, 0.867; at K 6144 and 8960 0.743-0.869);
 BZ3 missed (Q6_K at K 1536: 0.832 with 1 warp and 4 rows); BZ4 held (Qwen3-1.7B best 0.918, 0.945, 0.894;
