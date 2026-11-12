@@ -6,7 +6,7 @@
 # against autotune's chosen placement, processes alternated.
 #   env B=<build dir> AT=<autotune.py> TXT=<C1p.txt> MOE=<file> DENSE=<file> O=<out dir> COMMIT=<repo commit> bash run_mz.sh
 set -uo pipefail
-pgrep -f "llama-gqz-prof|llama-perplexity|llama-bench|mmvq_shapes|autotune" > /dev/null && { echo "another run is active"; exit 1; }
+pgrep -f "llama-gqz-prof|llama-perplexity|llama-bench|mmvq_shapes|autotune\.py" > /dev/null && { echo "another run is active"; exit 1; }
 B=${B:?}; AT=${AT:?}; TXT=${TXT:?}; MOE=${MOE:?}; DENSE=${DENSE:?}; O=${O:?}; COMMIT=${COMMIT:?}
 TK=$HOME/cuda-12.6; [ -d $TK ] && export PATH=$TK/bin:$PATH LD_LIBRARY_PATH=$TK/lib64:${LD_LIBRARY_PATH:-}
 mkdir -p $O; export COMMIT
