@@ -3227,6 +3227,10 @@ Measured (`at_moe/report.md`, `at_dense/report.md`):
 | KV suggestion (rate at depth 4096 / f16, KLD) | q8_0-q8_0 (1.435, 0.007012) | q4_0-q4_0 (1.678, 0.008252) |
 | autotune's time | 61 min | 142 min |
 
+*Correction 2026-11-13:* "layers on the GPU" counts `-ngl`, which in llama.cpp is the repeating layers plus the output
+matrix (`src/llama-model.cpp:1667`, 8f97d82da: the GPU takes layers n_layer + 1 - ngl onward and the output). `-ngl 8`
+on the MoE is 7 of 27 layers and the output; `-ngl 19` on the dense model is 18 of 48 (layers 30-47) and the output.
+
 - No switch survived: on the dense file PLAIN 1x4 measured +24 % in the first look (3.72 -> 4.62 tokens/s) and +0.2 %
   in the second; its processes run at about 3.7 or about 4.6 tokens/s whatever the setting, so the first look
   compared modes, and the second look caught it. FA's PB_MAX on the MoE (+2.2 %) also fell in the second look.

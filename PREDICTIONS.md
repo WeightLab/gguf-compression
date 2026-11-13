@@ -2837,6 +2837,7 @@ Estimate: 3-5 h of the desktop.
 Results MZ (2026-11-13, `results/autotune_split/desktop_mz1/`, section 90). autotune 61 min (MoE) and 142 min (dense).
 - MZ1: held (both exit 0; layer ladder on both).
 - MZ2: held (19 of 48; confirmed generation 4.07 tokens/s).
+  *Note 2026-11-13:* `-ngl 19` is 18 of 48 layers plus the output matrix (correction under section 90's table).
 - MZ3: held (8 of 27; 15.17 tokens/s).
 - MZ4: missed: the best `-ncmoe` (21) generated 13.0-13.3 tokens/s against 15.7-16.8 with autotune's `-ngl 8` (0.81x)
   at depth 0, and 2.1-3.0 against 2.8-4.1 at depth 4096 (`depth_ref/`, measured after the run).
