@@ -3,20 +3,20 @@
 # checked byte for byte (Python unpack and llama.cpp's llama-gqz-unpack), then timed: the .gguf, the .gqz decoded at
 # load, and the .gqz kept coded in VRAM (LLAMA_GQZ_LIVE=1), at autotune's -ngl and one and two layers more; rounds
 # alternated; GPU memory read by nvidia-smi while each bench runs.
-#   env B=<build dir> PK=<gguf_pack.py> MOE=<file> DENSE=<file> NGL_MOE=8 NGL_DENSE=19 W=<work dir for .gqz>
+#   env [PY=<python with numpy, zstandard>] B=<build dir> PK=<gguf_pack.py> MOE=<file> DENSE=<file> NGL_MOE=8 NGL_DENSE=19 W=<work dir for .gqz>
 #       O=<out dir> COMMIT=<repo commit> bash run_gz.sh
 set -uo pipefail
 pgrep -f "llama-gqz-prof|llama-perplexity|llama-bench|llama-server|autotune\.py" > /dev/null && { echo "another run is active"; exit 1; }
-B=${B:?}; PK=${PK:?}; MOE=${MOE:?}; DENSE=${DENSE:?}; NGL_MOE=${NGL_MOE:?}; NGL_DENSE=${NGL_DENSE:?}; W=${W:?}; O=${O:?}; COMMIT=${COMMIT:?}
+PY=${PY:-python3}; B=${B:?}; PK=${PK:?}; MOE=${MOE:?}; DENSE=${DENSE:?}; NGL_MOE=${NGL_MOE:?}; NGL_DENSE=${NGL_DENSE:?}; W=${W:?}; O=${O:?}; COMMIT=${COMMIT:?}
 TK=$HOME/cuda-12.6; [ -d $TK ] && export PATH=$TK/bin:$PATH LD_LIBRARY_PATH=$TK/lib64:${LD_LIBRARY_PATH:-}
 mkdir -p $O $W
 {
-echo "$(date -u +%FT%TZ) repo commit $COMMIT; libggml-cuda $(sha256sum $B/bin/libggml-cuda.so | cut -c1-16); $(nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader); python $(python3 --version)"
+echo "$(date -u +%FT%TZ) repo commit $COMMIT; libggml-cuda $(sha256sum $B/bin/libggml-cuda.so | cut -c1-16); $(nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader); python $($PY --version)"
 for x in moe:$MOE dense:$DENSE; do IFS=: read tag m <<< "$x"
   orig=$(sha256sum $m | cut -d' ' -f1); echo "== $tag $(basename $m) $(stat -c %s $m) bytes, sha256 ${orig:0:16}"
-  t0=$(date +%s); python3 $PK pack $m $W/$tag.gqz --json $O/pack_$tag.json > $O/pack_$tag.log 2>&1; rc=$?
+  t0=$(date +%s); $PY $PK pack $m $W/$tag.gqz --json $O/pack_$tag.json > $O/pack_$tag.log 2>&1; rc=$?
   echo "pack: exit $rc, $(( $(date +%s) - t0 )) s, $(stat -c %s $W/$tag.gqz) bytes ($(python3 -c "print(f'{100*$(stat -c %s $W/$tag.gqz)/$(stat -c %s $m):.2f}')") %)"
-  t0=$(date +%s); python3 $PK unpack $W/$tag.gqz $W/$tag.py.gguf > $O/unpack_$tag.log 2>&1; rc=$?
+  t0=$(date +%s); $PY $PK unpack $W/$tag.gqz $W/$tag.py.gguf > $O/unpack_$tag.log 2>&1; rc=$?
   s=$(sha256sum $W/$tag.py.gguf | cut -d' ' -f1); echo "python unpack: exit $rc, $(( $(date +%s) - t0 )) s, $([ "$s" = "$orig" ] && echo EQUAL || echo DIFFERENT ${s:0:16})"; rm -f $W/$tag.py.gguf
   t0=$(date +%s); $B/bin/llama-gqz-unpack $W/$tag.gqz $W/$tag.cpp.gguf 4 > $O/cunpack_$tag.log 2>&1; rc=$?
   s=$(sha256sum $W/$tag.cpp.gguf | cut -d' ' -f1); echo "llama-gqz-unpack: exit $rc, $(( $(date +%s) - t0 )) s, $([ "$s" = "$orig" ] && echo EQUAL || echo DIFFERENT ${s:0:16})"; rm -f $W/$tag.cpp.gguf
