@@ -21,14 +21,22 @@ echo "code_flask.txt $(sha256sum $W/code_flask.txt | cut -c1-16) ($(wc -c < $W/c
 ARGS=$(sed -n 's/.*llama.cpp arguments //p' $AT_DIR/best_plain.env); ENVS=$(grep -v '^#' $AT_DIR/best_plain.env | tr '\n' ' ')
 echo "settings from autotune: $ARGS; env: ${ENVS:-none}"
 KL=(--kl-divergence-base ${BASE_KLD:-$O/base.kld}); [ "${KLD:-0}" = 1 ] && KL+=(--kl-divergence)
+# exit status: 1 if a step failed (until 2026-11-13 it was always 0, and with the server down the tests ran anyway and
+# recorded every HumanEval problem as a failed request)
+fail=0
 t0=$(date +%s); env $ENVS $B/bin/llama-perplexity -m $M $ARGS -fa on -f $W/code_flask.txt -c 2048 --chunks 16 "${KL[@]}" > $O/ppl.out 2> $O/ppl.err; rc=$?
-echo "perplexity: exit $rc, $(( $(date +%s) - t0 )) s, $(grep -o 'Final estimate: PPL = [0-9.]* +/- [0-9.]*' $O/ppl.out $O/ppl.err | head -1)$(grep -h -m1 -o 'Mean    KLD: *[0-9.]*' $O/ppl.out)"
+echo "perplexity: exit $rc, $(( $(date +%s) - t0 )) s, $(grep -o 'Final estimate: PPL = [0-9.]* +/- [0-9.]*' $O/ppl.out $O/ppl.err | head -1)$(grep -h -m1 -o 'Mean    KLD: *[0-9.]*' $O/ppl.out)"; [ $rc = 0 ] || fail=1
 env $ENVS $B/bin/llama-server -m $M $ARGS -fa on -c 4096 -np 1 --host 127.0.0.1 --port 8090 > $O/server.out 2> $O/server.err & SRV=$!
-for i in $(seq 1 120); do curl -sf http://127.0.0.1:8090/health > /dev/null && break; sleep 5; done
+up=0; for i in $(seq 1 120); do curl -sf http://127.0.0.1:8090/health > /dev/null && { up=1; break; }; sleep 5; done
 echo "server: $(curl -s http://127.0.0.1:8090/health)"
-python3 $CE prompts --server http://127.0.0.1:8090 --out $O/prompts > $O/prompts.log 2>&1; echo "prompts: exit $?"
-t0=$(date +%s); python3 $CE humaneval --server http://127.0.0.1:8090 --data $W/HumanEval.jsonl.gz --out $O/humaneval > $O/humaneval.log 2>&1; rc=$?
-echo "humaneval: exit $rc, $(( $(date +%s) - t0 )) s, $(tail -1 $O/humaneval.log)"
+if [ $up = 1 ]; then
+  python3 $CE prompts --server http://127.0.0.1:8090 --out $O/prompts > $O/prompts.log 2>&1; rc=$?; echo "prompts: exit $rc"; [ $rc = 0 ] || fail=1
+  t0=$(date +%s); python3 $CE humaneval --server http://127.0.0.1:8090 --data $W/HumanEval.jsonl.gz --out $O/humaneval > $O/humaneval.log 2>&1; rc=$?
+  echo "humaneval: exit $rc, $(( $(date +%s) - t0 )) s, $(tail -1 $O/humaneval.log)"; [ $rc = 0 ] || fail=1
+else
+  echo "server: not up after 600 s (server.err); prompts and HumanEval not run"; fail=1
+fi
 kill $SRV; wait $SRV 2>/dev/null
 echo CE_DONE
+exit $fail
 } 2>&1 | tee -a $O/run_ce.log

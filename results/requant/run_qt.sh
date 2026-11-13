@@ -17,8 +17,8 @@ for x in "$@"; do tag=${x%%=*}; m=${x#*=}; echo "== $tag $(basename $m) $(stat -
   grep -E "\((tg|pp|tg_deep)\):" $O/at_$tag/report.md | cut -c1-300; grep -E "^Suggested|slower at depth|^No KV" $O/at_$tag/report.md
   rm -f $O/at_$tag/*.kld
   [ $rc = 0 ] || continue
-  B=$B M=$m AT_DIR=$O/at_$tag CE=$CE W=$W O=$O/ce_$tag TAG=$tag COMMIT=$COMMIT BASE_KLD=$BASE_KLD KLD=1 bash $RUN_CE > /dev/null 2>&1
-  echo "code tests $tag: exit $?"; grep -E "perplexity|humaneval|prompts|settings" $O/ce_$tag/run_ce.log | cut -c1-300
+  B=$B M=$m AT_DIR=$O/at_$tag CE=$CE W=$W O=$O/ce_$tag TAG=$tag COMMIT=$COMMIT BASE_KLD=$BASE_KLD KLD=1 bash $RUN_CE > /dev/null 2>&1; rc=$?
+  echo "code tests $tag: exit $rc"; grep -E "perplexity|humaneval|prompts|settings" $O/ce_$tag/run_ce.log | cut -c1-300
 done
 echo QT_DONE
 } 2>&1 | tee -a $O/run_qt.log

@@ -1,4 +1,5 @@
-"""results/pods/watch_pod.sh with fake ssh, runpodctl and sleep on PATH (no pod, no network)."""
+"""Run scripts with fake tools on PATH (no pod, GPU or network): results/pods/watch_pod.sh (fake ssh, runpodctl,
+sleep) and results/code_eval/run_ce.sh (fake llama.cpp binaries, curl, nvidia-smi, sleep and code_eval.py)."""
 
 import os
 import subprocess
@@ -69,3 +70,73 @@ def test_growing_log_does_not_stall(tmp_path):
     log, calls = watch(tmp_path, ssh, stall=4)
     assert "end: done" in log
     assert "pod delete podid" in calls
+
+
+RUN_CE = Path(__file__).parent / "results" / "code_eval" / "run_ce.sh"
+
+
+def run_ce(tmp_path, server_up, ce_rc=0):
+    b = tmp_path / "bin"
+    b.mkdir()
+    tools = {
+        "curl": 'echo \'{"status":"ok"}\'; exit 0' if server_up else "exit 7",
+        "sleep": "exit 0",
+        "nvidia-smi": "echo GPU, 1.0",
+        "llama-perplexity": "echo 'Final estimate: PPL = 1.0 +/- 0.1'",
+        "llama-server": "exec /bin/sleep 60",
+    }
+    for name, body in tools.items():
+        (b / name).write_text(f"#!/bin/bash\n{body}\n")
+        (b / name).chmod(0o755)
+    (b / "libggml-cuda.so").write_bytes(b"x")
+    (tmp_path / "m.gguf").write_bytes(b"GGUF")
+    at = tmp_path / "at"
+    at.mkdir()
+    (at / "best_plain.env").write_text("# m.gguf: llama.cpp arguments -ngl 99\n")
+    w = tmp_path / "w"
+    w.mkdir()
+    (w / "code_flask.txt").write_text("x\n")
+    (w / "HumanEval.jsonl.gz").write_bytes(b"x")
+    ce = tmp_path / "ce.py"
+    ce.write_text(
+        f"import sys\nopen({str(tmp_path / 'ce_calls')!r}, 'a').write(sys.argv[1] + '\\n')\nsys.exit({ce_rc})\n"
+    )
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "PATH": f"{b}:{os.environ['PATH']}",
+        "B": str(tmp_path),
+        "M": str(tmp_path / "m.gguf"),
+        "AT_DIR": str(at),
+        "CE": str(ce),
+        "W": str(w),
+        "O": str(tmp_path / "o"),
+        "TAG": "t",
+        "COMMIT": "c",
+    }
+    r = subprocess.run(
+        ["bash", str(RUN_CE)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    calls = tmp_path / "ce_calls"
+    return r.returncode, r.stdout, calls.read_text().split() if calls.exists() else []
+
+
+def test_run_ce_server_down(tmp_path):
+    """The server never answers: no test runs, exit 1. Mutant (2026-11-13): the old script, which ran the prompts and
+    HumanEval against no server and exited 0: fails."""
+    rc, out, calls = run_ce(tmp_path, server_up=False)
+    assert rc == 1 and calls == [] and "not up" in out
+
+
+def test_run_ce_exit_status(tmp_path):
+    """The server answers: both tests run; exit 0, and 1 when code_eval.py fails."""
+    rc, _out, calls = run_ce(tmp_path, server_up=True)
+    assert rc == 0 and calls == ["prompts", "humaneval"]
+    (tmp_path / "x").mkdir()
+    rc, _out, _calls = run_ce(tmp_path / "x", server_up=True, ce_rc=1)
+    assert rc == 1
