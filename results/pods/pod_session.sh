@@ -3,7 +3,7 @@
 # after MAXH hours (pod_run.sh); here it is deleted at ALL_DONE, at MAXH + 15 min, when run.log has not grown for STALL_MIN
 # minutes, when the script stops, or when the account balance falls under FLOOR dollars.
 #   pod_session.sh NAME "GPU ID" MAXH [COMMUNITY|SECURE]
-# Needs: runpodctl configured; BUNDLE_DIR with the bundle (pod_run.sh lists it); NTFY (URL, outside the repo) optional.
+# DISK_GB: container disk in GB (default 50). Needs: runpodctl configured; BUNDLE_DIR with the bundle (pod_run.sh lists it); NTFY (URL, outside the repo) optional.
 set -uo pipefail
 NAME=$1; GPU=$2; MAXH=$3; CLOUD=${4:-COMMUNITY}
 BUNDLE_DIR=${BUNDLE_DIR:?}; OUT=${OUT:?}; FLOOR=${FLOOR:-1.0}; STALL_MIN=${STALL_MIN:-30}
@@ -16,7 +16,7 @@ note() { [ -n "${NTFY:-}" ] && curl -sS -d "$*" "$NTFY" > /dev/null 2>&1; true; 
 bal() { runpodctl user 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['clientBalance'])"; }
 log "start $NAME on $GPU ($CLOUD), max $MAXH h, balance \$$(bal)"
 extra=(); [ "$CLOUD" = COMMUNITY ] && extra=(--public-ip)
-runpodctl pod create --name "gqz-$NAME" --template-id "$TEMPLATE" --gpu-id "$GPU" --cloud-type $CLOUD "${extra[@]}" --container-disk-in-gb 50 \
+runpodctl pod create --name "gqz-$NAME" --template-id "$TEMPLATE" --gpu-id "$GPU" --cloud-type $CLOUD "${extra[@]}" --container-disk-in-gb ${DISK_GB:-50} \
   --env "{\"MAXH\":\"$MAXH\"}" --wait --wait-timeout 15m > $OUT/pod_create.json 2> $OUT/pod_create.err
 rc=$?
 ID=$(python3 -c "import json; print(json.load(open('$OUT/pod_create.json')).get('id',''))" 2>/dev/null)
