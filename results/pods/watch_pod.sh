@@ -4,7 +4,7 @@
 # Watch a running pod to its end, then fetch its results and delete it. Used by pod_session.sh, and on its own to take
 # over a pod whose session stopped. Ends at ALL_DONE in run.log, when pod_run.sh stops, at T0 + MAXH h + 15 min, when
 # nothing in /workspace/out (run.log, build logs) has grown for STALL_MIN minutes (a slow build once looked stalled), or when the account balance falls under FLOOR dollars.
-#   watch_pod.sh ID IP PORT OUT T0_EPOCH MAXH
+#   watch_pod.sh ID IP PORT OUT T0_EPOCH MAXH   (FETCH_TIMEOUT: seconds for the final fetch, default 600)
 set -uo pipefail
 ID=$1; IP=$2; PORT=$3; OUT=$4; T0=$5; MAXH=$6; FLOOR=${FLOOR:-1.0}; STALL_MIN=${STALL_MIN:-30}
 KEY=$HOME/.runpod/ssh/runpodctl-ssh-key; L=$OUT/session.log; mkdir -p $OUT
@@ -31,5 +31,5 @@ while true; do
   sleep 120
 done
 log "end: $why after $(( ($(date +%s) - T0) / 60 )) min"
-timeout 600 "${S[@]}" "cd /workspace && tar czf - out pod_run.out" > $OUT/out.tgz 2>> $L && (cd $OUT && tar xzf out.tgz && rm out.tgz) && log "fetched" || log "fetch failed"
+timeout ${FETCH_TIMEOUT:-600} "${S[@]}" "cd /workspace && tar czf - out pod_run.out" > $OUT/out.tgz 2>> $L && (cd $OUT && tar xzf out.tgz && rm out.tgz) && log "fetched" || log "fetch failed"
 note "Pod $ID acabat ($why), $(( ($(date +%s) - T0) / 60 )) min, saldo \$$(bal)"
