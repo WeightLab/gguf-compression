@@ -4,15 +4,15 @@
 # load, and the .gqz kept coded in VRAM (LLAMA_GQZ_LIVE=1), at autotune's -ngl and one and two layers more; rounds
 # alternated; GPU memory read by nvidia-smi while each bench runs.
 #   env [PY=<python with numpy, zstandard>] B=<build dir> PK=<gguf_pack.py> MOE=<file> DENSE=<file> NGL_MOE=8 NGL_DENSE=19 W=<work dir for .gqz>
-#       O=<out dir> COMMIT=<repo commit> bash run_gz.sh
+#       O=<out dir> COMMIT=<repo commit> [TAGS="moe dense"] bash run_gz.sh
 set -uo pipefail
 pgrep -f "llama-gqz-prof|llama-perplexity|llama-bench|llama-server|autotune\.py" > /dev/null && { echo "another run is active"; exit 1; }
-PY=${PY:-python3}; B=${B:?}; PK=${PK:?}; MOE=${MOE:?}; DENSE=${DENSE:?}; NGL_MOE=${NGL_MOE:?}; NGL_DENSE=${NGL_DENSE:?}; W=${W:?}; O=${O:?}; COMMIT=${COMMIT:?}
+PY=${PY:-python3}; B=${B:?}; PK=${PK:?}; MOE=${MOE:?}; DENSE=${DENSE:?}; NGL_MOE=${NGL_MOE:?}; NGL_DENSE=${NGL_DENSE:?}; W=${W:?}; O=${O:?}; COMMIT=${COMMIT:?}; TAGS=${TAGS:-moe dense}
 TK=$HOME/cuda-12.6; [ -d $TK ] && export PATH=$TK/bin:$PATH LD_LIBRARY_PATH=$TK/lib64:${LD_LIBRARY_PATH:-}
 mkdir -p $O $W
 {
 echo "$(date -u +%FT%TZ) repo commit $COMMIT; libggml-cuda $(sha256sum $B/bin/libggml-cuda.so | cut -c1-16); $(nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader); python $($PY --version)"
-for x in moe:$MOE dense:$DENSE; do IFS=: read tag m <<< "$x"
+for x in moe:$MOE dense:$DENSE; do IFS=: read tag m <<< "$x"; [[ " $TAGS " == *" $tag "* ]] || continue
   orig=$(sha256sum $m | cut -d' ' -f1); echo "== $tag $(basename $m) $(stat -c %s $m) bytes, sha256 ${orig:0:16}"
   t0=$(date +%s); $PY $PK pack $m $W/$tag.gqz --json $O/pack_$tag.json > $O/pack_$tag.log 2>&1; rc=$?
   echo "pack: exit $rc, $(( $(date +%s) - t0 )) s, $(stat -c %s $W/$tag.gqz) bytes ($(python3 -c "print(f'{100*$(stat -c %s $W/$tag.gqz)/$(stat -c %s $m):.2f}')") %)"
@@ -27,7 +27,7 @@ bench() { local name=$1 m=$2 ngl=$3; shift 3
   local wall=$(python3 -c "import time; print(round(time.time() - $t0, 1))"); kill $MEM
   echo "$name: exit $rc, wall $wall s, peak GPU memory $(sort -n $O/mem_$name.txt | tail -1) MiB, $(grep -o '"n_prompt": [0-9]*\|"samples_ts": \[[0-9., ]*\]' $O/bench_$name.jsonl | paste -sd' ')"; }
 for r in 1 2 3; do
-  for x in moe:$MOE:$NGL_MOE dense:$DENSE:$NGL_DENSE; do IFS=: read tag m ngl <<< "$x"
+  for x in moe:$MOE:$NGL_MOE dense:$DENSE:$NGL_DENSE; do IFS=: read tag m ngl <<< "$x"; [[ " $TAGS " == *" $tag "* ]] || continue
     bench ${tag}_gguf_ngl${ngl}_r$r $m $ngl X=0
     bench ${tag}_gqz_ngl${ngl}_r$r $W/$tag.gqz $ngl X=0
     for d in 0 1 2; do n=$((ngl + d)); bench ${tag}_live_ngl${n}_r$r $W/$tag.gqz $n LLAMA_GQZ_LIVE=1; done
