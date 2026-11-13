@@ -2833,3 +2833,28 @@ and the experts of the first N layers on the CPU (`-ncmoe`, which autotune does 
   DeepSeek-V2's compressed attention (MLA) no prediction on the types; the step finishes without a failed run.
 
 Estimate: 3-5 h of the desktop.
+
+Results MZ (2026-11-13, `results/autotune_split/desktop_mz1/`, section 90). autotune 61 min (MoE) and 142 min (dense).
+- MZ1: held (both exit 0; layer ladder on both).
+- MZ2: held (19 of 48; confirmed generation 4.07 tokens/s).
+- MZ3: held (8 of 27; 15.17 tokens/s).
+- MZ4: missed: the best `-ncmoe` (21) generated 13.0-13.3 tokens/s against 15.7-16.8 with autotune's `-ngl 8` (0.81x)
+  at depth 0, and 2.1-3.0 against 2.8-4.1 at depth 4096 (`depth_ref/`, measured after the run).
+- MZ5: held (time tuned / defaults 0.969 on the MoE, where the tuned settings were the defaults; 1.000 on the dense).
+- MZ6: held (tuned = defaults on both, KLD 0.015228 and 0.002462).
+- MZ7: missed on Qwen2.5-Coder-14B: q4_0-q4_0 suggested (KLD 0.008252, 1.678x f16 at depth 4096). The MoE step
+  finished without a failed run (held).
+
+## CE. Code tests of the two split models, baseline before re-encoding (2026-11-13, before the run)
+
+`results/code_eval/run_ce.sh` with autotune's settings (MoE `-ngl 8`, dense `-ngl 19`, no switch; f16 cache, since
+the KV types are suggestions): perplexity on Flask 3.1.0's `src/flask` (16 chunks of 2048 tokens, logits kept on the
+desktop for a later KLD), six fixed coding prompts, HumanEval (164 problems, greedy, EvalPlus-style instruction,
+`code_eval.py`) through llama-server.
+
+- CE1. Both complete: 164 HumanEval answers with no failed request, six prompt answers.
+- CE2. HumanEval pass@1: DeepSeek-Coder-V2-Lite-Instruct Q4_K_M 0.70-0.85; Qwen2.5-Coder-14B-Instruct Q4_K_M
+  0.80-0.92 (estimates; the models' published scores were not checked for this prediction).
+- CE3. Flask perplexity under 4 on both, and lower for the 14B dense model.
+
+Estimate: 4-6 h of the desktop.

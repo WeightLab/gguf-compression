@@ -3206,3 +3206,36 @@ Clear gains are now found the same way twice (gemma-2-2b-it's 1x4, about 10 % in
 A gain near the 2 % floor still flips: Qwen2.5-1.5B's PLAIN 1x4 measured +1.8 % against a needed 3.0 % in run 1
 (the default's processes 62.39, 67.54, 66.53) and +2.4 % then +2.0 % in run 2. Such a choice changes the speed by
 about 2 % either way; making it repeatable would need a margin on both sides of the floor or more processes.
+
+## 90. autotune on two models split between GPU and CPU (2026-11-12/13)
+
+At the author's request: autotune on models that do not fit the GTX 1050 Ti's 4 GB, as a baseline before
+re-encoding them. DeepSeek-Coder-V2-Lite-Instruct Q4_K_M (MoE, 16B, 2.4B active, 27 layers, 10.36 GB) and
+Qwen2.5-Coder-14B-Instruct Q4_K_M (dense, 48 layers, 8.99 GB), bartowski's files (ATTRIBUTION.md). Predictions MZ;
+script `results/autotune_split/run_mz.sh`; data `results/autotune_split/desktop_mz1/`; desktop (4 cores, 23 GiB in
+WSL); autotune as of repo d9c7824 with the CPU KLD and the KV step at depth 4096.
+
+Measured (`at_moe/report.md`, `at_dense/report.md`):
+
+| | MoE | dense |
+|---|---|---|
+| placement (layers on the GPU, ladder) | 8 of 27 (6-11 tried; 9+ slower) | 19 of 48 (20 spills: 2.86 after 5.01 tokens/s) |
+| generation at depth 0 / 4096 (tokens/s) | 15.17 / 3.64 | 4.07 / 1.30 |
+| prompt 512 at depth 0 / 4096 | 205.3 / 63.9 | 65.5 / 33.6 |
+| switches kept | none | none |
+| KLD against the CPU | 0.015228 | 0.002462 |
+| KV suggestion (rate at depth 4096 / f16, KLD) | q8_0-q8_0 (1.435, 0.007012) | q4_0-q4_0 (1.678, 0.008252) |
+| autotune's time | 61 min | 142 min |
+
+- No switch survived: on the dense file PLAIN 1x4 measured +24 % in the first look (3.72 -> 4.62 tokens/s) and +0.2 %
+  in the second; its processes run at about 3.7 or about 4.6 tokens/s whatever the setting, so the first look
+  compared modes, and the second look caught it. FA's PB_MAX on the MoE (+2.2 %) also fell in the second look.
+- With part of the model on the CPU, quantized KV caches generate faster at depth than f16 (1.2-1.7x at 4096), unlike
+  the fully offloaded runs of sections 86-88. On Qwen2.5-Coder-14B even q4_0 K stays under KLD 0.01, unlike
+  Qwen2.5-1.5B (5.9-6.3, sections 85-86).
+- The MoE's cache sizes are overstated: the estimate counts 16 heads of 192 + 128 values, while DeepSeek-V2 keeps a
+  compressed latent per token (MLA); its ratios between types hold only roughly.
+- MoE placement by experts (`-ngl 99 -ncmoe N`, not tried by autotune) was slower here: best 13.0-13.3 tokens/s
+  (N 21) against 15.7-16.8 with `-ngl 8` at depth 0, and 2.1-3.0 against 2.8-4.1 at depth 4096 (`depth_ref/`).
+- The MoE's generation falls from 15.2 to 3.6 tokens/s between depth 0 and 4096, also with all attention on the GPU
+  (`-ncmoe`); not located.

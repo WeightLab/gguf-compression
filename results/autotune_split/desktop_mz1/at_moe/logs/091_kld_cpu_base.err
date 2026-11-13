@@ -1,0 +1,16 @@
+0.00.057.608 E ggml_cuda_init: failed to initialize CUDA: no CUDA-capable device is detected
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.422.187 W load: control-looking token: 100004 '<｜fim▁end｜>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.422.219 W load: control-looking token: 100003 '<｜fim▁begin｜>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.436.248 W load: control-looking token: 100002 '<｜fim▁hole｜>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.09.504.235 W llama_context: setting new yarn_attn_factor = 1.0000 (mscale == 0.7, mscale_all_dim = 0.7)
+0.09.573.250 I cmn          init: llama threadpool init, n_threads = 4
+0.22.518.981 I 
+0.22.712.855 I system_info: n_threads = 4 (n_threads_batch = 4) / 4 | CUDA : ARCHS = 610 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,q8_0-q4_0,f16-f16,bf16-bf16 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.22.712.978 I perplexity: saving all logits to ~/compression/gqz_live/mz1/at_moe/base.kld
+0.22.713.003 I perplexity: tokenizing the input ..
+0.22.761.715 I perplexity: tokenization took 48.702 ms
+0.22.761.795 I perplexity: calculating perplexity over 1 chunks, n_ctx=256, batch_size=1, n_seq=1
+0.55.831.090 I perplexity: 33.05 seconds per pass - ETA 0.55.862.980 I Final estimate: PPL = 16.5635 +/- 4.28023

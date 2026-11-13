@@ -1,0 +1,68 @@
+2026-11-12T20:59:20Z repo commit 208bd60; libggml-cuda f6a352784bb8d893; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB, 1923 MHz; host 4 cores, 23 GiB
+603bd3f8a0281d16 DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf 10364416768 bytes
+2946d28c9e1bb2bc Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf 8988111072 bytes
+== autotune moe 20:59:36
+autotune moe: exit 0, 3674 s
+- placement tried (layers, pinned): 6/0: 14.62, 6/1: 16.15, 7/0: 11.37, 7/1: 16.92, 8/0: 16.61, 8/1: 17.08, 9/0: 16.86, 9/1: 15.52, 10/0: 12.62, 10/1: 12.03, 11/0: 10.92, 11/1: 10.70
+- placement: -ngl 8 {}
+- LLAMA_MMVQ_PLAIN (tg): -: 16.43/16.65/16.87, 1x4: 16.49/17.04/16.92, 1x2: 17.02/16.53/14.50, 2x2: 16.54/17.01/16.84, 4x1: 14.48/16.14/14.92 (per process; noise 1.3%, gain needed 2.7%) -> -
+- LLAMA_MMVQ_FUSED (tg): -: 16.56/15.99/15.69, 1x2: 16.73/15.79/16.26, 1x1: 15.79/16.66/16.79, 2x1: 16.72/16.78/16.57, 4x1: 16.42/15.96/15.02 (per process; noise 3.4%, gain needed 6.9%) -> -
+- GQZ_FA_SCAN_MIN (pp): -: 205.23/204.75/204.08, 256: 205.16/204.09/205.02, 1024: 204.39/206.41/203.77 (per process; noise 0.2%, gain needed 2.0%) -> -
+- GQZ_FA_STRIDE (pp): -: 204.56/205.44/205.57, 128: 206.27/203.79/203.77, 256: 204.47/204.82/204.94 (per process; noise 0.1%, gain needed 2.0%) -> -
+- GQZ_FA_PB_MAX (pp): -: 198.64/200.53/201.41, -1: 205.07/204.54/204.82, 2: 205.86/204.92/200.00 (per process; noise 0.4%, gain needed 2.0%) -> 2; again -: 204.16/198.82/203.26, 2: 203.61/204.27/203.53 (gain needed 2.0%) -> -
+| test | defaults (tokens/s, best process's median) | tuned | time tuned / defaults |
+|---|---|---|---|
+| pp at depth 0 | 205.26 | 191.92 | 1.070 |
+| pp at depth 4096 | 63.91 | 64.16 | 0.996 |
+| tg at depth 0 | 15.17 | 15.65 | 0.969 |
+| tg at depth 4096 | 3.64 | 3.60 | 1.012 |
+
+Suggested: `-ctk q8_0 -ctv q8_0`: cache 286.9 MiB against 540.0, KLD 0.007012, rate at depth 4096 1.435 of f16's.
+## Alerts
+
+- default pp at depth 0: samples spread 11% (183.78-205.29 tokens/s)
+- default tg at depth 0: samples spread 48% (10.66-16.49 tokens/s)
+- default pp at depth 4096: samples spread 31% (44.12-64.05 tokens/s)
+- tuned pp at depth 0: samples spread 64% (81.53-204.45 tokens/s)
+- tuned tg at depth 0: samples spread 54% (8.95-16.41 tokens/s)
+- tuned pp at depth 4096: samples spread 32% (43.92-64.47 tokens/s)
+== autotune dense 22:00:50
+autotune dense: exit 0, 8513 s
+- placement tried (layers, pinned): 16/0: 3.64, 16/1: 3.81, 17/0: 4.82, 17/1: 4.77, 18/0: 4.91, 18/1: 3.68, 19/0: 4.66, 19/1: 5.01, 20/0: 3.17, 20/1: 2.86, 21/0: 3.19
+- placement: -ngl 19 {}
+- LLAMA_MMVQ_PLAIN (tg): -: 3.61/3.72/3.72, 1x4: 4.50/4.44/4.62, 1x2: 3.73/4.62/4.62, 2x2: 4.52/4.49/3.70, 4x1: 4.59/4.54/4.60 (per process; noise 0.1%, gain needed 2.0%) -> 1x4; again -: 4.51/4.62/3.68, 1x4: 3.80/4.63/4.62 (gain needed 4.8%) -> -
+- LLAMA_MMVQ_FUSED (tg): -: 4.65/4.95/4.93, 1x2: 3.77/4.61/4.96, 1x1: 4.91/4.81/4.80, 2x1: 4.60/3.90/4.94, 4x1: 3.86/4.83/4.89 (per process; noise 0.5%, gain needed 2.0%) -> -
+- GQZ_FA_SCAN_MIN (pp): -: 65.35/65.15/65.22, 256: 65.32/65.16/65.17, 1024: 64.32/63.33/63.38 (per process; noise 0.2%, gain needed 2.0%) -> -
+- GQZ_FA_STRIDE (pp): -: 65.13/65.15/65.11, 128: 64.98/64.96/64.98, 256: 64.83/64.34/64.30 (per process; noise 0.0%, gain needed 2.0%) -> -
+- GQZ_FA_PB_MAX (pp): -: 65.06/65.03/65.03, -1: 64.87/64.77/64.75, 2: 64.43/64.57/64.82 (per process; noise 0.0%, gain needed 2.0%) -> -
+| test | defaults (tokens/s, best process's median) | tuned | time tuned / defaults |
+|---|---|---|---|
+| pp at depth 0 | 65.46 | 67.28 | 0.973 |
+| pp at depth 4096 | 33.60 | 33.76 | 0.995 |
+| tg at depth 0 | 4.07 | 4.07 | 1.000 |
+| tg at depth 4096 | 1.30 | 1.30 | 1.000 |
+
+Suggested: `-ctk q4_0 -ctv q4_0`: cache 108.0 MiB against 384.0, KLD 0.008252, rate at depth 4096 1.678 of f16's.
+## Alerts
+
+- speed falls at 20 GPU layers (pinned 1): 2.86 after 5.01 tokens/s, memory spilled
+- default pp at depth 0: samples spread 32% (44.73-65.46 tokens/s)
+- default tg at depth 0: samples spread 13% (4.00-4.55 tokens/s)
+- default pp at depth 4096: samples spread 26% (26.77-33.86 tokens/s)
+- tuned pp at depth 0: samples spread 35% (44.90-67.44 tokens/s)
+- tuned tg at depth 0: samples spread 16% (3.94-4.60 tokens/s)
+- tuned pp at depth 4096: samples spread 20% (27.08-33.85 tokens/s)
+== MoE reference: autotune's -ngl 8 () against -ngl 99 -ncmoe N 00:22:44
+ref -ngl 8 r1: exit 0, "samples_ts": [ 16.1726, 8.68655, 16.836 ]
+ref -ngl 99 -ncmoe 27 r1: exit 0, "samples_ts": [ 10.9145, 11.6303, 11.7869 ]
+ref -ngl 99 -ncmoe 25 r1: exit 0, "samples_ts": [ 12.3424, 6.92229, 11.1154 ]
+ref -ngl 99 -ncmoe 23 r1: exit 0, "samples_ts": [ 12.4858, 12.5367, 12.6154 ]
+ref -ngl 99 -ncmoe 21 r1: exit 0, "samples_ts": [ 13.0453, 7.57858, 13.1192 ]
+ref -ngl 99 -ncmoe 19 r1: exit 0, "samples_ts": [ 8.76385, 8.77978, 5.91607 ]
+ref -ngl 8 r2: exit 0, "samples_ts": [ 16.343, 15.6579, 15.7284 ]
+ref -ngl 99 -ncmoe 27 r2: exit 0, "samples_ts": [ 11.3196, 8.6417, 6.81135 ]
+ref -ngl 99 -ncmoe 25 r2: exit 0, "samples_ts": [ 11.9548, 12.0358, 12.0121 ]
+ref -ngl 99 -ncmoe 23 r2: exit 0, "samples_ts": [ 12.4777, 12.5684, 7.15001 ]
+ref -ngl 99 -ncmoe 21 r2: exit 0, "samples_ts": [ 13.1957, 13.1755, 13.2872 ]
+ref -ngl 99 -ncmoe 19 r2: exit 0, "samples_ts": [ 8.78107, 5.86602, 8.78297 ]
+MZ_DONE
