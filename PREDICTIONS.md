@@ -2866,3 +2866,23 @@ Results CE (2026-11-13, `results/code_eval/desktop_ce1/`, section 91). About 6.5
   (NameError on all 164); with the line dropped (`code_eval.py rescore` on the stored answers) 149/164 (0.909).
   The fix leaves the MoE's score unchanged (134).
 - CE3: held (Flask perplexity 2.2475 MoE, 2.0074 dense).
+
+## GZ. The two split models in our lossless container, and their speed (2026-11-13, before the run)
+
+The author chose option 1 of three (2026-11-13): code the two Q4_K_M files of sections 90-91 losslessly (GQZ2,
+`gguf_pack.py`; Q5_0 is not a GQZ2 type and stays raw) and look at speeds. `results/autotune_split/run_gz.sh` on
+the desktop: pack, unpack in Python and with `llama-gqz-unpack`, compare sha256; then three rounds, alternated, of
+`llama-bench -p 512 -n 32 -r 3` for the `.gguf`, the `.gqz` decoded at load, and the `.gqz` with
+`LLAMA_GQZ_LIVE=1` at autotune's `-ngl` (MoE 8, dense 19) and one and two layers more; peak GPU memory from
+nvidia-smi.
+
+- GZ1. Both unpacks give the original file byte for byte, for both models.
+- GZ2. Container / file: dense 95-97 %, MoE 95-98 % (Q4_K 96.04 % and Q8_0 93.29 % at B=256 in section 5's files;
+  Q5_0 raw).
+- GZ3. The `.gqz` decoded at load runs within 3 % of the `.gguf` (same tensors once loaded).
+- GZ4. With `LLAMA_GQZ_LIVE=1` at the same `-ngl`, generation is at least 2x slower than the `.gguf` (every GPU layer
+  decoded for every token; section 31: GQZ2 per layer 6.96x at batch 1 on a BF16 model fully on the GPU).
+- GZ5. LIVE saves at most 5 % of the GPU layers' bytes in GPU memory, and no LIVE configuration (`-ngl` +0 to +2)
+  generates faster than the `.gguf` at autotune's `-ngl`.
+
+Estimate: 2-4 h of the desktop (packing in Python about 1 h per file).
