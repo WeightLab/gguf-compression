@@ -45,7 +45,7 @@ for i in $(seq 1 20); do "${S[@]}" true 2> /dev/null && break; sleep 15; done
 tar czf - -C $BUNDLE_DIR . | "${S[@]}" "mkdir -p /workspace/bundle && tar xzf - -C /workspace/bundle && ls /workspace/bundle" >> $L 2>&1 || { log "upload failed"; exit 4; }
 # -n, setsid and a timeout: on 2026-11-08 a plain "nohup ... &" over ssh kept the session open and blocked the watch
 timeout 60 ssh -n "${S[@]:1}" "cd /workspace && MAXH=$MAXH setsid nohup bash bundle/pod_run.sh > /workspace/pod_run.out 2>&1 < /dev/null & disown; echo started" >> $L 2>&1
-timeout 60 ssh -n "${S[@]:1}" "pgrep -f pod_run.sh > /dev/null" || { log "pod_run.sh not running"; exit 5; }
+timeout 60 ssh -n "${S[@]:1}" "pgrep -f \"[p]od_run[.]sh\" > /dev/null" || { log "pod_run.sh not running"; exit 5; }
 log "started pod_run.sh"; note "Pod $NAME ($GPU) en marxa, màxim $MAXH h"
 trap - EXIT  # from here watch_pod.sh fetches and deletes
 exec bash "$(dirname "$0")/watch_pod.sh" $ID $IP $PORT $OUT $T0 $MAXH

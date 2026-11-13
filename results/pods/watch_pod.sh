@@ -1,4 +1,6 @@
 #!/bin/bash
+# pgrep pattern [p]od_run[.]sh: a bare pod_run.sh matched the remote shell running the check, so a stopped script read
+# as up and the 2026-11-13 session QC pod idled 47 min until the stall rule.
 # Watch a running pod to its end, then fetch its results and delete it. Used by pod_session.sh, and on its own to take
 # over a pod whose session stopped. Ends at ALL_DONE in run.log, when pod_run.sh stops, at T0 + MAXH h + 15 min, when
 # nothing in /workspace/out (run.log, build logs) has grown for STALL_MIN minutes (a slow build once looked stalled), or when the account balance falls under FLOOR dollars.
@@ -16,7 +18,7 @@ log "watching $ID ($IP:$PORT), started $(date -u -d @$T0 +%T), max $MAXH h"
 last=0; still=0; why=""
 while true; do
   el=$(( $(date +%s) - T0 ))
-  st=$(timeout 60 "${S[@]}" "s=\$(du -sb /workspace/out 2>/dev/null | cut -f1); d=\$(grep -c ALL_DONE /workspace/out/run.log 2>/dev/null); pgrep -f pod_run.sh > /dev/null && u=up || u=down; echo \${s:-0} \${d:-0} \$u" 2>/dev/null | tr '\n' ' ')
+  st=$(timeout 60 "${S[@]}" "s=\$(du -sb /workspace/out 2>/dev/null | cut -f1); d=\$(grep -c ALL_DONE /workspace/out/run.log 2>/dev/null); pgrep -f \"[p]od_run[.]sh\" > /dev/null && u=up || u=down; echo \${s:-0} \${d:-0} \$u" 2>/dev/null | tr '\n' ' ')
   b=$(bal)
   log "t=${el}s size/done/state: $st balance \$$b"
   read -r cur done state <<< "$st"
