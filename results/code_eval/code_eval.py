@@ -8,7 +8,7 @@ run is repeatable on one build and machine. HumanEval (openai/human-eval, MIT): 
 script in a markdown block (EvalPlus's wording for instruction models); the first ```python block (else the first
 ``` block, else the whole answer) is the code; if it does not define the entry point, the problem's prompt is put
 before it. Each program (code + the problem's test + `check(entry_point)`) runs in its own `python3 -I` process in a
-temporary directory, with a 15 s wall limit, 10 s CPU and 2 GiB of address space; passed = exit 0. The code is the
+temporary directory, stdin empty, with a 15 s wall limit, 10 s CPU and 2 GiB of address space; passed = exit 0. The code is the
 model's: it runs with the user's rights, limited only as above.
 
 Output: `samples.jsonl` (one line per problem: answer, code, passed, error tail, tokens, seconds) and `summary.json`;
@@ -137,6 +137,7 @@ def run_program(program: str, wall: int = 15) -> tuple[bool, str]:
                 check=False,
                 cwd=d,
                 capture_output=True,
+                stdin=subprocess.DEVNULL,  # input() gets EOF, not the caller's terminal or pipe (until 2026-11-13)
                 text=True,
                 timeout=wall,
                 preexec_fn=_limits,

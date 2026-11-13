@@ -5,6 +5,7 @@ Mutants (each run by hand with PYTHONDONTWRITEBYTECODE=1, each fails a test here
 - extract_code never putting the prompt before code without the entry point: test_extract_signature_missing fails.
 - extract_code without dropping a lone language line: test_extract_language_on_its_own_line fails.
 - run_program without its wall limit (timeout=None): test_check_timeout fails (the program sleeps 60 s).
+- run_program without stdin=DEVNULL (2026-11-13): test_check_stdin_empty fails (input() waits for the open pipe).
 """
 
 from __future__ import annotations
@@ -63,3 +64,20 @@ def test_check_timeout():
         PROBLEM, "import time\ndef add(a, b):\n    time.sleep(60)\n    return a + b\n"
     )
     assert not ok and time.time() - t0 < 30
+
+
+def test_check_stdin_empty():
+    """A program that reads stdin gets EOF at once, even when the caller's stdin is a pipe that stays open."""
+    import os
+
+    r, w = os.pipe()
+    saved = os.dup(0)
+    os.dup2(r, 0)
+    try:
+        t0 = time.time()
+        ok, err = ce.run_program("input()\n", wall=5)
+    finally:
+        os.dup2(saved, 0)
+        for fd in (saved, r, w):
+            os.close(fd)
+    assert not ok and "EOFError" in err and time.time() - t0 < 4
