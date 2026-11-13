@@ -2898,3 +2898,23 @@ containers at B=256). The prediction is unchanged.
   missed on the MoE (generation 15.91 against 17.04, 0.93; prompt 204.3 against 202.1).
 - GZ4: held (dense 0.49 against 4.39 tokens/s, 9x slower; MoE 0.93 against 17.04, 18x slower).
 - GZ5: held (no LIVE run faster; one and two layers more were slower still; peak GPU memory not lower).
+
+## QT. The re-quantized 14B dense model through autotune and the code tests (2026-11-13, before the run)
+
+The author's plan (2026-11-13): after re-quantizing, run autotune and the same code tests as CE, and compare. Two files
+of Qwen2.5-Coder-14B-Instruct from mixed-precision-quantization (sessions QC and QD, its RESULTS.md): the tuned
+Q4_K_M-C3 (same size and layout as bartowski's file; KLD against BF16 0.78-0.88 of our untuned file's, 0.77-0.85 of
+bartowski's) and the QD eqtime arm (layers 24-47 partly at Q5_K, output Q6_K; 9,019,609,408 bytes; planned for
+`-ngl 17`; KLD against Q8_0 0.72-0.81 of our untuned Q4_K_M-C3's at 0.993 its speed). `results/requant/run_qt.sh`:
+autotune as MZ (`--kv-depth 4096`), then `run_ce.sh` with its settings and `KLD=1` against bartowski's Flask logits
+(section 91), same build (libggml-cuda f6a352784bb8d893). Baseline: section 91 (dense: Flask PPL 2.0074, HumanEval
+149/164) and section 90 (`-ngl 19`, tg 4.07 t/s).
+
+- QT1. autotune places the tuned file at `-ngl 18-19` (bartowski's: 19; same tensor sizes) and the eqtime arm at
+  `-ngl 16-18`.
+- QT2. Flask perplexity 0.98-1.00 of bartowski's file's (2.0074) for both.
+- QT3. HumanEval 145-153 of 164 for both (149 +/- 4: one greedy run per file, a few problems move with any change of
+  weights).
+- QT4. autotune's generation speed for each file within 0.95-1.05 of bartowski's at its own choice (4.07 t/s).
+
+Estimate: 12-14 h of the desktop (two autotune runs of about 2.4 h, two code-test runs of about 4 h).
