@@ -2890,6 +2890,8 @@ Estimate: 2-4 h of the desktop (packing in Python about 1 h per file).
 Results GZ (2026-11-13, `results/autotune_split/desktop_gz1/`, section 92). The first run packed only the dense
 file: `gguf_read.py` did not know Q5_0 and the MoE's pack stopped (fixed in d783b97, test and mutant); the MoE was
 packed and timed in a second run (`moe_run2/`). Its `.gguf` was timed in both runs (six rounds).
+*Note 2026-11-13:* GZ2 cites "section 5's files" for 96.04 % and 93.29 %; those values are section 10's (Llama-3.2-1B
+containers at B=256). The prediction is unchanged.
 - GZ1: held (Python and llama-gqz-unpack restore both files byte for byte).
 - GZ2: missed on the dense file (98.11 %, over 97 %); held on the MoE (97.92 %).
 - GZ3: held on the dense file (generation, best process 4.38 against 4.39 tokens/s; prompt 65.8 against 62.3);

@@ -3289,7 +3289,7 @@ six); tokens/s, best round's median (all rounds in `run_gz.log`):
 | same, one layer more | 39.7 | 0.44 | 87.1 | 0.52 |
 | same, two layers more | 39.9 | 0.39 | 82.6 | 0.44 |
 
-- **Lossless coding saves 2 % of these files.** The container's 96-97 % on earlier Q4_K files (section 5) is not
+- **Lossless coding saves 2 % of these files.** The container's 96-97 % on earlier Q4_K files (section 10) is not
   reached here: bartowski's Q4_K_M has Q6_K in a quarter of the dense model and raw Q5_0 in a sixth of the MoE.
 - **Decoded at load, the coded file runs as the plain one** (dense equal; MoE generation 0.93 in its best round, the
   other rounds of both files overlap). Peak GPU memory while the coded file runs is 3,937-3,955 MiB against
