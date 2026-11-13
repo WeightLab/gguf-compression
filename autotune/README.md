@@ -20,7 +20,9 @@ What it does, in order:
    depth 0 and 4,096 (when the model's context allows), compared by the best process's median. The chosen settings are
    kept only if some test gains 2% and none loses more than 2%; otherwise the defaults are kept and an alert says why.
 5. Checks:
-   - coded files: `LLAMA_IDX8_CHECK` with the chosen settings (every weight on the GPU against the decoder);
+   - coded files: `LLAMA_IDX8_CHECK` with the chosen settings (every weight on the GPU against the decoder; the x3
+     decoder's and the x3 product's lines, `X3_DECODE_CHECK` and `X3_COLS_CHECK`, count too, and a check that found
+     no device memory raises an alert);
    - KLD against a CPU reference of the plain file (`CUDA_VISIBLE_DEVICES=`, `-ngl 0`, batches of 1), defaults and chosen;
    - generated tokens, plain against coded.
 6. KV cache types (`KV_TYPES`: f16, q8_0-q8_0, q8_0-q4_0, q4_0-q4_0 for K-V), on the plain file with the chosen
@@ -60,7 +62,13 @@ python3 autotune/autotune.py --bin BUILD/bin --model M-bf16.gguf --coded M-idx8.
 - `--kld-ctx`: tokens of the KLD (256 by default).
 - `--no-kv`: skips the KV cache types; `--kv-only`: placement and KV cache types of the plain file, nothing else.
 
-Python 3 standard library only. `test_autotune.py` checks the choice rules with a fake `llama-bench` (no GPU).
+Python 3 standard library only. `test_autotune.py` checks the choice rules with a fake `llama-bench` (no GPU); it runs
+under pytest or as a script.
+
+*Note 2026-11-13:* until this date the GPU check counted only `IDX8_CHECK` lines, so wrong weights reported by
+`X3_DECODE_CHECK` or `X3_COLS_CHECK` would not have raised an alert; the 18 committed `*check_idx8.err` logs have
+no such lines (no x3 file went through autotune), so no reported check changes. The KV step also ran the f16
+perplexity twice (the second only wrote the base again); it runs once now.
 
 ## What it cannot do
 

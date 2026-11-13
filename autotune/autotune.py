@@ -6,7 +6,7 @@ Every setting tried is an environment switch the patch already reads (see KNOBS)
 2. placement: layers on the GPU (and pinned host memory or not) when the model does not fit, plain and coded;
 3. switches: one at a time from the defaults, each in ROUNDS processes (best process counts), kept above the noise;
 4. confirmation: defaults against the chosen settings, rounds alternated, at depth 0 and 4,096 when the context allows;
-5. checks: idx8 weights on the GPU (coded files), KLD against a CPU reference, generated tokens;
+5. checks: idx8 weights on the GPU (coded files; the x3 decoder and product too), KLD against a CPU reference, generated tokens;
 6. KV cache types (KV_TYPES, plain file): speed at depth, KLD against the f16 cache, cache size; suggested, never applied;
 7. report.md (what was chosen and every alert), best_plain.env and best_coded.env, runs.jsonl (every run, raw samples).
 
@@ -19,6 +19,7 @@ wrong weights, a KLD worse than the defaults', wide spreads, or no gain at all. 
 import argparse
 import json
 import os
+import re
 import shutil
 import statistics as st
 import struct
@@ -504,6 +505,20 @@ def kld(r, a, model, env, base, ngl, tag):
     return None
 
 
+# the patch's check lines (gqz_stream.patch: fused_check, x3_cols_check, the OpenCL check), each "...: N weights, K wrong"
+CHECK_LINE = re.compile(r"(?<![A-Za-z0-9_])(IDX8|X3_DECODE|X3_COLS)_CHECK ")
+
+
+def check_counts(err):
+    """(checks run, wrong weights, checks that could not run) from the stderr of a LLAMA_IDX8_CHECK run. The x3
+    decoder's (X3_DECODE_CHECK) and the x3 product's (X3_COLS_CHECK) lines count too; until 2026-11-13 only IDX8_CHECK
+    lines did, so wrong weights from those two were not seen."""
+    lines = [x for x in err.splitlines() if CHECK_LINE.search(x)]
+    nomem = sum("no device memory" in x for x in lines)
+    wrong = sum(int(x.split(" wrong")[0].split()[-1]) for x in lines if " wrong" in x)
+    return len(lines) - nomem, wrong, nomem
+
+
 def gpu_check(r, a, coded, env, ngl):
     cmd = [
         str(Path(a.bin) / "llama-gqz-prof"),
@@ -520,9 +535,7 @@ def gpu_check(r, a, coded, env, ngl):
     _rc, _out, err = r.run(
         "check_idx8", cmd, {**env, "LLAMA_IDX8_CHECK": "1"}, timeout=6 * 3600
     )
-    lines = [x for x in err.splitlines() if "IDX8_CHECK" in x]
-    wrong = sum(int(x.split(" wrong")[0].split()[-1]) for x in lines if " wrong" in x)
-    return len(lines), wrong
+    return check_counts(err)
 
 
 def tokens(r, a, model, env, ngl, tag):
@@ -568,7 +581,7 @@ def kv_choose(rows, tol=MIN_GAIN, kld_max=KV_KLD_MAX):
 
 def kv_cache(r, a, model, f, args, env):
     """KV cache types on the plain file: generation at depth 0 and kv_depth, KLD against the f16 cache on the GPU, the
-    cache's size as llama.cpp reports it. Returns the report lines; suggestions only, nothing applied."""
+    cache's size estimated from the header (kv_mib). Returns the report lines; suggestions only, nothing applied."""
     depth = min(a.kv_depth, max(0, (f["n_ctx_train"] or a.kv_depth) - 128))
     pp = Path(a.bin) / "llama-perplexity"
     common = [
@@ -608,27 +621,30 @@ def kv_cache(r, a, model, f, args, env):
             "top": None,
             "mib": None,
         }
-        cmd = [
-            str(pp),
-            "-m",
-            str(model),
-            *common,
-            "-ctk",
-            k,
-            "-ctv",
-            v,
-            "--kl-divergence-base",
-            str(base),
-        ]
+        err = ""
+        # f16 is the base (kv_kld_base); until 2026-11-13 it ran a second time here, without --kl-divergence, which
+        # only wrote the base file again
         if (k, v) != ("f16", "f16"):
-            cmd.append("--kl-divergence")
-        _rc, out, err = r.run(f"kv_kld_{k}_{v}", cmd, env)
-        for line in (out + err).splitlines():
-            s = line.strip()
-            if s.startswith("Mean    KLD:") and (k, v) != ("f16", "f16"):
-                row["kld"] = float(s.split()[2])
-            elif s.startswith("Same top p:"):
-                row["top"] = float(s.split()[3])
+            cmd = [
+                str(pp),
+                "-m",
+                str(model),
+                *common,
+                "-ctk",
+                k,
+                "-ctv",
+                v,
+                "--kl-divergence-base",
+                str(base),
+                "--kl-divergence",
+            ]
+            _rc, out, err = r.run(f"kv_kld_{k}_{v}", cmd, env)
+            for line in (out + err).splitlines():
+                s = line.strip()
+                if s.startswith("Mean    KLD:"):
+                    row["kld"] = float(s.split()[2])
+                elif s.startswith("Same top p:"):
+                    row["top"] = float(s.split()[3])
         row["mib"] = kv_mib(f, k, v, a.kv_ctx)
         if not row["compiled"] or FA_FALLBACK in err:
             row["compiled"] = False
@@ -795,16 +811,12 @@ def main():
             )
             tuned = env
         if a.ref_bin and not coded:
-            ref = (
-                r.bench(
-                    f"reference_{kind}",
-                    path,
-                    {},
-                    [*args, "-p", "512", "-n", "128"],
-                    bin_dir=a.ref_bin,
-                )
-                if not coded
-                else {}
+            ref = r.bench(
+                f"reference_{kind}",
+                path,
+                {},
+                [*args, "-p", "512", "-n", "128"],
+                bin_dir=a.ref_bin,
             )
             report.append(
                 f"\nReference llama.cpp: pp512 {med(ref.get(('pp', 0), [])):.2f}, tg128 {med(ref.get(('tg', 0), [])):.2f} tokens/s"
@@ -812,13 +824,14 @@ def main():
                 else "\nReference llama.cpp: failed"
             )
         if coded:
-            n_t, wrong = gpu_check(r, a, path, tuned, args)
+            n_t, wrong, nomem = gpu_check(r, a, path, tuned, args)
             report.append(
-                f"\nGPU check (LLAMA_IDX8_CHECK, tuned settings): {n_t} tensors, {wrong} wrong"
+                f"\nGPU check (LLAMA_IDX8_CHECK, tuned settings): {n_t} checks (IDX8, X3_DECODE, X3_COLS lines), "
+                f"{wrong} wrong, {nomem} not run (no device memory)"
             )
-            if wrong or not n_t:
+            if wrong or not n_t or nomem:
                 r.alerts.append(
-                    f"coded: {wrong} wrong weights in {n_t} checked tensors"
+                    f"coded: {wrong} wrong weights in {n_t} checks, {nomem} checks not run"
                 )
         report.append("")
         if not coded and not a.no_kv:
