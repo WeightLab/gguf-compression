@@ -3263,3 +3263,39 @@ Harness error, kept: the dense model first scored 0/164. It opens code blocks as
 and the extraction kept that line as code (NameError in all 164). `extract_code` now drops a first line that is only
 a language name (test and mutant in `test_code_eval.py`); `code_eval.py rescore` scored the stored answers again
 (`summary_rescored.json`), on the controlling machine, not the desktop. The MoE's score did not change (134).
+
+## 92. The two split models in the lossless container (2026-11-13)
+
+The author chose to code the two Q4_K_M files of sections 90-91 losslessly with our container (GQZ2, `gguf_pack.py`)
+and look at speeds. Predictions GZ; script `results/autotune_split/run_gz.sh`; data
+`results/autotune_split/desktop_gz1/` (dense) and `moe_run2/` (MoE); desktop, our build. Q5_0 is not a GQZ2 type
+and stays raw; `gguf_read.py` first stopped on it (fixed: it now knows the sizes of Q4_1, Q5_0, Q5_1, Q2_K and Q3_K;
+test and mutant in `test_gguf_pack.py`).
+
+| | dense (Qwen2.5-Coder-14B) | MoE (DeepSeek-Coder-V2-Lite) |
+|---|---|---|
+| `.gqz` / `.gguf` bytes | 8,818,392,250 / 8,988,111,072 (98.11 %) | 10,149,315,611 / 10,364,416,768 (97.92 %) |
+| restored byte for byte (Python; llama-gqz-unpack) | yes; yes | yes; yes |
+| pack, Python unpack, C++ unpack (s) | 2,157, 1,882, 265 | 1,885, 770, 237 |
+
+`llama-bench -p 512 -n 32 -r 3 -fa 1` at autotune's `-ngl` (dense 19, MoE 8), three rounds alternated (MoE `.gguf`
+six); tokens/s, best round's median (all rounds in `run_gz.log`):
+
+| | dense prompt | dense generation | MoE prompt | MoE generation |
+|---|---|---|---|---|
+| `.gguf` | 62.3 | 4.39 | 202.1 | 17.04 |
+| `.gqz`, decoded at load | 65.8 | 4.38 | 204.3 | 15.91 |
+| `.gqz`, `LLAMA_GQZ_LIVE=1`, same `-ngl` | 39.9 | 0.49 | 98.0 | 0.93 |
+| same, one layer more | 39.7 | 0.44 | 87.1 | 0.52 |
+| same, two layers more | 39.9 | 0.39 | 82.6 | 0.44 |
+
+- **Lossless coding saves 2 % of these files.** The container's 96-97 % on earlier Q4_K files (section 5) is not
+  reached here: bartowski's Q4_K_M has Q6_K in a quarter of the dense model and raw Q5_0 in a sixth of the MoE.
+- **Decoded at load, the coded file runs as the plain one** (dense equal; MoE generation 0.93 in its best round, the
+  other rounds of both files overlap). Peak GPU memory while the coded file runs is 3,937-3,955 MiB against
+  3,495-3,876 MiB for the `.gguf` (nvidia-smi every 0.5 s), close to the 4,096 MiB of the card; whether the GPU
+  decode at load leaves memory allocated was not checked.
+- **Kept coded in VRAM, generation is 9x (dense) and 18x (MoE) slower**: every GPU layer is decoded for every token
+  (section 31's 6.96x was a BF16 model fully on the GPU). It saves no memory that nvidia-smi shows, and one or two
+  layers more on the GPU make it slower still. On these files the lossless path gives nothing at run time; its gain is
+  2 % of disk.

@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "~/compression/gqz_live/gz_src/gguf_pack.py", line 561, in <module>
+    main()
+  File "~/compression/gqz_live/gz_src/gguf_pack.py", line 555, in main
+    pack(a.src, a.dst, a.block, a.json)
+  File "~/compression/gqz_live/gz_src/gguf_pack.py", line 462, in pack
+    g = gguf_read.read(src)
+        ^^^^^^^^^^^^^^^^^^^
+  File "~/compression/gqz_live/gz_src/gguf_read.py", line 61, in read
+    return _read(Reader(f))
+           ^^^^^^^^^^^^^^^^
+  File "~/compression/gqz_live/gz_src/gguf_read.py", line 86, in _read
+    raise ValueError(f"{t['name']}: ggml type {t['type']} not handled here")
+ValueError: blk.3.ffn_down_exps.weight: ggml type 6 not handled here

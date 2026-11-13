@@ -1,0 +1,47 @@
+2026-11-13T08:40:09Z repo commit 632cd7c; libggml-cuda f6a352784bb8d893; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB; python Python 3.12.3
+== moe DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf 10364416768 bytes, sha256 603bd3f8a0281d16
+stat: cannot statx '~/compression/gqz_live/gz_work/moe.gqz': No such file or directory
+stat: cannot statx '~/compression/gqz_live/gz_work/moe.gqz': No such file or directory
+  File "<string>", line 1
+    print(f'{100*/10364416768:.2f}')
+                ^
+SyntaxError: f-string: expecting '=', or '!', or ':', or '}'
+pack: exit 1, 0 s,  bytes ( %)
+sha256sum: ~/compression/gqz_live/gz_work/moe.py.gguf: No such file or directory
+python unpack: exit 1, 0 s, DIFFERENT
+llama-gqz-unpack: exit 1, 0 s, DIFFERENT e3b0c44298fc1c14
+== dense Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf 8988111072 bytes, sha256 2946d28c9e1bb2bc
+pack: exit 0, 2157 s, 8818392250 bytes (98.11 %)
+python unpack: exit 0, 1882 s, EQUAL
+llama-gqz-unpack: exit 0, 265 s, EQUAL
+moe_gguf_ngl8_r1: exit 0, wall 158.1 s, peak GPU memory 3480 MiB, "n_prompt": 512 "samples_ts": [ 199.383, 129.227, 197.73 ] "n_prompt": 0 "samples_ts": [ 16.6626, 15.3338, 16.3052 ]
+moe_gqz_ngl8_r1: exit 1, wall 0.6 s, peak GPU memory 247 MiB, 
+moe_live_ngl8_r1: exit 1, wall 0.6 s, peak GPU memory 247 MiB, 
+moe_live_ngl9_r1: exit 1, wall 0.6 s, peak GPU memory 247 MiB, 
+moe_live_ngl10_r1: exit 1, wall 0.6 s, peak GPU memory 247 MiB, 
+dense_gguf_ngl19_r1: exit 0, wall 113.1 s, peak GPU memory 3873 MiB, "n_prompt": 512 "samples_ts": [ 60.8556, 61.0046, 52.5098 ] "n_prompt": 0 "samples_ts": [ 3.81669, 4.47059, 4.30498 ]
+dense_gqz_ngl19_r1: exit 0, wall 144.5 s, peak GPU memory 3937 MiB, "n_prompt": 512 "samples_ts": [ 65.2331, 51.3987, 65.9287 ] "n_prompt": 0 "samples_ts": [ 4.43613, 4.34472, 3.60589 ]
+dense_live_ngl19_r1: exit 0, wall 288.7 s, peak GPU memory 3942 MiB, "n_prompt": 512 "samples_ts": [ 39.2064, 39.3526, 35.2953 ] "n_prompt": 0 "samples_ts": [ 0.484311, 0.495439, 0.480364 ]
+dense_live_ngl20_r1: exit 0, wall 329.3 s, peak GPU memory 3949 MiB, "n_prompt": 512 "samples_ts": [ 34.7235, 38.8485, 39.0446 ] "n_prompt": 0 "samples_ts": [ 0.407455, 0.397714, 0.409483 ]
+dense_live_ngl21_r1: exit 0, wall 358.7 s, peak GPU memory 3949 MiB, "n_prompt": 512 "samples_ts": [ 38.7362, 33.8896, 38.8642 ] "n_prompt": 0 "samples_ts": [ 0.359983, 0.371458, 0.353727 ]
+moe_gguf_ngl8_r2: exit 0, wall 151.3 s, peak GPU memory 3502 MiB, "n_prompt": 512 "samples_ts": [ 184.576, 200.02, 199.815 ] "n_prompt": 0 "samples_ts": [ 16.9417, 16.6226, 16.7606 ]
+moe_gqz_ngl8_r2: exit 1, wall 0.7 s, peak GPU memory 270 MiB, 
+moe_live_ngl8_r2: exit 1, wall 0.6 s, peak GPU memory 270 MiB, 
+moe_live_ngl9_r2: exit 1, wall 0.6 s, peak GPU memory 270 MiB, 
+moe_live_ngl10_r2: exit 1, wall 0.6 s, peak GPU memory 270 MiB, 
+dense_gguf_ngl19_r2: exit 0, wall 109.9 s, peak GPU memory 3876 MiB, "n_prompt": 512 "samples_ts": [ 62.2395, 62.5037, 62.3006 ] "n_prompt": 0 "samples_ts": [ 3.70416, 2.7899, 3.73794 ]
+dense_gqz_ngl19_r2: exit 0, wall 141.2 s, peak GPU memory 3950 MiB, "n_prompt": 512 "samples_ts": [ 65.6374, 67.1444, 65.7807 ] "n_prompt": 0 "samples_ts": [ 3.53446, 4.38172, 4.39887 ]
+dense_live_ngl19_r2: exit 0, wall 296.7 s, peak GPU memory 3949 MiB, "n_prompt": 512 "samples_ts": [ 39.8556, 40.1196, 34.2459 ] "n_prompt": 0 "samples_ts": [ 0.487322, 0.487345, 0.483294 ]
+dense_live_ngl20_r2: exit 0, wall 311.5 s, peak GPU memory 3949 MiB, "n_prompt": 512 "samples_ts": [ 39.651, 34.4664, 40.4739 ] "n_prompt": 0 "samples_ts": [ 0.437396, 0.422695, 0.436728 ]
+dense_live_ngl21_r2: exit 0, wall 338.7 s, peak GPU memory 3949 MiB, "n_prompt": 512 "samples_ts": [ 35.4516, 39.9263, 39.9714 ] "n_prompt": 0 "samples_ts": [ 0.378617, 0.385697, 0.391521 ]
+moe_gguf_ngl8_r3: exit 0, wall 93.2 s, peak GPU memory 3483 MiB, "n_prompt": 512 "samples_ts": [ 198.662, 199.856, 200.491 ] "n_prompt": 0 "samples_ts": [ 16.2357, 13.3376, 16.8446 ]
+moe_gqz_ngl8_r3: exit 1, wall 3.6 s, peak GPU memory 251 MiB, 
+moe_live_ngl8_r3: exit 1, wall 0.6 s, peak GPU memory 251 MiB, 
+moe_live_ngl9_r3: exit 1, wall 0.6 s, peak GPU memory 251 MiB, 
+moe_live_ngl10_r3: exit 1, wall 0.6 s, peak GPU memory 251 MiB, 
+dense_gguf_ngl19_r3: exit 0, wall 163.0 s, peak GPU memory 3865 MiB, "n_prompt": 512 "samples_ts": [ 62.6052, 62.1384, 49.9273 ] "n_prompt": 0 "samples_ts": [ 4.43332, 4.38746, 4.37017 ]
+dense_gqz_ngl19_r3: exit 0, wall 236.0 s, peak GPU memory 3951 MiB, "n_prompt": 512 "samples_ts": [ 63.6609, 63.7658, 62.7789 ] "n_prompt": 0 "samples_ts": [ 4.42278, 4.28833, 3.15455 ]
+dense_live_ngl19_r3: exit 0, wall 291.2 s, peak GPU memory 3950 MiB, "n_prompt": 512 "samples_ts": [ 34.4938, 40.0865, 39.8445 ] "n_prompt": 0 "samples_ts": [ 0.478388, 0.488043, 0.486212 ]
+dense_live_ngl20_r3: exit 0, wall 313.6 s, peak GPU memory 3946 MiB, "n_prompt": 512 "samples_ts": [ 34.2211, 39.5768, 39.506 ] "n_prompt": 0 "samples_ts": [ 0.424198, 0.447654, 0.431895 ]
+dense_live_ngl21_r3: exit 0, wall 339.4 s, peak GPU memory 3955 MiB, "n_prompt": 512 "samples_ts": [ 39.2477, 33.9444, 39.4921 ] "n_prompt": 0 "samples_ts": [ 0.380178, 0.390296, 0.389628 ]
+GZ_DONE
