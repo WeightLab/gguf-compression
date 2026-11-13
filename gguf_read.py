@@ -18,7 +18,15 @@ GGML = {
     0: ("F32", 1, 4),
     1: ("F16", 1, 2),
     2: ("Q4_0", 32, 18),
+    # read for their size only (gguf_pack stores them raw): ggml's block_q4_1 (d, m, 16 bytes), block_q5_0 (d, 4 bytes
+    # of high bits, 16), block_q5_1 (d, m, 4, 16), block_q2_K (16 + 64 + d + dmin), block_q3_K (32 + 64 + 12 + d);
+    # added 2026-11-13 for DeepSeek-Coder-V2-Lite's Q4_K_M, whose Q5_0 tensors stopped the reader (section 92)
+    3: ("Q4_1", 32, 20),
+    6: ("Q5_0", 32, 22),
+    7: ("Q5_1", 32, 24),
     8: ("Q8_0", 32, 34),
+    10: ("Q2_K", 256, 84),
+    11: ("Q3_K", 256, 110),
     12: ("Q4_K", 256, 144),
     13: ("Q5_K", 256, 176),
     14: ("Q6_K", 256, 210),

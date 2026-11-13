@@ -13,7 +13,16 @@ import gguf_pack as gp
 import kquants
 from q8_measure import huffman_lengths
 
-RANGES = {"Q8_0": 256, "Q6_K": 64, "Q5_K": 32, "Q4_K": 16, "IQ4_XS": 16, "TQ2_0": 3, "F16": 256, "BF16": 256}
+RANGES = {
+    "Q8_0": 256,
+    "Q6_K": 64,
+    "Q5_K": 32,
+    "Q4_K": 16,
+    "IQ4_XS": 16,
+    "TQ2_0": 3,
+    "F16": 256,
+    "BF16": 256,
+}
 
 
 def skewed(n, seed, k=256):
@@ -30,7 +39,9 @@ def stream_roundtrip(sym, B):
     return gp.decode_stream(f, len(sym), lengths, B), acct, lengths
 
 
-@pytest.mark.parametrize("n,B", [(64 * 40, 64), (64 * 33 + 17, 64), (256 * 70 + 1, 256), (5, 64)])
+@pytest.mark.parametrize(
+    "n,B", [(64 * 40, 64), (64 * 33 + 17, 64), (256 * 70 + 1, 256), (5, 64)]
+)
 def test_stream_roundtrip(n, B):
     sym = skewed(n, n)
     out, acct, lengths = stream_roundtrip(sym, B)
@@ -40,7 +51,10 @@ def test_stream_roundtrip(n, B):
 
 def test_index_forms_and_escapes():
     rng = np.random.default_rng(0)
-    for bb, form in ((rng.integers(400, 450, 1000), 1), (np.r_[rng.integers(400, 600, 998), [900, 1000]], 0)):
+    for bb, form in (
+        (rng.integers(400, 450, 1000), 1),
+        (np.r_[rng.integers(400, 600, 998), [900, 1000]], 0),
+    ):
         bb = bb.astype(np.int64)
         f = io.BytesIO()
         assert gp.write_index(f, bb) == form
@@ -64,16 +78,25 @@ def test_wide_index_past_u32():
 def test_wide_stream_roundtrip(monkeypatch, n, B):
     sym = skewed(n, 3)
     lengths = huffman_lengths(np.bincount(sym, minlength=256), maxlen=gp.CAP)
-    last = int(gp.block_bits(sym.astype(np.uint8), lengths, B)[:-1].sum())  # start bit of the last block
-    for limit, wide in ((last, True), (last + 1, False)):  # the boundary: wide from WIDE on
+    last = int(
+        gp.block_bits(sym.astype(np.uint8), lengths, B)[:-1].sum()
+    )  # start bit of the last block
+    for limit, wide in (
+        (last, True),
+        (last + 1, False),
+    ):  # the boundary: wide from WIDE on
         monkeypatch.setattr(gp, "WIDE", limit)
         f, acct = io.BytesIO(), {}
         gp.encode_stream(f, sym.astype(np.uint8), lengths, B, acct, "x")
         assert acct["x_index_wide"] == wide
         assert bool(f.getvalue()[0] & gp.WIDE_FLAG) == wide
-        assert acct["x_index_model_bits"] == gp.stream_index_bits(gp.block_bits(sym.astype(np.uint8), lengths, B), n, B)
+        assert acct["x_index_model_bits"] == gp.stream_index_bits(
+            gp.block_bits(sym.astype(np.uint8), lengths, B), n, B
+        )
         f.seek(0)
-        monkeypatch.setattr(gp, "WIDE", 1 << 32)  # the decoder reads the flag, not the limit
+        monkeypatch.setattr(
+            gp, "WIDE", 1 << 32
+        )  # the decoder reads the flag, not the limit
         assert np.array_equal(gp.decode_stream(f, n, lengths, B), sym), (limit, wide)
 
 
@@ -88,7 +111,11 @@ def fields_of(kind, nblk, seed, meta="few"):
             v = skewed(m, seed, RANGES[kind]).astype(np.uint8)
         elif dtype == "<f2":
             k = {"few": 40, "many": 60000, "one": 1}[meta]
-            pool = rng.standard_normal(k).astype(np.float16) if k > 1 else np.array([0.5], np.float16)
+            pool = (
+                rng.standard_normal(k).astype(np.float16)
+                if k > 1
+                else np.array([0.5], np.float16)
+            )
             v = (
                 pool[rng.integers(0, k, m)]
                 if meta != "many"
@@ -114,10 +141,14 @@ def tensor_bytes(kind, fields):
 @pytest.mark.parametrize("kind", gp.TYPES)
 @pytest.mark.parametrize("meta", ["few", "many", "one"])
 def test_tensor_roundtrip(kind, meta):
-    nblk = 8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] <= 32 else 64 * 8 + 3  # enough values for coding to pay
+    nblk = (
+        8 * 64 * 8 + 5 if gp.PER_BLOCK[kind] <= 32 else 64 * 8 + 3
+    )  # enough values for coding to pay
     fields = fields_of(kind, nblk, 7, meta)
     want = tensor_bytes(kind, fields)
-    unpacked = kquants.UNPACK[kind](np.frombuffer(want, np.uint8))  # as pack() gets them from the file
+    unpacked = kquants.UNPACK[kind](
+        np.frombuffer(want, np.uint8)
+    )  # as pack() gets them from the file
     for B in (64, 256):
         f, acct = io.BytesIO(), {}
         gp.encode_tensor(f, kind, unpacked, B, acct)
@@ -125,14 +156,20 @@ def test_tensor_roundtrip(kind, meta):
         assert gp.decode_tensor(f, B) == want
         meta_modes = {acct[f"{k}_mode"] for k in gp.SPEC[kind] if k != "q"}
         # few values: something is coded; many: something stays raw; one: every field stored once
-        assert {"few": 1 in meta_modes, "many": 0 in meta_modes, "one": meta_modes == {2}}[meta], meta_modes
+        assert {
+            "few": 1 in meta_modes,
+            "many": 0 in meta_modes,
+            "one": meta_modes == {2},
+        }[meta], meta_modes
 
 
 def encoded(kind="Q6_K", B=64):
     fields = fields_of(kind, 300, 3)
     want = tensor_bytes(kind, fields)
     f, acct = io.BytesIO(), {}
-    gp.encode_tensor(f, kind, kquants.UNPACK[kind](np.frombuffer(want, np.uint8)), B, acct)
+    gp.encode_tensor(
+        f, kind, kquants.UNPACK[kind](np.frombuffer(want, np.uint8)), B, acct
+    )
     return bytearray(f.getvalue()), want, acct
 
 
@@ -179,7 +216,9 @@ def test_wrong_superblock_offset_detected():
 def test_metadata_stream_bit_detected():
     buf, want, acct = encoded()
     assert acct["scales_mode"] == 1
-    end = Q_START + acct["q_index_bytes"] + acct["q_stream_bytes"] + acct["scales_bytes"]
+    end = (
+        Q_START + acct["q_index_bytes"] + acct["q_stream_bytes"] + acct["scales_bytes"]
+    )
     buf[end - 3] ^= 0x01
     assert not decodes_to(buf, want)
 
@@ -193,7 +232,9 @@ def tiny_gguf(path, rng):
     parts = [rng.standard_normal(7).astype("<f4").tobytes()]
     infos = [("a.norm", 7, 0)]
     for i, kind in enumerate(gp.TYPES):
-        nblk = {32: 9, 256: 3, 1: 5000}[gp.PER_BLOCK[kind]]  # 16-bit types: enough values for coding to pay
+        nblk = {32: 9, 256: 3, 1: 5000}[
+            gp.PER_BLOCK[kind]
+        ]  # 16-bit types: enough values for coding to pay
         parts.append(tensor_bytes(kind, fields_of(kind, nblk, 11 + i)))
         infos.append((f"t{i}.weight", nblk * gp.PER_BLOCK[kind], kquants_type_id(kind)))
     data, offs = b"", []
@@ -231,9 +272,15 @@ def test_short_last_block_left_out_of_the_index():
     bb = gp.block_bits(sym.astype(np.uint8), lengths, 64)
     f, acct = io.BytesIO(), {}
     gp.encode_stream(f, sym.astype(np.uint8), lengths, 64, acct, "x")
-    expected_bits = gp.index_choice(bb[:-1])[1] + 32  # computed here, not through stream_index_bits
-    assert acct["x_index_bytes"] * 8 <= expected_bits + 8 * 16  # plus form, shortest length, padding
-    assert acct["x_index_bytes"] * 8 < gp.index_choice(bb)[1]  # smaller than with the short block in
+    expected_bits = (
+        gp.index_choice(bb[:-1])[1] + 32
+    )  # computed here, not through stream_index_bits
+    assert (
+        acct["x_index_bytes"] * 8 <= expected_bits + 8 * 16
+    )  # plus form, shortest length, padding
+    assert (
+        acct["x_index_bytes"] * 8 < gp.index_choice(bb)[1]
+    )  # smaller than with the short block in
 
 
 @pytest.mark.parametrize("kind", gp.SIXTEEN)
@@ -256,7 +303,9 @@ def test_sixteen_bit_tensor_with_one_value(kind):
     # q with one symbol (one code of length 1) and m constant
     want = np.full(5000, 0x3F80, "<u2").tobytes()
     f = io.BytesIO()
-    gp.encode_tensor(f, kind, kquants.UNPACK[kind](np.frombuffer(want, np.uint8)), 256, {})
+    gp.encode_tensor(
+        f, kind, kquants.UNPACK[kind](np.frombuffer(want, np.uint8)), 256, {}
+    )
     assert f.tell() < 2000
     f.seek(0)
     assert gp.decode_tensor(f, 256) == want
@@ -279,6 +328,35 @@ def test_small_sixteen_bit_tensor_stays_raw(tmp_path, kind):
     gp.unpack(str(out), str(back))
     assert back.read_bytes() == src.read_bytes()
     assert out.read_bytes().endswith(struct.pack("<BQ", 0, len(data)) + data)
+
+
+def test_other_types_read_and_stored_raw(tmp_path):
+    # a Q5_0 tensor (type 6, 22 bytes per 32 weights) between two F32 ones: its size read right, the file restored
+    import gguf_read
+
+    rng = np.random.default_rng(3)
+    src, out, back = tmp_path / "t.gguf", tmp_path / "t.gqz", tmp_path / "b.gguf"
+    parts = [
+        rng.standard_normal(8).astype("<f4").tobytes(),
+        rng.integers(0, 256, 3 * 22, dtype=np.uint8).tobytes(),
+        rng.standard_normal(8).astype("<f4").tobytes(),
+    ]
+    infos = [(b"a", 8, 0), (b"b", 96, 6), (b"c", 8, 0)]
+    data, offs = b"", []
+    for p in parts:
+        data += b"\x00" * (-len(data) % 32)
+        offs.append(len(data))
+        data += p
+    hdr = b"GGUF" + struct.pack("<IQQ", 3, 3, 0)
+    for (nm, n, t), o in zip(infos, offs, strict=True):
+        hdr += struct.pack("<Q", len(nm)) + nm + struct.pack("<IQIQ", 1, n, t, o)
+    hdr += b"\x00" * (-len(hdr) % 32)
+    src.write_bytes(hdr + data)
+    t = gguf_read.read(str(src))["tensors"][1]
+    assert (t["type_name"], t["nbytes"]) == ("Q5_0", 66)
+    gp.pack(str(src), str(out), 64, None)
+    gp.unpack(str(out), str(back))
+    assert back.read_bytes() == src.read_bytes()
 
 
 def test_older_type_numbers_unchanged():
