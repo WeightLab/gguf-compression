@@ -3239,3 +3239,27 @@ Measured (`at_moe/report.md`, `at_dense/report.md`):
   (N 21) against 15.7-16.8 with `-ngl 8` at depth 0, and 2.1-3.0 against 2.8-4.1 at depth 4096 (`depth_ref/`).
 - The MoE's generation falls from 15.2 to 3.6 tokens/s between depth 0 and 4096, also with all attention on the GPU
   (`-ncmoe`); not located.
+
+## 91. Code tests of the two split models, baseline before re-encoding (2026-11-13)
+
+Predictions CE; script `results/code_eval/run_ce.sh` with `code_eval.py`; data `results/code_eval/desktop_ce1/`;
+desktop, our build with autotune's settings from section 90 (MoE `-ngl 8`, dense `-ngl 19`, no switch, f16 cache),
+`-fa on`, llama-server at context 4096. Inputs: Flask 3.1.0's `src/flask` (pallets/flask ab81496, BSD-3-Clause,
+337,843 bytes, sha256 7a835856...), HumanEval (openai/human-eval b9453e8, MIT, sha256 b796127e...). Greedy decoding,
+EvalPlus-style instruction, each program run in its own process with 15 s wall, 10 s CPU, 2 GiB.
+
+| | DeepSeek-Coder-V2-Lite-Instruct Q4_K_M (MoE) | Qwen2.5-Coder-14B-Instruct Q4_K_M (dense) |
+|---|---|---|
+| Flask perplexity (16 x 2048 tokens) | 2.2475 +/- 0.0348 | 2.0074 +/- 0.0238 |
+| HumanEval pass@1 (164) | 134 (0.817) | 149 (0.909) |
+| failures: assertion / missing module / index / timeout | 28 / 1 / 1 / 0 | 13 / 1 / 1 / 0 |
+| generation during HumanEval | 11.57 tokens/s (65,844 tokens, 95 min) | 3.14 tokens/s (43,019 tokens, 228 min) |
+
+Measured. Both solve 130 problems, the MoE alone 4, the dense alone 19, neither 11. The six prompt answers are in
+`*/prompts/*.md`. The logits of the Flask perplexity are kept on the desktop (`base_moe_q4km.kld` 3.35 GB,
+`base_dense_q4km.kld` 4.98 GB, not in git) for the KLD of the re-encoded files.
+
+Harness error, kept: the dense model first scored 0/164. It opens code blocks as ``` with "python" on the next line,
+and the extraction kept that line as code (NameError in all 164). `extract_code` now drops a first line that is only
+a language name (test and mutant in `test_code_eval.py`); `code_eval.py rescore` scored the stored answers again
+(`summary_rescored.json`), on the controlling machine, not the desktop. The MoE's score did not change (134).

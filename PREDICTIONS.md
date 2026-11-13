@@ -2858,3 +2858,11 @@ desktop for a later KLD), six fixed coding prompts, HumanEval (164 problems, gre
 - CE3. Flask perplexity under 4 on both, and lower for the 14B dense model.
 
 Estimate: 4-6 h of the desktop.
+
+Results CE (2026-11-13, `results/code_eval/desktop_ce1/`, section 91). About 6.5 h of the desktop.
+- CE1: held (164 answers each, no failed request; six prompt answers each).
+- CE2: held after a harness fix: DeepSeek-Coder-V2-Lite 134/164 (0.817); Qwen2.5-Coder-14B first scored 0/164,
+  because it opens code blocks as ``` with "python" on the next line and the extraction kept that line as code
+  (NameError on all 164); with the line dropped (`code_eval.py rescore` on the stored answers) 149/164 (0.909).
+  The fix leaves the MoE's score unchanged (134).
+- CE3: held (Flask perplexity 2.2475 MoE, 2.0074 dense).

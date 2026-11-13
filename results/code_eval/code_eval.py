@@ -35,6 +35,7 @@ INSTRUCTION = (
 )
 PY_BLOCK = re.compile(r"```(?:python|py)[ \t]*\n(.*?)```", re.DOTALL)
 ANY_BLOCK = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
+LANG_LINE = re.compile(r"\A[ \t]*(?:python3?|py)[ \t]*\n")
 
 PROMPTS = [
     (
@@ -112,6 +113,8 @@ def chat(
 def extract_code(answer: str, prompt: str, entry_point: str) -> str:
     m = PY_BLOCK.search(answer) or ANY_BLOCK.search(answer)
     code = m.group(1) if m else answer
+    # a block opened as "```" with the language on the next line (Qwen2.5-Coder-14B, section 91): drop that line
+    code = LANG_LINE.sub("", code, count=1)
     if not re.search(rf"^\s*def\s+{re.escape(entry_point)}\s*\(", code, re.MULTILINE):
         code = prompt + code
     return code
@@ -205,6 +208,27 @@ def humaneval(a):
     print(json.dumps(summ))
 
 
+def rescore(a):
+    """samples.jsonl's answers extracted and run again; writes samples_rescored.jsonl and summary_rescored.json."""
+    out = Path(a.out)
+    with gzip.open(a.data, "rt") as g:
+        probs = {p["task_id"]: p for p in (json.loads(x) for x in g if x.strip())}
+    rs = [json.loads(x) for x in (out / "samples.jsonl").read_text().splitlines()]
+    with open(out / "samples_rescored.jsonl", "w") as f:
+        for r in rs:
+            pr = probs[r["task_id"]]
+            r["code"] = extract_code(r["answer"], pr["prompt"], pr["entry_point"])
+            r["passed"], r["error"] = check(pr, r["code"])
+            f.write(json.dumps(r) + "\n")
+    summ = {
+        "problems": len(rs),
+        "passed": sum(r["passed"] for r in rs),
+        "pass_at_1": sum(r["passed"] for r in rs) / max(1, len(rs)),
+    }
+    (out / "summary_rescored.json").write_text(json.dumps(summ, indent=1) + "\n")
+    print(json.dumps(summ))
+
+
 def prompts(a):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -241,11 +265,17 @@ def main():
     h.add_argument("--data", required=True)
     h.add_argument("--out", required=True)
     h.add_argument("--limit", type=int, default=0)
+    s = sub.add_parser(
+        "rescore",
+        help="score stored answers again (samples.jsonl) with the current extraction",
+    )
+    s.add_argument("--data", required=True)
+    s.add_argument("--out", required=True, help="the humaneval output dir")
     p = sub.add_parser("prompts")
     p.add_argument("--server", required=True)
     p.add_argument("--out", required=True)
     a = ap.parse_args()
-    {"humaneval": humaneval, "prompts": prompts}[a.cmd](a)
+    {"humaneval": humaneval, "prompts": prompts, "rescore": rescore}[a.cmd](a)
 
 
 if __name__ == "__main__":
