@@ -2980,7 +2980,7 @@ build's libraries were built at different times (libggml-base and libggml-cpu 20
 Estimate: 20 min of the desktop.
 
 *Result 2026-11-14, first run (`results/nx/desktop_nxs1/`; an earlier attempt failed, every llama-bench exit 127,
-no CUDA runtime on the library path, kept on the desktop):* NXS1 held, 17.131 / 16.302 = 1.051 (median of 12).
+no CUDA runtime on the library path, `run_swap_fail127.log`):* NXS1 held, 17.131 / 16.302 = 1.051 (median of 12).
 NXS2 refuted: the new binaries with the old libggml-cuda ran at 17.024, the old binaries with the new one at 16.758;
 the difference goes with the other libraries or the binaries. The current build's processes ran at about 15.0 or
 about 16.9 (per-process medians 15.07, 14.96, 16.91, 16.80); the new build's at 17.04-17.19.
@@ -2990,7 +2990,7 @@ about 16.9 (per-process medians 15.07, 14.96, 16.91, 16.80); the new build's at 
   libggml-base and libllama do not (within 2 %). Hypothesis: the MoE's experts on the CPU dominate generation at
   `-ngl 8`, so the CPU library is where a build difference would show.
 
-*Result 2026-11-14, second run (`nxs2`):* NXS3 refuted. Median of 12, tokens/s: current build 16.051, NX build 16.804
+*Result 2026-11-14, second run (`results/nx/desktop_nxs2/`):* NXS3 refuted. Median of 12, tokens/s: current build 16.051, NX build 16.804
 (1.047), the NX build with the current build's libggml-cpu 16.623 (0.989), libggml-base 16.950 (1.009), libllama and
 libllama-common 16.149 (0.961). No single library carries the difference; in three runs only the NX build as built
 had no slow process (per-process medians 16.69-17.19).
@@ -2998,3 +2998,8 @@ had no slow process (per-process medians 16.69-17.19).
 - NXS4 (2026-11-14, before the run, `results/nx/clean_nx.sh`): the current tree built again from scratch in a new
   build dir runs within 2 % of the NX build (median of 12), and the current build stays at least 3 % below both: the
   difference is the old build's artefact (stale objects or code layout), not a source change of the patch.
+
+*Result 2026-11-14 (`results/nx/desktop_nxs4/`):* NXS4 held. Median of 12: current tree rebuilt 16.925, NX build
+16.707 (rebuilt / NX 1.013), current build 16.173 (0.956 of the rebuilt, 0.968 of NX). In this run the NX build also
+had slow processes (per-process medians 14.60-17.10), so "only the NX build had no slow process" (second run) does
+not hold in general. The rebuilt libggml-base is the same file as the current build's (sha256 cb6870a3dad96ff3).

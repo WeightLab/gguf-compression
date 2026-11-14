@@ -3408,3 +3408,30 @@ Q4_K_M of section 93 at `-ngl 18`; MoE: DeepSeek-Coder-V2-Lite Q4_K_M at `-ngl 8
 
 GPU clock during the run (`clock.csv`, every 5 s): 1683-1695 MHz in 503 of 1,467 samples, 139 MHz (idle between
 processes) in 195.
+
+## 95. Why the NX build generated faster on the MoE: the current build, not the patch (2026-11-14)
+
+At the author's request, after section 94 (every NX-build process 1.05-1.17x the current build's on
+DeepSeek-Coder-V2-Lite at `-ngl 8`). Predictions NXS1-NXS4; scripts `results/nx/swap_nx.sh` and `clean_nx.sh`; data
+`results/nx/desktop_nxs{1,2,4}/`; llama-bench `-ngl 8 -p 0 -n 64 -fa 1 -r 3`, one process per setting and round,
+4 rounds alternated; tokens/s, median of 12 samples.
+
+| run | current build | NX build | other |
+|---|---|---|---|
+| nxs1: libraries swapped | 16.302 | 17.131 | old binaries + new libggml-cuda 16.758; new binaries + old libggml-cuda 17.024 |
+| nxs2: one old library in the NX build | 16.051 | 16.804 | libggml-cpu 16.623; libggml-base 16.950; libllama(-common) 16.149 |
+| nxs4: current tree rebuilt from scratch | 16.173 | 16.707 | rebuilt 16.925 |
+
+- **The patch is not the cause.** The source trees differ only in the patch's CUDA changes, which compile the same
+  kernels for sm_61 (the PASCAL table and its guard select the same branch at cc 6.1; graphs stay off without the
+  switch). The difference does not follow libggml-cuda (nxs1), nor any single other library (nxs2).
+- **The current tree rebuilt from scratch runs as the NX build** (1.013x), and the current build stays 3-4 % below both
+  (nxs4). The current build's libraries date from different days (libggml-base and libggml-cpu 2026-11-06, libggml-cuda
+  and libllama 2026-11-12), same compiler (GCC 13.3.0) and CMake options; libggml-cpu's code differs from the NX
+  build's (disassembly, about 7,000 lines) with the same source. Which objects were stale was not located.
+- Across the four runs the current build is 1.03-1.07x slower by the median; single processes of every build fall to
+  about 15 tokens/s at times (section 90's two levels), so one run of 4 rounds resolves 3-5 % only by the median.
+
+Consequence: speed comparisons between the current build and a new one from 2026-11-06 to 2026-11-14 carry this
+3-5 % on the MoE; the NX build (or a clean rebuild) is the reference from here. Section 94's NX2 reading ("not
+located") is answered here.
