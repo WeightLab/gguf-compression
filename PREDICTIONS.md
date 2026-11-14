@@ -2960,3 +2960,21 @@ Estimate: 2-3 h of the desktop.
 - NX5 half held: autotune chose fewer layers (`-ngl 17`), but the rate at depth 4096 was 1.069-1.086x, not 1.5x.
 - NX6 held: `-fa 0` 2.20-2.45x `-fa 1` on the MoE at depth 4096.
 - Estimate held: 2 h 6 min.
+
+## NXS. Where the MoE's speed difference between the two builds sits (2026-11-14, before the run)
+
+At the author's request: find why the NX build generated faster on DeepSeek-Coder-V2-Lite (section 94: every process
+1.05-1.17x the current build's). The two trees differ only in the patch's CUDA changes (mmvq.cu host-pass guard and
+Pascal table for cc 6.x, ggml-cuda.cu graphs opt-in, idx8-live.cu frees; `diff -r` on the desktop), but the current
+build's libraries were built at different times (libggml-base and libggml-cpu 2026-11-06, libggml-cuda and libllama
+2026-11-12) and its libllama differs in size (5,357,600 against 5,353,504 bytes) from the same `src/`.
+`results/nx/swap_nx.sh`: the libraries swapped through LD_LIBRARY_PATH, 4 rounds alternated.
+
+- NXS1. The NX build is again faster on the MoE: median of 12 samples at least 1.04x the current build's.
+- NXS2. The difference follows libggml-cuda: the old binaries with the new libggml-cuda run within 2 % of the new
+  build, and the new binaries with the old libggml-cuda within 2 % of the current build. Hypothesis (weak): the host
+  pass of the current mmvq.cu returned the PASCAL table where stock returns GENERIC, and some host-side choice for the
+  MoE's expert products (mul_mat_id) read it. If the difference follows the other libraries instead, the current build
+  is stale against its own source.
+
+Estimate: 20 min of the desktop.
