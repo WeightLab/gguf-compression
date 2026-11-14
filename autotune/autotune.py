@@ -311,7 +311,10 @@ class Runner:
         return rc, out, err
 
     def bench(self, tag, model, env, args, reps=3, bin_dir=None):
-        """llama-bench, JSON lines: {(test, depth): [tokens/s samples]}."""
+        """llama-bench, JSON lines: {(test, depth): [tokens/s samples]}. Flash attention on unless env carries "-fa"
+        (fa_check): llama-bench runs every value of a repeated option, so the default is replaced, not followed."""
+        env = dict(env or {})
+        fa = env.pop("-fa", "1")
         cmd = [
             str(Path(bin_dir or self.a.bin) / "llama-bench"),
             "-m",
@@ -319,7 +322,7 @@ class Runner:
             "-r",
             str(reps),
             "-fa",
-            "1",
+            fa,
             "-o",
             "jsonl",
             *args,
@@ -334,6 +337,97 @@ class Runner:
         )
         self.last_err = err
         return bench_samples(out) if rc == 0 else {}
+
+    def serve(self, tag, model, env, args, ctx, prompt, timeout=900):
+        """llama-server with args at context ctx (-np 1, flash attention on as run_ce.sh), one completion of prompt
+        (16 tokens); True when the server came up, answered and was still running after it. Logs and a runs.jsonl line
+        as run()."""
+        import socket
+        import urllib.request
+
+        self.n += 1
+        env, cli = split_cli(dict(env or {}), [])
+        with socket.socket() as so:
+            so.bind(("127.0.0.1", 0))
+            port = so.getsockname()[1]
+        cmd = [
+            str(Path(self.a.bin) / "llama-server"),
+            "-m",
+            str(model),
+            *args,
+            *cli,
+            "-fa",
+            "on",
+            "-c",
+            str(ctx),
+            "-np",
+            "1",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ]
+        stem = self.out / "logs" / f"{self.n:03d}_{tag}"
+        stem.parent.mkdir(exist_ok=True)
+        e = dict(os.environ)
+        e.update(env)
+        t0, why = time.time(), ""
+        with (
+            open(stem.with_suffix(".out"), "w") as fo,
+            open(stem.with_suffix(".err"), "w") as fe,
+        ):
+            p = subprocess.Popen(cmd, env=e, stdout=fo, stderr=fe)
+            url = f"http://127.0.0.1:{port}"
+            up = False
+            while time.time() - t0 < timeout and p.poll() is None:
+                try:
+                    with urllib.request.urlopen(url + "/health", timeout=5) as h:
+                        up = h.status == 200
+                except OSError:
+                    up = False
+                if up:
+                    break
+                time.sleep(1)
+            ok = False
+            if not up:
+                why = (
+                    "did not come up" if p.poll() is None else f"exited {p.returncode}"
+                )
+            else:
+                req = urllib.request.Request(
+                    url + "/completion",
+                    data=json.dumps({"prompt": prompt, "n_predict": 16}).encode(),
+                    headers={"Content-Type": "application/json"},
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
+                        ok = resp.status == 200 and "content" in json.loads(resp.read())
+                    why = "" if ok else "no completion"
+                except (OSError, ValueError) as x:
+                    why = f"request failed: {x}"
+                time.sleep(1)
+                if p.poll() is not None:
+                    ok, why = False, f"exited {p.returncode} after the request"
+            if p.poll() is None:
+                p.terminate()
+                try:
+                    p.wait(30)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+                    p.wait()
+        rec = {
+            "n": self.n,
+            "tag": tag,
+            "cmd": cmd,
+            "env": env,
+            "rc": 0 if ok else 1,
+            "s": round(time.time() - t0, 1),
+            "served": ok,
+            "why": why,
+        }
+        self.log.write(json.dumps(rec) + "\n")
+        self.log.flush()
+        return ok, why
 
 
 def bench_samples(out):
@@ -765,8 +859,142 @@ def kv_cache(r, a, model, f, args, env):
     if not fast and not small:
         rep.append(f"No KV type under KLD {KV_KLD_MAX}: keep f16.")
     rep.append("")
-    base.unlink(missing_ok=True)
+    # the base stays for fa_check (main deletes it after)
     return rep, fast, small
+
+
+def server_check(r, a, model, args, env):
+    """The placement through llama-server at context a.server_ctx with one prompt of a third of it (from a.text): GPU
+    layers taken off one at a time until the server answers and stays up. llama-bench, which chooses the placement,
+    does not hold the server's buffers: on 2026-11-14 a placement it chose aborted llama-server with CUDA out of memory
+    at the first long request (RESULTS.md section 93). Returns (args, notes)."""
+    ngl = int(args[args.index("-ngl") + 1])
+    text = Path(a.text).read_text(errors="replace")
+    prompt = text[
+        : a.server_ctx
+    ]  # about 3 characters per token in code: a third of the context
+    tried = []
+    while ngl >= 0:
+        ok, why = r.serve(
+            f"server_ngl{ngl}", model, env, ["-ngl", str(ngl)], a.server_ctx, prompt
+        )
+        tried.append(f"{ngl}: {'ok' if ok else why}")
+        if ok:
+            break
+        r.alerts.append(
+            f"llama-server at -ngl {ngl}, context {a.server_ctx}: {why}; one GPU layer fewer"
+        )
+        ngl -= 1
+    notes = [f"server check (context {a.server_ctx}): " + ", ".join(tried)]
+    if ngl < 0:
+        r.alerts.append("llama-server failed at every GPU layer count; placement kept")
+        return list(args), notes
+    out = list(args)
+    out[out.index("-ngl") + 1] = str(ngl)
+    return out, notes
+
+
+FA_KLD_MAX = (
+    KV_KLD_MAX  # flash attention off is suggested only below this mean KLD against on
+)
+
+
+def fa_check(r, a, model, f, args, env, base):
+    """Flash attention off (-fa 0) against on (-fa 1, autotune's and run_ce.sh's setting): prompt (512) and generation
+    (64) at depth 0 and the KV depth, ROUNDS processes each, alternated; KLD of off against on (base: the f16 cache with
+    flash attention on, kv_cache's, written here if missing). A suggestion like the KV types (the rounding changes), not
+    applied: suggested when choose() keeps off on generation at depth and its KLD is under FA_KLD_MAX. RESULTS.md
+    section 94: off generated 2.41x as fast at depth 4096 on DeepSeek-Coder-V2-Lite (MLA, heads 576/512) split on a
+    GTX 1050 Ti. A quantized V cache needs flash attention on (llama.cpp's llama-context.cpp). Returns (lines, suggest)."""
+    depth = min(a.kv_depth, max(0, (f["n_ctx_train"] or a.kv_depth) - 128))
+    per = {"1": {}, "0": {}}
+    for i in range(ROUNDS):
+        for v in ("1", "0"):
+            res = r.bench(
+                f"fa{v}_r{i + 1}",
+                model,
+                {**env, "-fa": v},
+                [*args, "-p", "512", "-n", "64", "-d", f"0,{depth}"],
+                reps=2,
+            )
+            for k, x in res.items():
+                per[v].setdefault(k, []).append(med(x))
+    pp = Path(a.bin) / "llama-perplexity"
+    common = ["-f", a.text, "-c", str(a.kv_ctx), "--chunks", str(a.kv_chunks), *args]
+    if not Path(base).exists():
+        r.run(
+            "fa_kld_base",
+            [
+                str(pp),
+                "-m",
+                str(model),
+                *common,
+                "-fa",
+                "on",
+                "--kl-divergence-base",
+                str(base),
+            ],
+            env,
+        )
+    _rc, out, err = r.run(
+        "fa_kld_off",
+        [
+            str(pp),
+            "-m",
+            str(model),
+            *common,
+            "-fa",
+            "off",
+            "--kl-divergence-base",
+            str(base),
+            "--kl-divergence",
+        ],
+        env,
+    )
+    kl = top = None
+    for line in (out + err).splitlines():
+        x = line.strip()
+        if x.startswith("Mean    KLD:"):
+            kl = float(x.split()[2])
+        elif x.startswith("Same top p:"):
+            top = float(x.split()[3])
+    key = ("tg", depth)
+    on, off = per["1"].get(key) or [0.0], per["0"].get(key) or [0.0]
+    choice, noise, need = choose({"1": on, "0": off}, ["1", "0"])
+    suggest = choice == "0" and kl is not None and kl < FA_KLD_MAX
+    rep = [
+        "## Flash attention (suggestion, not applied)",
+        "",
+        (
+            f"`-fa 0` against `-fa 1`, {ROUNDS} processes each, alternated; tokens/s, best process's median. KLD of off "
+            f"against on: {a.kv_chunks} chunks of {a.kv_ctx} tokens, f16 cache."
+        ),
+        "",
+        "| test | -fa 1 | -fa 0 | off / on |",
+        "|---|---|---|---|",
+    ]
+    for k in sorted(set(per["1"]) | set(per["0"])):
+        x1, x0 = max(per["1"].get(k) or [0.0]), max(per["0"].get(k) or [0.0])
+        rep.append(
+            f"| {k[0]} at depth {k[1]} | {x1:.2f} | {x0:.2f} | {x0 / x1 if x1 else 0:.3f} |"
+        )
+    rep += [
+        "",
+        (
+            f"Generation at depth {depth}: noise {100 * noise:.1f}%, gain needed {100 * need:.1f}% -> -fa {choice}; "
+            f"KLD {kl}, same top {top} %."
+        ),
+    ]
+    if suggest:
+        rep.append(
+            "Suggested: `-fa 0` (check the prompt rows above; a quantized V cache needs flash attention on)."
+        )
+    else:
+        rep.append("Flash attention on kept.")
+    if kl is None:
+        r.alerts.append("flash attention off: KLD not measured")
+    rep.append("")
+    return rep, suggest
 
 
 def gpu_vram_mib(smi_out, alerts, default=4096):
@@ -796,15 +1024,20 @@ def build_id(bin_dir):
     return out
 
 
-def env_file(name, args, tuned, kv):
+def env_file(name, args, tuned, kv, fa_off=False):
     """best_<kind>.env: a header with llama.cpp's arguments (placement and the chosen command-line options, which
-    run_ce.sh reads from it), the KV suggestions as comments, then the environment switches one per line."""
+    run_ce.sh reads from it), the KV and flash attention suggestions as comments, then the environment switches one per
+    line."""
     _env, cli_args = split_cli(tuned, list(args))
     lines = [f"# {name}: llama.cpp arguments {' '.join(cli_args)}"]
     lines += [
         f"# KV cache suggested (not applied, see report.md): -ctk {x[0]} -ctv {x[1]}"
         for x in kv
     ]
+    if fa_off:
+        lines.append(
+            "# flash attention off suggested (not applied, see report.md): -fa 0 (not with a quantized V cache)"
+        )
     lines += [f"{k}={v}" for k, v in sorted(tuned.items()) if not k.startswith("-")]
     return "\n".join(lines) + "\n"
 
@@ -855,9 +1088,19 @@ def main():
         help="choose the GPU layer count by the generation rate at this depth (0: at depth 0, as before 2026-11-14)",
     )
     ap.add_argument("--kv-chunks", type=int, default=2, help="chunks of the KV KLD")
+    ap.add_argument(
+        "--no-fa", action="store_true", help="skip flash attention off against on"
+    )
+    ap.add_argument(
+        "--server-ctx",
+        type=int,
+        default=4096,
+        help="context of the llama-server check of a split placement (0: no check)",
+    )
     a = ap.parse_args()
     r = Runner(a)
     kv_fast = kv_small = None
+    fa_off = False
     smi = shutil.which("nvidia-smi")
     gpu = (
         subprocess.run(
@@ -897,6 +1140,9 @@ def main():
         f = model_facts(read_gguf(path))
         report += [f"## {kind}: {path.name}", "", f"Header: {json.dumps(f)}", ""]
         args, env, notes = placement(r, path, f, coded, vram, a.place_depth)
+        if a.server_ctx and args[args.index("-ngl") + 1] != "99":
+            args, snotes = server_check(r, a, path, args, env)
+            notes += snotes
         report += [f"- {n}" for n in notes] + [
             f"- placement: {' '.join(args)} {env}",
             "",
@@ -904,6 +1150,12 @@ def main():
         if a.kv_only:
             lines, kv_fast, kv_small = kv_cache(r, a, path, f, args, env)
             report += lines
+            if not a.no_fa:
+                lines, fa_off = fa_check(
+                    r, a, path, f, args, env, r.out / "kv_base.kld"
+                )
+                report += lines
+            (r.out / "kv_base.kld").unlink(missing_ok=True)
             best[kind] = (args, env, env)
             break
         tuned, notes = tune(r, path, f, coded, args, env)
@@ -961,6 +1213,10 @@ def main():
         if not coded and not a.no_kv:
             lines, kv_fast, kv_small = kv_cache(r, a, path, f, args, tuned)
             report += lines
+        if not coded and not a.no_fa:
+            lines, fa_off = fa_check(r, a, path, f, args, tuned, r.out / "kv_base.kld")
+            report += lines
+        (r.out / "kv_base.kld").unlink(missing_ok=True)
         best[kind] = (args, env, tuned)
     if not a.no_kld and not a.kv_only:
         kld(r, a, files["plain"], {}, True, None, "kld_cpu_base")
@@ -1007,7 +1263,7 @@ def main():
             else []
         )
         (r.out / f"best_{kind}.env").write_text(
-            env_file(files[kind].name, args, tuned, kv)
+            env_file(files[kind].name, args, tuned, kv, fa_off and kind == "plain")
         )
     print((r.out / "report.md").read_text())
 

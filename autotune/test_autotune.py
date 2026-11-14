@@ -446,3 +446,165 @@ def test_placement_by_depth():
     args0, _e, _n = t.placement(DepthRunner(), "m", f, False, 4096, 0)
     argsd, _e, _n = t.placement(DepthRunner(), "m", f, False, 4096, 4096)
     assert args0 == ["-ngl", "20"] and argsd == ["-ngl", "18"]
+
+
+def test_bench_fa_replaces_the_default(tmp_path):
+    """Runner.bench with "-fa" in env: one -fa on the command, with that value (llama-bench runs every value of a
+    repeated option). Mutant: the env's -fa left to split_cli (-fa 1 ... -fa 0 on the command): fails."""
+    import argparse
+    import json
+
+    b = tmp_path / "llama-bench"
+    b.write_text("#!/bin/sh\nexit 0\n")
+    b.chmod(0o755)
+    r = t.Runner(argparse.Namespace(out=str(tmp_path), bin=str(tmp_path)))
+    r.bench("x", "m.gguf", {"-fa": "0", "GGML_X": "1"}, ["-ngl", "8"])
+    r.bench("y", "m.gguf", {}, ["-ngl", "8"])
+    recs = [json.loads(x) for x in (tmp_path / "runs.jsonl").read_text().splitlines()]
+    c0, c1 = recs[0]["cmd"], recs[1]["cmd"]
+    assert c0.count("-fa") == 1 and c0[c0.index("-fa") + 1] == "0"
+    assert c1.count("-fa") == 1 and c1[c1.index("-fa") + 1] == "1"
+    assert recs[0]["env"] == {"GGML_X": "1"}
+
+
+def test_server_check_steps_down(tmp_path):
+    """server_check: a placement whose server fails loses one GPU layer at a time until it holds (here 18 and 19 fail,
+    as eqtime at 18 in section 93). Mutant: the first failure accepted (no step down): fails."""
+    import argparse
+
+    class ServeRunner:
+        def __init__(self):
+            self.alerts, self.seen = [], []
+
+        def serve(self, tag, model, env, args, ctx, prompt, timeout=900):
+            ngl = int(args[args.index("-ngl") + 1])
+            self.seen.append((ngl, ctx, len(prompt)))
+            return (True, "") if ngl <= 17 else (False, "exited 134 after the request")
+
+    txt = tmp_path / "t.txt"
+    txt.write_text("x" * 10000)
+    a = argparse.Namespace(text=str(txt), server_ctx=4096)
+    r = ServeRunner()
+    args, notes = t.server_check(r, a, "m.gguf", ["-ngl", "19"], {})
+    assert args == ["-ngl", "17"] and [s[0] for s in r.seen] == [19, 18, 17]
+    assert r.seen[0][1:] == (4096, 4096) and len(r.alerts) == 2 and "17: ok" in notes[0]
+
+
+FAKE_SERVER = r"""#!/usr/bin/env python3
+import json, os, sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+port = int(sys.argv[sys.argv.index("--port") + 1])
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        self.send_response(200); self.end_headers(); self.wfile.write(b'{"status":"ok"}')
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        if os.environ.get("FAKE_CRASH") == "1":
+            sys.stderr.write("CUDA error: out of memory\n"); sys.stderr.flush(); os._exit(134)
+        body = json.dumps({"content": "ok"}).encode()
+        self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers()
+        self.wfile.write(body); self.wfile.flush()
+        if os.environ.get("FAKE_CRASH") == "2":
+            os._exit(134)
+HTTPServer(("127.0.0.1", port), H).serve_forever()
+"""
+
+
+def test_runner_serve(tmp_path):
+    """Runner.serve against a stand-in llama-server: it answers (True); it dies on the request as llama-server did
+    with CUDA out of memory (False, logged); it answers and then dies (False). Mutant (2026-11-14): the process's state
+    after the request not checked: fails on the third."""
+    import argparse
+    import json
+
+    s = tmp_path / "llama-server"
+    s.write_text(FAKE_SERVER)
+    s.chmod(0o755)
+    r = t.Runner(argparse.Namespace(out=str(tmp_path), bin=str(tmp_path)))
+    ok, why = r.serve("good", "m.gguf", {}, ["-ngl", "17"], 4096, "def f(): pass", 60)
+    assert ok and why == ""
+    ok, why = r.serve(
+        "bad", "m.gguf", {"FAKE_CRASH": "1"}, ["-ngl", "18"], 4096, "x", 60
+    )
+    assert not ok and why
+    ok, why = r.serve(
+        "late", "m.gguf", {"FAKE_CRASH": "2"}, ["-ngl", "18"], 4096, "x", 60
+    )
+    assert not ok and "after the request" in why
+    recs = [json.loads(x) for x in (tmp_path / "runs.jsonl").read_text().splitlines()]
+    assert [x["served"] for x in recs] == [True, False, False]
+    assert (
+        "-ngl" in recs[1]["cmd"]
+        and recs[1]["cmd"][recs[1]["cmd"].index("-c") + 1] == "4096"
+    )
+    assert "out of memory" in next((tmp_path / "logs").glob("*_bad.err")).read_text()
+
+
+class FaRunner:
+    """bench(): -fa 0 generates `gain` times as fast at depth, same elsewhere; run(): KLD `kl` for the -fa off run."""
+
+    def __init__(self, gain, kl):
+        self.gain, self.kl, self.alerts, self.benches, self.runs = gain, kl, [], [], []
+
+    def bench(self, tag, model, env, args, reps=3, bin_dir=None):
+        self.benches.append((dict(env), list(args)))
+        d = int(args[args.index("-d") + 1].split(",")[1])
+        g = self.gain if env.get("-fa") == "0" else 1.0
+        return {
+            ("pp", 0): [100.0],
+            ("tg", 0): [17.0],
+            ("pp", d): [60.0],
+            ("tg", d): [3.7 * g],
+        }
+
+    def run(self, tag, cmd, env=None, timeout=3600, parse=None):
+        self.runs.append((tag, cmd))
+        if "--kl-divergence" in cmd:
+            return (
+                0,
+                f"Mean    KLD:   {self.kl:.6f} ±   0.000100\nSame top p:  98.000 ±  0.100 %\n",
+                "",
+            )
+        return 0, "", ""
+
+
+def test_fa_check(tmp_path):
+    """fa_check suggests -fa 0 when it gains on generation at depth with a small KLD: 2.4x and KLD 0.001 (section 94's
+    MoE) suggested; no gain, or a KLD over FA_KLD_MAX, not. -fa goes in env (bench puts it on the command), and the
+    KLD run passes -fa off. Mutant: the KLD limit ignored: fails on the third case."""
+    import argparse
+
+    a = argparse.Namespace(
+        bin="b", text="x.txt", kv_ctx=2048, kv_chunks=2, kv_depth=4096
+    )
+    f = {"n_ctx_train": 163840}
+    base = tmp_path / "kv_base.kld"
+    base.write_text("")
+    r = FaRunner(2.4, 0.001)
+    rep, sug = t.fa_check(r, a, "m.gguf", f, ["-ngl", "8"], {}, base)
+    assert sug and "| tg at depth 4096 | 3.70 | 8.88 | 2.400 |" in rep
+    assert {e.get("-fa") for e, _ in r.benches} == {"0", "1"}
+    assert all("-fa" not in args for _, args in r.benches)
+    kcmd = next(c for tag, c in r.runs if tag == "fa_kld_off")
+    assert kcmd[kcmd.index("-fa") + 1] == "off" and not any(
+        tag == "fa_kld_base" for tag, _ in r.runs
+    )
+    assert not t.fa_check(
+        FaRunner(1.0, 0.001), a, "m.gguf", f, ["-ngl", "8"], {}, base
+    )[1]
+    assert not t.fa_check(FaRunner(2.4, 0.05), a, "m.gguf", f, ["-ngl", "8"], {}, base)[
+        1
+    ]
+    base.unlink()
+    r = FaRunner(2.4, 0.001)
+    t.fa_check(r, a, "m.gguf", f, ["-ngl", "8"], {}, base)
+    assert [tag for tag, _ in r.runs] == ["fa_kld_base", "fa_kld_off"]
+
+
+def test_env_file_fa():
+    """The flash attention suggestion as a comment, not on the arguments line. Mutant: fa_off ignored: fails."""
+    text = t.env_file("m.gguf", ["-ngl", "8"], {}, [], True)
+    lines = text.splitlines()
+    assert lines[0] == "# m.gguf: llama.cpp arguments -ngl 8" and "-fa 0" in lines[1]
+    assert "-fa" not in t.env_file("m.gguf", ["-ngl", "8"], {}, [], False)

@@ -1,7 +1,8 @@
 # autotune
 
 Picks the fastest settings of our llama.cpp patch (`llamacpp_gqz/gqz_stream.patch`) for one model on one GPU, checks them,
-and writes a report. It changes no code: every setting it tries is an environment switch the patch already reads.
+and writes a report. It changes no code: every setting it tries is an environment switch the patch already reads or,
+since 2026-11-14, a llama.cpp command-line option.
 
 What it does, in order:
 
@@ -11,7 +12,12 @@ What it does, in order:
    around an estimate, with pinned host memory and without (`GGML_CUDA_NO_PINNED=1`). The ladder stops when one more
    layer drops the rate under 60% of the previous count (memory spilled; RESULTS.md sections 56, 58). With
    `--place-depth N` (since 2026-11-14; default 0) the count is chosen by the generation rate at depth N instead of 0, so
-   the KV cache's room on the GPU counts (a hypothesis from reading llama.cpp's source, not yet measured).
+   the KV cache's room on the GPU counts (a hypothesis from reading llama.cpp's source; measured in RESULTS.md section
+   94: one layer fewer, 1.07-1.09x at depth 4,096 on the 14B dense file, not the 1.5x predicted).
+   Since 2026-11-14, a split placement then goes through `llama-server` at `--server-ctx` (4,096; 0 skips it), with one
+   prompt of about a third of that context from `--text`: while the server fails (does not come up, the request fails,
+   or it exits after it), one GPU layer fewer. llama-bench, which measures the ladder, does not hold the server's
+   buffers; a placement it chose aborted llama-server with CUDA out of memory (section 93).
 3. Switches (`KNOBS` in `autotune.py`), one at a time from the defaults, each judged on the measure it acts on:
    generation at depth 0, generation at depth 4,096, or a prompt of 512. Each value runs in 3 processes (`ROUNDS`), the
    values alternated, and counts by its best process's median: on the GTX 1050 Ti some processes run every setting
@@ -42,6 +48,12 @@ What it does, in order:
    cache that generates at depth at least 98% as fast as f16, and the smallest cache at any speed. A pair without a
    flash-attention kernel in the build (llama.cpp then converts K and V to f16, slow) is never suggested and raises an
    alert. Our patch compiles q8_0-q4_0 since 2026-11-12 (`GGML_CUDA_FA_QUANTS` default in `gqz_stream.patch`).
+   Then (since 2026-11-14; `--no-fa` skips it) flash attention off (`-fa 0`) against on, the setting of every other
+   measure here and of `run_ce.sh`: prompt 512 and generation 64 at depth 0 and the KV depth, 3 processes each,
+   alternated, and the KLD of off against on (f16 cache). Suggested, not applied, when `choose()` keeps it on generation
+   at depth and its KLD is under 0.01 (`FA_KLD_MAX`); the report shows the prompt rows too. A quantized V cache needs
+   flash attention on. Section 94: off generated 2.41x as fast at depth 4,096 on DeepSeek-Coder-V2-Lite split on the
+   GTX 1050 Ti.
 7. Output in `--out`:
    - `report.md`, with an Alerts section;
    - `best_plain.env` and `best_coded.env`;
@@ -68,7 +80,10 @@ python3 autotune/autotune.py --bin BUILD/bin --model M-bf16.gguf --coded M-idx8.
 - `--ref-bin` (optional): llama.cpp without the patch at the same base commit, for one comparison line in the report.
 - `--no-kld`: skips the CPU reference, which is slow for large models on a slow CPU.
 - `--kld-ctx`: tokens of the KLD (256 by default).
-- `--no-kv`: skips the KV cache types; `--kv-only`: placement and KV cache types of the plain file, nothing else.
+- `--no-kv`: skips the KV cache types; `--kv-only`: placement, KV cache types and flash attention of the plain file,
+  nothing else.
+- `--no-fa`: skips flash attention off against on; `--server-ctx N`: context of the llama-server check (0: none).
+- `--bin` needs `llama-server` too for a split model's check.
 
 Python 3 standard library only. `test_autotune.py` checks the choice rules with a fake `llama-bench` (no GPU); it runs
 under pytest or as a script.
