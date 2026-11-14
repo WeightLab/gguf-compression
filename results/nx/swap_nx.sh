@@ -7,6 +7,7 @@
 set -uo pipefail
 pgrep -f "llama-perplexity|llama-bench|llama-server|autotune\.py" > /dev/null && { echo "another run is active"; exit 1; }
 OLD=${OLD:?}; NEW=${NEW:?}; MOE=${MOE:?}; O=${O:?}; COMMIT=${COMMIT:?}; R=${R:-4}
+TK=$HOME/cuda-12.6; [ -d $TK ] && export PATH=$TK/bin:$PATH LD_LIBRARY_PATH=$TK/lib64:${LD_LIBRARY_PATH:-}
 mkdir -p $O/mixA $O/mixB
 # mixA: the old build's libraries with the new libggml-cuda; mixB: the new build's with the old libggml-cuda
 for f in $OLD/*.so*; do cp -P $f $O/mixA/; done; for f in $NEW/*.so*; do cp -P $f $O/mixB/; done
