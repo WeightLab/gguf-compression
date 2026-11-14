@@ -2978,3 +2978,14 @@ build's libraries were built at different times (libggml-base and libggml-cpu 20
   is stale against its own source.
 
 Estimate: 20 min of the desktop.
+
+*Result 2026-11-14, first run (`results/nx/desktop_nxs1/`; an earlier attempt failed, every llama-bench exit 127,
+no CUDA runtime on the library path, kept on the desktop):* NXS1 held, 17.131 / 16.302 = 1.051 (median of 12).
+NXS2 refuted: the new binaries with the old libggml-cuda ran at 17.024, the old binaries with the new one at 16.758;
+the difference goes with the other libraries or the binaries. The current build's processes ran at about 15.0 or
+about 16.9 (per-process medians 15.07, 14.96, 16.91, 16.80); the new build's at 17.04-17.19.
+
+- NXS3 (2026-11-14, before the second run, `ONE=1`): swapped one at a time into the new build, the current build's
+  libggml-cpu (built 2026-11-06) brings back the slower processes (median of 12 at most 0.97 of the new build's);
+  libggml-base and libllama do not (within 2 %). Hypothesis: the MoE's experts on the CPU dominate generation at
+  `-ngl 8`, so the CPU library is where a build difference would show.
