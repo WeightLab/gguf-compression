@@ -2919,3 +2919,23 @@ autotune as MZ (`--kv-depth 4096`), then `run_ce.sh` with its settings and `KLD=
 - QT4. autotune's generation speed for each file within 0.95-1.05 of bartowski's at its own choice (4.07 t/s).
 
 Estimate: 12-14 h of the desktop (two autotune runs of about 2.4 h, two code-test runs of about 4 h).
+
+## NX. The 2026-11-14 changes on the desktop: patch build, exactness, llama.cpp's own options, placement at depth (before the run)
+
+After QT ends. The patch of commit f95e5fdc (PASCAL table for cc 6.x only, host-pass guard, `LLAMA_MMVQ_PLAIN/FUSED` on
+the TURING and GB10 tables, `LLAMA_CUDA_GRAPHS_PASCAL`, check-mode frees) built on the desktop; then, on the tuned
+Qwen2.5-Coder-14B Q4_K_M (QT, `-ngl 18`) and DeepSeek-Coder-V2-Lite Q4_K_M (`-ngl 8`), llama-bench `-p 0 -n 64 -r 3`,
+3 processes per setting, alternated. The hypotheses are the 2026-11-13 reading of llama.cpp's source (P1, P4, P10,
+B1 of the review), not measurements.
+
+- NX1. The patch builds; `rt_check.py` (section 87) finds 0 wrong outputs; libggml-cuda's sha changes.
+- NX2. On the GTX 1050 Ti (cc 6.1) the default launches are those of the previous build: generation at depth 0 within
+  2 % of it on both files, every switch unset.
+- NX3. `LLAMA_CUDA_GRAPHS_PASCAL=1`: generation within 0.97-1.03 of without, on both split files (P10: 0-1 % split).
+- NX4. `-t 3` against llama.cpp's default (4) and `--poll 0` against 50: each within 0.95-1.05 (P4: 0-5 %).
+- NX5. Dense file, generation at depth 4096: autotune's `--place-depth 4096` chooses fewer GPU layers than 18, and its
+  rate at depth 4096 is at least 1.5x that of `-ngl 18` at depth 4096 (P1's arithmetic: 1.30 to about 3.5 tokens/s).
+- NX6. MoE at depth 4096: `-fa 0` generates at least 1.3x as fast as `-fa 1` (B1: flash attention's TILE kernel for
+  head sizes 576/512 on Pascal). If not, the depth collapse is not the FA kernel.
+
+Estimate: 2-3 h of the desktop.
