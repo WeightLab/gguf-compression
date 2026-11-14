@@ -2920,6 +2920,16 @@ autotune as MZ (`--kv-depth 4096`), then `run_ce.sh` with its settings and `KLD=
 
 Estimate: 12-14 h of the desktop (two autotune runs of about 2.4 h, two code-test runs of about 4 h).
 
+*Result 2026-11-14 (RESULTS.md section 93):*
+- QT1 held: tuned `-ngl 18`, eqtime `-ngl 18`. But eqtime's 18 did not fit llama-server at `-c 4096` (CUDA out of
+  memory at the first HumanEval request); its code tests were rerun at `-ngl 17`. Not foreseen.
+- QT2 held: 0.998887 (tuned), 0.995325 (eqtime).
+- QT3 held: 149 (tuned), 148 (eqtime, at `-ngl 17`).
+- QT4: tuned held (4.03 t/s, 0.990); eqtime missed, above the range (4.38 t/s, 1.076), in a run where processes moved
+  between speed levels (section 90).
+- Estimate: 13 h of runs as planned (2026-11-13 19:50 to 2026-11-14 11:56 UTC, 7.4 h of it with the desktop down), and
+  4.2 h more for the repeated eqtime code tests.
+
 ## NX. The 2026-11-14 changes on the desktop: patch build, exactness, llama.cpp's own options, placement at depth (before the run)
 
 After QT ends. The patch of commit f95e5fdc (PASCAL table for cc 6.x only, host-pass guard, `LLAMA_MMVQ_PLAIN/FUSED` on

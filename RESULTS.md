@@ -3307,3 +3307,59 @@ six); tokens/s, best round's median (all rounds in `run_gz.log`):
   (section 31's 6.96x was a BF16 model fully on the GPU). It saves no memory that nvidia-smi shows, and one or two
   layers more on the GPU make it slower still. On these files the lossless path gives nothing at run time; its gain is
   2 % of disk.
+
+## 93. The re-quantized 14B dense model through autotune and the code tests (2026-11-13/14)
+
+Predictions QT; script `results/requant/run_qt.sh`, then `chain_qt2.sh` and `chain_qt3.sh` (below); data
+`results/requant/desktop_qt1/`; desktop, same build as sections 90-91 (libggml-cuda f6a352784bb8d893), repo
+d218a923. Two files of Qwen2.5-Coder-14B-Instruct from mixed-precision-quantization (its RESULTS.md, sessions QC and
+QD): the tuned Q4_K_M-C3 (8,988,111,136 bytes, sha256 0d4432a68f4ef4ee) and the QD eqtime arm (9,019,609,408 bytes,
+66a0f8f49e2338e8). The Flask KLD is against bartowski's file's logits (section 91), not against BF16.
+
+Measured (`at_*/report.md`, `ce_*/ppl.out`, `ce_*/humaneval/summary_rescored_open.json`):
+
+| | bartowski Q4_K_M (sections 90-91) | tuned Q4_K_M-C3 | eqtime |
+|---|---|---|---|
+| autotune placement | `-ngl 19` | `-ngl 18` | `-ngl 18` (code tests at 17, below) |
+| generation at depth 0 / 4096 (tokens/s, autotune) | 4.07 / 1.30 | 4.03 / 1.42 | 4.38 / 1.38 |
+| switches kept | none | none | none |
+| KLD against the CPU (autotune) | 0.002462 | 0.002084 | 0.002589 |
+| KV suggestion (rate at 4096 / f16, KLD) | q4_0-q4_0 (1.678, 0.008252) | q4_0-q4_0 (1.558, 0.008011) | q4_0-q4_0 (1.534, 0.008578) |
+| Flask perplexity | 2.007399 +/- 0.023840 | 2.005166 +/- 0.023792 | 1.998014 +/- 0.023630 |
+| PPL / bartowski's (KLD mode) | 1 | 0.998887 +/- 0.001332 | 0.995325 +/- 0.001517 |
+| KLD against bartowski's file, same top | 0 | 0.010958, 97.196 % | 0.016074, 96.744 % |
+| HumanEval pass@1 (164) | 149 (0.909) | 149 (0.909) | 148 (0.902) |
+| generation during HumanEval (tokens/s) | 3.14 | 3.166 | 3.093 (`-ngl 17`) |
+
+- **On the code tests the three files tie.** 145 problems pass on all three and 13 on none; the tuned file and
+  bartowski's differ on 4 (2 each way), eqtime and bartowski's on 5 (2 / 3). One greedy run per file; a few problems
+  move with any change of weights (section 91), so differences of 1-3 problems are not resolved. Flask perplexity:
+  the tuned file's ratio is 0.8 standard errors from 1; eqtime's is 3.1 from 1 (0.9953 +/- 0.0015), 0.5 % lower than
+  bartowski's, on 16 chunks of one source tree.
+- The KLD between files says how far each is from bartowski's, not which is closer to BF16; mixed-precision-
+  quantization measured that (tuned: 0.77-0.85 of bartowski's KLD against BF16).
+- Generation speed in autotune's runs is noisy on this desktop (processes at two speed levels, section 90), and the
+  placement ladders overlap (eqtime: 17/0 4.79, 18/0 4.44, 18/1 4.82, 19/0 4.80 tokens/s).
+
+Failures, kept:
+
+- **autotune's placement did not fit llama-server.** With eqtime at `-ngl 18`, `run_ce.sh` passed the Flask
+  perplexity and the six prompts, then llama-server (`-c 4096 -np 1 -fa on`) aborted at the first HumanEval request:
+  CUDA out of memory in `ggml_cuda_pool_vmm::alloc` from `ggml_cuda_mul_mat_q` (`ce_eqtime/server.err`; the 164
+  "failed requests" in `ce_eqtime/humaneval/summary.json` are this, not a score). llama-bench had run the same `-ngl 18`
+  at depth 4096 in autotune without error. Not located: the server's own buffers, or other use of the card by Windows
+  at that moment (nvidia-smi was not logged during the run). autotune never runs the server, so a placement it picks can
+  fail there; a check in llama-server at the context in use, or a margin, is still to do. `chain_qt3.sh` reran the code
+  tests at `-ngl 17` (`ce_eqtime_ngl17/`, autotune dir copied with only that change); the Flask KLD was the same at 17
+  and 18 (0.016074).
+- **The desktop lost power** (2026-11-13, about 22:37 UTC) during the tuned file's HumanEval. 22 problems were kept,
+  the torn last line was dropped (file kept as `humaneval/samples.partial_2026-11-14.jsonl`), and `chain_qt2.sh` ran
+  the remaining 142 with the same server settings (`server_resume.err`).
+- autotune's last check of eqtime shows prompt speed at depth 0 of 96.6 tokens/s in the first default process and
+  55-68 in the five after it, defaults and "tuned" alike (no switch was set, so the two arms ran the same command).
+  The 1.441 "time tuned / defaults" in its table compares the best process's median of each arm, and is that drop,
+  not a setting; autotune flagged the 60 % spread. Not located.
+
+The desktop code (d218a923) predates the extraction of unclosed code blocks (section 91, note 2026-11-14); both files'
+answers were rescored with it on the controlling machine (`summary_rescored_open.json`): no problem changed. Time: the
+two autotune runs 7,145 s and 7,674 s; the HumanEval runs 13,687 s (tuned, in two parts) and 13,874 s (eqtime).
