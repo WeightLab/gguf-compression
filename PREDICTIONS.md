@@ -3003,3 +3003,28 @@ had no slow process (per-process medians 16.69-17.19).
 16.707 (rebuilt / NX 1.013), current build 16.173 (0.956 of the rebuilt, 0.968 of NX). In this run the NX build also
 had slow processes (per-process medians 14.60-17.10), so "only the NX build had no slow process" (second run) does
 not hold in general. The rebuilt libggml-base is the same file as the current build's (sha256 cb6870a3dad96ff3).
+
+## FV and NZ. autotune's flash attention step and server check on the desktop; the two speed levels (2026-11-14, before the run)
+
+At the author's request (2026-11-14, after section 95: "autonomous work" on the suggested next steps). NX build (the
+reference since section 95); `results/fv/run_fv.sh`; autotune at c6d31af9 (`fa_check`, `server_check`).
+
+FV: `autotune --kv-only --kv-depth 4096` on DeepSeek-Coder-V2-Lite Q4_K_M and on the QD eqtime file.
+
+- FV1. MoE: `-fa 0` suggested; generation at depth 4096 off / on at least 1.8 (section 94: 2.41); KLD of off against
+  on under 0.01.
+- FV2. MoE: the server check holds at the ladder's placement on the first try.
+- FV3 (hypothesis, about even odds). eqtime: if the ladder picks `-ngl 18` or more, the server check takes off at
+  least one layer. The section 93 abort may also have depended on what Windows held on the card at that moment.
+- FV4. eqtime (GQA, heads of 128): `-fa 0` not suggested (generation at depth off / on under 1.02 or the KLD over the
+  limit).
+
+NZ: llama-bench `-p 0 -n 64 -fa 1 -r 3`, 6 rounds alternated, both split files (MoE `-ngl 8`, tuned dense `-ngl 18`):
+llama.cpp's defaults, `--cpu-strict 1` (threads pinned to cores), `--prio 2` (high priority; under WSL raising
+priority may need privileges, in which case llama-bench only warns).
+
+- NZ1. Defaults: the per-process medians spread (max - min) / max at least 5 % on at least one file (sections 90, 94).
+- NZ2 (hypothesis). `--cpu-strict 1`: spread under 3 % on both files, best process within 2 % of the defaults' best.
+- NZ3 (hypothesis, weaker). `--prio 2`: spread under 3 % on both files.
+
+Estimate: 2.5-3.5 h of the desktop (NZ about 50 min, autotune about 30 min on the MoE and 1.5-2 h on eqtime).
