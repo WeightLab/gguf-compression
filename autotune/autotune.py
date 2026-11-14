@@ -59,6 +59,8 @@ KNOBS = [
     ("-t", ["-", "cores-1"], "split", "tg"),
     ("--poll", ["-", "0"], "split", "tg"),
     ("GGML_CUDA_GRAPH_OPT", ["-", "1"], "all", "tg"),
+    # our patch (2026-11-14): CUDA graphs kept on pre-Volta GPUs, which stock disables (no effect from Volta on)
+    ("LLAMA_CUDA_GRAPHS_PASCAL", ["-", "1"], "all", "tg"),
 ]
 LIVE = {"LLAMA_GQZ_LIVE": "2", "LLAMA_IDX8_FUSED": "1"}
 MMVQ_TYPES = (

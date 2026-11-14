@@ -43,3 +43,11 @@ or 4) for Q8_0, Q6_K, Q5_K, Q4_K and IQ4_XS at one column on the GENERIC and PAS
 products with fusion (gate, bias, scale); unset, the table and `small_k` decide as before. The nine kernels per type and
 fusion are compiled ahead (`results/generation/mmvq_rt/apply_mmvq_rt.py` made the change; `RESULTS.md` sections 84, 87).
 `LLAMA_MMVQ_LOG=1` prints "set by" on the launches they set. `autotune` tries them.
+
+*Changes of 2026-11-14 (from the code review and the reading of llama.cpp's source), not yet built or run:* the
+switches above also act on the TURING and GB10 tables (NVIDIA, warp of 32; unmeasured there), still not on AMD (wave64 on
+GCN/CDNA, no exactness check on HIP); the PASCAL table is limited to compute capability 6.x, so Maxwell and Kepler keep
+stock's GENERIC table, and the device-side choice no longer differs from stock in nvcc's host pass;
+`LLAMA_CUDA_GRAPHS_PASCAL=1` keeps CUDA graphs on pre-Volta GPUs, which stock disables (autotune tries it); the
+`LLAMA_IDX8_CHECK` helpers free their buffers when an allocation fails. To check on the desktop: build, then
+`results/generation/mmvq_rt/rt_check.py` (section 87's exactness check) and autotune.

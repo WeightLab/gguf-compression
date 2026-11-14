@@ -364,7 +364,7 @@ index bd4a7710f..3696a8a96 100644
          if (use_gqa_opt && gqa_ratio % 8 == 0) {
              launch_fattn_tile_switch_ncols1<DKQ, DV, 8, use_logit_softcap>(ctx, dst);
 diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
-index 2eb5e203e..04855f8d3 100644
+index 2eb5e203e..2ee605617 100644
 --- a/ggml/src/ggml-cuda/ggml-cuda.cu
 +++ b/ggml/src/ggml-cuda/ggml-cuda.cu
 @@ -4,6 +4,7 @@
@@ -615,7 +615,18 @@ index 2eb5e203e..04855f8d3 100644
  
                  if (!is_concurrent_event_active) {
                      try_launch_concurrent_event(node);
-@@ -4781,10 +4878,68 @@ static bool ggml_cuda_graph_set_enabled(ggml_backend_cuda_context * cuda_ctx, co
+@@ -4769,7 +4866,9 @@ static bool ggml_cuda_graph_set_enabled(ggml_backend_cuda_context * cuda_ctx, co
+     ggml_cuda_graph * graph = cuda_ctx->cuda_graph(graph_key);
+ 
+     if (graph->graph == nullptr) {
+-        if (ggml_cuda_info().devices[cuda_ctx->device].cc < GGML_CUDA_CC_VOLTA) {
++        // LLAMA_CUDA_GRAPHS_PASCAL=1: keep CUDA graphs on pre-Volta GPUs, which stock disables (to measure on Pascal)
++        static const bool graphs_pre_volta = getenv("LLAMA_CUDA_GRAPHS_PASCAL") != nullptr && atoi(getenv("LLAMA_CUDA_GRAPHS_PASCAL")) == 1;
++        if (ggml_cuda_info().devices[cuda_ctx->device].cc < GGML_CUDA_CC_VOLTA && !graphs_pre_volta) {
+             if (!graph->disable_due_to_gpu_arch && ggml_cuda_graph_debug_enabled()) {
+                 GGML_LOG_DEBUG("%s: disabling CUDA graphs due to GPU architecture\n", __func__);
+             }
+@@ -4781,10 +4880,68 @@ static bool ggml_cuda_graph_set_enabled(ggml_backend_cuda_context * cuda_ctx, co
  }
  #endif // USE_CUDA_GRAPH
  
@@ -4213,10 +4224,10 @@ index 000000000..244af5f7f
 +#undef X3_ROWS_KERNEL
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..f89b9a915
+index 000000000..11bbb3a1a
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,788 @@
+@@ -0,0 +1,793 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -4603,6 +4614,7 @@ index 000000000..f89b9a915
 +    if (cudaMalloc(&dec, n_w * 2) != cudaSuccess || cudaMalloc(&xd, ne0 * 4) != cudaSuccess || cudaMalloc(&yd, ne1 * E * 4) != cudaSuccess ||
 +        cudaMalloc(&idd, E * sizeof(int)) != cudaSuccess || cudaMemcpy(idd, all.data(), E * sizeof(int), cudaMemcpyHostToDevice) != cudaSuccess) {
 +        fprintf(stderr, "IDX8_CHECK %s: no device memory\n", tensor->name);
++        cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
 +        return;
 +    }
 +    const unsigned grid = (unsigned) ((u.n_blocks + threads - 1) / threads);
@@ -4656,7 +4668,11 @@ index 000000000..f89b9a915
 +// LLAMA_IDX8_CHECK with LLAMA_IDX8_X3_COLS: the product by nc vectors, column j of x the basis vector c + j, so each output is one weight of ref
 +void x3_cols_check(const ggml_tensor * tensor, const unit & u, int64_t ne0, int64_t ne1, const uint16_t * ref, int nc) {
 +    void * xd = nullptr, * yd = nullptr;
-+    if (cudaMalloc(&xd, ne0 * nc * 4) != cudaSuccess || cudaMalloc(&yd, ne1 * nc * 4) != cudaSuccess) { fprintf(stderr, "X3_COLS_CHECK %s: no device memory\n", tensor->name); return; }
++    if (cudaMalloc(&xd, ne0 * nc * 4) != cudaSuccess || cudaMalloc(&yd, ne1 * nc * 4) != cudaSuccess) {
++        fprintf(stderr, "X3_COLS_CHECK %s: no device memory\n", tensor->name);
++        cudaFree(xd); cudaFree(yd);
++        return;
++    }
 +    std::vector<float> x(ne0 * nc), y(ne1 * nc);
 +    long long bad = 0, n_w = 0;
 +    for (int64_t c = 0; c < ne0; c += nc) {
@@ -5228,7 +5244,7 @@ index 33449f905..7f21a0404 100644
      GGML_ASSERT(args.nsamples_y  % args.nsamples_x  == 0);
      const int channel_ratio = args.nchannels_y / args.nchannels_x;
 diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
-index 930f1adc4..30bfeeda4 100644
+index 930f1adc4..972a211ba 100644
 --- a/ggml/src/ggml-cuda/mmvq.cu
 +++ b/ggml/src/ggml-cuda/mmvq.cu
 @@ -4,7 +4,12 @@
@@ -5252,26 +5268,29 @@ index 930f1adc4..30bfeeda4 100644
      MMVQ_PARAMETERS_GCN,
      MMVQ_PARAMETERS_RDNA2,
      MMVQ_PARAMETERS_RDNA3_0,
-@@ -114,6 +120,8 @@ static constexpr __device__ mmvq_parameter_table_id get_device_table_id() {
+@@ -114,6 +120,10 @@ static constexpr __device__ mmvq_parameter_table_id get_device_table_id() {
      return MMVQ_PARAMETERS_GCN;
  #elif __CUDA_ARCH__ >= GGML_CUDA_CC_VOLTA && __CUDA_ARCH__ < GGML_CUDA_CC_AMPERE
      return MMVQ_PARAMETERS_TURING;
-+#elif __CUDA_ARCH__ < GGML_CUDA_CC_VOLTA
++#elif defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= GGML_CUDA_CC_PASCAL && __CUDA_ARCH__ < GGML_CUDA_CC_VOLTA
++    // defined(): the host pass has no __CUDA_ARCH__ (read as 0), where stock returns GENERIC; >= PASCAL: the table was
++    // measured on one Pascal GPU (sections 36-37), Maxwell and Kepler keep GENERIC (2026-11-14)
 +    return MMVQ_PARAMETERS_PASCAL;
  #elif __CUDA_ARCH__ == GGML_CUDA_CC_DGX_SPARK
      return MMVQ_PARAMETERS_GB10;
  #else
-@@ -134,6 +142,9 @@ static __host__ mmvq_parameter_table_id get_device_table_id(int cc) {
+@@ -134,6 +144,10 @@ static __host__ mmvq_parameter_table_id get_device_table_id(int cc) {
      if (GGML_CUDA_CC_IS_GCN(cc) || GGML_CUDA_CC_IS_CDNA(cc)) {
          return MMVQ_PARAMETERS_GCN;
      }
-+    if (GGML_CUDA_CC_IS_NVIDIA(cc) && ggml_cuda_highest_compiled_arch(cc) < GGML_CUDA_CC_VOLTA) {
++    if (GGML_CUDA_CC_IS_NVIDIA(cc) && ggml_cuda_highest_compiled_arch(cc) >= GGML_CUDA_CC_PASCAL &&
++        ggml_cuda_highest_compiled_arch(cc) < GGML_CUDA_CC_VOLTA) {
 +        return MMVQ_PARAMETERS_PASCAL;
 +    }
      if (GGML_CUDA_CC_IS_NVIDIA(cc) && ggml_cuda_highest_compiled_arch(cc) >= GGML_CUDA_CC_VOLTA && ggml_cuda_highest_compiled_arch(cc) < GGML_CUDA_CC_AMPERE) {
          return MMVQ_PARAMETERS_TURING;
      }
-@@ -319,6 +330,25 @@ bool ggml_cuda_should_use_mmvq(enum ggml_type type, int cc, int64_t ne11) {
+@@ -319,6 +333,25 @@ bool ggml_cuda_should_use_mmvq(enum ggml_type type, int cc, int64_t ne11) {
      if (!ggml_is_quantized(type)) {
          return false;
      }
@@ -5297,7 +5316,7 @@ index 930f1adc4..30bfeeda4 100644
      // k-quants cost more to decode and mvq redoes that per column, so MMQ wins sooner.
      // Only list quant-types MMQ supports, others would fall back to cuBLAS.
      if (GGML_CUDA_CC_IS_NVIDIA(cc) && cc == GGML_CUDA_CC_ADA_LOVELACE) {
-@@ -449,7 +479,25 @@ static constexpr __device__ int get_mmvq_mmid_max_batch_for_device() {
+@@ -449,7 +482,25 @@ static constexpr __device__ int get_mmvq_mmid_max_batch_for_device() {
  #endif
  }
  
@@ -5323,7 +5342,7 @@ index 930f1adc4..30bfeeda4 100644
      if (table_id == MMVQ_PARAMETERS_GENERIC) {
          switch (ncols_dst) {
              case 1:
-@@ -593,7 +641,7 @@ static constexpr __host__ __device__ bool mmvq_two_rows_ncols1(ggml_type type) {
+@@ -593,7 +644,7 @@ static constexpr __host__ __device__ bool mmvq_two_rows_ncols1(ggml_type type) {
  }
  
  static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int ncols_dst, int table_id, bool small_k = false, int nwarps = 1) {
@@ -5332,7 +5351,7 @@ index 930f1adc4..30bfeeda4 100644
          switch (ncols_dst) {
              case 1:
                  if (small_k) {
-@@ -602,7 +650,7 @@ static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int
+@@ -602,7 +653,7 @@ static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int
                  if (table_id == MMVQ_PARAMETERS_GB10) {
                      return type == GGML_TYPE_IQ2_S || type == GGML_TYPE_IQ3_S ? 2 : 1;
                  }
@@ -5341,7 +5360,7 @@ index 930f1adc4..30bfeeda4 100644
              case 2:
              case 3:
              case 4:
-@@ -618,8 +666,9 @@ static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int
+@@ -618,8 +669,9 @@ static constexpr __host__ __device__ int calc_rows_per_block(ggml_type type, int
      return 1;
  }
  
@@ -5353,7 +5372,7 @@ index 930f1adc4..30bfeeda4 100644
  static __global__ void mul_mat_vec_q(
          const void * vx_ptr, const void * vy_ptr, const int32_t * ids_ptr, const ggml_cuda_mm_fusion_args_device fusion, float * dst_ptr,
          const uint32_t ncols_x, const uint3 nchannels_y, const uint32_t stride_row_x, const uint32_t stride_col_y,
-@@ -636,8 +685,8 @@ static __global__ void mul_mat_vec_q(
+@@ -636,8 +688,8 @@ static __global__ void mul_mat_vec_q(
      constexpr int qi  = ggml_cuda_type_traits<type>::qi;
      constexpr int vdr = get_vdr_mmvq(type);
      constexpr mmvq_parameter_table_id table_id = get_device_table_id();
@@ -5364,11 +5383,11 @@ index 930f1adc4..30bfeeda4 100644
      constexpr int warp_size = ggml_cuda_get_physical_warp_size();
  
      constexpr vec_dot_q_cuda_t vec_dot_q_cuda = get_vec_dot_q_cuda(type);
-@@ -1075,6 +1124,77 @@ static void mul_mat_vec_q_switch_fusion(
+@@ -1075,6 +1127,77 @@ static void mul_mat_vec_q_switch_fusion(
          sample_ratio, stride_sample_x, stride_sample_y, stride_sample_dst, ids_stride);
  }
  
-+// GQZ: warps (W) and rows (R) per block at one column, chosen at run time on the GENERIC and PASCAL tables for Q8_0, Q6_K,
++// GQZ: warps (W) and rows (R) per block at one column, chosen at run time on the NVIDIA tables for Q8_0, Q6_K,
 +// Q5_K, Q4_K and IQ4_XS: LLAMA_MMVQ_PLAIN=WxR for plain products, LLAMA_MMVQ_FUSED=WxR for products with fusion (a gate,
 +// a bias or a scale in the same kernel), W and R in 1, 2, 4. Unset: the table and small_k as before. The nine kernels per
 +// type and fusion are compiled ahead. RESULTS.md sections 84 (the study) and 87 (this switch); autotune tries them.
@@ -5442,7 +5461,7 @@ index 930f1adc4..30bfeeda4 100644
  template <ggml_type type>
  static void mul_mat_vec_q_moe_launch(
          const void * vx, const void * vy, const int32_t * ids, const ggml_cuda_mm_fusion_args_device fusion, float * dst,
-@@ -1225,14 +1345,69 @@ static void mul_mat_vec_q_switch_ncols_dst(
+@@ -1225,14 +1348,72 @@ static void mul_mat_vec_q_switch_ncols_dst(
  
                  const std::pair<dim3, dim3> dims = calc_launch_params<type>(c_ncols_dst, nrows_x, nchannels_dst + (fusion.shared_up != nullptr),
                                                                                nsamples_dst, warp_size, table_id, c_small_k, c_halve_iters);
@@ -5491,7 +5510,10 @@ index 930f1adc4..30bfeeda4 100644
 +                const bool fused = fusion.gate != nullptr || fusion.x_bias != nullptr || fusion.gate_bias != nullptr ||
 +                                   fusion.x_scale != nullptr || fusion.gate_scale != nullptr;
 +                const int rt = fused ? rt_fused : rt_plain;
-+                if (rt != 0 && (table_id == MMVQ_PARAMETERS_GENERIC || table_id == MMVQ_PARAMETERS_PASCAL)) {
++                // NVIDIA tables (warp of 32; since 2026-11-14 also TURING and GB10, unmeasured there); not AMD yet: wave64
++                // on GCN/CDNA and no exactness check of these launches on HIP
++                if (rt != 0 && (table_id == MMVQ_PARAMETERS_GENERIC || table_id == MMVQ_PARAMETERS_PASCAL ||
++                                table_id == MMVQ_PARAMETERS_TURING || table_id == MMVQ_PARAMETERS_GB10)) {
 +                    const int nch = nchannels_dst + (fusion.shared_up != nullptr);
 +                    gqz_mmvq_rt<type>(rt, fused, vx, vy, ids, fusion, dst, ncols_x, nchannels_y_fd, stride_row_x, stride_col_y,
 +                        stride_col_dst, channel_ratio_fd, stride_channel_x, stride_channel_y, stride_channel_dst, sample_ratio_fd,
@@ -5513,7 +5535,7 @@ index 930f1adc4..30bfeeda4 100644
                  launch(std::true_type{},  std::false_type{});
              } else if (should_halve_iters()) {
                  launch(std::false_type{}, std::true_type{});
-@@ -1299,6 +1474,27 @@ static void mul_mat_vec_q_switch_ncols_dst(
+@@ -1299,6 +1480,27 @@ static void mul_mat_vec_q_switch_ncols_dst(
          default:
              GGML_ABORT("fatal error");
      }
@@ -5541,7 +5563,7 @@ index 930f1adc4..30bfeeda4 100644
  }
  static void mul_mat_vec_q_switch_type(
          const void * vx, const ggml_type type_x, const void * vy, const int32_t * ids, const ggml_cuda_mm_fusion_args_device fusion, float * dst,
-@@ -1549,12 +1745,45 @@ void ggml_cuda_mul_mat_vec_q(
+@@ -1549,12 +1751,45 @@ void ggml_cuda_mul_mat_vec_q(
      }
  
      const int64_t ne10_padded = GGML_PAD(ne10, MATRIX_ROW_PADDING);
@@ -5590,7 +5612,7 @@ index 930f1adc4..30bfeeda4 100644
      }
  
      const int64_t s01 = src0->nb[1] / ts_src0;
-@@ -1580,7 +1809,7 @@ void ggml_cuda_mul_mat_vec_q(
+@@ -1580,7 +1815,7 @@ void ggml_cuda_mul_mat_vec_q(
      const int64_t ids_stride = ids ? ids->nb[1] / ggml_type_size(ids->type) : 0;
  
      mul_mat_vec_q_switch_type(
