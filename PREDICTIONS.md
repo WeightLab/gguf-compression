@@ -2949,3 +2949,14 @@ B1 of the review), not measurements.
   head sizes 576/512 on Pascal). If not, the depth collapse is not the FA kernel.
 
 Estimate: 2-3 h of the desktop.
+
+*Result 2026-11-14 (RESULTS.md section 94):*
+- NX1 held: built (906 s), 0 failed checks in 180 runs, libggml-cuda 30d19b6d3f3435ee.
+- NX2 missed as stated: not within 2 %. Dense 0.902-1.021 of the current build by statistic (noise, the two speed
+  levels of section 90); MoE 1.050-1.170, every new process faster than every current one (not located).
+- NX3 not resolved: dense 0.987-1.129, MoE 0.950-1.036; the noise is larger than the range.
+- NX4: `-t 3` missed on the dense file (0.849-0.882, slower), inside or near the range on the MoE (0.891-0.993);
+  `--poll 0` not resolved (dense 0.974-1.109, MoE 0.875-0.991).
+- NX5 half held: autotune chose fewer layers (`-ngl 17`), but the rate at depth 4096 was 1.069-1.086x, not 1.5x.
+- NX6 held: `-fa 0` 2.20-2.45x `-fa 1` on the MoE at depth 4096.
+- Estimate held: 2 h 6 min.

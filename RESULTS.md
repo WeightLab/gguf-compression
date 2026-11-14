@@ -3363,3 +3363,48 @@ Failures, kept:
 The desktop code (d218a923) predates the extraction of unclosed code blocks (section 91, note 2026-11-14); both files'
 answers were rescored with it on the controlling machine (`summary_rescored_open.json`): no problem changed. Time: the
 two autotune runs 7,145 s and 7,674 s; the HumanEval runs 13,687 s (tuned, in two parts) and 13,874 s (eqtime).
+
+## 94. The 2026-11-14 patch on the desktop: build, exactness, llama.cpp's own options, placement at depth (2026-11-14)
+
+Predictions NX; script `results/nx/run_nx.sh` (run by `chain_nx.sh`); data `results/nx/desktop_nx1/`; desktop
+(GTX 1050 Ti, driver 560.94, nvcc 12.6, 4 CPUs), repo e2fa18ad. The patch (`gqz_stream.patch`, sha256
+edfae3b264c70b10) applied to llama.cpp 8f97d82da in a new tree and built in 906 s with the same CMake options as the
+current build (both `CMakeCache.txt` compared); libggml-cuda 30d19b6d3f3435ee (new) against f6a352784bb8d893 (current).
+
+Exactness (`check_new.txt`): section 87's 15 cases (5 types x 3 shapes) through `mmvq_shapes`, 180 runs of the new
+library against the current one, 0 failed checks.
+
+Speed: llama-bench `-p 0 -n 64 -fa 1 -r 3`, one process per setting and round, three rounds alternated; tokens/s,
+median of the 9 samples (per-process medians in `run_nx.log` and `b_*.jsonl`). Dense: the tuned Qwen2.5-Coder-14B
+Q4_K_M of section 93 at `-ngl 18`; MoE: DeepSeek-Coder-V2-Lite Q4_K_M at `-ngl 8`.
+
+| | dense | MoE |
+|---|---|---|
+| current build | 4.373 | 15.891 |
+| new build, defaults | 3.945 | 16.957 |
+| new, `LLAMA_CUDA_GRAPHS_PASCAL=1` | 4.453 | 17.184 |
+| new, `-t 3` (default 4) | 3.480 | 16.447 |
+| new, `--poll 0` (default 50) | 4.375 | 15.851 |
+| MoE at depth 4096, `-fa 1` / `-fa 0` | | 3.671 / 8.861 |
+| dense at depth 4096, `-ngl 18` / `-ngl 17` | 1.404 / 1.501 | |
+
+- **On the MoE at depth 4096, flash attention off generates 2.41x as fast as on** (8.861 against 3.671; each round
+  2.20-2.45x, every `-fa 0` process above every `-fa 1` process). This locates most of the MoE's fall with depth
+  (section 90: 15.2 to 3.6 tokens/s) in the FA kernel for DeepSeek-V2's head sizes (576/512) on Pascal, as the
+  2026-11-13 reading of the source supposed; `-fa 0` at depth 0 and the KLD of `-fa 0` were not measured. autotune
+  does not try `-fa`.
+- **`-t 3` is slower on the dense file** (0.849-0.882 of the default per summary statistic); on the MoE 0.89-0.99.
+- The other differences are inside this desktop's noise: the dense file's processes run at about 3.7 or about 4.6
+  tokens/s whatever the setting (section 90), and single samples of the MoE fall to 8-12. New against current build,
+  graphs, `--poll 0`: 0.90-1.13 on the dense file depending on the statistic (median of 9, mean, best process). One
+  exception, not located: every MoE process of the new build (16.77-17.00) was faster than every one of the current
+  build (15.84-16.19), 1.05-1.17x; the CMake options are the same, the current tree also carries other local edits
+  (33 changed files against 8f97d82da).
+- **Placement at depth** (`autotune --kv-only --place-depth 4096`, `at_depth/report.md`): the ladder at depth 4096 chose
+  `-ngl 17` with `GGML_CUDA_NO_PINNED=1` (1.56 tokens/s against 1.43 for 18). Measured after it, `-ngl 17` (without
+  the switch) against `-ngl 18`, both at depth 4096: 1.069-1.086x. P1's arithmetic (2026-11-13 review: fewer GPU layers
+  free room for the cache, 1.30 to about 3.5 tokens/s, about 2.7x) was wrong; where the time at depth goes on the dense
+  file was not measured.
+
+GPU clock during the run (`clock.csv`, every 5 s): 1683-1695 MHz in 503 of 1,467 samples, 139 MHz (idle between
+processes) in 195.

@@ -1,0 +1,60 @@
+2026-11-14T16:16:54Z repo commit e2fa18ad; llama.cpp 8f97d82da + edfae3b264c70b10 gqz_stream.patch; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB; nvcc release 12.6; host 4 CPUs
+0d4432a68f4ef4ee aq_Q4_K_M-C3-tuned.gguf
+603bd3f8a0281d16 DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf
+ec721025fca8c707 C1p.txt
+== NX1 build 16:19:11
+~/compression/gqz_live/nx_src/llamacpp_gqz/gqz_stream.patch:1589: new blank line at EOF.
++
+warning: 1 line adds whitespace errors.
+build: exit 0, 906 s
+libggml-cuda new 30d19b6d3f3435ee, old f6a352784bb8d893
+== NX1 exactness 16:34:25
+rt_check: exit 0 (0 expected), 180 runs, 15 cases, 0 failed checks, 0 FAIL lines
+== NX2-NX4, NX6 16:36:17
+dense_old_r1: exit 0, "n_depth": 0 "samples_ts": [ 4.51848, 3.76032, 4.59493 ]
+dense_new_r1: exit 0, "n_depth": 0 "samples_ts": [ 3.75181, 4.18872, 3.64669 ]
+dense_graphs_r1: exit 0, "n_depth": 0 "samples_ts": [ 4.66396, 3.72708, 4.55542 ]
+dense_t3_r1: exit 0, "n_depth": 0 "samples_ts": [ 3.39248, 4.06263, 3.27308 ]
+dense_poll0_r1: exit 0, "n_depth": 0 "samples_ts": [ 4.49493, 3.865, 4.56332 ]
+moe_old_r1: exit 0, "n_depth": 0 "samples_ts": [ 17.2428, 16.1898, 8.99964 ]
+moe_new_r1: exit 0, "n_depth": 0 "samples_ts": [ 17.226, 16.8832, 16.9996 ]
+moe_graphs_r1: exit 0, "n_depth": 0 "samples_ts": [ 17.2413, 17.6154, 17.6262 ]
+moe_t3_r1: exit 0, "n_depth": 0 "samples_ts": [ 16.887, 10.8301, 16.9379 ]
+moe_poll0_r1: exit 0, "n_depth": 0 "samples_ts": [ 14.9995, 15.8514, 11.9398 ]
+moe_fa1_d4096_r1: exit 0, "n_depth": 4096 "samples_ts": [ 3.85253, 3.32228, 3.64745 ]
+moe_fa0_d4096_r1: exit 0, "n_depth": 4096 "samples_ts": [ 7.56753, 6.32445, 9.06369 ]
+dense_old_r2: exit 0, "n_depth": 0 "samples_ts": [ 4.38395, 3.69876, 4.34573 ]
+dense_new_r2: exit 0, "n_depth": 0 "samples_ts": [ 3.94316, 4.59634, 3.70249 ]
+dense_graphs_r2: exit 0, "n_depth": 0 "samples_ts": [ 4.81802, 3.71039, 4.45331 ]
+dense_t3_r2: exit 0, "n_depth": 0 "samples_ts": [ 3.47964, 3.92207, 3.40001 ]
+dense_poll0_r2: exit 0, "n_depth": 0 "samples_ts": [ 4.70235, 3.76427, 4.29947 ]
+moe_old_r2: exit 0, "n_depth": 0 "samples_ts": [ 15.8911, 16.0597, 8.23457 ]
+moe_new_r2: exit 0, "n_depth": 0 "samples_ts": [ 17.2454, 16.7738, 16.4634 ]
+moe_graphs_r2: exit 0, "n_depth": 0 "samples_ts": [ 17.0977, 14.2342, 17.2852 ]
+moe_t3_r2: exit 0, "n_depth": 0 "samples_ts": [ 9.78102, 16.2363, 16.4468 ]
+moe_poll0_r2: exit 0, "n_depth": 0 "samples_ts": [ 16.8409, 14.9337, 17.0731 ]
+moe_fa1_d4096_r2: exit 0, "n_depth": 4096 "samples_ts": [ 3.97411, 3.36172, 3.82984 ]
+moe_fa0_d4096_r2: exit 0, "n_depth": 4096 "samples_ts": [ 9.43018, 9.37157, 6.03357 ]
+dense_old_r3: exit 0, "n_depth": 0 "samples_ts": [ 4.37348, 4.95473, 3.92929 ]
+dense_new_r3: exit 0, "n_depth": 0 "samples_ts": [ 4.61401, 3.9447, 4.90659 ]
+dense_graphs_r3: exit 0, "n_depth": 0 "samples_ts": [ 3.88974, 4.75676, 3.99487 ]
+dense_t3_r3: exit 0, "n_depth": 0 "samples_ts": [ 4.05476, 3.37131, 3.91892 ]
+dense_poll0_r3: exit 0, "n_depth": 0 "samples_ts": [ 3.82376, 4.37541, 4.46617 ]
+moe_old_r3: exit 0, "n_depth": 0 "samples_ts": [ 16.9466, 15.0759, 15.8414 ]
+moe_new_r3: exit 0, "n_depth": 0 "samples_ts": [ 17.2457, 16.9573, 16.8345 ]
+moe_graphs_r3: exit 0, "n_depth": 0 "samples_ts": [ 17.1838, 9.81322, 16.9641 ]
+moe_t3_r3: exit 0, "n_depth": 0 "samples_ts": [ 16.8552, 16.9988, 14.9745 ]
+moe_poll0_r3: exit 0, "n_depth": 0 "samples_ts": [ 16.8005, 15.9212, 9.2132 ]
+moe_fa1_d4096_r3: exit 0, "n_depth": 4096 "samples_ts": [ 3.94225, 3.36186, 3.67102 ]
+moe_fa0_d4096_r3: exit 0, "n_depth": 4096 "samples_ts": [ 9.62464, 6.30828, 8.86092 ]
+== NX5 placement at depth 4096 17:00:47
+autotune --place-depth 4096: exit 0
+- placement tried (layers, pinned): 16/0: 1.48, 16/1: 1.47, 17/0: 1.56, 17/1: 1.52, 18/0: 1.43, 18/1: 1.42, 19/0: 1.29, 19/1: 1.30, 20/0: 1.35, 20/1: 1.24, 21/0: 1.23, 21/1: 1.23
+- placement: -ngl 17 {'GGML_CUDA_NO_PINNED': '1'}
+dense_d4096_ngl18_r1: exit 0, "n_depth": 4096 "samples_ts": [ 1.39969, 1.34197, 1.40407 ]
+dense_d4096_ngl17_r1: exit 0, "n_depth": 4096 "samples_ts": [ 1.41655, 1.50142, 1.51221 ]
+dense_d4096_ngl18_r2: exit 0, "n_depth": 4096 "samples_ts": [ 1.41971, 1.30217, 1.42889 ]
+dense_d4096_ngl17_r2: exit 0, "n_depth": 4096 "samples_ts": [ 1.54848, 1.49893, 1.5415 ]
+dense_d4096_ngl18_r3: exit 0, "n_depth": 4096 "samples_ts": [ 1.32561, 1.42259, 1.41033 ]
+dense_d4096_ngl17_r3: exit 0, "n_depth": 4096 "samples_ts": [ 1.52001, 1.48214, 1.41188 ]
+NX_DONE
