@@ -2989,3 +2989,12 @@ about 16.9 (per-process medians 15.07, 14.96, 16.91, 16.80); the new build's at 
   libggml-cpu (built 2026-11-06) brings back the slower processes (median of 12 at most 0.97 of the new build's);
   libggml-base and libllama do not (within 2 %). Hypothesis: the MoE's experts on the CPU dominate generation at
   `-ngl 8`, so the CPU library is where a build difference would show.
+
+*Result 2026-11-14, second run (`nxs2`):* NXS3 refuted. Median of 12, tokens/s: current build 16.051, NX build 16.804
+(1.047), the NX build with the current build's libggml-cpu 16.623 (0.989), libggml-base 16.950 (1.009), libllama and
+libllama-common 16.149 (0.961). No single library carries the difference; in three runs only the NX build as built
+had no slow process (per-process medians 16.69-17.19).
+
+- NXS4 (2026-11-14, before the run, `results/nx/clean_nx.sh`): the current tree built again from scratch in a new
+  build dir runs within 2 % of the NX build (median of 12), and the current build stays at least 3 % below both: the
+  difference is the old build's artefact (stale objects or code layout), not a source change of the patch.
