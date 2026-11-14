@@ -6,7 +6,7 @@
 Generation: the server's OpenAI chat endpoint, temperature 0, seed 1, max_tokens (768 HumanEval, 1024 prompts), so a
 run is repeatable on one build and machine. HumanEval (openai/human-eval, MIT): the prompt asks for a self-contained
 script in a markdown block (EvalPlus's wording for instruction models); the first ```python block (else the first
-``` block, else the whole answer) is the code; if it does not define the entry point, the problem's prompt is put
+``` block, else an unclosed block to the end of a truncated answer, else the whole answer) is the code; if it does not define the entry point, the problem's prompt is put
 before it. Each program (code + the problem's test + `check(entry_point)`) runs in its own `python3 -I` process in a
 temporary directory, stdin empty, with a 15 s wall limit, 10 s CPU and 2 GiB of address space; passed = exit 0. The code is the
 model's: it runs with the user's rights, limited only as above.
@@ -35,6 +35,9 @@ INSTRUCTION = (
 )
 PY_BLOCK = re.compile(r"```(?:python|py)[ \t]*\n(.*?)```", re.DOTALL)
 ANY_BLOCK = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
+# an answer cut by max_tokens inside a block has no closing fence: the block to the end of the answer (as EvalPlus's
+# sanitizer does; until 2026-11-14 the whole answer, fence line included, was taken as the program)
+OPEN_BLOCK = re.compile(r"```[^\n]*\n(.*)\Z", re.DOTALL)
 LANG_LINE = re.compile(r"\A[ \t]*(?:python3?|py)[ \t]*\n")
 
 PROMPTS = [
@@ -111,7 +114,7 @@ def chat(
 
 
 def extract_code(answer: str, prompt: str, entry_point: str) -> str:
-    m = PY_BLOCK.search(answer) or ANY_BLOCK.search(answer)
+    m = PY_BLOCK.search(answer) or ANY_BLOCK.search(answer) or OPEN_BLOCK.search(answer)
     code = m.group(1) if m else answer
     # a block opened as "```" with the language on the next line (Qwen2.5-Coder-14B, section 91): drop that line
     code = LANG_LINE.sub("", code, count=1)
@@ -163,8 +166,18 @@ def humaneval(a):
     done = {}
     sp = out / "samples.jsonl"
     if sp.exists():
-        for x in sp.read_text().splitlines():
-            r = json.loads(x)
+        lines = sp.read_text().splitlines()
+        for i, x in enumerate(lines):
+            try:
+                r = json.loads(x)
+            except json.JSONDecodeError:
+                # a process killed while writing leaves a partial last line (desktop power loss, 2026-11-13): drop it
+                # and redo that problem; a bad line elsewhere is not a torn write, so it stays an error
+                if i != len(lines) - 1:
+                    raise
+                print(f"dropped a partial last line of {sp}", flush=True)
+                sp.write_text("".join(y + "\n" for y in lines[:-1]))
+                break
             done[r["task_id"]] = r
     with open(sp, "a") as f:
         for pr in probs:
@@ -210,12 +223,13 @@ def humaneval(a):
 
 
 def rescore(a):
-    """samples.jsonl's answers extracted and run again; writes samples_rescored.jsonl and summary_rescored.json."""
+    """samples.jsonl's answers extracted and run again; writes samples_<tag>.jsonl and summary_<tag>.json (tag
+    "rescored" by default; a new tag keeps an earlier rescore's committed files)."""
     out = Path(a.out)
     with gzip.open(a.data, "rt") as g:
         probs = {p["task_id"]: p for p in (json.loads(x) for x in g if x.strip())}
     rs = [json.loads(x) for x in (out / "samples.jsonl").read_text().splitlines()]
-    with open(out / "samples_rescored.jsonl", "w") as f:
+    with open(out / f"samples_{a.tag}.jsonl", "w") as f:
         for r in rs:
             pr = probs[r["task_id"]]
             r["code"] = extract_code(r["answer"], pr["prompt"], pr["entry_point"])
@@ -226,7 +240,7 @@ def rescore(a):
         "passed": sum(r["passed"] for r in rs),
         "pass_at_1": sum(r["passed"] for r in rs) / max(1, len(rs)),
     }
-    (out / "summary_rescored.json").write_text(json.dumps(summ, indent=1) + "\n")
+    (out / f"summary_{a.tag}.json").write_text(json.dumps(summ, indent=1) + "\n")
     print(json.dumps(summ))
 
 
@@ -235,7 +249,10 @@ def prompts(a):
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "prompts.jsonl", "w") as f:
         for pid, text in PROMPTS:
-            ans, usage, s = chat(a.server, text, 1024)
+            try:
+                ans, usage, s = chat(a.server, text, 1024)
+            except Exception as e:  # noqa: BLE001 - a failed request is recorded, as in humaneval
+                ans, usage, s = "", {"error": str(e)}, 0.0
             f.write(
                 json.dumps(
                     {
@@ -272,6 +289,11 @@ def main():
     )
     s.add_argument("--data", required=True)
     s.add_argument("--out", required=True, help="the humaneval output dir")
+    s.add_argument(
+        "--tag",
+        default="rescored",
+        help="output names samples_<tag>.jsonl, summary_<tag>.json",
+    )
     p = sub.add_parser("prompts")
     p.add_argument("--server", required=True)
     p.add_argument("--out", required=True)

@@ -3259,6 +3259,10 @@ EvalPlus-style instruction, each program run in its own process with 15 s wall, 
 | failures: assertion / missing module / index / timeout | 28 / 1 / 1 / 0 | 13 / 1 / 1 / 0 |
 | generation during HumanEval | 11.57 tokens/s (65,844 tokens, 95 min) | 3.14 tokens/s (43,019 tokens, 228 min) |
 
+*Note 2026-11-14:* since this date `code_eval.py` takes an unclosed block (an answer cut by max_tokens) as the code,
+as EvalPlus does, instead of the whole answer. Rescored with it (`humaneval/summary_rescored_open.json`): 134 and 149,
+no problem changes (the MoE has two answers at 768 tokens, which fail either way; the dense model none).
+
 Measured. Both solve 130 problems, the MoE alone 4, the dense alone 19, neither 11. The six prompt answers are in
 `*/prompts/*.md`. The logits of the Flask perplexity are kept on the desktop (`base_moe_q4km.kld` 3.35 GB,
 `base_dense_q4km.kld` 4.98 GB, not in git) for the KLD of the re-encoded files.
