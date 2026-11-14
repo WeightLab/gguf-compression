@@ -10,6 +10,8 @@ TK=$HOME/cuda-12.6; [ -d $TK ] && export PATH=$TK/bin:$PATH LD_LIBRARY_PATH=$TK/
 mkdir -p $O $W
 FLASK=ab8149664182b662453a563161aa89013c806dc9   # pallets/flask tag 3.1.0, BSD-3-Clause
 HEVAL=b9453e8f1865df0a0057a1383767caa400acfbcf   # openai/human-eval, MIT
+# sha256 prefixes of the inputs as built in section 91 (run_ce.log); a mismatch stops the run (pinned 2026-11-14)
+FLASK_SHA=${FLASK_SHA:-7a835856938dcd45}; HEVAL_SHA=${HEVAL_SHA:-b796127e635a67f9}
 {
 echo "$(date -u +%FT%TZ) $TAG; repo commit $COMMIT; libggml-cuda $(sha256sum $B/bin/libggml-cuda.so | cut -c1-16); $(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader); $(sha256sum $M | cut -c1-16) $(basename $M)"
 if [ ! -s $W/code_flask.txt ]; then
@@ -17,7 +19,9 @@ if [ ! -s $W/code_flask.txt ]; then
   ( cd $W/flask-$FLASK && for f in $(find src/flask -name '*.py' | sort); do echo "# file: $f"; cat $f; echo; done ) > $W/code_flask.txt
 fi
 [ -s $W/HumanEval.jsonl.gz ] || curl -sSL -o $W/HumanEval.jsonl.gz https://github.com/openai/human-eval/raw/$HEVAL/data/HumanEval.jsonl.gz
-echo "code_flask.txt $(sha256sum $W/code_flask.txt | cut -c1-16) ($(wc -c < $W/code_flask.txt) bytes); HumanEval.jsonl.gz $(sha256sum $W/HumanEval.jsonl.gz | cut -c1-16)"
+fs=$(sha256sum $W/code_flask.txt | cut -c1-16); hs=$(sha256sum $W/HumanEval.jsonl.gz | cut -c1-16)
+echo "code_flask.txt $fs ($(wc -c < $W/code_flask.txt) bytes); HumanEval.jsonl.gz $hs"
+[ "$fs" = $FLASK_SHA ] && [ "$hs" = $HEVAL_SHA ] || { echo "FATAL: inputs differ from the pinned sha256 ($FLASK_SHA, $HEVAL_SHA)"; exit 1; }
 ARGS=$(sed -n 's/.*llama.cpp arguments //p' $AT_DIR/best_plain.env); ENVS=$(grep -v '^#' $AT_DIR/best_plain.env | tr '\n' ' ')
 echo "settings from autotune: $ARGS; env: ${ENVS:-none}"
 KL=(--kl-divergence-base ${BASE_KLD:-$O/base.kld}); [ "${KLD:-0}" = 1 ] && KL+=(--kl-divergence)
@@ -25,7 +29,7 @@ KL=(--kl-divergence-base ${BASE_KLD:-$O/base.kld}); [ "${KLD:-0}" = 1 ] && KL+=(
 # recorded every HumanEval problem as a failed request)
 fail=0
 t0=$(date +%s); env $ENVS $B/bin/llama-perplexity -m $M $ARGS -fa on -f $W/code_flask.txt -c 2048 --chunks 16 "${KL[@]}" > $O/ppl.out 2> $O/ppl.err; rc=$?
-echo "perplexity: exit $rc, $(( $(date +%s) - t0 )) s, $(grep -o 'Final estimate: PPL = [0-9.]* +/- [0-9.]*' $O/ppl.out $O/ppl.err | head -1)$(grep -h -m1 -o 'Mean    KLD: *[0-9.]*' $O/ppl.out)"; [ $rc = 0 ] || fail=1
+echo "perplexity: exit $rc, $(( $(date +%s) - t0 )) s, $(grep -h -o -E 'Final estimate: PPL = [0-9.]* \+/- [0-9.]*|Mean PPL\(Q\) *: *[0-9.]* *± *[0-9.]*' $O/ppl.out $O/ppl.err | head -1)$(grep -h -m1 -o 'Mean    KLD: *[0-9.]*' $O/ppl.out)"; [ $rc = 0 ] || fail=1
 env $ENVS $B/bin/llama-server -m $M $ARGS -fa on -c 4096 -np 1 --host 127.0.0.1 --port 8090 > $O/server.out 2> $O/server.err & SRV=$!
 up=0; for i in $(seq 1 120); do curl -sf http://127.0.0.1:8090/health > /dev/null && { up=1; break; }; sleep 5; done
 echo "server: $(curl -s http://127.0.0.1:8090/health)"

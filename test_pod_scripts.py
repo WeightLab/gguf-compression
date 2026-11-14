@@ -1,6 +1,7 @@
 """Run scripts with fake tools on PATH (no pod, GPU or network): results/pods/watch_pod.sh (fake ssh, runpodctl,
 sleep) and results/code_eval/run_ce.sh (fake llama.cpp binaries, curl, nvidia-smi, sleep and code_eval.py)."""
 
+import hashlib
 import os
 import subprocess
 import time
@@ -75,14 +76,20 @@ def test_growing_log_does_not_stall(tmp_path):
 RUN_CE = Path(__file__).parent / "results" / "code_eval" / "run_ce.sh"
 
 
-def run_ce(tmp_path, server_up, ce_rc=0):
+def run_ce(
+    tmp_path,
+    server_up,
+    ce_rc=0,
+    ppl="echo 'Final estimate: PPL = 1.0 +/- 0.1'",
+    pin=True,
+):
     b = tmp_path / "bin"
     b.mkdir()
     tools = {
         "curl": 'echo \'{"status":"ok"}\'; exit 0' if server_up else "exit 7",
         "sleep": "exit 0",
         "nvidia-smi": "echo GPU, 1.0",
-        "llama-perplexity": "echo 'Final estimate: PPL = 1.0 +/- 0.1'",
+        "llama-perplexity": ppl,
         "llama-server": "exec /bin/sleep 60",
     }
     for name, body in tools.items():
@@ -114,6 +121,12 @@ def run_ce(tmp_path, server_up, ce_rc=0):
         "TAG": "t",
         "COMMIT": "c",
     }
+    if pin:  # the fakes' own sha256 prefixes; without them the script's pinned values (section 91's inputs) apply
+        for k, f in (
+            ("FLASK_SHA", w / "code_flask.txt"),
+            ("HEVAL_SHA", w / "HumanEval.jsonl.gz"),
+        ):
+            env[k] = hashlib.sha256(f.read_bytes()).hexdigest()[:16]
     r = subprocess.run(
         ["bash", str(RUN_CE)],
         env=env,
@@ -140,3 +153,18 @@ def test_run_ce_exit_status(tmp_path):
     (tmp_path / "x").mkdir()
     rc, _out, _calls = run_ce(tmp_path / "x", server_up=True, ce_rc=1)
     assert rc == 1
+
+
+def test_run_ce_inputs_pinned(tmp_path):
+    """Inputs whose sha256 differs from the pinned prefixes: the run stops before any step, exit 1. Mutant: the check
+    removed (the script as of 2026-11-13): fails."""
+    rc, out, calls = run_ce(tmp_path, server_up=True, pin=False)
+    assert rc == 1 and calls == [] and "FATAL" in out
+
+
+def test_run_ce_ppl_line_in_kld_mode(tmp_path):
+    """With --kl-divergence llama-perplexity prints "Mean PPL(Q)", not "Final estimate": the log line keeps it.
+    Mutant: the old pattern (Final estimate only): fails."""
+    ppl = "echo 'Mean PPL(Q)                   :   2.005166 ±   0.023792'; echo 'Mean    KLD:   0.010958 ±   0.000284'"
+    rc, out, _calls = run_ce(tmp_path, server_up=True, ppl=ppl)
+    assert rc == 0 and "2.005166" in out and "0.010958" in out
