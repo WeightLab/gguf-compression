@@ -27,8 +27,11 @@ What it does, in order:
    - generated tokens, plain against coded.
 6. KV cache types (`KV_TYPES`: f16, q8_0-q8_0, q8_0-q4_0, q4_0-q4_0 for K-V), on the plain file with the chosen
    settings: generation at depth 0 and `--kv-depth` (8,192, capped by the model's context), KLD against the f16 cache on
-   the GPU (`--kv-chunks` 2 of `--kv-ctx` 2,048 tokens), and the cache size estimated from the header (all layers, full attention; llama.cpp logs the real size only above
-   its default verbosity). They change the results, so
+   the GPU (`--kv-chunks` 2 of `--kv-ctx` 2,048 tokens), and the cache size llama.cpp allocates, read from its log
+   (the KLD runs pass `-lv 4`, the verbosity at which it prints `llama_kv_cache: size`; two lines summed for
+   sliding-window models), else estimated from the header (all layers, full attention; MLA as one latent per token).
+   *Note 2026-11-14:* until this date the size was always the header estimate, which counted MLA models (deepseek2)
+   as heads x (key + value), several times too large, and sliding-window layers at full context. They change the results, so
    they are suggested, never applied. Two suggestions at most, among the types under KLD 0.01 (`KV_KLD_MAX`, our
    threshold; RESULTS.md section 85 has 0.002-0.008 for q8_0 K and 0.35-6.3 for q4_0 K on Qwen models): the smallest
    cache that generates at depth at least 98% as fast as f16, and the smallest cache at any speed. A pair without a

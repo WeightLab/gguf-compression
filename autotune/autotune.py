@@ -24,6 +24,7 @@ import shutil
 import statistics as st
 import struct
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -78,7 +79,15 @@ KV_BYTES = {
 
 def kv_mib(f, k, v, ctx):
     """Estimated cache size in MiB at ctx tokens: every layer, full attention (an over-estimate for sliding-window
-    layers). llama.cpp logs the real size only above the default verbosity. None when the header lacks a dimension."""
+    layers). MLA (a kv_lora_rank in the header, deepseek2): one latent of kv_lora_rank + the rope dimension per token and
+    layer, in the K type, no V (llama-kv-cache.cpp, has_v = !is_mla; until 2026-11-14 heads x (key + value) were
+    counted, several times the real size). The fallback when llama.cpp's own size line (kv_logged_mib, printed at
+    -lv 4) is missing. None when the header lacks a dimension."""
+    if f.get("kv_lora_rank"):
+        if not (f.get("n_layer") and f.get("rope_dim")):
+            return None
+        per_tok = (f["kv_lora_rank"] + f["rope_dim"]) * KV_BYTES[k]
+        return round(f["n_layer"] * per_tok * ctx / 2**20, 1)
     if not (
         f.get("n_layer")
         and f.get("kv_heads")
@@ -90,6 +99,16 @@ def kv_mib(f, k, v, ctx):
         f["key_len"] * KV_BYTES[k] + f["value_len"] * KV_BYTES[v]
     )
     return round(f["n_layer"] * per_tok * ctx / 2**20, 1)
+
+
+KV_SIZE_LINE = re.compile(r"llama_kv_cache: size = *([0-9.]+) MiB")
+
+
+def kv_logged_mib(text):
+    """The cache size llama.cpp allocated, from its log at -lv 4 (llama-kv-cache.cpp: "llama_kv_cache: size = X MiB
+    (N cells, ...)"); a model with sliding-window layers has two caches and two lines, summed. None without a line."""
+    sizes = [float(x) for x in KV_SIZE_LINE.findall(text)]
+    return round(sum(sizes), 2) if sizes else None
 
 
 GGUF_SCALAR = {
@@ -142,8 +161,12 @@ def read_gguf(path: Path) -> dict:
             return rd_str(f)
         if t == 9:
             at, n = rd(f, "<I"), rd(f, "<Q")
-            for _ in range(n):
-                rd_val(f, at)
+            # fixed-size elements: one seek (a 151k-token vocabulary was 450k small reads)
+            if at in GGUF_SCALAR:
+                f.seek(n * struct.calcsize(GGUF_SCALAR[at]), 1)
+            else:
+                for _ in range(n):
+                    rd_val(f, at)
             return None
         return rd(f, GGUF_SCALAR[t])
 
@@ -210,6 +233,8 @@ def model_facts(g: dict) -> dict:
             if isinstance(emb, int) and isinstance(heads, int) and heads
             else 0
         ),
+        "kv_lora_rank": kv.get(f"{arch}.attention.kv_lora_rank", 0) or 0,
+        "rope_dim": kv.get(f"{arch}.rope.dimension_count", 0) or 0,
         "value_len": kv.get(f"{arch}.attention.value_length")
         or (
             emb // heads
@@ -343,8 +368,9 @@ def placement(r, model, f, coded, vram_mib):
             rate = med(res.get(("tg", 0), []))
             tried[(ngl, pinned)] = rate
             if prev and rate < SPILL * prev:
+                why = "the run failed" if not rate else "memory spilled"
                 r.alerts.append(
-                    f"speed falls at {ngl} GPU layers (pinned {pinned}): {rate:.2f} after {prev:.2f} tokens/s, memory spilled"
+                    f"speed falls at {ngl} GPU layers (pinned {pinned}): {rate:.2f} after {prev:.2f} tokens/s, {why}"
                 )
                 break
             prev = rate
@@ -596,9 +622,19 @@ def kv_cache(r, a, model, f, args, env):
         *args,
     ]
     base = r.out / "kv_base.kld"
-    r.run(
+    # -lv 4: llama.cpp then logs the cache size it allocated (kv_logged_mib); KLD lines stay on stdout, unprefixed
+    _rc, _out, base_err = r.run(
         "kv_kld_base",
-        [str(pp), "-m", str(model), *common, "--kl-divergence-base", str(base)],
+        [
+            str(pp),
+            "-m",
+            str(model),
+            *common,
+            "-lv",
+            "4",
+            "--kl-divergence-base",
+            str(base),
+        ],
         env,
     )
     rows = {}
@@ -634,6 +670,8 @@ def kv_cache(r, a, model, f, args, env):
                 k,
                 "-ctv",
                 v,
+                "-lv",
+                "4",
                 "--kl-divergence-base",
                 str(base),
                 "--kl-divergence",
@@ -645,7 +683,9 @@ def kv_cache(r, a, model, f, args, env):
                     row["kld"] = float(s.split()[2])
                 elif s.startswith("Same top p:"):
                     row["top"] = float(s.split()[3])
-        row["mib"] = kv_mib(f, k, v, a.kv_ctx)
+        logged = kv_logged_mib(base_err if (k, v) == ("f16", "f16") else err)
+        row["mib"] = logged if logged is not None else kv_mib(f, k, v, a.kv_ctx)
+        row["mib_src"] = "logged" if logged is not None else "estimated"
         if not row["compiled"] or FA_FALLBACK in err:
             row["compiled"] = False
             r.alerts.append(
@@ -662,18 +702,18 @@ def kv_cache(r, a, model, f, args, env):
         "",
         (
             f"KLD against the f16 cache on the GPU, {a.kv_chunks} chunks of {a.kv_ctx} tokens; generation of 64 tokens "
-            f"at depth 0 and {depth}; cache size estimated from the header at context {a.kv_ctx} (all layers, full attention). Suggested only under KLD "
+            f"at depth 0 and {depth}; cache size at context {a.kv_ctx} as llama.cpp logs it, else estimated from the header. Suggested only under KLD "
             f"{KV_KLD_MAX}."
         ),
         "",
-        f"| -ctk -ctv | cache MiB (estimated) | mean KLD | same top % | tg at 0 (tokens/s) | tg at {depth} | rate at {depth} / f16 | kernel |",
+        f"| -ctk -ctv | cache MiB (logged by llama.cpp, else estimated) | mean KLD | same top % | tg at 0 (tokens/s) | tg at {depth} | rate at {depth} / f16 | kernel |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for (k, v), x in rows.items():
         deep = "" if x["deep"] is None else f"{x['deep']:.3f}"
         kernel = "compiled" if x["compiled"] else "converted to f16"
         rep.append(
-            f"| {k} {v} | {x['mib']} | {x['kld']} | {x['top']} | {x['tg0']:.2f} | {x['tgd']:.2f} | {deep} | {kernel} |"
+            f"| {k} {v} | {x['mib']} ({x.get('mib_src', 'estimated')}) | {x['kld']} | {x['top']} | {x['tg0']:.2f} | {x['tgd']:.2f} | {deep} | {kernel} |"
         )
     rep.append("")
     if fast:
@@ -691,6 +731,33 @@ def kv_cache(r, a, model, f, args, env):
     rep.append("")
     base.unlink(missing_ok=True)
     return rep, fast, small
+
+
+def gpu_vram_mib(smi_out, alerts, default=4096):
+    """Memory of the first GPU from nvidia-smi's csv (name, driver, memory.total, compute_cap). "[N/A]" (some vGPU and
+    MIG setups), no GPU, or several GPUs: the default or the first, with an alert (until 2026-11-14 [N/A] raised)."""
+    lines = [x for x in smi_out.splitlines() if x.strip()]
+    if len(lines) > 1:
+        alerts.append(f"{len(lines)} GPUs: placement uses the first one's memory")
+    try:
+        return int(lines[0].split(",")[2])
+    except (IndexError, ValueError):
+        alerts.append(
+            f"GPU memory not read from nvidia-smi ({smi_out.strip()!r}); placement assumes {default} MiB"
+        )
+        return default
+
+
+def build_id(bin_dir):
+    """sha256 prefixes of the build's libraries (norm 1.4: which llama.cpp produced the report)."""
+    import hashlib
+
+    out = {}
+    for name in ("libggml-cuda.so", "libggml-base.so", "libllama.so"):
+        p = bin_dir / name
+        if p.exists():
+            out[name] = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+    return out
 
 
 def main():
@@ -751,12 +818,14 @@ def main():
         if smi
         else "?"
     )
-    vram = int(gpu.split(",")[2]) if gpu.count(",") >= 3 else 4096
+    vram = gpu_vram_mib(gpu, r.alerts)
     cond = {
         "date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "gpu": gpu,
         "host": os.uname().machine,
         "env_commit": os.environ.get("COMMIT", "?"),
+        "argv": sys.argv,
+        "build": build_id(Path(a.bin)),
     }
     files = {"plain": Path(a.model)}
     if a.coded:

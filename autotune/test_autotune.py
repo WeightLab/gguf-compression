@@ -251,3 +251,123 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d:
         n = tune_fails() + kv_fails_count() + check_fails() + kv_runs_fails(d)
     sys.exit(1 if n else 0)
+
+
+def test_kv_mib_mla():
+    """MLA (deepseek2): one latent of kv_lora_rank + rope dims per token and layer, K type only. Mutant (2026-11-14):
+    the MLA branch removed (heads x (key + value) counted): fails."""
+    f = {
+        "n_layer": 27,
+        "kv_heads": 16,
+        "key_len": 192,
+        "value_len": 128,
+        "kv_lora_rank": 512,
+        "rope_dim": 64,
+    }
+    assert t.kv_mib(f, "f16", "f16", 2048) == round(27 * 576 * 2 * 2048 / 2**20, 1)
+    assert t.kv_mib(f, "q8_0", "f16", 2048) == round(
+        27 * 576 * 34 / 32 * 2048 / 2**20, 1
+    )
+    g = {"n_layer": 2, "kv_heads": 2, "key_len": 64, "value_len": 64}
+    assert t.kv_mib(g, "f16", "f16", 1024) == round(
+        2 * 2 * (64 * 2 + 64 * 2) * 1024 / 2**20, 1
+    )
+
+
+def test_kv_logged_mib():
+    """llama.cpp's size lines (-lv 4), two for a sliding-window model, summed. Mutant: only the first line: fails."""
+    one = "0.00.1 I llama_kv_cache: size =   19.12 MiB (   256 cells,  24 layers,  1/1 seqs), K (q8_0):    9.56 MiB\n"
+    two = (
+        one
+        + "0.00.2 I llama_kv_cache: size =    4.00 MiB (   512 cells,  10 layers,  1/1 seqs), K (q8_0):  2.00 MiB\n"
+    )
+    assert (
+        t.kv_logged_mib(one) == 19.12
+        and t.kv_logged_mib(two) == 23.12
+        and t.kv_logged_mib("nothing") is None
+    )
+
+
+class KvSizeRunner(KvRunner):
+    """KvRunner whose perplexity runs log a cache size when given -lv 4: 40 MiB for f16, 10 for the others."""
+
+    def run(self, tag, cmd, env=None, timeout=3600, parse=None):
+        rc, out, err = super().run(tag, cmd, env, timeout, parse)
+        if "-lv" in cmd:
+            mib = 40.0 if tag == "kv_kld_base" else 10.0
+            err += f"0.0 I llama_kv_cache: size = {mib:7.2f} MiB (  512 cells,   2 layers,  1/1 seqs)\n"
+        return rc, out, err
+
+
+def test_kv_cache_uses_logged_size(tmp_path):
+    """The cache sizes in the report are llama.cpp's own when it logs them. Mutant: -lv 4 not passed: fails (the
+    header estimate, 0.2 MiB here, is reported instead)."""
+    import argparse
+
+    a = argparse.Namespace(
+        bin="b", text="x.txt", kv_ctx=512, kv_chunks=1, kv_depth=8192
+    )
+    f = {
+        "n_ctx_train": 512,
+        "n_layer": 2,
+        "kv_heads": 2,
+        "key_len": 64,
+        "value_len": 64,
+    }
+    rep, _fast, _small = t.kv_cache(
+        KvSizeRunner(tmp_path), a, "m.gguf", f, ["-ngl", "99"], {}
+    )
+    text = "\n".join(rep)
+    assert (
+        "| f16 f16 | 40.0 (logged) |" in text
+        and "| q4_0 q4_0 | 10.0 (logged) |" in text
+    )
+
+
+def test_gpu_vram_mib():
+    """nvidia-smi's memory.total: read; [N/A] or no GPU: the default and an alert (it raised until 2026-11-14);
+    several GPUs: the first and an alert. Mutant: the old int(split(",")[2]): fails on [N/A]."""
+    al = []
+    assert (
+        t.gpu_vram_mib("NVIDIA GeForce GTX 1050 Ti, 560.94, 4096, 6.1", al) == 4096
+        and al == []
+    )
+    assert t.gpu_vram_mib("GRID vGPU, 550.1, [N/A], 8.6", al) == 4096 and len(al) == 1
+    assert (
+        t.gpu_vram_mib("A, 1, 24564, 8.6\nB, 1, 8192, 8.6", al) == 24564
+        and len(al) == 2
+    )
+
+
+def test_read_gguf_skips_arrays(tmp_path):
+    """A key after a fixed-size array and after a string array is read right. Mutant: the seek counted in bytes of 1
+    (n instead of n x size): fails."""
+    import struct
+
+    def s(x):
+        b = x.encode()
+        return struct.pack("<Q", len(b)) + b
+
+    kvs = [
+        s("a.ints")
+        + struct.pack("<I", 9)
+        + struct.pack("<IQ", 5, 3)
+        + struct.pack("<3I", 1, 2, 3),
+        s("a.strs")
+        + struct.pack("<I", 9)
+        + struct.pack("<IQ", 8, 2)
+        + s("x")
+        + s("yz"),
+        s("general.architecture") + struct.pack("<I", 8) + s("qwen2"),
+        s("qwen2.block_count") + struct.pack("<I", 4) + struct.pack("<I", 48),
+    ]
+    p = tmp_path / "h.gguf"
+    p.write_bytes(
+        b"GGUF" + struct.pack("<I", 3) + struct.pack("<QQ", 0, len(kvs)) + b"".join(kvs)
+    )
+    kv = t.read_gguf(p)["kv"]
+    assert (
+        kv["general.architecture"] == "qwen2"
+        and kv["qwen2.block_count"] == 48
+        and kv["a.ints"] is None
+    )
