@@ -472,7 +472,7 @@ def pack(src, dst, B, json_out):
     if pos < size:
         chunks.append(("raw", pos, size - pos, None))
     rows = []
-    acct = {"file": src.split("/")[-1], "format": "GQZ2", "original_bytes": size, "block": B, "d_block": DG, "cap": CAP}
+    acct = {"file": os.path.basename(src), "format": "GQZ2", "original_bytes": size, "block": B, "d_block": DG, "cap": CAP}
     with open(src, "rb") as s, open(dst, "wb") as f:
         hdr = zstd.compress(s.read(off), level=3)
         f.write(MAGIC + struct.pack("<QQHI", size, off, B, len(hdr)) + hdr)

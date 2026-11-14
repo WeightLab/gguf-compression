@@ -30,6 +30,12 @@ GGML = {
     12: ("Q4_K", 256, 144),
     13: ("Q5_K", 256, 176),
     14: ("Q6_K", 256, 210),
+    # block_q8_K: float d, 256 int8, 16 int16 sums (ggml-common.h); I8/I16/I32 one value each (ggml.c type_traits);
+    # added 2026-11-14 (autotune's reader named them, this one raised)
+    15: ("Q8_K", 256, 292),
+    24: ("I8", 1, 1),
+    25: ("I16", 1, 2),
+    26: ("I32", 1, 4),
     20: ("IQ4_NL", 32, 18),
     23: ("IQ4_XS", 256, 136),
     30: ("BF16", 1, 2),

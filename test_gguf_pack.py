@@ -382,3 +382,38 @@ def test_stream_identical_with_a_small_step(monkeypatch):
     small = io.BytesIO()
     gp.encode_stream(small, sym, lengths, 1000, {}, "x")
     assert small.getvalue() == whole.getvalue()
+
+
+def test_q8k_and_integer_types_read_and_stored_raw(tmp_path):
+    # Q8_K (292 bytes per 256 weights), I8, I16, I32 (added 2026-11-14): sizes read right, the file restored.
+    # Mutant: Q8_K given 290 bytes: fails (sizes and offsets disagree).
+    import gguf_read
+
+    rng = np.random.default_rng(4)
+    src, out, back = tmp_path / "t.gguf", tmp_path / "t.gqz", tmp_path / "b.gguf"
+    infos = [
+        (b"q", 256, 15, 292),
+        (b"i8", 10, 24, 10),
+        (b"i16", 10, 25, 20),
+        (b"i32", 10, 26, 40),
+    ]
+    data, offs = b"", []
+    for _nm, _n, _t, nb in infos:
+        data += b"\x00" * (-len(data) % 32)
+        offs.append(len(data))
+        data += rng.integers(0, 256, nb, dtype=np.uint8).tobytes()
+    hdr = b"GGUF" + struct.pack("<IQQ", 3, len(infos), 0)
+    for (nm, n, t, _nb), o in zip(infos, offs, strict=True):
+        hdr += struct.pack("<Q", len(nm)) + nm + struct.pack("<IQIQ", 1, n, t, o)
+    hdr += b"\x00" * (-len(hdr) % 32)
+    src.write_bytes(hdr + data)
+    ts = gguf_read.read(str(src))["tensors"]
+    assert [(t["type_name"], t["nbytes"]) for t in ts] == [
+        ("Q8_K", 292),
+        ("I8", 10),
+        ("I16", 20),
+        ("I32", 40),
+    ]
+    gp.pack(str(src), str(out), 64, None)
+    gp.unpack(str(out), str(back))
+    assert back.read_bytes() == src.read_bytes()
