@@ -3399,7 +3399,8 @@ Q4_K_M of section 93 at `-ngl 18`; MoE: DeepSeek-Coder-V2-Lite Q4_K_M at `-ngl 8
   graphs, `--poll 0`: 0.90-1.13 on the dense file depending on the statistic (median of 9, mean, best process). One
   exception, not located: every MoE process of the new build (16.77-17.00) was faster than every one of the current
   build (15.84-16.19), 1.05-1.17x; the CMake options are the same, the current tree also carries other local edits
-  (33 changed files against 8f97d82da).
+  (33 changed files against 8f97d82da). *Note 2026-11-14:* located in section 95: the current build is stale; the
+  same tree rebuilt from scratch runs as the NX build.
 - **Placement at depth** (`autotune --kv-only --place-depth 4096`, `at_depth/report.md`): the ladder at depth 4096 chose
   `-ngl 17` with `GGML_CUDA_NO_PINNED=1` (1.56 tokens/s against 1.43 for 18). Measured after it, `-ngl 17` (without
   the switch) against `-ngl 18`, both at depth 4096: 1.069-1.086x. P1's arithmetic (2026-11-13 review: fewer GPU layers
