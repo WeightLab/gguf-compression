@@ -371,3 +371,78 @@ def test_read_gguf_skips_arrays(tmp_path):
         and kv["qwen2.block_count"] == 48
         and kv["a.ints"] is None
     )
+
+
+def test_cli_knobs_split_only():
+    """Command-line knobs (-t, --poll) are tried only when the model is split, and a gain keeps them. Mutant (2026-11-14):
+    the "split" scope true for every placement: fails (tried at -ngl 99)."""
+
+    class CliRunner(FakeRunner):
+        def bench(self, tag, model, env, args, reps=3, bin_dir=None):
+            self.seen.setdefault("envs", []).append(dict(env))
+            rate = 130.0 if env.get("-t") == t.resolve(["cores-1"])[0] else 100.0
+            return {("pp" if "512" in args else "tg", 0): [rate] * 3}
+
+    try:
+        only("-t")
+        r = CliRunner({})
+        chosen, _ = t.tune(r, "m", FACTS, False, ["-ngl", "20"], {})
+        assert chosen.get("-t") == t.resolve(["cores-1"])[0]
+        r = CliRunner({})
+        chosen, _ = t.tune(r, "m", FACTS, False, ["-ngl", "99"], {})
+        assert "-t" not in chosen and not r.seen.get("envs")
+    finally:
+        t.KNOBS[:] = ALL
+
+
+def test_runner_puts_cli_keys_on_the_command(tmp_path):
+    """Runner.run: "-" keys become arguments, the rest stay environment. Mutant: split_cli returning env unchanged:
+    fails."""
+    import argparse
+    import json
+
+    r = t.Runner(argparse.Namespace(out=str(tmp_path), bin=str(tmp_path)))
+    rc, _o, _e = r.run("x", ["true"], {"-t": "3", "GGML_X": "1"})
+    rec = json.loads((tmp_path / "runs.jsonl").read_text().splitlines()[-1])
+    assert (
+        rc == 0 and rec["cmd"] == ["true", "-t", "3"] and rec["env"] == {"GGML_X": "1"}
+    )
+    env, cmd = t.split_cli({"-t": "3", "--poll": "0", "GGML_X": "1"}, ["llama-bench"])
+    assert env == {"GGML_X": "1"} and cmd == ["llama-bench", "--poll", "0", "-t", "3"]
+
+
+def test_env_file():
+    """best_<kind>.env: options on the arguments line (run_ce.sh reads it), env switches as lines."""
+    text = t.env_file(
+        "m.gguf",
+        ["-ngl", "18"],
+        {"-t": "3", "LLAMA_MMVQ_PLAIN": "1x4"},
+        [("q4_0", "q4_0")],
+    )
+    lines = text.splitlines()
+    assert lines[0] == "# m.gguf: llama.cpp arguments -ngl 18 -t 3"
+    assert lines[1].endswith("-ctk q4_0 -ctv q4_0") and lines[2:] == [
+        "LLAMA_MMVQ_PLAIN=1x4"
+    ]
+
+
+def test_placement_by_depth():
+    """--place-depth: the layer count chosen by the rate at that depth. Here 20 layers is fastest at depth 0 and 18 at
+    depth 4096. Mutant: the rate read at depth 0 whatever --place-depth: fails."""
+
+    class DepthRunner:
+        def __init__(self):
+            self.alerts = []
+
+        def bench(self, tag, model, env, args, reps=3, bin_dir=None):
+            ngl = int(args[args.index("-ngl") + 1])
+            d = int(args[args.index("-d") + 1]) if "-d" in args else 0
+            rate = (
+                (5.0 - abs(ngl - 20) * 0.2) if d == 0 else (3.0 - abs(ngl - 18) * 0.4)
+            )
+            return {("tg", d): [rate, rate]}
+
+    f = {"size": 9e9, "n_layer": 48}
+    args0, _e, _n = t.placement(DepthRunner(), "m", f, False, 4096, 0)
+    argsd, _e, _n = t.placement(DepthRunner(), "m", f, False, 4096, 4096)
+    assert args0 == ["-ngl", "20"] and argsd == ["-ngl", "18"]

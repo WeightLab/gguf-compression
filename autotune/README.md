@@ -9,13 +9,18 @@ What it does, in order:
    type) without loading the model.
 2. Placement. A file under 80% of the GPU's memory goes fully on the GPU. A larger one gets a ladder of GPU layer counts
    around an estimate, with pinned host memory and without (`GGML_CUDA_NO_PINNED=1`). The ladder stops when one more
-   layer drops the rate under 60% of the previous count (memory spilled; RESULTS.md sections 56, 58).
+   layer drops the rate under 60% of the previous count (memory spilled; RESULTS.md sections 56, 58). With
+   `--place-depth N` (since 2026-11-14; default 0) the count is chosen by the generation rate at depth N instead of 0, so
+   the KV cache's room on the GPU counts (a hypothesis from reading llama.cpp's source, not yet measured).
 3. Switches (`KNOBS` in `autotune.py`), one at a time from the defaults, each judged on the measure it acts on:
    generation at depth 0, generation at depth 4,096, or a prompt of 512. Each value runs in 3 processes (`ROUNDS`), the
    values alternated, and counts by its best process's median: on the GTX 1050 Ti some processes run every setting
    in a slower mode (sections 84, 87). A value is kept when it beats the default by at least 2% (`MIN_GAIN`) or twice
    the gap between the default's two best processes, whichever is larger. Since 2026-11-12 the switches include
-   `LLAMA_MMVQ_PLAIN` and `LLAMA_MMVQ_FUSED`, warps x rows per block at one column (section 87).
+   `LLAMA_MMVQ_PLAIN` and `LLAMA_MMVQ_FUSED`, warps x rows per block at one column (section 87). Since 2026-11-14
+   they include llama.cpp's own `GGML_CUDA_GRAPH_OPT=1`, and, for split models only, two command-line options: `-t`
+   (llama.cpp's default against one thread fewer than the host's CPUs) and `--poll 0` (against 50). A chosen option
+   goes on the arguments line of `best_plain.env` (which `run_ce.sh` reads), not in its environment lines.
 4. Confirmation: defaults against the chosen settings, 3 processes each, alternated, prompt 512 and generation 128 at
    depth 0 and 4,096 (when the model's context allows), compared by the best process's median. The chosen settings are
    kept only if some test gains 2% and none loses more than 2%; otherwise the defaults are kept and an alert says why.

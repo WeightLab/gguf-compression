@@ -53,6 +53,12 @@ KNOBS = [
     ("GQZ_FA_SCAN_MIN", ["-", "256", "1024"], "all", "pp"),
     ("GQZ_FA_STRIDE", ["-", "128", "256"], "all", "pp"),
     ("GQZ_FA_PB_MAX", ["-", "-1", "2"], "all", "pp"),
+    # llama.cpp's own options (2026-11-14; the reading of 8f97d82da's source, P4 and P14): a name starting with "-" is
+    # a command-line option, passed as arguments (Runner.run), not an environment variable. Split runs only: threads
+    # (llama.cpp's default against one fewer, "cores-1") and the thread pool's polling (default 50 against 0).
+    ("-t", ["-", "cores-1"], "split", "tg"),
+    ("--poll", ["-", "0"], "split", "tg"),
+    ("GGML_CUDA_GRAPH_OPT", ["-", "1"], "all", "tg"),
 ]
 LIVE = {"LLAMA_GQZ_LIVE": "2", "LLAMA_IDX8_FUSED": "1"}
 MMVQ_TYPES = (
@@ -244,6 +250,20 @@ def model_facts(g: dict) -> dict:
     }
 
 
+def split_cli(env, cmd):
+    """Keys starting with "-" are llama.cpp options chosen by tune (KNOBS): appended to the command as arguments; the
+    rest stay environment variables."""
+    cli = [x for k, v in sorted(env.items()) if k.startswith("-") for x in (k, v)]
+    return {k: v for k, v in env.items() if not k.startswith("-")}, [*cmd, *cli]
+
+
+def resolve(values):
+    """KNOBS values with "cores-1" replaced by this host's CPU count minus one (at least 1)."""
+    return [
+        str(max(1, (os.cpu_count() or 2) - 1)) if v == "cores-1" else v for v in values
+    ]
+
+
 class Runner:
     def __init__(self, a):
         self.a, self.out, self.n = a, Path(a.out), 0
@@ -255,8 +275,9 @@ class Runner:
     def run(self, tag, cmd, env=None, timeout=3600, parse=None):
         """One command; stdout and stderr kept in logs/, a line in runs.jsonl (with parse(stdout)'s fields)."""
         self.n += 1
+        env, cmd = split_cli(env or {}, cmd)
         e = dict(os.environ)
-        e.update(env or {})
+        e.update(env)
         t0 = time.time()
         try:
             p = subprocess.run(
@@ -332,8 +353,9 @@ def spread(v):
     return (max(v) - min(v)) / med(v) if v and med(v) else 0.0
 
 
-def applies(scope, f, coded):
+def applies(scope, f, coded, split=False):
     return {
+        "split": split,
         "coded": coded,
         "coded_dense": coded and not f["n_expert"],
         "plain_16bit": not coded and any(t in f["types"] for t in ("BF16", "F16")),
@@ -344,8 +366,10 @@ def applies(scope, f, coded):
     }[scope]
 
 
-def placement(r, model, f, coded, vram_mib):
-    """Layers on the GPU (and pinned host memory or not). Returns (args, env, notes)."""
+def placement(r, model, f, coded, vram_mib, depth=0):
+    """Layers on the GPU (and pinned host memory or not). Returns (args, env, notes). depth > 0 (--place-depth): the
+    layer count is chosen by the generation rate at that depth, not at 0 (the KV cache then takes its room on the GPU;
+    P1 of the 2026-11-13 reading, a hypothesis: the depth-4096 collapse of section 90)."""
     base_env = dict(LIVE) if coded else {}
     if f["size"] < 0.80 * vram_mib * 2**20:
         return ["-ngl", "99"], base_env, ["fits: every layer on the GPU"]
@@ -362,10 +386,18 @@ def placement(r, model, f, coded, vram_mib):
                 f"place_ngl{ngl}_pin{pinned}",
                 model,
                 env,
-                ["-ngl", str(ngl), "-p", "0", "-n", "32"],
+                [
+                    "-ngl",
+                    str(ngl),
+                    "-p",
+                    "0",
+                    "-n",
+                    "32",
+                    *(["-d", str(depth)] if depth else []),
+                ],
                 reps=2,
             )
-            rate = med(res.get(("tg", 0), []))
+            rate = med(res.get(("tg", depth), []))
             tried[(ngl, pinned)] = rate
             if prev and rate < SPILL * prev:
                 why = "the run failed" if not rate else "memory spilled"
@@ -415,9 +447,11 @@ def tune(r, model, f, coded, args, env, rounds=None):
         "tg_deep": ["-p", "0", "-n", "64", "-d", "4096" if deep else "0"],
     }
     chosen, notes = dict(env), []
+    split = "-ngl" in args and args[args.index("-ngl") + 1] != "99"
     for name, values, scope, obj in KNOBS:
-        if not applies(scope, f, coded):
+        if not applies(scope, f, coded, split):
             continue
+        values = resolve(values)
         key = ("pp" if obj == "pp" else "tg", 4096 if obj == "tg_deep" and deep else 0)
 
         def measure(v, tag, name=name, obj=obj, key=key):
@@ -760,6 +794,19 @@ def build_id(bin_dir):
     return out
 
 
+def env_file(name, args, tuned, kv):
+    """best_<kind>.env: a header with llama.cpp's arguments (placement and the chosen command-line options, which
+    run_ce.sh reads from it), the KV suggestions as comments, then the environment switches one per line."""
+    _env, cli_args = split_cli(tuned, list(args))
+    lines = [f"# {name}: llama.cpp arguments {' '.join(cli_args)}"]
+    lines += [
+        f"# KV cache suggested (not applied, see report.md): -ctk {x[0]} -ctv {x[1]}"
+        for x in kv
+    ]
+    lines += [f"{k}={v}" for k, v in sorted(tuned.items()) if not k.startswith("-")]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -799,6 +846,12 @@ def main():
         help="depth of the KV speed test (capped by the model's context)",
     )
     ap.add_argument("--kv-ctx", type=int, default=2048, help="context of the KV KLD")
+    ap.add_argument(
+        "--place-depth",
+        type=int,
+        default=0,
+        help="choose the GPU layer count by the generation rate at this depth (0: at depth 0, as before 2026-11-14)",
+    )
     ap.add_argument("--kv-chunks", type=int, default=2, help="chunks of the KV KLD")
     a = ap.parse_args()
     r = Runner(a)
@@ -841,7 +894,7 @@ def main():
         coded = kind == "coded"
         f = model_facts(read_gguf(path))
         report += [f"## {kind}: {path.name}", "", f"Header: {json.dumps(f)}", ""]
-        args, env, notes = placement(r, path, f, coded, vram)
+        args, env, notes = placement(r, path, f, coded, vram, a.place_depth)
         report += [f"- {n}" for n in notes] + [
             f"- placement: {' '.join(args)} {env}",
             "",
@@ -946,14 +999,14 @@ def main():
     report += ["", "## Alerts", ""] + ([f"- {x}" for x in r.alerts] or ["- none"])
     (r.out / "report.md").write_text("\n".join(report) + "\n")
     for kind, (args, _default_env, tuned) in best.items():
-        lines = [f"# {files[kind].name}: llama.cpp arguments {' '.join(args)}"]
-        lines += [
-            f"# KV cache suggested (not applied, see report.md): -ctk {x[0]} -ctv {x[1]}"
-            for x in dict.fromkeys((kv_fast, kv_small))
-            if x and kind == "plain"
-        ]
-        lines += [f"{k}={v}" for k, v in sorted(tuned.items())]
-        (r.out / f"best_{kind}.env").write_text("\n".join(lines) + "\n")
+        kv = (
+            [x for x in dict.fromkeys((kv_fast, kv_small)) if x]
+            if kind == "plain"
+            else []
+        )
+        (r.out / f"best_{kind}.env").write_text(
+            env_file(files[kind].name, args, tuned, kv)
+        )
     print((r.out / "report.md").read_text())
 
 
