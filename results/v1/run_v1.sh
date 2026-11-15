@@ -63,6 +63,8 @@ python3 $AT --bin $BP --ref-bin $BS --model $BF16 --coded $IDX8 --text $TXT --no
 echo "autotune: exit $?"; sed -n '/^## Alerts/,$p' $O/at_idx8/report.md | head -20; grep -i -E "GPU check|tokens|KLD" $O/at_idx8/report.md | head -12 | cut -c1-300
 echo "== LV4 GQZ2 $(date -u +%T)"
 pp() { local name=$1; shift; env "$@" > $O/p_$name.out 2> $O/p_$name.err; local rc=$?; echo "$name: exit $rc, $(grep -E 'Mean +KLD|Same top' $O/p_$name.out | tr -s ' ' | paste -sd' ')"; }
+$BP/llama-gqz-unpack $GQZ $O/unpacked.gguf > $O/unpack.log 2>&1; rc=$?
+cmp $O/unpacked.gguf $BF16 > /dev/null; c=$?; echo "llama-gqz-unpack: exit $rc; cmp with $(basename $BF16): $c (0 = same bytes)"; rm -f $O/unpacked.gguf
 pp base $BP/llama-perplexity -m $BF16 -f $TXT -c 512 --chunks 8 -ngl 99 -fa 1 --kl-divergence-base $O/gqz_base.kld
 pp gqz_load $BP/llama-perplexity -m $GQZ -f $TXT -c 512 --chunks 8 -ngl 99 -fa 1 --kl-divergence-base $O/gqz_base.kld --kl-divergence
 pp gqz_live env LLAMA_GQZ_LIVE=1 $BP/llama-perplexity -m $GQZ -f $TXT -c 512 --chunks 8 -ngl 99 -fa 1 --kl-divergence-base $O/gqz_base.kld --kl-divergence
