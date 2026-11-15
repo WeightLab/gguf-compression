@@ -3466,5 +3466,5 @@ attention step.
 
 - Both files get `-fa 0` suggested. On eqtime it costs the prompt at depth (0.786), which the rule does not weigh;
   the report shows the row. Off rules out a quantized V cache, so the two suggestions exclude each other.
-- The MoE ladder chose 10 layers here, 8 in section 94; its single-process values include a slow one (9 layers pinned,
+- The MoE ladder chose 10 layers here, 8 in section 90; its single-process values include a slow one (9 layers pinned,
   11.74), the levels above. The section 93 abort (`-ngl 18`) did not recur because the ladder did not choose 18.
