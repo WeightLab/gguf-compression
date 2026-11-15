@@ -3086,3 +3086,26 @@ speed 3 builds x 3 files x 4 rounds about 50 min).
 - LV6 half: 1.392 on Qwen2.5-1.5B held; split files 0.998 (dense) and 1.106 (MoE), both just outside 1.00-1.10.
 - LV7 missed: prompt patched / stock 1.057 (Qwen2.5-1.5B) and 1.035 (dense), outside 0.97-1.03; 1.012 (MoE).
 - Estimate missed: 1.8 h, the failed build included (00:57-02:45 UTC).
+
+## LW. The v1.0.0 patch on the Intel GPU (2026-11-15, before the run)
+
+At the author's request. `gqz_stream_v1.patch` (sha256 4e5ebf154618720b) on a `git archive v1.0.0`, OpenCL backend,
+SSE 4.2 only, static, built on an x86-64 Linux machine with the Khronos headers (as section 43's build, which used the
+CUDA toolkit's headers); run on the Intel box (HD Graphics 500, section 43). Section 43's last run (IQ,
+`results/intel/out_iq/`) repeated with the new binaries, Qwen3-0.6B F16 and its idx8 file (sha256 00b84fbcf5f675b1,
+1719e38f03f4b555); the old binary (8f97d82da + patch at 1d182f4) in the same run as reference. The Q5_K_M file is left out
+(not on hand; the box's disk is short). Generation 32 tokens after a prompt of 32, 2 rounds per process, median ms per
+token; 3 processes per build, alternated.
+
+- LW1. The SSE 4.2 static build succeeds at the first try (hypothesis, about 85 %: the shared build already passed).
+- LW2. The kernels compile at load on the HD 500 and every run exits 0 (hypothesis, about 70 %: upstream added kernels
+  since 8f97d82da, such as the narrow-N F16 product, not compiled on Gen9 before; section 43 found one that failed).
+- LW3. Greedy tokens of the v1.0.0 binary equal the old binary's (section 43: 6f9c19a43f7c), for llama.cpp's kernels
+  (`GQZ_CL_FA=0 GQZ_CL_1ROW=0`), ours on F16 and ours on idx8 (hypothesis, about 60 %: batch-1 kernels are the same code).
+- LW4. `LLAMA_IDX8_CHECK` on every weight: 0 wrong of 595,984,384; the mutant (section 43's, 3 tensors) reports wrong
+  weights.
+- LW5. KLD at batch 1 of ours (F16 and idx8) against llama.cpp's kernels: mean under 0.0001 (section 43: -0.00000).
+- LW6. ms per token, v1.0.0 / old binary: 0.95-1.05 for each of the three paths (section 43: 250, 179, 505 ms).
+- LW7. Peak RSS within 10 % of section 43's (about 2.09 GB F16, 1.75 GB idx8); no out-of-memory stop.
+
+Estimate: about 1 h (build 10-15 min, copy 2.0 GB, run 35-40 min, of which the full check is 15).
