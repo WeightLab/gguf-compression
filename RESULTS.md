@@ -3468,3 +3468,42 @@ attention step.
   the report shows the row. Off rules out a quantized V cache, so the two suggestions exclude each other.
 - The MoE ladder chose 10 layers here, 8 in section 90; its single-process values include a slow one (9 layers pinned,
   11.74), the levels above. The section 93 abort (`-ngl 18`) did not recur because the ladder did not choose 18.
+
+## 97. Our patch on llama.cpp v1.0.0 (2026-11-15)
+
+At the author's request. Predictions LV; patch `llamacpp_gqz/gqz_stream_v1.patch` (commit 61d1d4e2; what changed in
+the port: `llamacpp_gqz/README.md`); script `results/v1/run_v1.sh`; data `results/v1/desktop_v1/`. Desktop GTX 1050
+Ti, driver 560.94, CUDA 12.6. Three builds for sm_61, same `GGML_CUDA_FA_QUANTS`: stock v1.0.0 (b1b770d90), patched
+v1.0.0, and the NX build (patched 8f97d82da, section 95's reference).
+
+**Build.** The first patched build failed on one log line in `mmq.cuh` that used names v1.0.0 changed
+(`results/v1/desktop_v1_fail_build/`); fixed, it built. The OpenCL part of the patch was not built (no Intel run).
+
+**Exactness, patched v1.0.0.**
+- mmvq at one column (`rt_check.py`, section 87's 15 cases x 13 settings): 0 failed checks; with the defaults, output
+  bytes equal to the NX build's in all 15, although v1.0.0 changed the activation block sum (these five types do not
+  read it at one column).
+- idx8 on Qwen3-0.6B BF16 (`at_idx8/report.md`): `LLAMA_IDX8_CHECK` 788 checks, 0 wrong; tokens plain and coded equal;
+  KLD to a CPU reference 5.5e-05 plain, 5.6e-05 coded. `LLAMA_IDX8_T=512` aborts with CUDA "invalid argument", as it
+  did on 8f97d82da builds (8 earlier autotune runs, exit -6); autotune records it as a failed value and keeps 256.
+- GQZ2: `llama-gqz-unpack` restores `bf16.gqz` to `model-bf16.gguf` byte for byte; mean KLD of the `.gqz` against the
+  `.gguf` -0.000000, same top 100.000 %, decoded at load and with `LLAMA_GQZ_LIVE=1` (8 chunks of 512).
+
+**Speed.** llama-bench `-p 512 -n 64 -fa 1 --cpu-strict 1 -r 3`, 4 rounds, builds alternated; tokens/s, best
+process's median (spread (max-min)/max of the 4 processes in brackets).
+
+| file | test | NX | patched v1.0.0 | stock v1.0.0 | patched / NX | patched / stock |
+|---|---|---|---|---|---|---|
+| Qwen2.5-1.5B Q4_K_M, `-ngl 99` | pp512 | 1033.48 (1.3 %) | 1035.02 (1.6 %) | 979.60 (0.2 %) | 1.001 | 1.057 |
+| | tg64 | 62.32 (0.5 %) | 62.88 (0.4 %) | 45.18 (0.3 %) | 1.009 | 1.392 |
+| 14B tuned Q4_K_M, `-ngl 18` | pp512 | 95.52 (0.3 %) | 95.86 (0.4 %) | 92.60 (0.3 %) | 1.004 | 1.035 |
+| | tg64 | 4.23 (2.8 %) | 4.25 (1.5 %) | 4.25 (3.2 %) | 1.003 | 0.998 |
+| DeepSeek-Coder-V2-Lite Q4_K_M, `-ngl 8` | pp512 | 190.59 (1.0 %) | 192.01 (1.4 %) | 189.79 (1.1 %) | 1.007 | 1.012 |
+| | tg64 | 16.54 (13.4 %) | 17.34 (12.2 %) | 15.68 (2.8 %) | 1.048 | 1.106 |
+
+- The port runs as the NX build: 1.001-1.009 on the two files without the MoE's spread; on the MoE 1.048, inside its
+  12-13 % spread between processes (section 96's two levels; `--cpu-strict 1` here, still 12-13 % for these two builds).
+- Against stock v1.0.0 the patch keeps its gain where the GPU does the work: generation 1.392x on Qwen2.5-1.5B Q4_K_M
+  (section 87's 1 warp at one column). On the dense split file generation is the same (0.998); prompts gain 3.5-5.7 %,
+  which the predictions did not expect (not located).
+- Upstream's own changes between 8f97d82da and v1.0.0 were not measured alone (no stock 8f97d82da build in this run).

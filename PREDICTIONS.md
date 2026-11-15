@@ -3071,3 +3071,18 @@ with the same `GGML_CUDA_FA_QUANTS`; the NX build (patched 8f97d82da) as the old
 
 Estimate: 3-4 h of the desktop (two builds about 15 min each, section 94's 906 s; autotune on 0.6B 30-60 min;
 speed 3 builds x 3 files x 4 rounds about 50 min).
+
+*Result note 2026-11-15* (RESULTS.md section 97; data `results/v1/desktop_v1/`, first attempt
+`results/v1/desktop_v1_fail_build/`):
+- LV1 missed: stock built (787 s); the patched tree failed in 144 s, `mmq.cuh` 1505, `nty` and `ntx` undefined
+  (our `LLAMA_MMQ_LOG` line; v1.0.0 names them `nti` and `args.ntj`). Fixed in commit 61d1d4e2; built in 915 s.
+- LV2 held: 180 runs, 15 cases, 0 failed checks; table bytes equal to the NX build's in all 15.
+- LV3 held: 788 checks, 0 wrong; tokens equal; KLD to the CPU reference 5.5e-05 (plain) and 5.6e-05 (coded). The
+  `LLAMA_IDX8_T=512` value aborted (CUDA "invalid argument") in its 3 processes; the same value exited -6 in 8
+  autotune runs on 8f97d82da builds (`results/generation/round49/gen6*/*/runs.jsonl`), so it is not from the port.
+- LV4 held: the unpacked `.gqz` equals `model-bf16.gguf` byte for byte; mean KLD -0.000000, same top 100.000 %,
+  decoded at load and with `LLAMA_GQZ_LIVE=1`.
+- LV5 held: generation patched v1.0.0 / NX 1.009 (Qwen2.5-1.5B), 1.003 (dense), 1.048 (MoE).
+- LV6 half: 1.392 on Qwen2.5-1.5B held; split files 0.998 (dense) and 1.106 (MoE), both just outside 1.00-1.10.
+- LV7 missed: prompt patched / stock 1.057 (Qwen2.5-1.5B) and 1.035 (dense), outside 0.97-1.03; 1.012 (MoE).
+- Estimate missed: 1.8 h, the failed build included (00:57-02:45 UTC).

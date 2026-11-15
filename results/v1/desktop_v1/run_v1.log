@@ -1,0 +1,72 @@
+2026-11-15T01:17:55Z repo commit 61d1d4e2; llama.cpp v1.0.0 a00f62f8b8ffc48b + 4e5ebf154618720b gqz_stream_v1.patch; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB; nvcc release 12.6; host 4 CPUs
+b220c2138bc99e23 model-bf16.gguf
+c9b56078f607d142 model-idx8.gguf
+8c38a51ab9fe5c07 bf16.gqz
+1adf0b11065d8ad2 Qwen2.5-1.5B-Instruct-Q4_K_M.gguf
+0d4432a68f4ef4ee aq_Q4_K_M-C3-tuned.gguf
+603bd3f8a0281d16 DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf
+ec721025fca8c707 C1p.txt
+== LV1 builds 01:21:50
+build v1-gqz: exit 0, 915 s
+libggml-cuda stock 203480a3be77471f, patched 3e45d90e8d423cd8, NX 30d19b6d3f3435ee
+== LV2 mmvq exactness 01:37:14
+mmvq_shapes build: exit 0
+rt_check: exit 0 (0 expected), 180 runs, 15 cases, 0 failed checks, 0 FAIL lines
+== LV3 autotune on the idx8 file 01:39:12
+autotune: exit 0
+## Alerts
+
+- run 87 (knob_LLAMA_IDX8_T_512_r1) exited -6: logs/087_knob_LLAMA_IDX8_T_512_r1.err
+- run 90 (knob_LLAMA_IDX8_T_512_r2) exited -6: logs/090_knob_LLAMA_IDX8_T_512_r2.err
+- run 93 (knob_LLAMA_IDX8_T_512_r3) exited -6: logs/093_knob_LLAMA_IDX8_T_512_r3.err
+| test | defaults (tokens/s, best process's median) | tuned | time tuned / defaults |
+Reference llama.cpp: pp512 1327.22, tg128 43.60 tokens/s
+`-fa 0` against `-fa 1`, 3 processes each, alternated; tokens/s, best process's median. KLD of off against on: 2 chunks of 2048 tokens, f16 cache.
+Generation at depth 8192: noise 0.0%, gain needed 2.0% -> -fa 1; KLD -0.0, same top 100.0 %.
+| test | defaults (tokens/s, best process's median) | tuned | time tuned / defaults |
+GPU check (LLAMA_IDX8_CHECK, tuned settings): 788 checks (IDX8, X3_DECODE, X3_COLS lines), 0 wrong, 0 not run (no device memory)
+## KLD against a CPU reference of the plain file
+Generated tokens, plain and coded with their tuned settings: equal
+== LV4 GQZ2 02:20:19
+llama-gqz-unpack: exit 0; cmp with model-bf16.gguf: 0 (0 = same bytes)
+base: exit 0, 
+gqz_load: exit 0, chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: -0.000000 ± 0.000000 Same top p: 100.000 ± 0.000 %
+gqz_live: exit 0, chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: -0.000000 ± 0.000000 Same top p: 100.000 ± 0.000 %
+== LV5-LV7 speed 02:20:52
+q15_nx_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 1023.16, 1021.19, 1020.82 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 62.1851, 62.1901, 60.707 ]
+q15_v1p_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 1021.31, 1030.56, 1032.89 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 62.6076, 62.6798, 62.7499 ]
+q15_v1s_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 979.176, 979.599, 979.899 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 45.2806, 45.1637, 45.1809 ]
+dense_nx_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 95.5182, 95.3669, 95.5526 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.26502, 4.05089, 4.11452 ]
+dense_v1p_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 95.4375, 95.5359, 94.5484 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.3635, 4.21781, 4.24764 ]
+dense_v1s_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 92.099, 92.4297, 92.3019 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.09496, 4.19939, 4.11887 ]
+moe_nx_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 187.089, 188.744, 190.352 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 16.5437, 15.5059, 16.9588 ]
+moe_v1p_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 190.435, 191.75, 192.758 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 15.613, 16.3469, 16.1085 ]
+moe_v1s_r1: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 187.684, 188.388, 188.002 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 15.5279, 15.1862, 16.5507 ]
+q15_nx_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 1027.22, 1034.2, 1033.48 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 62.3196, 62.3364, 62.1449 ]
+q15_v1p_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 1034.05, 1035.02, 1035.21 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 62.4294, 62.91, 62.8801 ]
+q15_v1s_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 980.963, 978.538, 977.49 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 45.163, 45.1234, 45.1441 ]
+dense_nx_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 95.2259, 95.4842, 95.312 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.51457, 4.02619, 4.19829 ]
+dense_v1p_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 95.8108, 95.8635, 95.8735 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.26264, 4.18527, 4.1285 ]
+dense_v1s_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 92.6497, 92.5631, 92.1638 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.26636, 4.03876, 4.14956 ]
+moe_nx_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 189.5, 188.165, 190.805 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 16.8869, 13.2029, 14.331 ]
+moe_v1p_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 190.291, 192.011, 192.214 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 17.2709, 14.9721, 16.8275 ]
+moe_v1s_r2: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 188.688, 189.788, 189.87 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 16.1701, 14.9537, 15.4191 ]
+q15_nx_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 1022.4, 1020.33, 1019.33 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 62.1492, 62.1281, 62.1985 ]
+q15_v1p_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 1017.78, 1018.12, 1027.6 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 62.6141, 62.8703, 62.9743 ]
+q15_v1s_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 978.122, 979.558, 979.437 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 45.1873, 45.0915, 45.1023 ]
+dense_nx_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 94.8211, 95.4251, 95.1989 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.26774, 4.09588, 4.23363 ]
+dense_v1p_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 95.5517, 95.0064, 95.5422 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.2795, 4.21465, 4.06174 ]
+dense_v1s_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 92.5064, 91.5032, 92.466 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.25256, 4.25419, 4.3222 ]
+moe_nx_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 190.586, 188.612, 190.895 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 16.916, 15.7507, 16.0647 ]
+moe_v1p_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 189.253, 188.875, 191.102 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 17.3291, 13.7641, 15.2313 ]
+moe_v1s_r3: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 187.648, 185.83, 188.833 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 16.4997, 15.6839, 14.8612 ]
+q15_nx_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 1025.8, 1029.74, 1029.45 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 61.6964, 62.0556, 61.9869 ]
+q15_v1p_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 1022.81, 1021.16, 1031.29 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 62.2356, 62.644, 62.6591 ]
+q15_v1s_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 978.067, 977.307, 978.906 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 45.0254, 45.0827, 45.0643 ]
+dense_nx_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 95.0643, 95.2302, 95.1993 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.2728, 4.21426, 3.90333 ]
+dense_v1p_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 95.4645, 95.1524, 95.4721 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.30253, 4.22991, 4.23537 ]
+dense_v1s_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 92.5962, 92.627, 90.7456 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 4.17719, 4.03384, 4.18242 ]
+moe_nx_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 190.634, 190.354, 189.896 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 16.8809, 13.1061, 14.6346 ]
+moe_v1p_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 190.166, 188.443, 192.323 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 17.3431, 12.6441, 17.4439 ]
+moe_v1s_r4: exit 0, "n_prompt": 512 "n_gen": 0 "samples_ts": [ 189.312, 189.822, 189.375 ] "n_prompt": 0 "n_gen": 64 "samples_ts": [ 16.0356, 15.1624, 15.2466 ]
+LV_DONE

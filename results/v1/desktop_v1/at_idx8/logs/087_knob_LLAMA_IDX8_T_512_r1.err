@@ -1,0 +1,21 @@
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 4095 MiB):
+  Device 0: NVIDIA GeForce GTX 1050 Ti, compute capability 6.1, VMM: yes, VRAM: 4095 MiB
+GQZ2 live store: 802.81 MiB used, 864.26 MiB reserved on the device
+ggml_cuda_compute_forward: MUL_MAT failed
+CUDA error: invalid argument
+  current device: 0, in function ggml_cuda_compute_forward at ~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/ggml/src/ggml-cuda/ggml-cuda.cu:3119
+  err
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/ggml/src/ggml-cuda/ggml-cuda.cu:115: CUDA error
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libggml-base.so.1(+0x16acb)[0x7ac9ac505acb]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libggml-base.so.1(+0x16f4c)[0x7ac9ac505f4c]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libggml-base.so.1(ggml_abort+0x15b)[0x7ac9ac50612b]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libggml-cuda.so.1(_Z15ggml_cuda_errorPKcS0_S0_iS0_+0xb7)[0x7ac9a3d4ee87]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libggml-cuda.so.1(+0x36d053)[0x7ac9a3d6d053]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libggml-base.so.1(ggml_backend_sched_graph_compute_async+0x770)[0x7ac9ac5255d0]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libllama.so.1(_ZN13llama_context13graph_computeEP11ggml_cgraphb+0xdb)[0x7ac9ab47036b]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libllama.so.1(_ZN13llama_context14process_ubatchERK12llama_ubatch14llm_graph_typeP22llama_memory_context_iR11ggml_status+0x17e)[0x7ac9ab47381e]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libllama.so.1(_ZN13llama_context6decodeERK15llama_batch_ext+0x9b8)[0x7ac9ab47e1c8]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/libllama-bench-impl.so(_Z11llama_benchiPPc+0x1033)[0x7ac9ac638af3]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca)[0x7ac9abe2a1ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b)[0x7ac9abe2a28b]
+~/compression/mixed-precision-quantization/work/llama.cpp-v1/v1-gqz/build-cuda/bin/llama-bench(+0x12a5)[0x5f74e97482a5]
