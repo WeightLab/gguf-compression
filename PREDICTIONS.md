@@ -3028,3 +3028,17 @@ priority may need privileges, in which case llama-bench only warns).
 - NZ3 (hypothesis, weaker). `--prio 2`: spread under 3 % on both files.
 
 Estimate: 2.5-3.5 h of the desktop (NZ about 50 min, autotune about 30 min on the MoE and 1.5-2 h on eqtime).
+
+*Result note 2026-11-15* (RESULTS.md section 96; data `results/fv/desktop_fv1/`):
+- FV1 held: `-fa 0` suggested on the MoE; generation at depth 4096 off / on 1.817; KLD 0.006111.
+- FV2 held: the ladder chose `-ngl 10` and llama-server held it on the first try.
+- FV3 not resolved: the ladder chose `-ngl 17` (no pinned memory), so the condition (18 or more) did not occur; the
+  server check held 17.
+- FV4 missed: `-fa 0` suggested on eqtime too; generation at depth 4096 off / on 1.206, KLD 0.001588. Prompt at depth
+  4096 off / on 0.786.
+- NZ1 held: spread 27.9 % (MoE) and 15.5 % (dense).
+- NZ2 missed: `--cpu-strict 1` spread 8.1 % and 7.2 %, about half the defaults'; best process 0.999x (MoE) and 1.032x
+  (dense) the defaults' best.
+- NZ3 not resolved: `--prio 2` failed in every process (exit 1, "failed to set process priority 2: Permission denied");
+  the assumption that llama-bench only warns was wrong.
+- Estimate missed: 2.0 h (NZ 16 min, the `--prio 2` processes failing at once; autotune 37 min and 64 min).

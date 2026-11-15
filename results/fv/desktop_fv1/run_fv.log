@@ -1,0 +1,74 @@
+2026-11-14T22:44:21Z repo commit e134c48f; libggml-cuda 30d19b6d3f3435ee; NVIDIA GeForce GTX 1050 Ti, 560.94, 4096 MiB; host 4 CPUs
+Windows power plan: GUID de plan de energ¡a: 9897998c-92de-4669-853f-b7cd3ecb2790  (AMD RyzenT Balanced)
+603bd3f8a0281d16 DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf
+0d4432a68f4ef4ee aq_Q4_K_M-C3-tuned.gguf
+66a0f8f49e2338e8 aq_eqtime.gguf
+ec721025fca8c707 C1p.txt
+== NZ 22:49:32
+moe_default_r1: exit 0, "samples_ts": [ 8.06459, 12.3528, 12.2899 ]
+moe_strict_r1: exit 0, "samples_ts": [ 15.5367, 16.6887, 15.651 ]
+moe_prio2_r1: exit 1, 
+dense_default_r1: exit 0, "samples_ts": [ 4.45644, 4.5283, 3.75926 ]
+dense_strict_r1: exit 0, "samples_ts": [ 4.572, 3.63158, 4.26667 ]
+dense_prio2_r1: exit 1, 
+moe_default_r2: exit 0, "samples_ts": [ 15.2859, 9.33542, 15.3624 ]
+moe_strict_r2: exit 0, "samples_ts": [ 16.4696, 16.8941, 16.7903 ]
+moe_prio2_r2: exit 1, 
+dense_default_r2: exit 0, "samples_ts": [ 4.01355, 4.79614, 3.53299 ]
+dense_strict_r2: exit 0, "samples_ts": [ 4.65332, 4.38026, 3.94126 ]
+dense_prio2_r2: exit 1, 
+moe_default_r3: exit 0, "samples_ts": [ 16.5866, 16.2286, 16.791 ]
+moe_strict_r3: exit 0, "samples_ts": [ 10.1417, 16.9257, 16.7992 ]
+moe_prio2_r3: exit 1, 
+dense_default_r3: exit 0, "samples_ts": [ 4.83629, 3.78414, 4.41145 ]
+dense_strict_r3: exit 0, "samples_ts": [ 3.9243, 4.59788, 4.67074 ]
+dense_prio2_r3: exit 1, 
+moe_default_r4: exit 0, "samples_ts": [ 17.1087, 17.0327, 16.876 ]
+moe_strict_r4: exit 0, "samples_ts": [ 17.1855, 15.9012, 13.0758 ]
+moe_prio2_r4: exit 1, 
+dense_default_r4: exit 0, "samples_ts": [ 3.76624, 4.48339, 3.60264 ]
+dense_strict_r4: exit 0, "samples_ts": [ 4.50169, 3.69611, 4.35806 ]
+dense_prio2_r4: exit 1, 
+moe_default_r5: exit 0, "samples_ts": [ 15.219, 9.45398, 15.6732 ]
+moe_strict_r5: exit 0, "samples_ts": [ 17.1857, 16.8263, 17.0222 ]
+moe_prio2_r5: exit 1, 
+dense_default_r5: exit 0, "samples_ts": [ 4.02301, 4.91342, 4.43341 ]
+dense_strict_r5: exit 0, "samples_ts": [ 4.6691, 3.58388, 4.5762 ]
+dense_prio2_r5: exit 1, 
+moe_default_r6: exit 0, "samples_ts": [ 17.1511, 10.0824, 17.0346 ]
+moe_strict_r6: exit 0, "samples_ts": [ 17.0581, 16.2863, 16.6503 ]
+moe_prio2_r6: exit 1, 
+dense_default_r6: exit 0, "samples_ts": [ 3.84279, 4.36741, 4.54056 ]
+dense_strict_r6: exit 0, "samples_ts": [ 4.42518, 4.44658, 3.7102 ]
+dense_prio2_r6: exit 1, 
+== FV autotune moe 23:05:49
+autotune moe: exit 0, 2199 s
+- placement tried (layers, pinned): 6/0: 14.80, 6/1: 15.96, 7/0: 16.41, 7/1: 16.81, 8/0: 16.51, 8/1: 17.08, 9/0: 16.53, 9/1: 11.74, 10/0: 17.24, 10/1: 17.32, 11/0: 7.87, 11/1: 11.23
+- server check (context 4096): 10: ok
+- placement: -ngl 10 {}
+Suggested: `-ctk q8_0 -ctv q8_0`: cache 286.88 MiB against 540.0, KLD 0.006948, rate at depth 4096 1.382 of f16's.
+| pp at depth 0 | 157.01 | 178.84 | 1.139 |
+| pp at depth 4096 | 52.13 | 87.66 | 1.682 |
+| tg at depth 0 | 17.65 | 16.56 | 0.938 |
+| tg at depth 4096 | 3.47 | 6.31 | 1.817 |
+Generation at depth 4096: noise 1.1%, gain needed 2.3% -> -fa 0; KLD 0.006111, same top 96.53 %.
+Suggested: `-fa 0` (check the prompt rows above; a quantized V cache needs flash attention on).
+## Alerts
+
+- speed falls at 11 GPU layers (pinned 0): 7.87 after 17.24 tokens/s, memory spilled
+== FV autotune eqtime 23:42:28
+autotune eqtime: exit 0, 3826 s
+- placement tried (layers, pinned): 16/0: 3.73, 16/1: 3.92, 17/0: 4.88, 17/1: 4.28, 18/0: 3.49, 18/1: 3.94, 19/0: 3.27, 19/1: 2.87, 20/0: 2.59, 20/1: 2.54, 21/0: 2.36, 21/1: 2.63
+- server check (context 4096): 17: ok
+- placement: -ngl 17 {'GGML_CUDA_NO_PINNED': '1'}
+Suggested: `-ctk q4_0 -ctv q4_0`: cache 108.0 MiB against 384.0, KLD 0.008578, rate at depth 4096 1.664 of f16's.
+| pp at depth 0 | 101.70 | 98.14 | 0.965 |
+| pp at depth 4096 | 34.64 | 27.22 | 0.786 |
+| tg at depth 0 | 4.18 | 4.08 | 0.976 |
+| tg at depth 4096 | 1.35 | 1.63 | 1.206 |
+Generation at depth 4096: noise 0.7%, gain needed 2.0% -> -fa 0; KLD 0.001588, same top 97.898 %.
+Suggested: `-fa 0` (check the prompt rows above; a quantized V cache needs flash attention on).
+## Alerts
+
+- none
+FV_DONE

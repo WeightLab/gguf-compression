@@ -3436,3 +3436,35 @@ DeepSeek-Coder-V2-Lite at `-ngl 8`). Predictions NXS1-NXS4; scripts `results/nx/
 Consequence: speed comparisons between the current build and a new one from 2026-11-06 to 2026-11-14 carry this
 3-5 % on the MoE; the NX build (or a clean rebuild) is the reference from here. Section 94's NX2 reading ("not
 located") is answered here.
+
+## 96. autotune's flash attention step and server check on the desktop; the two speed levels (2026-11-14/15)
+
+Predictions FV1-FV4, NZ1-NZ3; script `results/fv/run_fv.sh` (repo commit e134c48f, NX build, libggml-cuda
+30d19b6d3f3435ee); data `results/fv/desktop_fv1/`; GTX 1050 Ti, driver 560.94, Windows power plan Balanced.
+
+**NZ.** llama-bench `-p 0 -n 64 -fa 1 -r 3`, 6 rounds alternated; tokens/s, median of each process.
+
+| file | setting | per-process medians | spread (max-min)/max | best |
+|---|---|---|---|---|
+| DeepSeek-Coder-V2-Lite Q4_K_M, `-ngl 8` | default | 12.29 15.29 16.59 17.03 15.22 17.03 | 27.9 % | 17.035 |
+| | `--cpu-strict 1` | 15.65 16.79 16.80 15.90 17.02 16.65 | 8.1 % | 17.022 |
+| 14B tuned Q4_K_M, `-ngl 18` | default | 4.46 4.01 4.41 3.77 4.43 4.37 | 15.5 % | 4.456 |
+| | `--cpu-strict 1` | 4.27 4.38 4.60 4.36 4.58 4.43 | 7.2 % | 4.598 |
+
+- Threads pinned to cores (`--cpu-strict 1`) halved the spread on both files (measured, one run of 6 rounds) but did
+  not remove it; single samples still fall (MoE 10.14, dense 3.58).
+- `--prio 2` could not run: setting a high priority under WSL needs privileges, and llama-bench exits on the failure.
+  Not tried with privileges.
+
+**FV.** `autotune --kv-only --kv-depth 4096`, which since commit c6d31af9 runs the server check and the flash
+attention step.
+
+| file | placement | server check | KV suggestion | fa off / on: pp d0, pp d4096, tg d0, tg d4096 | KLD off vs on |
+|---|---|---|---|---|---|
+| MoE | `-ngl 10`, pinned | 10: ok | q8_0-q8_0, KLD 0.006948 | 1.139, 1.682, 0.938, 1.817 | 0.006111 |
+| eqtime | `-ngl 17`, no pinned | 17: ok | q4_0-q4_0, KLD 0.008578 | 0.965, 0.786, 0.976, 1.206 | 0.001588 |
+
+- Both files get `-fa 0` suggested. On eqtime it costs the prompt at depth (0.786), which the rule does not weigh;
+  the report shows the row. Off rules out a quantized V cache, so the two suggestions exclude each other.
+- The MoE ladder chose 10 layers here, 8 in section 94; its single-process values include a slow one (9 layers pinned,
+  11.74), the levels above. The section 93 abort (`-ngl 18`) did not recur because the ladder did not choose 18.
