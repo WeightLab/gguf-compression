@@ -51,3 +51,18 @@ stock's GENERIC table, and the device-side choice no longer differs from stock i
 `LLAMA_CUDA_GRAPHS_PASCAL=1` keeps CUDA graphs on pre-Volta GPUs, which stock disables (autotune tries it); the
 `LLAMA_IDX8_CHECK` helpers free their buffers when an allocation fails. To check on the desktop: build, then
 `results/generation/mmvq_rt/rt_check.py` (section 87's exactness check) and autotune.
+
+*Note 2026-11-15:* the 2026-11-14 changes were built and checked on the desktop (`RESULTS.md` section 94).
+
+## llama.cpp v1.0.0 (`gqz_stream_v1.patch`, 2026-11-15)
+
+`gqz_stream_v1.patch` is `gqz_stream.patch` ported to llama.cpp's tag `v1.0.0` (commit b1b770d90, 2026-11-13): the same
+43 files, conflicts resolved by hand (`PREDICTIONS.md` LV lists them). Apply with `patch -p1` (or `git apply`) on a
+`git archive v1.0.0` tree. Differences from the port, all upstream's:
+- `quantize_q8_1` stores d x (sum of the quantized values) as the block sum; our `GQZ_Q8_1_SCALE_256` sits on the new code.
+- CUDA graphs keep several instances per graph (`graph.cuh`); `LLAMA_CUDA_GRAPHS_PASCAL=1` acts on the same check.
+- Flash attention's mask scan counts the columns read through `kv_rows`; our scan stride and threshold apply to them.
+- `GGML_CUDA_FA_QUANTS` defaults to upstream's list plus q8_0-q4_0 (upstream added f8_e4m3-f8_e4m3).
+- OpenCL: the F16 product with 2-8 columns has a narrow-tile kernel upstream; a matrix kept as BF16 (`GQZ_CL_BF16=1`)
+  still goes to our BF16 copy of the wide one. Not built yet (no OpenCL headers on the machine of the port).
+`gqz_stream.patch` stays for 8f97d82da. Results: `RESULTS.md` section 97.
