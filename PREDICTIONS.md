@@ -3109,3 +3109,12 @@ token; 3 processes per build, alternated.
 - LW7. Peak RSS within 10 % of section 43's (about 2.09 GB F16, 1.75 GB idx8); no out-of-memory stop.
 
 Estimate: about 1 h (build 10-15 min, copy 2.0 GB, run 35-40 min, of which the full check is 15).
+
+*Result note 2026-11-15* (RESULTS.md section 97, "On the Intel GPU"; data `results/intel/out_lw/`): LW1 held (built at the
+first try, 405 s). LW2 held (every run exit 0). LW3 held (tokens 6f9c19a43f7c in all 18 processes, both binaries, three
+paths). LW4 held (0 wrong of 595,984,384 weights; mutant 160,465,351 wrong of 161,873,920 in 3 tensors, as section 43).
+LW5 held (mean KLD -0.00000 for both, the same lines as section 43). LW6: F16 0.979 and idx8 1.007 held; llama.cpp's
+kernels 1.067 missed, but the old binary's own processes spread 260.6-281.5 ms, so this is not located. LW7 half:
+no out-of-memory stop; peak RSS 1.65 GB idx8 (within 10 %), 1.81 GB F16 (14 % under section 43; the old binary 1.71 GB in
+the same run, 18 % under: the box was swapping, 1.9 GB of swap in use at the start). Estimate held: 1.2 h from the
+predictions commit to the end.

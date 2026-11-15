@@ -1,0 +1,329 @@
+-- The C compiler identification is GNU 15.2.0
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- llama.cpp version: 1.0.0-dev
+CMAKE_BUILD_TYPE=Release
+-- Found Git: /usr/bin/git (found version "2.53.0")
+fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+-- The ASM compiler identification is GNU
+-- Found assembler: /usr/bin/cc
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+-- CMAKE_SYSTEM_PROCESSOR: x86_64
+-- GGML_SYSTEM_ARCH: x86
+-- Found OpenMP_C: -fopenmp (found version "4.5")
+-- Found OpenMP_CXX: -fopenmp (found version "4.5")
+-- Found OpenMP: TRUE (found version "4.5")
+-- Including CPU backend
+-- x86 detected
+-- Adding CPU backend variant ggml-cpu: -msse4.2 GGML_SSE42
+-- Looking for include file OpenCL/cl.h
+-- Looking for include file OpenCL/cl.h - not found
+-- Looking for CL_VERSION_3_0
+-- Looking for CL_VERSION_3_0 - found
+-- Found OpenCL: <tmp>/ocllib/libOpenCL.so (found version "3.0")
+-- Found Python3: ~/proj3cts/compression/mixed-precision-quantization/.venv/bin/python3.12 (found version "3.12.16") found components: Interpreter
+-- opencl: embedding kernel add
+-- opencl: embedding kernel add_id
+-- opencl: embedding kernel moe_add_id_glu
+-- opencl: embedding kernel argmax
+-- opencl: embedding kernel argsort
+-- opencl: embedding kernel top_k
+-- opencl: embedding kernel top_k_mask
+-- opencl: embedding kernel lightning_indexer
+-- opencl: embedding kernel tri
+-- opencl: embedding kernel fill
+-- opencl: embedding kernel arange
+-- opencl: embedding kernel fwht
+-- opencl: embedding kernel clamp
+-- opencl: embedding kernel cpy
+-- opencl: embedding kernel cvt
+-- opencl: embedding kernel diag
+-- opencl: embedding kernel div
+-- opencl: embedding kernel dsv4_hc
+-- opencl: embedding kernel gelu
+-- opencl: embedding kernel get_rows
+-- opencl: embedding kernel glu
+-- opencl: embedding kernel group_norm
+-- opencl: embedding kernel solve_tri
+-- opencl: embedding kernel im2col_f32
+-- opencl: embedding kernel im2col_f16
+-- opencl: embedding kernel im2col_3d_f32
+-- opencl: embedding kernel im2col_3d_f16
+-- opencl: embedding kernel mean
+-- opencl: embedding kernel mul_mv_f16_f16
+-- opencl: embedding kernel mul_mv_f16_f32_1row
+-- opencl: embedding kernel idx8_fused
+-- opencl: embedding kernel mul_mv_f16_f32_l4
+-- opencl: embedding kernel mul_mv_f16_f32
+-- opencl: embedding kernel mul_mv_f16_f32_mrow
+-- opencl: embedding kernel mul_mv_f32_f32
+-- opencl: embedding kernel mul_mv_q1_0_f32
+-- opencl: embedding kernel mul_mv_q1_0_f32_flat
+-- opencl: embedding kernel mul_mv_q4_0_f32
+-- opencl: embedding kernel mul_mv_q4_0_f32_v
+-- opencl: embedding kernel mul_mv_q4_0_f32_8x_flat
+-- opencl: embedding kernel mul_mv_q4_0_f32_1d_8x_flat
+-- opencl: embedding kernel mul_mv_q4_0_f32_1d_16x_flat
+-- opencl: embedding kernel mul_mv_q4_1_f32
+-- opencl: embedding kernel mul_mv_q4_1_f32_flat
+-- opencl: embedding kernel gemm_noshuffle_q2_k_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_q2_k_f32
+-- opencl: embedding kernel gemm_noshuffle_q2_k_f32
+-- opencl: embedding kernel gemm_noshuffle_q3_k_f32
+-- opencl: embedding kernel gemm_noshuffle_iq2_s_f32
+-- opencl: embedding kernel gemm_noshuffle_iq2_xs_f32
+-- opencl: embedding kernel gemm_noshuffle_iq2_xxs_f32
+-- opencl: embedding kernel gemm_noshuffle_iq2_xxs_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_iq2_xxs_f32
+-- opencl: embedding kernel gemm_noshuffle_iq2_xs_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_iq2_xs_f32
+-- opencl: embedding kernel gemm_noshuffle_iq2_s_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_iq2_s_f32
+-- opencl: embedding kernel gemm_noshuffle_q2_0_f32
+-- opencl: embedding kernel gemm_noshuffle_q2_0_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_q2_0_f32
+-- opencl: embedding kernel gemm_noshuffle_iq1_m_f32
+-- opencl: embedding kernel gemm_noshuffle_iq1_m_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_iq1_m_f32
+-- opencl: embedding kernel gemm_noshuffle_iq1_s_f32
+-- opencl: embedding kernel gemm_noshuffle_iq1_s_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_iq1_s_f32
+-- opencl: embedding kernel gemm_noshuffle_iq3_s_f32
+-- opencl: embedding kernel gemm_noshuffle_iq3_s_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_iq3_s_f32
+-- opencl: embedding kernel gemm_noshuffle_iq3_xxs_f32
+-- opencl: embedding kernel gemm_noshuffle_iq3_xxs_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_iq3_xxs_f32
+-- opencl: embedding kernel gemm_noshuffle_iq4_xs_f32
+-- opencl: embedding kernel gemm_noshuffle_iq4_xs_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_iq4_xs_f32
+-- opencl: embedding kernel gemm_noshuffle_q3_k_q8_1_dp4a
+-- opencl: embedding kernel gemv_noshuffle_q3_k_f32
+-- opencl: embedding kernel mul_mv_q2_k_f32
+-- opencl: embedding kernel mul_mv_q3_k_f32
+-- opencl: embedding kernel iq2_s_grid
+-- opencl: embedding kernel mul_mv_iq2_s_f32
+-- opencl: embedding kernel iq2_xs_grid
+-- opencl: embedding kernel mul_mv_iq2_xs_f32
+-- opencl: embedding kernel iq2_xxs_grid
+-- opencl: embedding kernel mul_mv_iq2_xxs_f32
+-- opencl: embedding kernel mul_mv_iq2_xxs_f32_flat
+-- opencl: embedding kernel mul_mm_iq2_xxs_f32_l4_lm
+-- opencl: embedding kernel mul_mv_iq2_xs_f32_flat
+-- opencl: embedding kernel mul_mm_iq2_xs_f32_l4_lm
+-- opencl: embedding kernel mul_mv_iq2_s_f32_flat
+-- opencl: embedding kernel mul_mm_iq2_s_f32_l4_lm
+-- opencl: embedding kernel mul_mv_q2_0_f32
+-- opencl: embedding kernel mul_mv_q2_0_f32_flat
+-- opencl: embedding kernel mul_mm_q2_0_f32_l4_lm
+-- opencl: embedding kernel mul_mv_iq1_m_f32
+-- opencl: embedding kernel mul_mv_iq1_m_f32_flat
+-- opencl: embedding kernel mul_mm_iq1_m_f32_l4_lm
+-- opencl: embedding kernel iq1_s_grid
+-- opencl: embedding kernel mul_mv_iq1_s_f32
+-- opencl: embedding kernel mul_mv_iq1_s_f32_flat
+-- opencl: embedding kernel mul_mm_iq1_s_f32_l4_lm
+-- opencl: embedding kernel iq3_xxs_grid
+-- opencl: embedding kernel mul_mv_iq3_xxs_f32
+-- opencl: embedding kernel mul_mv_iq3_xxs_f32_flat
+-- opencl: embedding kernel mul_mm_iq3_xxs_f32_l4_lm
+-- opencl: embedding kernel iq3_s_grid
+-- opencl: embedding kernel mul_mv_iq3_s_f32
+-- opencl: embedding kernel mul_mv_iq3_s_f32_flat
+-- opencl: embedding kernel mul_mm_iq3_s_f32_l4_lm
+-- opencl: embedding kernel iq4_xs_grid
+-- opencl: embedding kernel mul_mv_iq4_xs_f32
+-- opencl: embedding kernel mul_mv_iq4_xs_f32_flat
+-- opencl: embedding kernel mul_mm_iq4_xs_f32_l4_lm
+-- opencl: embedding kernel mul_mv_q3_k_f32_flat
+-- opencl: embedding kernel mul_mm_q3_k_f32_l4_lm
+-- opencl: embedding kernel mul_mv_q2_k_f32_flat
+-- opencl: embedding kernel mul_mm_q2_k_f32_l4_lm
+-- opencl: embedding kernel mul_mv_q4_k_f32
+-- opencl: embedding kernel mul_mv_q4_k_f32_flat
+-- opencl: embedding kernel mul_mv_q5_0_f32
+-- opencl: embedding kernel mul_mv_q5_0_f32_flat
+-- opencl: embedding kernel mul_mv_q5_1_f32
+-- opencl: embedding kernel mul_mv_q5_1_f32_flat
+-- opencl: embedding kernel mul_mv_q5_k_f32
+-- opencl: embedding kernel mul_mv_q5_k_f32_flat
+-- opencl: embedding kernel mul_mv_q6_k_f32
+-- opencl: embedding kernel mul_mv_q6_k_f32_flat
+-- opencl: embedding kernel mul_mv_q8_0_f32
+-- opencl: embedding kernel mul_mv_q8_0_f32_flat
+-- opencl: embedding kernel mul_mv_iq4_nl_f32
+-- opencl: embedding kernel mul_mv_iq4_nl_f32_flat
+-- opencl: embedding kernel mul_mv_mxfp4_f32
+-- opencl: embedding kernel mul_mv_mxfp4_f32_flat
+-- opencl: embedding kernel mul_mv_id_q4_0_f32_8x_flat
+-- opencl: embedding kernel mul_mv_id_f32_f32
+-- opencl: embedding kernel mul_mm_id_f32_f32
+-- opencl: embedding kernel mul_mv_id_q8_0_f32
+-- opencl: embedding kernel mul_mv_id_q8_0_f32_flat
+-- opencl: embedding kernel mul_mv_id_mxfp4_f32
+-- opencl: embedding kernel mul_mv_id_mxfp4_f32_flat
+-- opencl: embedding kernel mul_mat_id_utils
+-- opencl: embedding kernel gemm_moe_q4_0_f32_ns
+-- opencl: embedding kernel gemm_moe_q4_0_q8_1_dp4a
+-- opencl: embedding kernel gemv_moe_q4_0_f32_ns
+-- opencl: embedding kernel gemm_moe_q8_0_f32_ns
+-- opencl: embedding kernel gemm_moe_q4_1_f32_ns
+-- opencl: embedding kernel gemv_moe_q4_1_f32_ns
+-- opencl: embedding kernel gemm_moe_q5_0_f32_ns
+-- opencl: embedding kernel gemv_moe_q5_0_f32_ns
+-- opencl: embedding kernel gemm_moe_q5_1_f32_ns
+-- opencl: embedding kernel gemv_moe_q5_1_f32_ns
+-- opencl: embedding kernel gemm_moe_q4_k_f32_ns
+-- opencl: embedding kernel gemm_moe_q4_k_q8_1_dp4a
+-- opencl: embedding kernel gemm_moe_q6_k_q8_1_dp4a
+-- opencl: embedding kernel gemm_moe_q8_1_dp4a
+-- opencl: embedding kernel moe_reorder_quant_a_q8_1
+-- opencl: embedding kernel transpose_activation_q8
+-- opencl: embedding kernel gemm_noshuffle_q4_k_q8_1_dp4a
+-- opencl: embedding kernel gemm_noshuffle_q5_k_q8_1_dp4a
+-- opencl: embedding kernel gemm_noshuffle_q6_k_q8_1_dp4a
+-- opencl: embedding kernel gemm_noshuffle_q8_0_q8_1_dp4a
+-- opencl: embedding kernel gemm_noshuffle_q5_0_q8_1_dp4a
+-- opencl: embedding kernel gemm_noshuffle_iq4_nl_q8_1_dp4a
+-- opencl: embedding kernel gemm_noshuffle_q4_0_q8_1_dp4a
+-- opencl: embedding kernel gemm_coopk_q4_0_q8_1_dp4a
+-- opencl: embedding kernel gemm_coopk_q4_k_q8_1_dp4a
+-- opencl: embedding kernel gemm_coopk_q6_k_q8_1_dp4a
+-- opencl: embedding kernel quant_a_q8_1
+-- opencl: embedding kernel gemv_moe_q4_k_f32_ns
+-- opencl: embedding kernel gemm_moe_q5_k_f32_ns
+-- opencl: embedding kernel gemv_moe_q5_k_f32_ns
+-- opencl: embedding kernel gemm_moe_q6_k_f32_ns
+-- opencl: embedding kernel gemv_moe_q6_k_f32_ns
+-- opencl: embedding kernel gemm_moe_mxfp4_f32
+-- opencl: embedding kernel gemv_moe_mxfp4_f32
+-- opencl: embedding kernel gemm_moe_mxfp4_f32_ns
+-- opencl: embedding kernel gemm_moe_mxfp4_q8_1_dp4a
+-- opencl: embedding kernel gemv_moe_mxfp4_f32_ns
+-- opencl: embedding kernel moe_reorder_b
+-- opencl: embedding kernel moe_combine
+-- opencl: embedding kernel moe_sort_by_expert
+-- opencl: embedding kernel mul_mm_f32_f32_l4_lm
+-- opencl: embedding kernel mul_mm_f16_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q1_0_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q4_0_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q4_1_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q5_0_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q5_1_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q8_0_f32_l4_lm
+-- opencl: embedding kernel mul_mm_iq4_nl_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q4_k_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q5_k_f32_l4_lm
+-- opencl: embedding kernel mul_mm_q6_k_f32_l4_lm
+-- opencl: embedding kernel gemv_noshuffle_q1_0_f32
+-- opencl: embedding kernel gemm_noshuffle_q1_0_f32
+-- opencl: embedding kernel gemv_noshuffle_q4_0_f32
+-- opencl: embedding kernel gemv_noshuffle_q4_0_f32_spec
+-- opencl: embedding kernel gemm_noshuffle_q4_0_f32
+-- opencl: embedding kernel gemv_noshuffle_q4_0_f32_32b_trans
+-- opencl: embedding kernel gemv_noshuffle_q4_1_f32
+-- opencl: embedding kernel gemm_noshuffle_q4_1_f32
+-- opencl: embedding kernel gemv_noshuffle_q5_0_f32
+-- opencl: embedding kernel gemm_noshuffle_q5_0_f32
+-- opencl: embedding kernel gemv_noshuffle_q5_1_f32
+-- opencl: embedding kernel gemm_noshuffle_q5_1_f32
+-- opencl: embedding kernel gemv_noshuffle_iq4_nl_f32
+-- opencl: embedding kernel gemm_noshuffle_iq4_nl_f32
+-- opencl: embedding kernel gemv_noshuffle_q8_0_f32
+-- opencl: embedding kernel gemm_noshuffle_q8_0_f32
+-- opencl: embedding kernel gemv_noshuffle_q4_k_f32
+-- opencl: embedding kernel gemv_noshuffle_q4_k_f32_o4
+-- opencl: embedding kernel gemv_noshuffle_q4_k_f32_tiled
+-- opencl: embedding kernel gemm_noshuffle_q4_K_f32_tiled_dp4a
+-- opencl: embedding kernel gemm_noshuffle_q4_k_f32
+-- opencl: embedding kernel gemv_noshuffle_q4_k_f32_32b_trans
+-- opencl: embedding kernel gemv_noshuffle_q6_k_f32
+-- opencl: embedding kernel gemv_noshuffle_q6_k_f32_o4
+-- opencl: embedding kernel gemv_noshuffle_q6_k_f32_tiled
+-- opencl: embedding kernel gemm_noshuffle_q6_k_f32
+-- opencl: embedding kernel gemm_noshuffle_q6_k_f32_tiled
+-- opencl: embedding kernel gemv_noshuffle_q6_k_f32_32b_trans
+-- opencl: embedding kernel gemv_noshuffle_q5_k_f32
+-- opencl: embedding kernel gemm_noshuffle_q5_k_f32
+-- opencl: embedding kernel gemv_noshuffle_q5_k_f32_32b_trans
+-- opencl: embedding kernel mul
+-- opencl: embedding kernel neg
+-- opencl: embedding kernel norm
+-- opencl: embedding kernel relu
+-- opencl: embedding kernel l2_norm
+-- opencl: embedding kernel rms_norm
+-- opencl: embedding kernel rope
+-- opencl: embedding kernel scale
+-- opencl: embedding kernel set_rows
+-- opencl: embedding kernel sigmoid
+-- opencl: embedding kernel silu
+-- opencl: embedding kernel softmax_4_f32
+-- opencl: embedding kernel softmax_4_f16
+-- opencl: embedding kernel softmax_f32
+-- opencl: embedding kernel softmax_f16
+-- opencl: embedding kernel sqr
+-- opencl: embedding kernel sqrt
+-- opencl: embedding kernel ssm_conv
+-- opencl: embedding kernel ssm_scan
+-- opencl: embedding kernel gated_delta_net
+-- opencl: embedding kernel sub
+-- opencl: embedding kernel sum_rows
+-- opencl: embedding kernel cumsum
+-- opencl: embedding kernel transpose
+-- opencl: embedding kernel concat
+-- opencl: embedding kernel tsembd
+-- opencl: embedding kernel upscale
+-- opencl: embedding kernel tanh
+-- opencl: embedding kernel exp
+-- opencl: embedding kernel expm1
+-- opencl: embedding kernel abs
+-- opencl: embedding kernel unary_ext
+-- opencl: embedding kernel softplus
+-- opencl: embedding kernel pad
+-- opencl: embedding kernel repeat
+-- opencl: embedding kernel mul_mat_f16_f32
+-- opencl: embedding kernel mul_mm_f16_f32_kq_kqv
+-- opencl: embedding kernel mul_mm_f16_f32_kq_p8
+-- opencl: embedding kernel mul_mm_q8_f32_kqv
+-- opencl: embedding kernel conv2d
+-- opencl: embedding kernel conv2d_f16_f32
+-- opencl: embedding kernel conv2_dw
+-- opencl: embedding kernel flash_attn_repack
+-- opencl: embedding kernel flash_attn_pre_f16
+-- opencl: embedding kernel flash_attn_pv_direct
+-- opencl: embedding kernel flash_attn_f32_f16
+-- opencl: embedding kernel flash_attn_f32_q8_0
+-- opencl: embedding kernel flash_attn_f32_q4_0
+-- opencl: embedding kernel flash_attn_f16
+-- opencl: embedding kernel flash_attn_f32
+-- Including OpenCL backend
+-- ggml version: 1.0.0
+-- ggml commit:  unknown
+-- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.5.5")
+-- Performing Test OPENSSL_VERSION_SUPPORTED
+-- Performing Test OPENSSL_VERSION_SUPPORTED - Success
+-- OpenSSL found: 3.5.5
+CMake Warning at common/CMakeLists.txt:33 (message):
+  Git repository not found; to enable automatic generation of build info,
+  make sure Git is installed and the project is a Git repository.
+
+
+-- Generating embedded license file for target: llama-app
+-- Configuring done (2.0s)
+-- Generating done (0.5s)
+-- Build files have been written to: <tmp>/lw/cl/b

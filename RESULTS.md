@@ -3481,7 +3481,27 @@ v1.0.0, and the NX build (patched 8f97d82da, section 95's reference).
 *Note 2026-11-15:* the OpenCL part builds: patched v1.0.0 with `GGML_OPENCL=ON`, embedded kernels, Khronos headers, on
 an x86-64 Linux machine with no GPU llama.cpp accepts (`results/v1/controller_ocl_build/`, exit 0; the one OpenCL
 warning is upstream code). No kernel ran: OpenCL kernels compile at load, and the only device there (Mesa llvmpipe)
-is dropped by the backend, which accepts Adreno and Intel only. Not run on Intel yet.
+is dropped by the backend, which accepts Adreno and Intel only. Run on the Intel GPU the same day (below).
+
+**On the Intel GPU** (2026-11-15; predictions LW1-LW7; `results/intel/build_cl_v1.sh`, `run_lw.sh`, data
+`results/intel/out_lw/`). Section 43's machine, driver and last run (IQ) with patched v1.0.0 built for SSE 4.2 (static,
+Khronos headers), and section 43's binary (8f97d82da + patch at 1d182f4) in the same run, processes alternated, 3 per
+build and path. Qwen3-0.6B F16 and its idx8 file; prompt 32, 32 tokens; median over processes of each process's last
+round, ms per token. Measured.
+
+| path | patched v1.0.0 | old binary | v1 / old | section 43 |
+|---|---|---|---|---|
+| llama.cpp's kernels (`GQZ_CL_FA=0 GQZ_CL_1ROW=0`) | 278.0 | 260.6 | 1.067 | 250 |
+| our F16 kernels | 203.9 | 208.2 | 0.979 | 179 |
+| idx8, coded in memory (`LLAMA_IDX8_CL=1`) | 515.1 | 511.6 | 1.007 | 505 |
+
+- All 18 processes exit 0 with the same tokens as section 43 (sha prefix 6f9c19a43f7c).
+- `LLAMA_IDX8_CHECK` on every weight: 0 wrong of 595,984,384 (197 tensors); section 43's mutant: 160,465,351 wrong of
+  161,873,920 in 3 tensors.
+- KLD at batch 1 against llama.cpp's kernels: mean -0.00000 for F16 and idx8, the same lines as section 43.
+- Spread: the old binary's processes on llama.cpp's kernels gave 259.5, 260.6, 281.5 ms, so the 1.067 is not located.
+  Both binaries are slower than in section 43 on this day (the box had 1.9 GB of swap in use).
+- The Q5_K_M file was not run (not on hand, little disk on the box).
 
 **Exactness, patched v1.0.0.**
 - mmvq at one column (`rt_check.py`, section 87's 15 cases x 13 settings): 0 failed checks; with the defaults, output
