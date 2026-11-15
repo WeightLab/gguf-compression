@@ -1,0 +1,7 @@
+date 2026-11-15T09:07:40Z; repo commit f5404a0d; llama.cpp v1.0.0 (git archive) + gqz_stream_v1.patch sha256 4e5ebf154618720b, patch -p1
+machine: x86-64 Linux controller, Intel(R) Core(TM) i5-3470T CPU @ 2.90GHz, no GPU driver usable by llama.cpp; 7.0.0-38-generic; gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0; cmake 4.4.4
+OpenCL headers: KhronosGroup/OpenCL-Headers 82f60316cc142e7b21dc1d8983b26de18858fbd9 2026-10-22; ICD loader libOpenCL.so.1 (system), platform rusticl llvmpipe (Mesa 26.0.8)
+cmake -G Ninja -DGGML_OPENCL=ON -DGGML_OPENCL_EMBED_KERNELS=ON -DGGML_OPENCL_USE_ADRENO_KERNELS=OFF -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DOpenCL_INCLUDE_DIR=<headers> -DOpenCL_LIBRARY=<libOpenCL.so>
+ninja -j3 llama-bench llama-perplexity llama-gqz-unpack: exit 0, 374 s (435 steps)
+warnings: 5 lines; ggml-opencl.cpp implicit fall-through at GGML_OP_ADD is upstream v1.0.0 code; llama-gqz.cpp:438 and :505 -Wcast-qual are ours (not OpenCL)
+run: llama-bench --list-devices drops llvmpipe ('unsupported GPU': the backend accepts Adreno and Intel names only), so no kernel ran here

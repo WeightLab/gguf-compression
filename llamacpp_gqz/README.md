@@ -64,5 +64,6 @@ stock's GENERIC table, and the device-side choice no longer differs from stock i
 - Flash attention's mask scan counts the columns read through `kv_rows`; our scan stride and threshold apply to them.
 - `GGML_CUDA_FA_QUANTS` defaults to upstream's list plus q8_0-q4_0 (upstream added f8_e4m3-f8_e4m3).
 - OpenCL: the F16 product with 2-8 columns has a narrow-tile kernel upstream; a matrix kept as BF16 (`GQZ_CL_BF16=1`)
-  still goes to our BF16 copy of the wide one. Not built yet (no OpenCL headers on the machine of the port).
+  still goes to our BF16 copy of the wide one. ~~Not built yet (no OpenCL headers on the machine of the port).~~
+  *2026-11-15:* builds (`RESULTS.md` section 97, note); not run on an Intel GPU yet.
 `gqz_stream.patch` stays for 8f97d82da. Results: `RESULTS.md` section 97.

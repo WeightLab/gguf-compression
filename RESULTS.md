@@ -3478,6 +3478,10 @@ v1.0.0, and the NX build (patched 8f97d82da, section 95's reference).
 
 **Build.** The first patched build failed on one log line in `mmq.cuh` that used names v1.0.0 changed
 (`results/v1/desktop_v1_fail_build/`); fixed, it built. The OpenCL part of the patch was not built (no Intel run).
+*Note 2026-11-15:* the OpenCL part builds: patched v1.0.0 with `GGML_OPENCL=ON`, embedded kernels, Khronos headers, on
+an x86-64 Linux machine with no GPU llama.cpp accepts (`results/v1/controller_ocl_build/`, exit 0; the one OpenCL
+warning is upstream code). No kernel ran: OpenCL kernels compile at load, and the only device there (Mesa llvmpipe)
+is dropped by the backend, which accepts Adreno and Intel only. Not run on Intel yet.
 
 **Exactness, patched v1.0.0.**
 - mmvq at one column (`rt_check.py`, section 87's 15 cases x 13 settings): 0 failed checks; with the defaults, output
