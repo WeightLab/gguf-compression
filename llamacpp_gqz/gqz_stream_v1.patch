@@ -5192,7 +5192,7 @@ index 2e6199766..df4406e62 100644
  
      switch (type) {
 diff --git a/ggml/src/ggml-cuda/mmq.cuh b/ggml/src/ggml-cuda/mmq.cuh
-index d645a8aac..965d47963 100644
+index d645a8aac..5ff06602a 100644
 --- a/ggml/src/ggml-cuda/mmq.cuh
 +++ b/ggml/src/ggml-cuda/mmq.cuh
 @@ -6,6 +6,8 @@
@@ -5238,7 +5238,7 @@ index d645a8aac..965d47963 100644
 +    if (mmq_log && mmq_seen.insert({J, args.nrows_x}).second) {
 +        fprintf(stderr, "MMQ %s ncols %d nrows %d ncols_dst %d: threads %d, occupancy %d, I %d, J %d, stream_k %d, shared %d, tiles %d x %d\n",
 +            ggml_type_name(type), args.ncols_x, args.nrows_x, args.ncols_dst, config.nthreads, config.occupancy, config.I, config.J,
-+            int(config.stream_k), nbytes_shared, nty, ntx);
++            int(config.stream_k), nbytes_shared, nti, args.ntj);
 +    }
 +
      GGML_ASSERT(args.ids_dst || args.nchannels_y % args.nchannels_x == 0);
