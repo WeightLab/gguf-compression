@@ -3042,3 +3042,32 @@ Estimate: 2.5-3.5 h of the desktop (NZ about 50 min, autotune about 30 min on th
 - NZ3 not resolved: `--prio 2` failed in every process (exit 1, "failed to set process priority 2: Permission denied");
   the assumption that llama-bench only warns was wrong.
 - Estimate missed: 2.0 h (NZ 16 min, the `--prio 2` processes failing at once; autotune 37 min and 64 min).
+
+## LV. Our patch ported to llama.cpp v1.0.0 (2026-11-15, before the run)
+
+At the author's request. Upstream tag `v1.0.0` (commit b1b770d90, 2026-11-13), 632 commits after our base 8f97d82da.
+`gqz_stream.patch` applied with `git apply --3way`: 23 conflict blocks in 10 files, resolved by hand (CUDA and core:
+12; `ggml-opencl.cpp`, restructured upstream, reapplied hunk by hunk). Upstream changes that bear on the checks:
+`quantize_q8_1` now stores d x (sum of the quantized values) as the block sum, not the sum of the floats; CUDA graphs
+moved to `graph.cuh` (several instances per graph); a scheduler step that prefetches the next split's inputs
+(`ggml_backend_sched_prefetch_inputs`). Desktop GTX 1050 Ti: stock v1.0.0 and patched v1.0.0, both built for sm_61
+with the same `GGML_CUDA_FA_QUANTS`; the NX build (patched 8f97d82da) as the old reference.
+
+- LV1. Both trees build at the first try on the desktop (hypothesis, about 60 %: only a CPU build was compiled before).
+- LV2. mmvq exactness (`rt_check.py`, section 87's 15 cases x 13 settings): patched v1.0.0 against the NX build,
+  0 FAIL, table bytes equal in all 15. Reason: the quantized values are computed as before, and the products of Q4_K,
+  Q5_K, Q6_K, Q8_0 and IQ4_XS at one column do not read the block sum (read in `vecdotq.cuh`, not measured).
+- LV3. Coded files with patched v1.0.0 (autotune on Qwen3-0.6B BF16 with its idx8 file): `LLAMA_IDX8_CHECK` finds no
+  wrong weight, plain and coded generate the same tokens, KLD to the CPU reference within the alert limit.
+- LV4. GQZ2 container: `bf16.gqz` against `model-bf16.gguf` (same weights), patched v1.0.0, mean KLD exactly 0 and same
+  top 100 %, decoded at load and with `LLAMA_GQZ_LIVE=1`.
+- LV5. Speed, generation (llama-bench `-p 512 -n 64 -fa 1 --cpu-strict 1`, 4 rounds alternated, best process's
+  median), patched v1.0.0 / NX build: 0.97-1.03 on Qwen2.5-1.5B Q4_K_M (all on the GPU) and the 14B dense split at
+  `-ngl 18`. MoE at `-ngl 8`: 0.97-1.08 (the prefetch step may help a split model; hypothesis, weak).
+- LV6. Patched v1.0.0 / stock v1.0.0, generation on Qwen2.5-1.5B Q4_K_M: 1.25-1.50 (section 87: 1 warp / 4 warps
+  0.732 in time). On the split files 1.00-1.10 (the GPU share of the time is smaller).
+- LV7. Prompt 512, patched v1.0.0 / stock v1.0.0: 0.97-1.03 on all three (the patch's prompt changes are switches off
+  by default, or Pascal mmq configuration already measured equal; hypothesis).
+
+Estimate: 3-4 h of the desktop (two builds about 15 min each, section 94's 906 s; autotune on 0.6B 30-60 min;
+speed 3 builds x 3 files x 4 rounds about 50 min).
