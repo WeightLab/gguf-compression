@@ -1,0 +1,20 @@
+W1126 10:42:45.421444  377166 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.000677 sec
+W1126 10:42:45.445993  377166 simple_timer.cpp:55] [rocprofv3] '/root/g/w/v1-gqz/build-hip/bin/llama-bench -m /root/g/w/qwen3-8b-idx8.gguf -r 1 -p 0 -n 64 -fa 1 -ngl 99' ::     0.000000 sec
+W1126 10:42:45.458919  377166 tool.cpp:3776] HSA version 1.21.0 initialized (instance=0)
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 196288 MiB):
+  Device 0: AMD Instinct MI300X VF, gfx942:sramecc+:xnack- (0x942), VMM: no, Wave Size: 64, VRAM: 196288 MiB
+GQZ2 live store: 10243.12 MiB used, 10260.32 MiB reserved on the device
+| model                          |       size |     params | backend    | ngl |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --: | --------------: | -------------------: |
+| qwen3 8B BF16                  |  10.31 GiB |     8.19 B | ROCm       |  99 |   1 |            tg64 |         61.48 ± 0.00 |
+GQZ2 live: 0 layer decodes, 0 bytes decoded, 16445 fused products
+W1126 10:43:12.507363  377166 simple_timer.cpp:55] [rocprofv3] '/root/g/w/v1-gqz/build-hip/bin/llama-bench -m /root/g/w/qwen3-8b-idx8.gguf -r 1 -p 0 -n 64 -fa 1 -ngl 99' ::    27.061370 sec
+E1126 10:43:12.524763  377166 output_stream.cpp:110] Opened result file: /root/g/out_am7/trace_fused/trace_kernel_stats.csv
+E1126 10:43:12.524935  377166 output_stream.cpp:110] Opened result file: /root/g/out_am7/trace_fused/trace_kernel_trace.csv
+E1126 10:43:12.595795  377166 output_stream.cpp:110] Opened result file: /root/g/out_am7/trace_fused/trace_agent_info.csv
+E1126 10:43:12.595932  377166 output_stream.cpp:110] Opened result file: /root/g/out_am7/trace_fused/trace_domain_stats.csv
+W1126 10:43:12.597681  377166 simple_timer.cpp:55] [rocprofv3] output generation ::     0.088339 sec
+W1126 10:43:12.598093  377166 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.088788 sec
+W1126 10:43:12.598462  377177 tool.cpp:4682] [PPID=19525][PID=377166][TID=377177][signal_finalization_worker] rocprofv3 finalizing after signal 0...
+
+build: unknown (0)

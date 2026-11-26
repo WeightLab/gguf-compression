@@ -1,0 +1,47 @@
+[2026-11-26T10:28:53Z] convert: exit 0
+[2026-11-26T10:29:56Z] idx8_gguf.py: exit 0
+[2026-11-26T10:30:18Z] files: bd7ec8c7c18f353f 16388043776, da920195ecb2b0e3 11074678464
+[2026-11-26T10:30:22Z] bf16_r1: exit 0, tg 137.846648
+[2026-11-26T10:30:55Z] fused_default_r1: exit 0, tg 64.278247
+[2026-11-26T10:31:31Z] fused_T64_r1: exit 0, tg 39.623806
+[2026-11-26T10:32:05Z] fused_T128_r1: exit 0, tg 52.191571
+[2026-11-26T10:32:36Z] fused_T512_r1: exit 0, tg 65.675148
+[2026-11-26T10:33:08Z] fused_B0_r1: exit 0, tg 68.782873
+[2026-11-26T10:33:45Z] fused_B304_r1: exit 0, tg 33.156178
+[2026-11-26T10:34:19Z] fused_B608_r1: exit 0, tg 48.839475
+[2026-11-26T10:34:51Z] fused_B2432_r1: exit 0, tg 68.855203
+[2026-11-26T10:35:22Z] fused_B4864_r1: exit 0, tg 68.774129
+[2026-11-26T10:35:58Z] fused_rows2_r1: exit 0, tg 43.221560
+[2026-11-26T10:36:30Z] fused_shape_r1: exit 0, tg 64.301905
+[2026-11-26T10:36:35Z] bf16_r2: exit 0, tg 136.677076
+[2026-11-26T10:37:07Z] fused_default_r2: exit 0, tg 64.273518
+[2026-11-26T10:37:43Z] fused_T64_r2: exit 0, tg 39.688435
+[2026-11-26T10:38:16Z] fused_T128_r2: exit 0, tg 52.187083
+[2026-11-26T10:38:48Z] fused_T512_r2: exit 0, tg 65.625709
+[2026-11-26T10:39:20Z] fused_B0_r2: exit 0, tg 68.773275
+[2026-11-26T10:39:57Z] fused_B304_r2: exit 0, tg 33.176319
+[2026-11-26T10:40:32Z] fused_B608_r2: exit 0, tg 48.883727
+[2026-11-26T10:41:03Z] fused_B2432_r2: exit 0, tg 68.248347
+[2026-11-26T10:41:35Z] fused_B4864_r2: exit 0, tg 68.722261
+[2026-11-26T10:42:10Z] fused_rows2_r2: exit 0, tg 43.104259
+[2026-11-26T10:42:42Z] fused_shape_r2: exit 0, tg 64.268192
+[2026-11-26T10:42:45Z] trace bf16: exit 0
+kernel time total 484.2 ms in 12 kernels
+   58.2%    281.93 ms    6955 calls  void mul_mat_vec_f<__hip_bfloat16, float, 1, 128, true, false>(__hip_bfloat16 const*, floa
+   21.4%    103.51 ms    7150 calls  void mul_mat_vec_f<__hip_bfloat16, float, 1, 128, false, false>(__hip_bfloat16 const*, flo
+    6.3%     30.32 ms    2340 calls  void flash_attn_tile<128, 128, 1, 4, false>(char const*, char const*, char const*, char co
+    4.5%     21.60 ms    4745 calls  void rms_norm_f32<1024, 1, true, true, false, false>(float const*, float*, int, int, int, 
+    2.4%     11.43 ms    2340 calls  void rms_norm_mul_rope_f32<256, false, __half>(float const*, __half*, int, int, int, long,
+    2.3%     11.26 ms    2340 calls  void flash_attn_combine_results<128>(float const*, HIP_vector_type<float, 2u> const*, floa
+[2026-11-26T10:43:12Z] trace fused: exit 0
+kernel time total 1045.7 ms in 12 kernels
+   86.9%    909.21 ms   16445 calls  fused_mmvf_x3
+    2.8%     29.76 ms    2340 calls  void flash_attn_tile<128, 128, 1, 4, false>(char const*, char const*, char const*, char co
+    2.2%     23.28 ms    4745 calls  void rms_norm_f32<1024, 1, true, true, false, false>(float const*, float*, int, int, int, 
+    2.1%     22.39 ms    4680 calls  void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*,
+    1.2%     12.15 ms    2340 calls  void unary_gated_op_kernel<&(op_silu(float)), float>(float const*, float const*, float*, l
+    1.1%     11.94 ms    2340 calls  void flash_attn_combine_results<128>(float const*, HIP_vector_type<float, 2u> const*, floa
+[2026-11-26T10:43:12Z] BEST: fused_B0 LLAMA_IDX8_BLOCKS=0
+[2026-11-26T10:43:40Z] check with LLAMA_IDX8_BLOCKS=0 (Qwen3-0.6B): 788 checks, 0 wrong
+[2026-11-26T10:49:35Z] check with LLAMA_IDX8_BLOCKS=0 (Qwen3-8B): 1012 checks, 0 wrong
+[2026-11-26T10:49:35Z] AM7_DONE

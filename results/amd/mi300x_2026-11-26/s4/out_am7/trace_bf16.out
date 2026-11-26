@@ -1,0 +1,18 @@
+W1126 10:42:42.351562  377141 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.000743 sec
+W1126 10:42:42.372983  377141 simple_timer.cpp:55] [rocprofv3] '/root/g/w/v1-gqz/build-hip/bin/llama-bench -m /root/g/w/qwen3-8b-bf16.gguf -r 1 -p 0 -n 64 -fa 1 -ngl 99' ::     0.000000 sec
+W1126 10:42:42.385905  377141 tool.cpp:3776] HSA version 1.21.0 initialized (instance=0)
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 196288 MiB):
+  Device 0: AMD Instinct MI300X VF, gfx942:sramecc+:xnack- (0x942), VMM: no, Wave Size: 64, VRAM: 196288 MiB
+| model                          |       size |     params | backend    | ngl |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --: | --------------: | -------------------: |
+| qwen3 8B BF16                  |  15.26 GiB |     8.19 B | ROCm       |  99 |   1 |            tg64 |        128.25 ± 0.00 |
+W1126 10:42:44.929057  377141 simple_timer.cpp:55] [rocprofv3] '/root/g/w/v1-gqz/build-hip/bin/llama-bench -m /root/g/w/qwen3-8b-bf16.gguf -r 1 -p 0 -n 64 -fa 1 -ngl 99' ::     2.556074 sec
+E1126 10:42:44.946162  377141 output_stream.cpp:110] Opened result file: /root/g/out_am7/trace_bf16/trace_kernel_stats.csv
+E1126 10:42:44.946327  377141 output_stream.cpp:110] Opened result file: /root/g/out_am7/trace_bf16/trace_kernel_trace.csv
+E1126 10:42:44.999827  377141 output_stream.cpp:110] Opened result file: /root/g/out_am7/trace_bf16/trace_agent_info.csv
+E1126 10:42:44.999952  377141 output_stream.cpp:110] Opened result file: /root/g/out_am7/trace_bf16/trace_domain_stats.csv
+W1126 10:42:45.001688  377141 simple_timer.cpp:55] [rocprofv3] output generation ::     0.070839 sec
+W1126 10:42:45.002100  377141 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.071283 sec
+W1126 10:42:45.002584  377144 tool.cpp:4682] [PPID=19525][PID=377141][TID=377144][signal_finalization_worker] rocprofv3 finalizing after signal 0...
+
+build: unknown (0)

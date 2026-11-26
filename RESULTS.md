@@ -3589,3 +3589,44 @@ except where said):
 
 Not done: retuning the fused idx8 kernel inside llama.cpp for 64 KiB of LDS (idx8-kernels found 1.22x on the decode by
 moving the table to global memory); an AMD row in autotune's knobs (`LLAMA_IDX8_T` 128 is a lead).
+
+## 99. The fused idx8 path on the MI300X: launch switches and where the time goes (2026-11-26)
+
+Predictions AM7 (`PREDICTIONS.md`, commit 577f73ee, before the run). Script `results/amd/run_am7.sh`, run by
+`results/amd/run_s4.sh` in tmux on droplet 623607727 (one MI300X VF, the section 98 software; patch as of 833cb23c),
+10:28-10:49 UTC. Data `results/amd/mi300x_2026-11-26/s4/out_am7/` (`am7.log`, `b_*.jsonl`, `trace_*/`, `check_best*.err`).
+Qwen3-8B converted again on the droplet: BF16 GGUF 16,388,043,776 bytes, idx8 file 11,074,678,464 (section 98's sizes).
+llama-bench `-p 0 -n 128 -fa 1 -ngl 99 -r 3`, coded fused = `LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1`; two rounds. Measured.
+
+| setting (coded fused unless said) | tg round 1 | tg round 2 |
+|---|---|---|
+| BF16 | 137.85 | 136.68 |
+| defaults (T 256, 4 blocks per CU = 1,216) | 64.28 | 64.27 |
+| `LLAMA_IDX8_T` 64 / 128 / 512 | 39.62 / 52.19 / 65.68 | 39.69 / 52.19 / 65.63 |
+| `LLAMA_IDX8_BLOCKS` 304 / 608 | 33.16 / 48.84 | 33.18 / 48.88 |
+| `LLAMA_IDX8_BLOCKS` 2,432 / 4,864 / 0 (no cap) | 68.86 / 68.77 / **68.78** | 68.25 / 68.72 / **68.77** |
+| `LLAMA_IDX8_X3_ROWS=2` (one row per 32 lanes) | 43.22 | 43.10 |
+
+- **No cap on blocks per launch: 1.070x the default rate** (68.78 against 64.28), the same in both rounds; 2,432 and more
+  give the same. The default caps the grid at 1,216 blocks for matrices of 4,096 tiles (`IDX8_SHAPE` lines), so each
+  block loops over about 3.4 tiles; one block per tile is faster on the MI300X. Coded fused / BF16 generation time with
+  it: 2.00x (137.26 / 68.78, mean of the two BF16 rounds), against 2.14x in section 98.
+- `LLAMA_IDX8_T=128`, +5 % on Qwen3-0.6B in section 98's autotune, is 0.81x on Qwen3-8B: the lead does not carry over.
+- Exactness with `LLAMA_IDX8_BLOCKS=0`: `LLAMA_IDX8_CHECK` 788 checks, 0 wrong (Qwen3-0.6B); 1,012 checks, 0 wrong (Qwen3-8B).
+
+**Where the time goes** (rocprofv3 `--kernel-trace --stats`, one llama-bench run of 64 generated tokens each, defaults):
+
+| | kernel time | top kernels |
+|---|---|---|
+| BF16 | 484.2 ms | `mul_mat_vec_f` bf16 281.93 + 103.51 ms (79.6 %), flash attention 30.32, rms_norm 21.60 |
+| coded fused | 1,045.7 ms | `fused_mmvf_x3` 909.21 ms in 16,445 calls (86.9 %), flash attention 29.76, rms_norm 23.28 |
+
+The x3 product takes 2.36x the time of BF16's two product kernels (909.21 against 385.44 ms); the rest of the model
+costs about the same in both. The fused idx8 product kernel is the whole gap.
+
+Predictions: AM7a right (86.9 %, 2.36x), AM7b right (+7.0 %, none at BF16's rate), AM7c right (0 wrong on both), cost
+right (21 min).
+
+Not done: `LLAMA_IDX8_BLOCKS=0` is not the default on AMD in the patch (set it in the environment); making it one needs a
+build and a re-measure. Why x3 takes 2.36x the BF16 product on this GPU is not located (the kernel uses no shared memory,
+so idx8-kernels' LDS tuning does not apply).

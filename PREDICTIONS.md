@@ -3184,3 +3184,6 @@ there is the x3 kernel (no shared memory), launched with defaults set on NVIDIA:
   Qwen3-0.6B); none reaches BF16's rate.
 - AM7c. The best setting is exact: `LLAMA_IDX8_CHECK` 0 wrong on Qwen3-0.6B and Qwen3-8B.
 - Cost: this part under 30 min of droplet.
+
+Check of AM7, 2026-11-26 (RESULTS.md section 99): AM7a right (x3 86.9 % of kernel time, 2.36x BF16's products); AM7b right
+(`LLAMA_IDX8_BLOCKS=0` +7.0 %, none at BF16's rate); AM7c right (0 wrong on Qwen3-0.6B and Qwen3-8B); cost right (21 min).
