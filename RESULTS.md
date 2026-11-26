@@ -3538,14 +3538,16 @@ Predictions AM and AMA (`PREDICTIONS.md`, committed before the runs). One MI300X
 CU), ROCm 10.2 image, llama.cpp v1.0.0 (b1b770d90) stock and with `gqz_stream_v1.patch`, both `GGML_HIP` for gfx942.
 Droplets (AMD Developer Cloud credits): 623476164 with idx8-kernels' second session (AM attempts 1-2), and 623565027
 for AM3-AM6 and AMA (07:04:34-08:01:09 UTC, `s3/droplet_times.txt`; about $2.5 at the $2.59/h list price, estimated).
-This paragraph said "three droplets"; only these two are identified in the watchdog's logs. Data `results/amd/mi300x_2026-11-26/`
+This paragraph said "three droplets" before the 2026-11-26 review; only these two served this section's work (the
+watchdog's logs also hold 623599870, lost before running, and 623607727, section 99). Data `results/amd/mi300x_2026-11-26/`
 (`attempt1_out/`, `attempt2_TRANSCRIBED.md`, `s3/`). Measured unless labelled.
 
 **What the patch needed on HIP** (none of it had been compiled by hipcc before; all fixed in `gqz_stream_v1.patch`, CUDA
 code unchanged): the x3 kernels' 3-argument `__shfl_xor_sync` and their 32-bit ballot (read before the run); direct
 `cuda_fp16.h`/`cuda_runtime.h` includes, three `cudaDevAttr*` names, two PTX `%globaltimer` reads and one narrowing
 (attempt 1, build errors); `ggml-backend.cpp`'s asynchronous input copy extended to ROCm buffers (a behaviour change
-on HIP, measured only through patched against stock speed, within 2.2 %); the GPU path compiled only with `GGML_CUDA`, and the loader matching buffer names `CUDA<n>` (HIP
+on HIP, measured only through patched against stock speed, within 2.2 % in the table above; the MoE of the
+autotune run below has pp +4.0 %); the GPU path compiled only with `GGML_CUDA`, and the loader matching buffer names `CUDA<n>` (HIP
 names them `ROCm<n>`), so attempt 2 decoded GQZ2 and idx8 on the CPU at load (its KLDs are right but do not test the GPU).
 `gpu_kernels.py` redefined hiprtc's `ulong`. autotune read the GPU with nvidia-smi only (now amd-smi).
 
@@ -3566,9 +3568,13 @@ first idx8_gguf.py run stopped on `ModuleNotFoundError: gguf` (`s3/out_am/idx8_g
 - Generated tokens plain and coded (fused): equal. Qwen3-8B idx8 fused against BF16: mean KLD -0.000011, same top 100 %.
 
 **Speed**, llama-bench `-p 512 -n 128 -fa 1 -ngl 99 -r 3`, 3 rounds; tokens/s, median of the rounds (spread within 1.5%,
-except four cells at 1.74-1.98 %: BF16 stock pp, Qwen3-0.6B fused tg, Q4_K_M patched pp, Qwen3-8B stock tg). Each pp value
-is llama-bench's `avg_ts`, which includes a cold first repetition (Qwen3-0.6B BF16 stock: 42,188 then 56,166 and 56,534), so pp is about
-10-20 % under steady state; the comparisons between columns use the same protocol. The "coded per layer" column is
+except four cells at 1.74-1.98 %, (max - min) / min: BF16 stock pp, Qwen3-0.6B fused tg, Q4_K_M patched pp, Qwen3-8B stock
+tg). Each pp value is llama-bench's `avg_ts`, which includes a cold first repetition (Qwen3-0.6B BF16 stock: 42,188 then
+56,166 and 56,534). Against the mean of repetitions 2-3, pp is 8-10 % low for Qwen3-0.6B BF16 stock and patched, 20-21 %
+for Q8_0 and Q4_K_M, 3 % for Qwen3-8B BF16, and about 0 % (-0.4 to 0.4 %) for every coded column, so the cold penalty
+is not the same across columns: it favours the coded pp columns against stock and patched by up to about 9 % (0.6B)
+and 3 % (8B). The tg columns are not affected this way. (Corrected 2026-11-26 at the recheck; the first fix said
+"10-20 %, same protocol".) The "coded per layer" column is
 `LLAMA_GQZ_LIVE=1` on Qwen3-0.6B but `LLAMA_GQZ_LIVE=2` without `FUSED` on Qwen3-8B (which also codes the output matrix),
 so its two ratios below are not the same mode:
 
