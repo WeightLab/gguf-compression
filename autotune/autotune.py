@@ -39,6 +39,8 @@ KNOBS = [
     ("LLAMA_IDX8_VARIANT", ["16", "3", "4", "32"], "coded_dense", "tg"),
     ("LLAMA_IDX8_T", ["256", "128", "512"], "coded", "tg"),
     ("LLAMA_IDX8_MAX_PER_SM", ["32", "4", "8"], "coded", "tg"),
+    # blocks per launch: "0" one tile per block, the HIP default since RESULTS.md section 99 (1.07x on the MI300X)
+    ("LLAMA_IDX8_BLOCKS", ["-", "0"], "coded", "tg"),
     ("LLAMA_IDX8_DECODE_T", ["256", "128", "512"], "coded", "pp"),
     ("LLAMA_IDX8_TILES", ["1", "2", "4"], "coded", "pp"),
     ("LLAMA_IDX8_X3", ["-", "0"], "coded", "tg"),

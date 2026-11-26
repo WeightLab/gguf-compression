@@ -27,6 +27,8 @@ What it does, in order:
    they include llama.cpp's own `GGML_CUDA_GRAPH_OPT=1`, and, for split models only, two command-line options: `-t`
    (llama.cpp's default against one thread fewer than the host's CPUs) and `--poll 0` (against 50). A chosen option
    goes on the arguments line of `best_plain.env` (which `run_ce.sh` reads), not in its environment lines.
+   Since 2026-11-26 they include `LLAMA_IDX8_BLOCKS=0` (one tile per block): 1.07x on the MI300X and the patch's HIP
+   default since section 99, so on AMD it tests the same setting twice; on NVIDIA it is untested.
 4. Confirmation: defaults against the chosen settings, 3 processes each, alternated, prompt 512 and generation 128 at
    depth 0 and 4,096 (when the model's context allows), compared by the best process's median. The chosen settings are
    kept only if some test gains 2% and none loses more than 2%; otherwise the defaults are kept and an alert says why.

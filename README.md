@@ -58,7 +58,7 @@ byte on pocl (OpenCL on a CPU, all ten), a GTX 1050 Ti (CUDA, all ten) and an In
 still 1-2.5% of the card's bandwidth (section 15); v3, with a quarter of the local memory per work-group,
 reaches 2.3-4.4 GB/s on the Llama files (section 16, medians of five runs). On the HD 500 v3 gives
 0.11-0.19 GB/s, and its decode kernel is no faster than v1's: the access-pattern gain does not carry
-over to that GPU (section 17). On an AMD MI300X (section 98) the decoder and the llama.cpp patch are exact (idx8 check 0 wrong, a wave64 ballot bug found and fixed); coded fused generation 2.14-2.17x BF16 there.
+over to that GPU (section 17). On an AMD MI300X (section 98) the decoder and the llama.cpp patch are exact (idx8 check 0 wrong, a wave64 ballot bug found and fixed); coded fused generation 2.14-2.17x BF16 there with the defaults set on NVIDIA, 2.00x on Qwen3-8B with one tile per block, now the patch's HIP default (section 99, exact); the fused idx8 product kernel is 86.9 % of the GPU's kernel time.
 
 On three more models (Qwen2.5-1.5B, gemma-2-2b, Llama-3.1-8B; Q8_0, Q6_K, Q4_K_M, IQ4_XS each) the container
 comes within 1 point of Llama-3.2-1B's size at each format (93.43-98.15% at B = 256), 0.66-3.23 points under
