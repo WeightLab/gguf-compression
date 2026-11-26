@@ -3171,3 +3171,16 @@ KLD -0.000011, fused 2.14x within 1.3-2.2x. Cost: AM attempts and AMA well under
 Check AMA. AMA1 held (three reports, 0 wrong). AMA2 half: defaults kept on both quantized files held; our build at its
 defaults against stock within 3 % held on the dense file (pp +0.9 %, tg +2.2 %) and missed on the MoE's prompt (+4.1 %;
 spreads 17-35 % there). AMA3 held: `LLAMA_IDX8_T` 128 +5 %, 512 -17 %; `LLAMA_IDX8_VARIANT` 3 -27 %.
+
+## AM7. Why coded fused generation is 2.14x BF16 on the MI300X (2026-11-26, before the run)
+
+`results/amd/run_am7.sh`. Section 98: Qwen3-8B BF16 137.0 tokens/s, idx8 coded fused 64.0 (2.14x the time). The fused path
+there is the x3 kernel (no shared memory), launched with defaults set on NVIDIA: `LLAMA_IDX8_T` 256, `LLAMA_IDX8_BLOCKS`
+4 per SM (1,216 here), one tile per row group. Not run on AMD before: the switches and a rocprofv3 kernel trace.
+
+- AM7a. In the kernel trace of coded fused generation, the x3 product kernels take at least 60% of the kernel time, and the
+  x3 time per token is at least 1.5x the BF16 product's (the rest of the model is the same in both).
+- AM7b. One switch value gains at least 5% generation rate over the defaults (session 3's autotune found +5% for T 128 on
+  Qwen3-0.6B); none reaches BF16's rate.
+- AM7c. The best setting is exact: `LLAMA_IDX8_CHECK` 0 wrong on Qwen3-0.6B and Qwen3-8B.
+- Cost: this part under 30 min of droplet.
