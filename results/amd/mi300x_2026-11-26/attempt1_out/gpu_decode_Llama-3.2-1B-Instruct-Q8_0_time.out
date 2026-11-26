@@ -1,0 +1,63 @@
+Traceback (most recent call last):
+  File "/root/x/venv/lib/python3.12/site-packages/cupy/cuda/compiler.py", line 860, in compile
+    nvrtc.compileProgram(self.ptr, options)
+  File "cupy_backends/cuda/libs/nvrtc.pyx", line 125, in cupy_backends.cuda.libs.nvrtc.compileProgram
+  File "cupy_backends/cuda/libs/nvrtc.pyx", line 138, in cupy_backends.cuda.libs.nvrtc.compileProgram
+  File "cupy_backends/cuda/libs/nvrtc.pyx", line 53, in cupy_backends.cuda.libs.nvrtc.check_status
+cupy_backends.cuda.libs.nvrtc.NVRTCError: HIPRTC_ERROR_COMPILATION (6)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/root/g/repo/gpu_decode.py", line 400, in <module>
+    main()
+  File "/root/g/repo/gpu_decode.py", line 387, in main
+    r = restore(a.src, a.dst, be, a.check_cpu)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/g/repo/gpu_decode.py", line 335, in restore
+    kt, n, data = device_tensor(be, f, B)
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/g/repo/gpu_decode.py", line 305, in device_tensor
+    dev[name] = device_field(be, f, kind, name, m, B)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/g/repo/gpu_decode.py", line 290, in device_field
+    sym = device_stream(be, f, n, lengths, B if name == "q" else gp.DG)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/g/repo/gpu_decode.py", line 226, in device_stream
+    be.run(
+  File "/root/g/repo/gpu_decode.py", line 133, in run
+    f = self.mod.get_function(name)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "cupy/_core/raw.pyx", line 498, in cupy._core.raw.RawModule.get_function
+  File "cupy/_core/raw.pyx", line 108, in cupy._core.raw.RawKernel.kernel.__get__
+  File "cupy/_core/raw.pyx", line 125, in cupy._core.raw.RawKernel._kernel
+  File "cupy/_util.pyx", line 67, in cupy._util.memoize.decorator.ret
+  File "cupy/_core/raw.pyx", line 549, in cupy._core.raw._get_raw_module
+  File "cupy/_core/core.pyx", line 2621, in cupy._core.core.compile_with_cache
+  File "cupy/_core/core.pyx", line 2639, in cupy._core.core.compile_with_cache
+  File "/root/x/venv/lib/python3.12/site-packages/cupy/cuda/compiler.py", line 645, in _compile_module_with_cache
+    return _compile_with_cache_hip(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/x/venv/lib/python3.12/site-packages/cupy/cuda/compiler.py", line 1072, in _compile_with_cache_hip
+    binary, mapping = compile_using_nvrtc(
+                      ^^^^^^^^^^^^^^^^^^^^
+  File "/root/x/venv/lib/python3.12/site-packages/cupy/cuda/compiler.py", line 414, in compile_using_nvrtc
+    return _compile_using_nvrtc_no_warning(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/x/venv/lib/python3.12/site-packages/cupy/cuda/compiler.py", line 402, in _compile_using_nvrtc_no_warning
+    return _compile(source, options, cu_path, name_expressions,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/x/venv/lib/python3.12/site-packages/cupy/cuda/compiler.py", line 384, in _compile
+    compiled_obj, mapping = prog.compile(options, log_stream)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/x/venv/lib/python3.12/site-packages/cupy/cuda/compiler.py", line 879, in compile
+    raise CompileException(log, self.src, self.name, options,
+cupy.cuda.compiler.CompileException: /tmp/comgr-21636-8-fa4bb7/input/tmp/tmpld5d5rub/16d16615598d43985af7a7cb116983e47217a574.hsaco.cu:16:28: error: typedef redefinition with different types ('unsigned long long' vs 'unsigned long')
+   16 | typedef unsigned long long ulong;
+      |                            ^
+/tmp/comgr-21636-8-fa4bb7/include/hiprtc_runtime.h:2596:23: note: previous definition is here
+ 2596 | typedef unsigned long ulong;
+      |                       ^
+1 error generated when compiling for gfx942.
+Command exited with non-zero status 1
+1.09 s wall

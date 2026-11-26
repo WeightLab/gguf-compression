@@ -55,7 +55,7 @@ index 6b6177135..36f62e9de 100644
  }
  #endif
 diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
-index b70d0d874..730a1e1d9 100644
+index b70d0d874..e7f22a688 100644
 --- a/ggml/src/ggml-backend.cpp
 +++ b/ggml/src/ggml-backend.cpp
 @@ -2111,6 +2111,17 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
@@ -66,7 +66,7 @@ index b70d0d874..730a1e1d9 100644
 +        // host memory returns once the data is staged, so the user may overwrite it after this call. 0.987-0.993x per token on one GTX 1050 Ti (RESULTS.md section 41)
 +        static const bool copylog = getenv("LLAMA_GQZ_COPYLOG") != nullptr;
 +        static const bool in_async_env = !getenv("LLAMA_GQZ_INPUT_ASYNC") || atoi(getenv("LLAMA_GQZ_INPUT_ASYNC")) != 0;
-+        const bool in_async = in_async_env && strncmp(ggml_backend_name(split_backend), "CUDA", 4) == 0;
++        const bool in_async = in_async_env && (strncmp(ggml_backend_name(split_backend), "CUDA", 4) == 0 || strncmp(ggml_backend_name(split_backend), "ROCm", 4) == 0);
 +        const int64_t t_copy = copylog ? ggml_time_us() : 0;
 +        if (in_async && input_cpy->buffer != NULL && !ggml_backend_buffer_is_host(input_cpy->buffer) && ggml_backend_buffer_is_host(input->buffer) && split_backend->iface.set_tensor_async != NULL) {
 +            ggml_backend_tensor_set_async(split_backend, input_cpy, input->data, 0, ggml_nbytes(input));
@@ -6471,7 +6471,7 @@ index eca45615e..9c6873b80 100644
          for (int i = get_sub_group_local_id(); i < ne00; i += get_max_sub_group_size()) {
              sumf += (float) x[i] * (float) y[i];
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 426c48741..1567c7e77 100644
+index 426c48741..615cdf565 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -35,6 +35,8 @@ set(LLAMA_CORE_SOURCES
@@ -6488,7 +6488,7 @@ index 426c48741..1567c7e77 100644
  find_package(Threads REQUIRED)
  target_link_libraries(llama PUBLIC ggml PRIVATE Threads::Threads)
 +target_link_libraries(llama PRIVATE -l:libzstd.so.1) # GQZ2 header (llama-gqz.cpp)
-+if (GGML_CUDA)
++if (GGML_CUDA OR GGML_HIP)
 +    target_compile_definitions(llama PRIVATE LLAMA_GQZ_CUDA) # GQZ2 tensors decoded by GPU kernels (ggml-cuda/gqz-decode.cu)
 +endif()
  
@@ -7779,7 +7779,7 @@ index 000000000..6864c157e
 +// decode into dst (llama_idx8_nelements(v) BF16 values) with n_threads threads; returns an empty string on success
 +std::string llama_idx8_decode(const llama_idx8_view & v, uint16_t * dst, int n_threads);
 diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
-index 2cbee61d4..77cc6744a 100644
+index 2cbee61d4..abb606d0d 100644
 --- a/src/llama-model-loader.cpp
 +++ b/src/llama-model-loader.cpp
 @@ -1,4 +1,9 @@
@@ -7951,10 +7951,15 @@ index 2cbee61d4..77cc6744a 100644
      } else {
          GGML_ASSERT(buf != nullptr);
          GGML_ASSERT(w.idx < files.size());
-@@ -1644,6 +1749,116 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
+@@ -1644,6 +1749,121 @@ const void * llama_model_loader::load_data_range(const llama_tensor_weight & w,
      return data;
  }
  
++// The device index of a ggml GPU buffer: "CUDA<n>" on CUDA builds, "ROCm<n>" on HIP builds (MI300X, 2026-11-26).
++static bool gqz_gpu_index(const char * name, int * device) {
++    return sscanf(name, "CUDA%d", device) == 1 || sscanf(name, "ROCm%d", device) == 1;
++}
++
 +ggml_backend_buffer_t llama_model_loader::gqz_live_assign(ggml_context * ctx, ggml_backend_buffer_type_t buft) {
 +#ifdef GGML_USE_OPENCL
 +    // LLAMA_IDX8_CL: idx8 tensors of layers and the output matrix stay coded on the OpenCL device. They take no room in a buffer of their own: only idx8_fused.cl reads them
@@ -7981,7 +7986,7 @@ index 2cbee61d4..77cc6744a 100644
 +#endif
 +    const char * mode = getenv("LLAMA_GQZ_LIVE");
 +    int device = -1;
-+    if ((!gqz && idx8_n == 0) || !mode || no_alloc || getenv("LLAMA_GQZ_NOGPU") || ggml_backend_buft_is_host(buft) || sscanf(ggml_backend_buft_name(buft), "CUDA%d", &device) != 1) {
++    if ((!gqz && idx8_n == 0) || !mode || no_alloc || getenv("LLAMA_GQZ_NOGPU") || ggml_backend_buft_is_host(buft) || !gqz_gpu_index(ggml_backend_buft_name(buft), &device)) {
 +        return nullptr;
 +    }
 +    if (llama_gqz_cuda_devices() != 1) {
@@ -8068,7 +8073,7 @@ index 2cbee61d4..77cc6744a 100644
  bool llama_model_loader::load_all_data(
          struct ggml_context * ctx,
          std::vector<ggml_backend_buffer_t> & bufs,
-@@ -1792,9 +2007,144 @@ bool llama_model_loader::load_all_data(
+@@ -1792,9 +2012,144 @@ bool llama_model_loader::load_all_data(
  
          size_t n_size = ggml_nbytes(cur);
  
@@ -8173,7 +8178,7 @@ index 2cbee61d4..77cc6744a 100644
 +                // a device buffer names its device; a host buffer (embeddings, ternary tensors) is decoded on the first device, then copied back
 +                if (host) {
 +                    device = llama_gqz_cuda_devices() > 0 ? 0 : -1;
-+                } else if (sscanf(ggml_backend_buffer_name(cur->buffer), "CUDA%d", &device) != 1) {
++                } else if (!gqz_gpu_index(ggml_backend_buffer_name(cur->buffer), &device)) {
 +                    device = -1;
 +                }
 +            }
@@ -8214,7 +8219,7 @@ index 2cbee61d4..77cc6744a 100644
              const auto & mapping = mappings.at(weight->idx);
              uint8_t * data = (uint8_t *) mapping->addr() + weight->offs;
  
-@@ -1950,6 +2300,32 @@ bool llama_model_loader::load_all_data(
+@@ -1950,6 +2305,32 @@ bool llama_model_loader::load_all_data(
  
      // check if this is the last call and do final cleanup
      if (size_done >= size_data) {

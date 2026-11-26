@@ -18,7 +18,7 @@ log() { echo "[$(date -u +%FT%TZ)] $*" | tee -a $LOG; }
 step() { local name=$1; shift; env "$@" > $O/$name.out 2> $O/$name.err; local rc=$?; log "$name: exit $rc"; return $rc; }
 kld() { grep -E 'Mean +KLD|Same top' $O/$1.out | tr -s ' ' | paste -sd' '; }
 checks() { grep -E '(IDX8|X3_DECODE|X3_COLS)_CHECK ' $O/$1.err | awk -F' wrong' '{n=split($1,a," "); w+=a[n]; c++} END {print c+0 " checks, " w+0 " wrong"}'; }
-pgrep -f "[l]lama-bench|[l]lama-perplexity" > /dev/null && { echo "another run is active"; exit 1; }
+pgrep -x "llama-bench|llama-perplexity" > /dev/null && { echo "another run is active"; exit 1; }
 
 log "start; repo $(cat $REPO/COMMIT 2>/dev/null); $(nproc) CPUs; $(ls -d /opt/rocm/core-* | tail -1)"
 $PY -c "import zstandard" 2>/dev/null || $(dirname $PY)/pip install -q zstandard >> $LOG 2>&1   # gguf_pack.py on Python < 3.14
@@ -51,6 +51,7 @@ B2=$!
 else B1=; B2=; fi
 
 # ---------------------------------------------------------------- AM2 gpu_decode.py through cupy
+if [ "${SKIP_AM2:-0}" = 1 ]; then log "AM2 skipped (SKIP_AM2=1: done in an earlier attempt)"; else
 log "== AM2 downloads and containers"
 mkdir -p $W/models
 $PY - $W/models <<'PY' >> $LOG 2>&1
@@ -93,6 +94,7 @@ for s in $STEMS; do
   done
 done
 
+fi
 [ -n "$B1" ] && { wait $B1; wait $B2; }; cat $O/builds.txt 2>/dev/null | tee -a $LOG
 BS=$S/build-hip/bin; BP=$P/build-hip/bin
 [ -x $BP/llama-gqz-prof ] || { log "patched build failed: $(grep -m5 -i error $O/build_v1-gqz.log | cut -c1-240)"; finish; }

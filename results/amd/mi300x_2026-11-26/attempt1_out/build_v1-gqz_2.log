@@ -1,0 +1,654 @@
+[  0%] Built target llama-common-base
+[  0%] Built target cpp-httplib
+[  3%] Built target ggml-base
+[  3%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/ggml-cuda.cu.o
+[  7%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/gqz-decode.cu.o
+[  9%] Built target ggml-cpu
+[  9%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mmq-few.cu.o
+[  9%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mmid.cu.o
+[  9%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mmf.cu.o
+[  9%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mmvq.cu.o
+[  9%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/idx8-live.cu.o
+[  9%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mean.cu.o
+[  9%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/opt-step-adamw.cu.o
+[ 11%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/opt-step-sgd.cu.o
+[ 11%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/out-prod.cu.o
+[ 13%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mmq.cu.o
+[ 13%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mmvf.cu.o
+[ 13%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/norm.cu.o
+[ 13%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/pool1d.cu.o
+[ 13%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/pool2d.cu.o
+[ 13%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/pad_reflect_1d.cu.o
+[ 13%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/moe-weighted-reduction.cu.o
+[ 15%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/quantize.cu.o
+[ 15%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/pad.cu.o
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:60:35: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   60 |     for (const auto & b : g_free) cudaFree(b.p);
+      |                                   ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:85:13: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   85 |             cudaGetLastError();
+      |             ^~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:80:26: note: expanded from macro 'cudaGetLastError'
+   80 | #define cudaGetLastError hipGetLastError
+      |                          ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:410:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  410 |         cudaGetLastError(); // cleared: the caller may fall back to the CPU decoder
+      |         ^~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:80:26: note: expanded from macro 'cudaGetLastError'
+   80 | #define cudaGetLastError hipGetLastError
+      |                          ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:453:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  453 |         cudaGetLastError();
+      |         ^~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:80:26: note: expanded from macro 'cudaGetLastError'
+   80 | #define cudaGetLastError hipGetLastError
+      |                          ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:463:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  463 |         cudaGetLastError();
+      |         ^~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:80:26: note: expanded from macro 'cudaGetLastError'
+   80 | #define cudaGetLastError hipGetLastError
+      |                          ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:533:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  533 |     cudaDeviceSynchronize();
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:61:31: note: expanded from macro 'cudaDeviceSynchronize'
+   61 | #define cudaDeviceSynchronize hipDeviceSynchronize
+      |                               ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:534:37: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  534 |     for (void * b : L.store.blocks) cudaFree(b);
+      |                                     ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:535:20: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  535 |     if (L.scratch) cudaFree(L.scratch);
+      |                    ^~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:573:128: error: invalid output constraint '=l' in asm
+  573 | __device__ __forceinline__ unsigned long long gqz_gtimer() { unsigned long long t; asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t)); return t; }
+      |                                                                                                                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:664:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  664 |     cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |     ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:664:18: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  664 |     cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                  ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:664:31: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  664 |     cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                               ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:664:46: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  664 |     cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                                              ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:721:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  721 |     cudaFree(seed); cudaFree(out); cudaFree(st);
+      |     ^~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:721:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  721 |     cudaFree(seed); cudaFree(out); cudaFree(st);
+      |                     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:721:36: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  721 |     cudaFree(seed); cudaFree(out); cudaFree(st);
+      |                                    ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:764:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  764 |     cudaFree(seed); cudaFree(out);
+      |     ^~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:764:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  764 |     cudaFree(seed); cudaFree(out);
+      |                     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:800:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  800 |     cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |     ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:800:18: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  800 |     cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                  ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:800:31: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  800 |     cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                               ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:800:46: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  800 |     cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                                              ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:832:137: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  832 |                 if (cudaStreamSynchronize(stream) != cudaSuccess) { fprintf(stderr, "BENCH4 T=%d shared=%zu sync failed\n", T, shared); cudaGetLastError(); continue; }
+      |                                                                                                                                         ^~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:80:26: note: expanded from macro 'cudaGetLastError'
+   80 | #define cudaGetLastError hipGetLastError
+      |                          ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:842:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  842 |         cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |         ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:842:22: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  842 |         cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                      ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:842:35: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  842 |         cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                                   ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:842:50: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  842 |         cudaFree(w); cudaFree(x); cudaFree(out); cudaFree(st);
+      |                                                  ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:867:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  867 |     cudaFree(p);
+      |     ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:887:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  887 |     cudaFreeHost(pinned);
+      |     ^~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:75:22: note: expanded from macro 'cudaFreeHost'
+   75 | #define cudaFreeHost hipHostFree
+      |                      ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/gqz-decode.cu:888:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  888 |     cudaFree(d);
+      |     ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+29 warnings and 1 error generated when compiling for gfx942.
+gmake[3]: *** [ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/build.make:504: ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/gqz-decode.cu.o] Error 1
+gmake[3]: *** Waiting for unfinished jobs....
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:44:36: error: use of undeclared identifier 'cudaDevAttrComputeCapabilityMajor'
+   44 |     cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:241:45: error: use of undeclared identifier 'cudaDevAttrMaxSharedMemoryPerBlock'
+  241 |     if (cudaDeviceGetAttribute(&max_shared, cudaDevAttrMaxSharedMemoryPerBlock, 0) != cudaSuccess) return false;
+      |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:245:36: error: use of undeclared identifier 'cudaDevAttrComputeCapabilityMajor'
+  245 |     cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:260:34: error: use of undeclared identifier 'cudaDevAttrMultiProcessorCount'
+  260 |     cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:322:40: error: use of undeclared identifier 'cudaDevAttrComputeCapabilityMajor'
+  322 |         cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:391:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  391 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |         ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:391:24: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  391 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                        ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:391:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  391 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                                      ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:391:52: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  391 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                                                    ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:399:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  399 |         cudaMemcpy(w.data(), dec, n_w * 2, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:407:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  407 |         cudaMemcpy(w.data(), dec, n_w * 2, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:415:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  415 |         cudaMemcpy(xd, x.data(), ne0 * 4, cudaMemcpyHostToDevice);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:419:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  419 |         cudaMemcpy(y.data(), yd, ne1 * E * 4, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:436:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  436 |     cudaFree(dec);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:437:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  437 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:438:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  438 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:439:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  439 |     cudaFree(idd);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:447:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  447 |         cudaFree(xd); cudaFree(yd);
+      |         ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:447:23: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  447 |         cudaFree(xd); cudaFree(yd);
+      |                       ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:455:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  455 |         cudaMemcpy(xd, x.data(), ne0 * nc * 4, cudaMemcpyHostToDevice);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:457:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  457 |         cudaMemcpy(y.data(), yd, ne1 * nc * 4, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:471:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  471 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:472:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  472 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:483:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  483 |     cudaMemcpy(xd, x.data(), ne0 * 4, cudaMemcpyHostToDevice);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:484:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  484 |     cudaDeviceSynchronize();
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:61:31: note: expanded from macro 'cudaDeviceSynchronize'
+   61 | #define cudaDeviceSynchronize hipDeviceSynchronize
+      |                               ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:501:13: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  501 |             cudaDeviceSynchronize();
+      |             ^~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:61:31: note: expanded from macro 'cudaDeviceSynchronize'
+   61 | #define cudaDeviceSynchronize hipDeviceSynchronize
+      |                               ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:506:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  506 |     cudaFree(dec);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:507:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  507 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:508:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  508 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:695:73: error: use of undeclared identifier 'cudaDevAttrComputeCapabilityMajor'
+  695 |     static const int major = [] { int m = 0; cudaDeviceGetAttribute(&m, cudaDevAttrComputeCapabilityMajor, 0); return m; }();
+      |                                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:716:38: error: use of undeclared identifier 'cudaDevAttrMultiProcessorCount'
+  716 |         cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0);
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:794:36: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  794 |     for (const auto & it : g_lazy) cudaFree(it.second);
+      |                                    ^~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1337:77: note: while substituting into a lambda expression here
+ 1337 |             const auto launch = [&](auto small_k_tag, auto halve_iters_tag) {
+      |                                                                             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1512:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q1_0>' requested here
+ 1512 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q1_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1414:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, true>, std::integral_constant<bool, false>>' requested here
+ 1414 |                 launch(std::true_type{},  std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1512:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q1_0>' requested here
+ 1512 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q1_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1416:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, true>>' requested here
+ 1416 |                 launch(std::false_type{}, std::true_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1512:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q1_0>' requested here
+ 1512 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q1_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1418:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, false>>' requested here
+ 1418 |                 launch(std::false_type{}, std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1512:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q1_0>' requested here
+ 1512 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q1_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1337:77: note: while substituting into a lambda expression here
+ 1337 |             const auto launch = [&](auto small_k_tag, auto halve_iters_tag) {
+      |                                                                             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1518:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q2_0>' requested here
+ 1518 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q2_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1414:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, true>, std::integral_constant<bool, false>>' requested here
+ 1414 |                 launch(std::true_type{},  std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1518:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q2_0>' requested here
+ 1518 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q2_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1416:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, true>>' requested here
+ 1416 |                 launch(std::false_type{}, std::true_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1518:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q2_0>' requested here
+ 1518 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q2_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1418:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, false>>' requested here
+ 1418 |                 launch(std::false_type{}, std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1518:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q2_0>' requested here
+ 1518 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q2_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+25 warnings and 7 errors generated when compiling for gfx942.
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1337:77: note: while substituting into a lambda expression here
+ 1337 |             const auto launch = [&](auto small_k_tag, auto halve_iters_tag) {
+      |                                                                             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1524:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_0>' requested here
+ 1524 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+gmake[3]: *** [ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/build.make:517: ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/idx8-live.cu.o] Error 1
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1414:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, true>, std::integral_constant<bool, false>>' requested here
+ 1414 |                 launch(std::true_type{},  std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1524:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_0>' requested here
+ 1524 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1416:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, true>>' requested here
+ 1416 |                 launch(std::false_type{}, std::true_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1524:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_0>' requested here
+ 1524 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1418:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, false>>' requested here
+ 1418 |                 launch(std::false_type{}, std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1524:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_0>' requested here
+ 1524 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/ggml-cuda.cu:5521:49: error: invalid output constraint '=l' in asm
+ 5521 |     asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t0));
+      |                                                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/ggml-cuda.cu:5524:53: error: invalid output constraint '=l' in asm
+ 5524 |         asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t1));
+      |                                                     ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/ggml-cuda.cu:5541:13: error: use of undeclared identifier 'cudaDeviceGetStreamPriorityRange'; did you mean 'hipDeviceGetStreamPriorityRange'?
+ 5541 |         if (cudaDeviceGetStreamPriorityRange(&low, &high) != cudaSuccess) return;
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |             hipDeviceGetStreamPriorityRange
+/opt/rocm/core-10.2/lib/llvm/bin/../../../include/hip/hip_runtime_api.h:3255:12: note: 'hipDeviceGetStreamPriorityRange' declared here
+ 3255 | hipError_t hipDeviceGetStreamPriorityRange(int* leastPriority, int* greatestPriority);
+      |            ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/ggml-cuda.cu:5543:47: error: use of undeclared identifier 'cudaStreamDefault'
+ 5543 |         if (cudaStreamCreateWithPriority(&st, cudaStreamDefault, low) != cudaSuccess) return;
+      |                                               ^~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/ggml-cuda.cu:5557:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+ 5557 |         cudaFree(d);
+      |         ^~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-hip/../ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/ggml-cuda.cu:5558:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+ 5558 |         cudaStreamDestroy(st);
+      |         ^~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-hip/../ggml-cuda/vendors/hip.h:124:27: note: expanded from macro 'cudaStreamDestroy'
+  124 | #define cudaStreamDestroy hipStreamDestroy
+      |                           ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1337:77: note: while substituting into a lambda expression here
+ 1337 |             const auto launch = [&](auto small_k_tag, auto halve_iters_tag) {
+      |                                                                             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1530:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_1>' requested here
+ 1530 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_1>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1414:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, true>, std::integral_constant<bool, false>>' requested here
+ 1414 |                 launch(std::true_type{},  std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1530:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_1>' requested here
+ 1530 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_1>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1416:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, true>>' requested here
+ 1416 |                 launch(std::false_type{}, std::true_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1530:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_1>' requested here
+ 1530 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_1>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1418:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, false>, std::integral_constant<bool, false>>' requested here
+ 1418 |                 launch(std::false_type{}, std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1530:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_1>' requested here
+ 1530 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q4_1>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1337:77: note: while substituting into a lambda expression here
+ 1337 |             const auto launch = [&](auto small_k_tag, auto halve_iters_tag) {
+      |                                                                             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1536:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q5_0>' requested here
+ 1536 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q5_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: error: non-constant-expression cannot be narrowed from type 'int' to 'uint32_t' (aka 'unsigned int') in initializer list [-Wc++11-narrowing]
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1414:17: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst(const void *, const void *, const int32_t *, const ggml_cuda_mm_fusion_args_device, float *, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, const int, hipStream_t)::(lambda)::operator()<std::integral_constant<bool, true>, std::integral_constant<bool, false>>' requested here
+ 1414 |                 launch(std::true_type{},  std::false_type{});
+      |                 ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1536:13: note: in instantiation of function template specialization 'mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q5_0>' requested here
+ 1536 |             mul_mat_vec_q_switch_ncols_dst<GGML_TYPE_Q5_0>
+      |             ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/mmvq.cu:1374:82: note: insert an explicit cast to silence this issue
+ 1374 |                     const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
+      |                                                                                  ^~~~~~~
+      |                                                                                  static_cast<uint32_t>( )
+fatal error: too many errors emitted, stopping now [-ferror-limit=]
+20 errors generated when compiling for gfx942.
+gmake[3]: *** [ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/build.make:634: ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mmvq.cu.o] Error 1
+2 warnings and 4 errors generated when compiling for gfx942.
+gmake[3]: *** [ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/build.make:478: ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/ggml-cuda.cu.o] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:2114: ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:4924: tools/llama-bench/CMakeFiles/llama-bench.dir/rule] Error 2
+gmake: *** [Makefile:1752: llama-bench] Error 2

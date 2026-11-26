@@ -1,0 +1,56 @@
+{
+ "backend": "cupy HIP / AMD Instinct MI300X VF",
+ "kernels": 5,
+ "file": "/root/g/w/models/bitnet_b1_58-large-TQ2_0_B256.gqz",
+ "bytes": 217082208,
+ "tensors": 169,
+ "kernel_s": 0.024151690967846657,
+ "per_kernel_s": {
+  "idx_starts": 0.00304686100408435,
+  "decode7_64": 0.01732028096169232,
+  "decode7_16r": 0.000904220996424556,
+  "map_values": 0.0002150110001675785,
+  "repack2_q6_k": 9.814400225877762e-05,
+  "repack2_tq2_0": 0.002567173003219069
+ },
+ "kernel_attributes": {
+  "idx_starts": {
+   "num_regs": 13,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "decode7_64": {
+   "num_regs": 24,
+   "shared_size_bytes": 8192,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "decode7_16r": {
+   "num_regs": 30,
+   "shared_size_bytes": 2048,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "map_values": {
+   "num_regs": 4,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "repack2_q6_k": {
+   "num_regs": 20,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  },
+  "repack2_tq2_0": {
+   "num_regs": 31,
+   "shared_size_bytes": 0,
+   "max_threads_per_block": 1024,
+   "local_size_bytes": 0
+  }
+ },
+ "wall_s": 10.270225286483765,
+ "all_equal_to_cpu": true
+}
