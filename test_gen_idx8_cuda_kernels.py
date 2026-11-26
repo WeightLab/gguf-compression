@@ -120,3 +120,52 @@ def test_f16_kernels_convert_each_weight(text):
     assert "__uint_as_float(w" not in k
     m = text[text.index("void mmv_f16(") :]
     assert "__uint_as_float(wv" not in m and m.count("f16_lo(wv.") == 2
+
+
+# The include in llama.cpp is maintained by hand since 2026-11-15 (llamacpp_gqz/README.md): the generator must not
+# write over it by default, and the patch must keep the kernels only it has.
+PATCH = Path(__file__).resolve().parent / "llamacpp_gqz" / "gqz_stream_v1.patch"
+HAND_ONLY = (
+    "decode_x3",
+    "fused_mmvf_x3",
+    "fused_moe_x3",
+    "x3_body_nc",
+    "x3_body_rows",
+    "decode_idx8_v4s3_range",
+    "decode_idx8_v4s3_il",
+    "fused_mmvf_idx8_v3g16_il",
+    "fused_moe_idx8_v3g16",
+    "mmv_bf16_moe",
+    "sm_il",
+    "BALLOT32",
+)
+
+
+def patch_include():
+    lines = PATCH.read_text(encoding="utf-8").split("\n")
+    i = lines.index("+++ b/ggml/src/ggml-cuda/idx8-kernels.inc")
+    n = int(lines[i + 1].split(",")[-1].split()[0])
+    body = lines[i + 2 : i + 2 + n]
+    assert all(x.startswith("+") for x in body) and not lines[i + 2 + n].startswith("+")
+    return "\n".join(x[1:] for x in body)
+
+
+def test_generator_writes_nothing_without_reference(capsys):
+    assert g.main(["gen_idx8_cuda_kernels.py", str(K)]) == 2
+    out = capsys.readouterr()
+    assert out.out == "" and "maintained by hand" in out.err
+
+
+def test_generator_reference_output(capsys):
+    assert g.main(["gen_idx8_cuda_kernels.py", "--reference", str(K)]) == 0
+    assert capsys.readouterr().out == g.text(str(K))
+
+
+def test_patch_keeps_the_hand_written_kernels(text):
+    inc = patch_include()
+    assert "maintained by hand" in inc.split("\n")[1]
+    for name in HAND_ONLY:
+        assert name in inc, name
+        assert name not in text, (
+            name
+        )  # really hand-written: the generator does not emit it

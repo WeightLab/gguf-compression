@@ -3,7 +3,10 @@
 fused_moe_idx8_v4 for one unit, with F32 activations and output as llama.cpp's graph has them,
 and several tiles per CUDA block.
 
-    python gen_idx8_cuda_kernels.py ../idx8-kernels/cuda/kernels.py > .../ggml/src/ggml-cuda/idx8-kernels.inc
+    python gen_idx8_cuda_kernels.py --reference ../idx8-kernels/cuda/kernels.py
+
+Since 2026-11-15 the include in llamacpp_gqz/gqz_stream_v1.patch is maintained by hand and has kernels this script lacks
+(llamacpp_gqz/README.md); the output is a reference, never a replacement for that file.
 """
 
 import ast
@@ -372,5 +375,19 @@ def text(path):
     )
 
 
+def main(argv):
+    # llama.cpp's idx8-kernels.inc is maintained by hand in llamacpp_gqz/gqz_stream_v1.patch since 2026-11-15; this
+    # output would drop the kernels written there, so it is printed only on request, as a reference
+    if len(argv) != 3 or argv[1] != "--reference":
+        sys.stderr.write(
+            "gen_idx8_cuda_kernels.py: idx8-kernels.inc is maintained by hand in llamacpp_gqz/gqz_stream_v1.patch;\n"
+            "this output lacks its hand-written kernels. For a reference copy only:\n"
+            "    python gen_idx8_cuda_kernels.py --reference ../idx8-kernels/cuda/kernels.py\n"
+        )
+        return 2
+    print(text(argv[2]), end="")
+    return 0
+
+
 if __name__ == "__main__":
-    print(text(sys.argv[1]), end="")
+    sys.exit(main(sys.argv))
