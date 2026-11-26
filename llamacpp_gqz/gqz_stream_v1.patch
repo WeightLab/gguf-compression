@@ -364,7 +364,7 @@ index ba4628fec..f3db1b19a 100644
          if (use_gqa_opt && gqa_ratio % 8 == 0) {
              launch_fattn_tile_switch_ncols1<DKQ, DV, 8, use_logit_softcap>(ctx, dst);
 diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
-index fed14ddfc..cb3cdfb41 100644
+index fed14ddfc..bf6f35b64 100644
 --- a/ggml/src/ggml-cuda/ggml-cuda.cu
 +++ b/ggml/src/ggml-cuda/ggml-cuda.cu
 @@ -5,6 +5,7 @@
@@ -627,12 +627,13 @@ index fed14ddfc..cb3cdfb41 100644
              if (!graph->disable_due_to_gpu_arch && ggml_cuda_graph_debug_enabled()) {
                  GGML_LOG_DEBUG("%s: disabling CUDA graphs due to GPU architecture\n", __func__);
              }
-@@ -5415,10 +5514,68 @@ static bool ggml_cuda_graph_set_enabled(ggml_backend_cuda_context * cuda_ctx, co
+@@ -5415,10 +5514,72 @@ static bool ggml_cuda_graph_set_enabled(ggml_backend_cuda_context * cuda_ctx, co
  }
  #endif // USE_CUDA_GRAPH
  
 +// LLAMA_GQZ_KEEPALIVE=1: one block of one thread at a time, on a stream of the lowest priority, so that the driver counts the GPU as busy between graphs. It also reads the SM clock over each
 +// 50 ms. The idea is Miner Llama's ggml-cuda/keepalive.cu (Cinderella-Man/miner-llama, MIT), written again here; ATTRIBUTION.md, RESULTS.md section 47.
++#if !defined(GGML_USE_HIP)
 +static __global__ void gqz_keepalive_kernel(unsigned int * mhz) {
 +    unsigned long long t0, t1;
 +    asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t0));
@@ -675,6 +676,9 @@ index fed14ddfc..cb3cdfb41 100644
 +        cudaStreamDestroy(st);
 +    });
 +}
++#else
++static void gqz_keepalive_start(int) { fprintf(stderr, "LLAMA_GQZ_KEEPALIVE: not built for HIP (it reads the NVIDIA globaltimer)\n"); }
++#endif
 +
  static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, ggml_cgraph * cgraph) {
      ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
@@ -698,10 +702,10 @@ index fed14ddfc..cb3cdfb41 100644
      bool cuda_graph_update_required = false;
 diff --git a/ggml/src/ggml-cuda/gqz-decode.cu b/ggml/src/ggml-cuda/gqz-decode.cu
 new file mode 100644
-index 000000000..04fad020f
+index 000000000..2d4fb0099
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/gqz-decode.cu
-@@ -0,0 +1,886 @@
+@@ -0,0 +1,898 @@
 +// GQZ2 tensors decoded by CUDA kernels straight into the tensor's device memory (see src/llama-gqz-cuda.h).
 +#include "../../../src/llama-gqz-cuda.h"
 +
@@ -721,7 +725,14 @@ index 000000000..04fad020f
 +#include <utility>
 +#include <vector>
 +
++#if defined(GGML_USE_HIP)
++#include "vendors/hip.h"   // HIP: the CUDA names ggml maps (MI300X, 2026-11-26)
++#define cudaDevAttrComputeCapabilityMajor hipDeviceAttributeComputeCapabilityMajor   // not in vendors/hip.h
++#define cudaDevAttrMaxSharedMemoryPerBlock hipDeviceAttributeMaxSharedMemoryPerBlock
++#define cudaDevAttrMultiProcessorCount hipDeviceAttributeMultiprocessorCount
++#else
 +#include <cuda_runtime.h>
++#endif
 +
 +// the kernels' own short type names, kept apart from glibc's (ulong is 64 bits on both, but a different type)
 +#define uchar  gqz_uchar
@@ -1270,7 +1281,12 @@ index 000000000..04fad020f
 +}
 +
 +// ---- GQZ_BENCH=2: threads in flight. mmv_bf16's arithmetic with each block stamping its start and end ----
++#if defined(GGML_USE_HIP)
++// HIP: the constant-rate wall clock in its own ticks (not ns as on CUDA); GQZ_BENCH=2 only
++__device__ __forceinline__ unsigned long long gqz_gtimer() { return wall_clock64(); }
++#else
 +__device__ __forceinline__ unsigned long long gqz_gtimer() { unsigned long long t; asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t)); return t; }
++#endif
 +
 +__global__ void gqz_mmv_probe(const unsigned short * __restrict__ w, long long n_blocks, int in_features, const float * __restrict__ xin, float * __restrict__ out, int n_tiles,
 +                              unsigned long long * __restrict__ stamps) {
@@ -4232,10 +4248,10 @@ index 000000000..b3c6dc8d9
 +#undef X3_ROWS_KERNEL
 diff --git a/ggml/src/ggml-cuda/idx8-live.cu b/ggml/src/ggml-cuda/idx8-live.cu
 new file mode 100644
-index 000000000..11bbb3a1a
+index 000000000..ec03d8630
 --- /dev/null
 +++ b/ggml/src/ggml-cuda/idx8-live.cu
-@@ -0,0 +1,793 @@
+@@ -0,0 +1,800 @@
 +// idx8 tensors kept coded in device memory (LLAMA_GQZ_LIVE; src/llama-gqz-cuda.h): decoded into the slot by decode_idx8_v4s3, or, for a product
 +// by one vector (LLAMA_IDX8_FUSED), decoded while multiplying by fused_mmvf_idx8, with no copy in the slot. Kernels: idx8-kernels/cuda/kernels.py.
 +
@@ -4252,8 +4268,15 @@ index 000000000..11bbb3a1a
 +#include <unordered_map>
 +#include <vector>
 +
++#if defined(GGML_USE_HIP)
++#include "vendors/hip.h"   // HIP: the CUDA names ggml maps (MI300X, 2026-11-26)
++#define cudaDevAttrComputeCapabilityMajor hipDeviceAttributeComputeCapabilityMajor   // not in vendors/hip.h
++#define cudaDevAttrMaxSharedMemoryPerBlock hipDeviceAttributeMaxSharedMemoryPerBlock
++#define cudaDevAttrMultiProcessorCount hipDeviceAttributeMultiprocessorCount
++#else
 +#include <cuda_fp16.h>
 +#include <cuda_runtime.h>
++#endif
 +
 +#include "idx8-kernels.inc"
 +
@@ -5252,7 +5275,7 @@ index d645a8aac..5ff06602a 100644
      GGML_ASSERT(                args.nsamples_y  % args.nsamples_x  == 0);
      const int channel_ratio = args.ids_dst ? 1 : args.nchannels_y / args.nchannels_x;
 diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
-index c6d895db4..45b3b2eac 100644
+index c6d895db4..46c663891 100644
 --- a/ggml/src/ggml-cuda/mmvq.cu
 +++ b/ggml/src/ggml-cuda/mmvq.cu
 @@ -4,7 +4,12 @@
@@ -5499,7 +5522,7 @@ index c6d895db4..45b3b2eac 100644
 +                    const void * src[3] = {vx, vy, dst};
 +                    FILE * f = fopen(mmvq_dump, "wb");
 +                    GGML_ASSERT(f != nullptr);
-+                    const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), ncols_x, uint32_t(stride_row_x), uint32_t(stride_col_dst)};
++                    const uint32_t head[5] = {uint32_t(type), uint32_t(nrows_x), uint32_t(ncols_x), uint32_t(stride_row_x), uint32_t(stride_col_dst)};
 +                    fwrite(head, sizeof(head), 1, f);
 +                    for (int b = 0; b < 3; b++) {
 +                        std::vector<char> h(bytes[b]);
