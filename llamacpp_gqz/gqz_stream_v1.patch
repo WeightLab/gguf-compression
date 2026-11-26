@@ -4520,7 +4520,7 @@ index 000000000..ec03d8630
 +    const int fit = std::max(1, std::min({max_per_sm, 65536 / (T * GQZ_FUSED_REGS), (int) (96 * 1024 / std::max<size_t>(shared, 1))}));
 +    const int per_sm = u.variant == 16 && major > 0 && major < 7 ? fit : 4;
 +#if defined(GGML_USE_HIP)
-+    // AMD: one tile per block (MI300X, RESULTS.md section 99: 1.070x the 4-per-CU grid on Qwen3-8B)
++    // HIP builds, every AMD target: one tile per block (measured on one MI300X VF only, RESULTS.md section 99: 1.070x the 4-per-CU grid)
 +    const int default_nb = 0; (void) per_sm;
 +#else
 +    const int default_nb = per_sm * sms;

@@ -3,8 +3,8 @@
 # the patch already reads, never tried on AMD: LLAMA_IDX8_T (threads per block), LLAMA_IDX8_BLOCKS (blocks per launch;
 # default 4 per CU, set on NVIDIA), LLAMA_IDX8_X3_ROWS=2 (x3 one-row-per-32-lanes kernel at one column). Qwen3-8B BF16 and
 # its idx8 file; rocprofv3 kernel trace of one generation run for BF16 and for coded fused. Exactness of the best setting
-# on Qwen3-0.6B (LLAMA_IDX8_CHECK). Run in tmux after run_amd_s3.sh's setup (builds in $G/w, venv /root/x/venv,
-# /root/w/src8). Ends with AM7_DONE.
+# on Qwen3-0.6B and Qwen3-8B (LLAMA_IDX8_CHECK). Run in tmux after the setup of run_s4.sh (builds in $G/w, venv
+# /root/x/venv; /root/w/src8 from idx8-kernels' pod/run_mi300x3.sh). Ends with AM7_DONE.
 set -uo pipefail
 G=/root/g; O=$G/out_am7; mkdir -p $O; LOG=$O/am7.log; W=$G/w; IN=$G/in; PY=/root/x/venv/bin/python
 P=$W/v1-gqz; BP=$P/build-hip/bin; BS=$W/v1-stock/build-hip/bin

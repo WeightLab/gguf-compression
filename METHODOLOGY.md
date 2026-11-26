@@ -29,7 +29,7 @@ SHA-256 values equal the Hugging Face LFS records of those revisions.
 
 *Status 2026-11-26:* this file was written for sections 1-12 (CPU only) and has not been rewritten since. From section
 13 on, results also ran on GPUs: the GTX 1050 Ti desktop (most sections), an Intel HD Graphics 500, rented NVIDIA pods
-(A40, H100, RTX 4090, RTX 2000 Ada, RTX A5000), and an AMD Instinct MI300X VF (sections 98-99, AMD Developer Cloud
+(A40, H100, RTX 4090, RTX 5090, RTX 2000 Ada, RTX A5000, RTX A6000), and an AMD Instinct MI300X VF (sections 98-99, AMD Developer Cloud
 droplets, llama.cpp built with `GGML_HIP` for gfx942). Each section of RESULTS.md names its GPU, build, commands and
 timing protocol; that is the reference for them until this file is rewritten.
 
@@ -88,7 +88,7 @@ Per tensor, on the file's own values (`q8_measure.py`, `kq_measure.py`, `ternary
   each restored file's SHA-256 equals the original's (10 of 10 runs).
 - GPU decoder (section 12): every container restored through the OpenCL kernels on pocl and compared with
   the original (SHA-256) and, tensor by tensor, with the CPU decoder; kernel mutants must fail the tests.
-  ~~The CUDA dialect is checked by compiling with NVRTC only; no GPU has run it.~~ (superseded: it ran on the GTX 1050 Ti
+  ~~The CUDA dialect is checked by compiling with NVRTC only; no GPU has run it.~~ (superseded, noted 2026-11-26: it ran on the GTX 1050 Ti
   from section 13 and through HIP on the MI300X in section 98.)
 - Each check has a corruption test (a flipped bit must be detected); unit tests have mutant
   records: `results/mutants.txt` (q8_measure), `results/structure/mutants.txt`,
@@ -98,7 +98,7 @@ Per tensor, on the file's own values (`q8_measure.py`, `kq_measure.py`, `ternary
 
 ## Timing
 
-~~Not measured on a GPU.~~ (superseded from section 13: GPU timings per section in RESULTS.md.) Run times in the logs are wall times of CPU scripts (and of the OpenCL kernels on a
+~~Not measured on a GPU.~~ (superseded, noted 2026-11-26: from section 13 on, GPU timings per section in RESULTS.md.) Run times in the logs are wall times of CPU scripts (and of the OpenCL kernels on a
 CPU through pocl, section 12), for orientation only.
 
 ## Threats to validity

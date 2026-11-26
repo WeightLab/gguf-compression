@@ -3203,3 +3203,6 @@ default), and with `LLAMA_IDX8_BLOCKS=0`; two rounds.
 Check of AM8, 2026-11-26 (RESULTS.md section 99, transcribed data): AM8a right in round 2 (68.75 against 68.73 and 64.29),
 missed in round 1 (68.10 is 0.990 of 68.79, outside 1 %; 1.059 of 64.28); AM8b right (253 lines, 0 with grid != tiles);
 AM8c right (0 wrong on both models).
+*Correction 2026-11-26 (review):* with unrounded values, new default / `BLOCKS=0` is 0.99005 in round 1 and 1.0003 in
+round 2, so AM8a held in both rounds (the line above used rounded values and inverted round 2). AM7's premise "x3
+kernel (no shared memory)" was wrong: it uses about 1 KiB per block for partial sums, no lookup table.

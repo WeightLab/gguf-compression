@@ -18,11 +18,11 @@ buffer and, for a non-host buffer, sent to the device slice by slice. Results: `
 Since 2026-11-04 `gqz_stream.patch` also decodes F16 and BF16 tensors (types 6 and 7 of `gguf_pack.py`). Results: `RESULTS.md`
 section 29.
 
-It also decodes with CUDA kernels at load when built with `GGML_CUDA` (`RESULTS.md` section 30; `LLAMA_GQZ_NOGPU=1` keeps the CPU path).
+It also decodes with CUDA kernels at load when built with `GGML_CUDA` (`RESULTS.md` section 30; `LLAMA_GQZ_NOGPU=1` keeps the CPU path), and since 2026-11-26 with `GGML_HIP` too (one MI300X, gfx942: exact, `RESULTS.md` sections 98-99). On HIP builds `LLAMA_IDX8_BLOCKS` defaults to 0, one tile per block (section 99; measured on one MI300X VF only, applied to every HIP target).
 
 Since 2026-11-05 it also keeps tensors coded in VRAM and decodes each layer when it runs, with `LLAMA_GQZ_LIVE=1` (layers) or `2` (also the output matrix); `LLAMA_GQZ_LIVE_TIME=1` waits on each decode and reports its time. `LLAMACPP_LIVE_PLAN.md`.
 
-Since 2026-11-05 it also includes `llamacpp_idx8/idx8.patch`'s loader, and `LLAMA_GQZ_LIVE=1` on an idx8 GGUF keeps its tensors coded in VRAM; `LLAMA_IDX8_FUSED=1` adds the decode inside the product at batch 1. `ggml/src/ggml-cuda/idx8-kernels.inc` comes from `gen_idx8_cuda_kernels.py`.
+Since 2026-11-05 it also includes `llamacpp_idx8/idx8.patch`'s loader, and `LLAMA_GQZ_LIVE=1` on an idx8 GGUF keeps its tensors coded in VRAM; `LLAMA_IDX8_FUSED=1` adds the decode inside the product at batch 1. `ggml/src/ggml-cuda/idx8-kernels.inc` comes from `gen_idx8_cuda_kernels.py`, except the x3 kernels' `BALLOT32` macro and width-32 shuffles, edited by hand in the patch for wave64 (2026-11-26); regenerating the file would drop them.
 
 `LLAMA_IDX8_VARIANT`: the fused kernel for BF16, groups of 16 by default (`RESULTS.md` section 34); F16 tensors always use `fused_mmvf_idx8_f16` (section 35). `LLAMA_BF16_MMV=0` turns off `mmv_bf16` and `mmv_f16`. Below Volta, `mmvq.cu` uses 1 warp at one column on Q8_0, Q6_K, Q5_K, Q4_K, IQ4_XS (section 36); `GQZ_MMVQ_NWARPS` in that file overrides it at compile time, `LLAMA_MMVQ_SMALL_K=0` turns off `small_k`, `LLAMA_MMVQ_LOG=1` prints what each shape uses, `LLAMA_MMVQ_DUMP=file` writes the first plain product for `results/generation/mmvq_exact.py`. `LLAMA_IDX8_CHECK=1` compares each weight through products by basis vectors; `LLAMA_IDX8_PHASE=1` times launches on the tensors of `blk.1`.
 
@@ -46,7 +46,8 @@ fusion are compiled ahead (`results/generation/mmvq_rt/apply_mmvq_rt.py` made th
 
 *Changes of 2026-11-14 (from the code review and the reading of llama.cpp's source), not yet built or run:* the
 switches above also act on the TURING and GB10 tables (NVIDIA, warp of 32; unmeasured there), still not on AMD (wave64 on
-GCN/CDNA, no exactness check on HIP); the PASCAL table is limited to compute capability 6.x, so Maxwell and Kepler keep
+GCN/CDNA; ~~no exactness check on HIP~~ the idx8 check runs on HIP since 2026-11-26, sections 98-99, but these mmvq switches
+were not run there); the PASCAL table is limited to compute capability 6.x, so Maxwell and Kepler keep
 stock's GENERIC table, and the device-side choice no longer differs from stock in nvcc's host pass;
 `LLAMA_CUDA_GRAPHS_PASCAL=1` keeps CUDA graphs on pre-Volta GPUs, which stock disables (autotune tries it); the
 `LLAMA_IDX8_CHECK` helpers free their buffers when an allocation fails. To check on the desktop: build, then

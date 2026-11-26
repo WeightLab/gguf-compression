@@ -636,3 +636,28 @@ def test_amd_gpu_csv_missing_field_alerts(monkeypatch):
     monkeypatch.setattr(t.subprocess, "run", lambda cmd, **k: P())
     alerts = []
     assert t.amd_gpu_csv(alerts) == "?" and alerts
+
+
+def test_amd_skips_nvidia_only_switches():
+    """On AMD (t.AMD set from the GPU query) the NVIDIA-only switches are not measured; on NVIDIA the same call measures
+    them, so the test cannot pass with the switch absent from KNOBS (2026-11-26 review)."""
+    facts = dict(FACTS, types={"Q4_K": 1})
+
+    def mmvq_benched(amd):
+        old_amd, old_knobs = t.AMD, list(t.KNOBS)
+        try:
+            t.AMD = amd
+            only("LLAMA_MMVQ_PLAIN")
+            r = FakeRunner({})
+            t.tune(r, "m", facts, False, ["-ngl", "99"], {})
+            return any(k for key in r.seen for k in key if k[0] == "LLAMA_MMVQ_PLAIN")
+        finally:
+            t.AMD, t.KNOBS[:] = old_amd, old_knobs
+
+    assert mmvq_benched(False)
+    assert not mmvq_benched(True)
+
+
+def test_blocks_switch_is_tried_on_coded_files():
+    """LLAMA_IDX8_BLOCKS (one tile per block, section 99) is a switch for coded files."""
+    assert ("LLAMA_IDX8_BLOCKS", ["-", "0"], "coded", "tg") in t.KNOBS

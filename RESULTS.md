@@ -3536,14 +3536,16 @@ process's median (spread (max-min)/max of the 4 processes in brackets).
 
 Predictions AM and AMA (`PREDICTIONS.md`, committed before the runs). One MI300X VF (gfx942, wave64, 64 KiB of LDS per
 CU), ROCm 10.2 image, llama.cpp v1.0.0 (b1b770d90) stock and with `gqz_stream_v1.patch`, both `GGML_HIP` for gfx942.
-Three droplets (AMD Developer Cloud credits): the first with idx8-kernels' session (AM attempts 1-2), the third for AM3-AM6
-and AMA (07:04:34-08:01:09 UTC, about $2.5 estimated from the list price). Data `results/amd/mi300x_2026-11-26/`
+Droplets (AMD Developer Cloud credits): 623476164 with idx8-kernels' second session (AM attempts 1-2), and 623565027
+for AM3-AM6 and AMA (07:04:34-08:01:09 UTC, `s3/droplet_times.txt`; about $2.5 at the $2.59/h list price, estimated).
+This paragraph said "three droplets"; only these two are identified in the watchdog's logs. Data `results/amd/mi300x_2026-11-26/`
 (`attempt1_out/`, `attempt2_TRANSCRIBED.md`, `s3/`). Measured unless labelled.
 
 **What the patch needed on HIP** (none of it had been compiled by hipcc before; all fixed in `gqz_stream_v1.patch`, CUDA
 code unchanged): the x3 kernels' 3-argument `__shfl_xor_sync` and their 32-bit ballot (read before the run); direct
 `cuda_fp16.h`/`cuda_runtime.h` includes, three `cudaDevAttr*` names, two PTX `%globaltimer` reads and one narrowing
-(attempt 1, build errors); the GPU path compiled only with `GGML_CUDA`, and the loader matching buffer names `CUDA<n>` (HIP
+(attempt 1, build errors); `ggml-backend.cpp`'s asynchronous input copy extended to ROCm buffers (a behaviour change
+on HIP, measured only through patched against stock speed, within 2.2 %); the GPU path compiled only with `GGML_CUDA`, and the loader matching buffer names `CUDA<n>` (HIP
 names them `ROCm<n>`), so attempt 2 decoded GQZ2 and idx8 on the CPU at load (its KLDs are right but do not test the GPU).
 `gpu_kernels.py` redefined hiprtc's `ulong`. autotune read the GPU with nvidia-smi only (now amd-smi).
 
@@ -3556,11 +3558,19 @@ names them `ROCm<n>`), so attempt 2 decoded GQZ2 and idx8 on the CPU at load (it
 - `LLAMA_IDX8_CHECK`, fused path: 788 checks, 0 wrong on Qwen3-0.6B (section 97 had 788 on the GTX 1050 Ti); 1,012 checks,
   0 wrong on Qwen3-8B. The check runs in the fused path only, so `LLAMA_GQZ_LIVE=1` alone prints none.
 - Mutant, the ballot without the wave64 shift, built in place: 11,521,626 wrong weights in 394 x3 check lines; restored,
-  0 wrong. The ballot bug was real on wave64, and the fix is what makes the x3 path exact there.
+  0 wrong. The ballot bug was real on wave64. Scope: `BALLOT32` is used only in the x3 row kernels (`fused_mmvf_x3_r*`,
+2-8 columns on HIP, or 1 column with `LLAMA_IDX8_X3_ROWS=2`); all 394 wrong lines were X3_COLS lines, and the batch-1
+generation kernel `fused_mmvf_x3` has no ballot, so the speed numbers do not depend on the fix. The first mutant
+attempt (a copied tree whose build still compiled the original sources) gave 0 wrong and was redone in place; the
+first idx8_gguf.py run stopped on `ModuleNotFoundError: gguf` (`s3/out_am/idx8_gguf8.log`; fixed in `s3x.sh`).
 - Generated tokens plain and coded (fused): equal. Qwen3-8B idx8 fused against BF16: mean KLD -0.000011, same top 100 %.
 
-**Speed**, llama-bench `-p 512 -n 128 -fa 1 -ngl 99 -r 3`, 3 rounds; tokens/s, median of the rounds (spread within 1.5%
-except where said):
+**Speed**, llama-bench `-p 512 -n 128 -fa 1 -ngl 99 -r 3`, 3 rounds; tokens/s, median of the rounds (spread within 1.5%,
+except four cells at 1.74-1.98 %: BF16 stock pp, Qwen3-0.6B fused tg, Q4_K_M patched pp, Qwen3-8B stock tg). Each pp value
+is llama-bench's `avg_ts`, which includes a cold first repetition (Qwen3-0.6B BF16 stock: 42,188 then 56,166 and 56,534), so pp is about
+10-20 % under steady state; the comparisons between columns use the same protocol. The "coded per layer" column is
+`LLAMA_GQZ_LIVE=1` on Qwen3-0.6B but `LLAMA_GQZ_LIVE=2` without `FUSED` on Qwen3-8B (which also codes the output matrix),
+so its two ratios below are not the same mode:
 
 | file | stock pp / tg | patched pp / tg | coded per layer pp / tg | coded fused pp / tg |
 |---|---|---|---|---|
@@ -3571,7 +3581,8 @@ except where said):
 | Qwen3-8B BF16 (converted from Qwen/Qwen3-8B b968826) | 16,091 / 136.2 | 16,110 / 137.0 | 7,698 / 23.8 | 9,303 / 64.0 |
 
 - Generation time coded fused / BF16: 2.17x on Qwen3-0.6B, 2.14x on Qwen3-8B (patched build both). Per layer 3.7x and 5.8x.
-  On the GTX 1050 Ti all coded was 1.145x (sections 40, 45): here BF16 is fast (7.3 ms per token for 16.4 GB, about 2.2 TB/s)
+  On the GTX 1050 Ti all coded was 1.145x (sections 40, 45): here BF16 is fast (7.3 ms per token for 16.4 GB, about 2.2 TB/s, estimated; about 2.07 TB/s without the
+  token-embedding table, which is not read per token)
   and the fused kernel, tuned on NVIDIA, is the limit. idx8-kernels' own runtime on the same GPU: fused 1.50x BF16 (its
   Result 20). Not located further here.
 - The Qwen3-8B idx8 file: 11,074,678,464 bytes, 67.58 % of the BF16 GGUF (16,388,043,776).
@@ -3580,15 +3591,21 @@ except where said):
 - Qwen2.5-1.5B-Instruct Q4_K_M: defaults kept (no switch gained 2 %). Our build's defaults against stock: pp 29,895 against
   29,634, tg 476.98 against 466.61. KV q8_0-q4_0: KLD 0.0087, 0.85x the generation rate at depth 8,192.
 - DeepSeek-Coder-V2-Lite-Instruct Q4_K_M (MoE; bartowski, revision in `s3/out_at/run_at.log`): defaults kept; pp 4,400
-  against stock 4,229, tg 114.1 against 113.7. Generation falls to 22 tokens/s at depth 4,096 (114 at 0); autotune suggests
-  `-fa 0` at depth (KLD 0.0028) and the q8_0-q4_0 cache (233 MiB against 540, KLD 0.0088, 1.13x f16's rate at 8,192).
+  against stock 4,229, tg 114.1 against 113.7. Generation falls to 22 tokens/s at depth 4,096 (114 at 0). Flash attention
+  off is much faster on this MoE on the MI300X: `-fa 0` / `-fa 1` generation 2.38x at depth 0 (298.73 against 125.58) and
+  11.1x at depth 8,192 (169.60 against 15.30), prompts 2.98x and 30.1x; KLD off against on 0.0028. autotune suggests
+  `-fa 0`, or, as an alternative that needs flash attention on, the q8_0-q4_0 cache (233 MiB against 540, KLD 0.0088,
+  1.13x f16's rate at 8,192); the two exclude each other.
   Spreads of 17-35 % between processes on this file.
-- Qwen3-0.6B BF16 with its idx8 file: defaults kept in the confirmation; in the switch step `LLAMA_IDX8_T=128` gave 242 against
+- Qwen3-0.6B BF16 with its idx8 file: plain file defaults kept; coded file `LLAMA_IDX8_T=128` kept (`best_coded.env`;
+  confirmation 243.22 against 230.97 tokens/s, time 0.950; "defaults kept" before the 2026-11-26 review, wrong). In the switch step `LLAMA_IDX8_T=128` gave 242 against
   230 tokens/s (+5 %), 512 gave 191; `LLAMA_IDX8_VARIANT` 3/4/32 167-175 against 230 for 16; `LLAMA_IDX8_X3=0` 136
   (the x3 store is worth 1.78x here). GPU check with the tuned settings 788 checks, 0 wrong; tokens plain and coded equal.
 
-Not done: retuning the fused idx8 kernel inside llama.cpp for 64 KiB of LDS (idx8-kernels found 1.22x on the decode by
-moving the table to global memory); an AMD row in autotune's knobs (`LLAMA_IDX8_T` 128 is a lead).
+~~Not done: retuning the fused idx8 kernel inside llama.cpp for 64 KiB of LDS (idx8-kernels found 1.22x on the decode by
+moving the table to global memory); an AMD row in autotune's knobs (`LLAMA_IDX8_T` 128 is a lead).~~ Superseded
+2026-11-26 by section 99: the x3 kernel holds no table in LDS; `LLAMA_IDX8_T=128` is 0.81x on Qwen3-8B; one tile per
+block (1.07x) is the HIP default and an autotune switch.
 
 ## 99. The fused idx8 path on the MI300X: launch switches and where the time goes (2026-11-26)
 
@@ -3601,35 +3618,44 @@ llama-bench `-p 0 -n 128 -fa 1 -ngl 99 -r 3`, coded fused = `LLAMA_GQZ_LIVE=2 LL
 | setting (coded fused unless said) | tg round 1 | tg round 2 |
 |---|---|---|
 | BF16 | 137.85 | 136.68 |
-| defaults (T 256, 4 blocks per CU = 1,216) | 64.28 | 64.27 |
+| defaults (T 256, 192 for some units; 4 blocks per CU = 1,216) | 64.28 | 64.27 |
 | `LLAMA_IDX8_T` 64 / 128 / 512 | 39.62 / 52.19 / 65.68 | 39.69 / 52.19 / 65.63 |
 | `LLAMA_IDX8_BLOCKS` 304 / 608 | 33.16 / 48.84 | 33.18 / 48.88 |
 | `LLAMA_IDX8_BLOCKS` 2,432 / 4,864 / 0 (no cap) | 68.86 / 68.77 / **68.78** | 68.25 / 68.72 / **68.77** |
 | `LLAMA_IDX8_X3_ROWS=2` (one row per 32 lanes) | 43.22 | 43.10 |
 
 - **No cap on blocks per launch: 1.070x the default rate** (68.78 against 64.28), the same in both rounds; 2,432 and more
-  give the same. The default caps the grid at 1,216 blocks for matrices of 4,096 tiles (`IDX8_SHAPE` lines), so each
-  block loops over about 3.4 tiles; one block per tile is faster on the MI300X. Coded fused / BF16 generation time with
+  give the same. The default caps the grid at 1,216 blocks; in `b_fused_shape_r1.err` (253 lines; `am7.log` shows only
+  the first 8 of its 13 kinds) the cap binds on three kinds of matrix: 36 of 4,096 tiles (T 192), 72 of 3,072 tiles
+  (T 256), and the output matrix, 37,984 tiles (about 31 tiles per block); the 144 matrices of 1,024 and 256 tiles are
+  not capped. One block per tile is faster on the MI300X. Coded fused / BF16 generation time with
   it: 2.00x (137.26 / 68.78, mean of the two BF16 rounds), against 2.14x in section 98.
 - `LLAMA_IDX8_T=128`, +5 % on Qwen3-0.6B in section 98's autotune, is 0.81x on Qwen3-8B: the lead does not carry over.
 - Exactness with `LLAMA_IDX8_BLOCKS=0`: `LLAMA_IDX8_CHECK` 788 checks, 0 wrong (Qwen3-0.6B); 1,012 checks, 0 wrong (Qwen3-8B).
 
-**Where the time goes** (rocprofv3 `--kernel-trace --stats`, one llama-bench run of 64 generated tokens each, defaults):
+**Where the time goes** (rocprofv3 `--kernel-trace --stats`, one llama-bench run of 64 generated tokens each, 65 with its warm-up
+as the call counts show (16,445 / 253), defaults):
 
 | | kernel time | top kernels |
 |---|---|---|
 | BF16 | 484.2 ms | `mul_mat_vec_f` bf16 281.93 + 103.51 ms (79.6 %), flash attention 30.32, rms_norm 21.60 |
 | coded fused | 1,045.7 ms | `fused_mmvf_x3` 909.21 ms in 16,445 calls (86.9 %), flash attention 29.76, rms_norm 23.28 |
 
-The x3 product takes 2.36x the time of BF16's two product kernels (909.21 against 385.44 ms); the rest of the model
-costs about the same in both. The fused idx8 product kernel is the whole gap.
+The x3 product takes 2.36x the time of BF16's two product kernels (909.21 against 385.44 ms), but not like for like:
+BF16's `mul_mat_vec_f` fuses the add and the gated SiLU after the product, which the coded run launches as separate
+kernels (`k_bin_bcast` add 22.39 ms in 4,680 calls, `unary_gated_op_kernel` 12.15 ms; in BF16 the add runs 65 times,
+0.31 ms). The other kernels take 98.8 ms (BF16) against 136.5 ms (coded). Of the 561.5 ms gap, the product kernels are
+523.8 ms (93 %) and the unfused epilogue most of the rest. ~~The fused idx8 product kernel is the whole gap.~~
+(corrected 2026-11-26, review)
 
 Predictions: AM7a right (86.9 %, 2.36x), AM7b right (+7.0 %, none at BF16's rate), AM7c right (0 wrong on both), cost
 right (21 min).
 
 Not done at first (done by AM8 below): `LLAMA_IDX8_BLOCKS=0` as the default on AMD in the patch; making it one needed a
-build and a re-measure. Why x3 takes 2.36x the BF16 product on this GPU is not located (the kernel uses no shared memory,
-so idx8-kernels' LDS tuning does not apply).
+build and a re-measure. Why x3 takes 2.36x the BF16 product on this GPU is not located. The kernel holds no lookup table in
+shared memory (about 1 KiB per block for partial sums: `shared 768`/`1024` in the shape lines), so the 64 KiB limit
+does not bind and idx8-kernels' LDS tuning does not apply. (Written "uses no shared memory" before the 2026-11-26
+review; wrong.)
 
 **AM8, the setting as the HIP default** (predictions AM8, commit c166502a; patch 462df6fe; `results/amd/run_am8.sh`,
 12:08-12:21 UTC on the same droplet; **transcribed** in `results/amd/mi300x_2026-11-26/s4/am8_TRANSCRIBED.md`, the
@@ -3637,5 +3663,7 @@ data files were lost with the droplet). Qwen3-8B coded fused, tokens/s, rounds 1
 `LLAMA_IDX8_BLOCKS=1216` (the old default by hand) 64.28 / 64.29, `LLAMA_IDX8_BLOCKS=0` 68.79 / 68.73; BF16 137.94 /
 136.83. `IDX8_SHAPE`: 253 lines, none with grid different from tiles. `LLAMA_IDX8_CHECK`: 788 checks, 0 wrong
 (Qwen3-0.6B); 1,012, 0 wrong (Qwen3-8B). The patch's HIP builds now launch one tile per block by default; CUDA builds
-are unchanged. Predictions: AM8a right on round 2 (0.9997 of `BLOCKS=0`; 1.069 of 1216), missed on round 1 (0.990 of
-`BLOCKS=0`, just past 1 %; 1.059 of 1216); AM8b right; AM8c right.
+are unchanged. The default applies to every `GGML_USE_HIP` target (RDNA, MI200 included) but was measured on one
+MI300X VF only. Predictions (new default / `BLOCKS=0`, unrounded values): AM8a right in both rounds, round 1 0.99005 and
+round 2 1.0003 (1.059 and 1.069 of 1216); AM8b right; AM8c right. (Before the 2026-11-26 review this check read round 1
+as missed, from the rounded 68.10 / 68.79 and round 2 as 0.9997, the ratio inverted.)

@@ -1,6 +1,7 @@
 #!/bin/bash
 # AM8 (PREDICTIONS.md): the patch's HIP default of one tile per block (LLAMA_IDX8_BLOCKS 0), rebuilt and measured on the
-# MI300X against the old default (1216 = 4 per CU) set by hand. Run after session QA on the session-4 droplet, with the
+# MI300X against the old default (1216 = 4 per CU) set by hand. Run after mixed-precision-quantization's session QA on
+# the session-4 droplet, with the
 # new patch at /root/g/am8/gqz_stream_v1.patch and section 99's files in /root/g/w. Ends with AM8_DONE.
 set -uo pipefail
 G=/root/g; O=$G/out_am8; mkdir -p $O; LOG=$O/am8.log; W=$G/w; IN=$G/in
