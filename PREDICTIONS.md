@@ -3145,3 +3145,16 @@ ballot: wrong escape positions; read from the code, not run). The CUDA output of
   1.3-2.2x the BF16 time per token (BF16 reads at up to 5.3 TB/s here; in idx8-kernels' first MI300X session the
   fused kernel alone took 1.95x torch's matvec).
 - Cost: this part under 1.5 h of droplet.
+
+## AMA. autotune on the MI300X (2026-11-26, before the run)
+
+`results/amd/run_at_amd.sh`, after AM, same droplet and builds. autotune adapted for AMD the same day (amd-smi for the
+GPU, `HIP_VISIBLE_DEVICES` for the CPU reference, the NVIDIA-only switches skipped); not run on AMD before.
+Files: Qwen2.5-1.5B-Instruct Q4_K_M (dense), DeepSeek-Coder-V2-Lite-Instruct Q4_K_M (MoE, 16B with about 2.4B active;
+both fit on the GPU), Qwen3-0.6B BF16 with its idx8 file.
+
+- AMA1. autotune ends on all three, with no wrong weights in the coded file's check.
+- AMA2. On the two quantized files, our build at its defaults is within 3% of stock (`--ref-bin`) at prompt 512 and
+  generation; most switches tie, and the tuned settings, if any are kept, gain under 5%.
+- AMA3. On the idx8 file at least one `LLAMA_IDX8_*` switch moves generation by 5% or more (their defaults were set on
+  NVIDIA, where a block of 256 threads fits several times per SM; here the LDS per CU is 64 KiB).
