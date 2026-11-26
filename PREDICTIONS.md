@@ -3187,3 +3187,15 @@ there is the x3 kernel (no shared memory), launched with defaults set on NVIDIA:
 
 Check of AM7, 2026-11-26 (RESULTS.md section 99): AM7a right (x3 86.9 % of kernel time, 2.36x BF16's products); AM7b right
 (`LLAMA_IDX8_BLOCKS=0` +7.0 %, none at BF16's rate); AM7c right (0 wrong on Qwen3-0.6B and Qwen3-8B); cost right (21 min).
+
+## AM8. `LLAMA_IDX8_BLOCKS=0` as the default on HIP builds (2026-11-26, before the run)
+
+`gqz_stream_v1.patch` now sets one tile per block by default when built with `GGML_USE_HIP` (CUDA builds unchanged, the
+same expression under `#else`). `results/amd/run_am8.sh` rebuilds the patched tree on the MI300X after session QA and runs
+Qwen3-8B coded fused generation (section 99's settings) with the new default, with `LLAMA_IDX8_BLOCKS=1216` (the old
+default), and with `LLAMA_IDX8_BLOCKS=0`; two rounds.
+
+- AM8a. New default within 1 % of `LLAMA_IDX8_BLOCKS=0`, and at least 5 % above `LLAMA_IDX8_BLOCKS=1216` (section 99:
+  68.78 against 64.28).
+- AM8b. `IDX8_SHAPE` with the new default prints grid = tiles for every unit.
+- AM8c. `LLAMA_IDX8_CHECK` with the new default: 0 wrong on Qwen3-0.6B and Qwen3-8B.
