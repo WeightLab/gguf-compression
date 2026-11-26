@@ -3199,3 +3199,7 @@ default), and with `LLAMA_IDX8_BLOCKS=0`; two rounds.
   68.78 against 64.28).
 - AM8b. `IDX8_SHAPE` with the new default prints grid = tiles for every unit.
 - AM8c. `LLAMA_IDX8_CHECK` with the new default: 0 wrong on Qwen3-0.6B and Qwen3-8B.
+
+Check of AM8, 2026-11-26 (RESULTS.md section 99, transcribed data): AM8a right in round 2 (68.75 against 68.73 and 64.29),
+missed in round 1 (68.10 is 0.990 of 68.79, outside 1 %; 1.059 of 64.28); AM8b right (253 lines, 0 with grid != tiles);
+AM8c right (0 wrong on both models).

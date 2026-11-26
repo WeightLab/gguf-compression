@@ -3627,6 +3627,15 @@ costs about the same in both. The fused idx8 product kernel is the whole gap.
 Predictions: AM7a right (86.9 %, 2.36x), AM7b right (+7.0 %, none at BF16's rate), AM7c right (0 wrong on both), cost
 right (21 min).
 
-Not done: `LLAMA_IDX8_BLOCKS=0` is not the default on AMD in the patch (set it in the environment); making it one needs a
+Not done at first (done by AM8 below): `LLAMA_IDX8_BLOCKS=0` as the default on AMD in the patch; making it one needed a
 build and a re-measure. Why x3 takes 2.36x the BF16 product on this GPU is not located (the kernel uses no shared memory,
 so idx8-kernels' LDS tuning does not apply).
+
+**AM8, the setting as the HIP default** (predictions AM8, commit c166502a; patch 462df6fe; `results/amd/run_am8.sh`,
+12:08-12:21 UTC on the same droplet; **transcribed** in `results/amd/mi300x_2026-11-26/s4/am8_TRANSCRIBED.md`, the
+data files were lost with the droplet). Qwen3-8B coded fused, tokens/s, rounds 1 / 2: new default 68.10 / 68.75,
+`LLAMA_IDX8_BLOCKS=1216` (the old default by hand) 64.28 / 64.29, `LLAMA_IDX8_BLOCKS=0` 68.79 / 68.73; BF16 137.94 /
+136.83. `IDX8_SHAPE`: 253 lines, none with grid different from tiles. `LLAMA_IDX8_CHECK`: 788 checks, 0 wrong
+(Qwen3-0.6B); 1,012, 0 wrong (Qwen3-8B). The patch's HIP builds now launch one tile per block by default; CUDA builds
+are unchanged. Predictions: AM8a right on round 2 (0.9997 of `BLOCKS=0`; 1.069 of 1216), missed on round 1 (0.990 of
+`BLOCKS=0`, just past 1 %; 1.059 of 1216); AM8b right; AM8c right.
