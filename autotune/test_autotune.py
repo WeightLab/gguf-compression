@@ -608,3 +608,31 @@ def test_env_file_fa():
     lines = text.splitlines()
     assert lines[0] == "# m.gguf: llama.cpp arguments -ngl 8" and "-fa 0" in lines[1]
     assert "-fa" not in t.env_file("m.gguf", ["-ngl", "8"], {}, [], False)
+
+
+def test_amd_gpu_csv_reads_amd_smi(monkeypatch):
+    """amd-smi static output of an MI300X (2026-11-26) gives the nvidia-smi csv layout gpu_vram_mib reads."""
+    out = {
+        "--vram": "GPU: 0\n    VRAM:\n        TYPE: HBM\n        SIZE: 196288 MB\n",
+        "--asic": "GPU: 0\n    ASIC:\n        MARKET_NAME: AMD Instinct MI300X VF\n        TARGET_GRAPHICS_VERSION: gfx942\n",
+        "--driver": "GPU: 0\n    DRIVER:\n        NAME: amdgpu\n        VERSION: 7.1.3.31500000\n",
+    }
+
+    class P:
+        def __init__(self, s):
+            self.stdout = s
+
+    monkeypatch.setattr(t.subprocess, "run", lambda cmd, **k: P(out[cmd[-1]]))
+    alerts = []
+    s = t.amd_gpu_csv(alerts)
+    assert s == "AMD Instinct MI300X VF, 7.1.3.31500000, 196288, gfx942"
+    assert t.gpu_vram_mib(s, alerts) == 196288 and not alerts
+
+
+def test_amd_gpu_csv_missing_field_alerts(monkeypatch):
+    class P:
+        stdout = "GPU: 0\n"
+
+    monkeypatch.setattr(t.subprocess, "run", lambda cmd, **k: P())
+    alerts = []
+    assert t.amd_gpu_csv(alerts) == "?" and alerts

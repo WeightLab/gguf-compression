@@ -31,18 +31,24 @@ finish() { kill $MON 2>/dev/null; log "AM_DONE"; exit 0; }
 
 # ---------------------------------------------------------------- AM1 builds (in the background while AM2 runs)
 S=$W/v1-stock; P=$W/v1-gqz
-for t in $S $P; do rm -rf $t; mkdir -p $t; tar -xzf $IN/llama-v1.0.0.tar.gz -C $t; done
-(cd $P && patch -p1 --no-backup-if-mismatch < $REPO/llamacpp_gqz/gqz_stream_v1.patch > $O/patch_apply.log 2>&1) || { log "FATAL: patch"; finish; }
+if [ -x $P/build-hip/bin/llama-gqz-prof ] && [ -x $S/build-hip/bin/llama-bench ]; then
+  log "builds present: reused ($P has the HIP fixes of attempt 1, now in gqz_stream_v1.patch)"; SKIPB=1
+else SKIPB=0
+  for t in $S $P; do rm -rf $t; mkdir -p $t; tar -xzf $IN/llama-v1.0.0.tar.gz -C $t; done
+  (cd $P && patch -p1 --no-backup-if-mismatch < $REPO/llamacpp_gqz/gqz_stream_v1.patch > $O/patch_apply.log 2>&1) || { log "FATAL: patch"; finish; }
+fi
 command -v cmake > /dev/null || apt-get install -y -qq cmake > /dev/null 2>&1
 build() { local tree=$1 targets=$2 t0=$(date +%s)
   HIPCXX="$(hipconfig -l)/clang" HIP_PATH="$(hipconfig -R)" cmake -S $tree -B $tree/build-hip -DGGML_HIP=ON -DGPU_TARGETS=gfx942 \
     -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF > $O/cmake_$(basename $tree).log 2>&1 &&
     cmake --build $tree/build-hip --target $targets -j$((J / 2)) > $O/build_$(basename $tree).log 2>&1; local rc=$?
   echo "build $(basename $tree): exit $rc, $(( $(date +%s) - t0 )) s" >> $O/builds.txt; return $rc; }
+if [ $SKIPB = 0 ]; then
 ( build $S "llama-bench llama-perplexity" ) &
 B1=$!
 ( build $P "llama-bench llama-perplexity llama-gqz-unpack llama-gqz-prof llama-idx8-check" ) &
 B2=$!
+else B1=; B2=; fi
 
 # ---------------------------------------------------------------- AM2 gpu_decode.py through cupy
 log "== AM2 downloads and containers"
@@ -61,6 +67,7 @@ for repo, rev, f in (
     hf_hub_download(repo, f, revision=rev, local_dir=d)
     print("downloaded", repo, rev, f, flush=True)
 PY
+for s in bitnet_b1_58-large-TQ2_0; do [ -f $W/models/$s.gguf ] || { [ -f $IN/$s.gguf ] && cp $IN/$s.gguf $W/models/ && log "$s: from $IN (its Hugging Face repo answered 401 on 2026-11-26)"; }; done
 (cd $W/models && sha256sum *.gguf) > $O/models.sha256
 # The SHA-256 of section 10's files (results/model_sha256.txt): the downloads must be those files.
 grep -E "models/(Llama-3.2-1B-Instruct-(Q8_0|Q6_K|Q4_K_M|IQ4_XS)|bitnet_b1_58-large-TQ2_0)\.gguf" $REPO/results/model_sha256.txt \
@@ -69,6 +76,7 @@ sort -k2 $O/models.sha256 | diff - $O/models_expected.sha256 > /dev/null && log 
 STEMS="Llama-3.2-1B-Instruct-Q8_0 Llama-3.2-1B-Instruct-Q6_K Llama-3.2-1B-Instruct-Q4_K_M Llama-3.2-1B-Instruct-IQ4_XS bitnet_b1_58-large-TQ2_0"
 PK=()
 for s in $STEMS; do
+  [ -s $W/models/${s}_B256.gqz ] && [ -f $O/../out/pack_$s.out ] && grep -q "pack:" $O/../out/pack_$s.out 2>/dev/null && continue
   ( cd $REPO && /usr/bin/time -f "$s pack: %e s" $PY gguf_pack.py pack $W/models/$s.gguf $W/models/${s}_B256.gqz --block 256 > $O/pack_$s.out 2>&1 ) &
   PK+=($!)
 done
@@ -85,7 +93,7 @@ for s in $STEMS; do
   done
 done
 
-wait $B1; wait $B2; cat $O/builds.txt | tee -a $LOG
+[ -n "$B1" ] && { wait $B1; wait $B2; }; cat $O/builds.txt 2>/dev/null | tee -a $LOG
 BS=$S/build-hip/bin; BP=$P/build-hip/bin
 [ -x $BP/llama-gqz-prof ] || { log "patched build failed: $(grep -m5 -i error $O/build_v1-gqz.log | cut -c1-240)"; finish; }
 

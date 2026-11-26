@@ -48,7 +48,11 @@ SRC = r"""
 typedef unsigned char uchar;
 typedef unsigned short ushort;
 typedef unsigned int uint;
+#if defined(__HIPCC_RTC__)
+// hiprtc already defines ulong as unsigned long (64 bits on Linux, as here); redefining it is an error (MI300X, 2026-11-26)
+#else
 typedef unsigned long long ulong;
+#endif
 #define KERNEL extern "C" __global__
 #define G
 #define GID ((ulong)blockIdx.x * blockDim.x + threadIdx.x)

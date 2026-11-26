@@ -63,6 +63,10 @@ KNOBS = [
     ("LLAMA_CUDA_GRAPHS_PASCAL", ["-", "1"], "all", "tg"),
 ]
 LIVE = {"LLAMA_GQZ_LIVE": "2", "LLAMA_IDX8_FUSED": "1"}
+# Switches with no effect on AMD (HIP builds, 2026-11-26): the mmvq warps x rows tables our patch reads are NVIDIA's
+# (llamacpp_gqz/README.md: "still not on AMD"), and the Pascal graph switch acts below Volta only. Skipped there.
+NVIDIA_ONLY = {"LLAMA_MMVQ_PLAIN", "LLAMA_MMVQ_FUSED", "LLAMA_CUDA_GRAPHS_PASCAL"}
+AMD = False  # set in main from the GPU query
 MMVQ_TYPES = (
     "Q8_0",
     "Q6_K",
@@ -545,7 +549,7 @@ def tune(r, model, f, coded, args, env, rounds=None):
     chosen, notes = dict(env), []
     split = "-ngl" in args and args[args.index("-ngl") + 1] != "99"
     for name, values, scope, obj in KNOBS:
-        if not applies(scope, f, coded, split):
+        if not applies(scope, f, coded, split) or (AMD and name in NVIDIA_ONLY):
             continue
         values = resolve(values)
         key = ("pp" if obj == "pp" else "tg", 4096 if obj == "tg_deep" and deep else 0)
@@ -642,7 +646,7 @@ def kld(r, a, model, env, base, ngl, tag):
             "--kl-divergence-base",
             str(r.out / "base.kld"),
         ]
-        r.run(tag, cmd, {"CUDA_VISIBLE_DEVICES": ""}, timeout=6 * 3600)
+        r.run(tag, cmd, {"CUDA_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": ""}, timeout=6 * 3600)
         return None
     cmd = [
         str(pp),
@@ -1012,12 +1016,29 @@ def gpu_vram_mib(smi_out, alerts, default=4096):
         return default
 
 
+def amd_gpu_csv(alerts):
+    """'name, driver, memory MiB, gfx' of GPU 0 from amd-smi static (the fields gpu_vram_mib reads), or '?'."""
+    def run(*a):
+        return subprocess.run(["amd-smi", "static", "-g", "0", *a], check=False, capture_output=True, text=True).stdout
+    try:
+        vram = run("--vram")
+        mb = int(re.search(r"SIZE:\s*(\d+)\s*MB", vram).group(1))
+        asic = run("--asic")
+        name = re.search(r"MARKET_NAME:\s*(.+)", asic).group(1).strip()
+        gfx = re.search(r"TARGET_GRAPHICS_VERSION:\s*(\S+)", asic)
+        drv = re.search(r"VERSION:\s*(\S+)", run("--driver"))
+        return f"{name}, {drv.group(1) if drv else '?'}, {mb}, {gfx.group(1) if gfx else '?'}"
+    except (AttributeError, ValueError, OSError) as e:
+        alerts.append(f"amd-smi not read ({e!r})")
+        return "?"
+
+
 def build_id(bin_dir):
     """sha256 prefixes of the build's libraries (norm 1.4: which llama.cpp produced the report)."""
     import hashlib
 
     out = {}
-    for name in ("libggml-cuda.so", "libggml-base.so", "libllama.so"):
+    for name in ("libggml-cuda.so", "libggml-hip.so", "libggml-base.so", "libllama.so"):
         p = bin_dir / name
         if p.exists():
             out[name] = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
@@ -1101,8 +1122,12 @@ def main():
     r = Runner(a)
     kv_fast = kv_small = None
     fa_off = False
+    global AMD
     smi = shutil.which("nvidia-smi")
-    gpu = (
+    if not smi and shutil.which("amd-smi"):    # AMD (2026-11-26): name and VRAM from amd-smi, in nvidia-smi's csv layout
+        AMD = True
+        gpu = amd_gpu_csv(r.alerts)
+    gpu = gpu if AMD else (
         subprocess.run(
             [
                 smi,
