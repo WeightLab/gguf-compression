@@ -646,7 +646,12 @@ def kld(r, a, model, env, base, ngl, tag):
             "--kl-divergence-base",
             str(r.out / "base.kld"),
         ]
-        r.run(tag, cmd, {"CUDA_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": ""}, timeout=6 * 3600)
+        r.run(
+            tag,
+            cmd,
+            {"CUDA_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": ""},
+            timeout=6 * 3600,
+        )
         return None
     cmd = [
         str(pp),
@@ -1018,8 +1023,15 @@ def gpu_vram_mib(smi_out, alerts, default=4096):
 
 def amd_gpu_csv(alerts):
     """'name, driver, memory MiB, gfx' of GPU 0 from amd-smi static (the fields gpu_vram_mib reads), or '?'."""
+
     def run(*a):
-        return subprocess.run(["amd-smi", "static", "-g", "0", *a], check=False, capture_output=True, text=True).stdout
+        return subprocess.run(
+            ["amd-smi", "static", "-g", "0", *a],
+            check=False,
+            capture_output=True,
+            text=True,
+        ).stdout
+
     try:
         vram = run("--vram")
         mb = int(re.search(r"SIZE:\s*(\d+)\s*MB", vram).group(1))
@@ -1124,22 +1136,28 @@ def main():
     fa_off = False
     global AMD
     smi = shutil.which("nvidia-smi")
-    if not smi and shutil.which("amd-smi"):    # AMD (2026-11-26): name and VRAM from amd-smi, in nvidia-smi's csv layout
+    if not smi and shutil.which(
+        "amd-smi"
+    ):  # AMD (2026-11-26): name and VRAM from amd-smi, in nvidia-smi's csv layout
         AMD = True
         gpu = amd_gpu_csv(r.alerts)
-    gpu = gpu if AMD else (
-        subprocess.run(
-            [
-                smi,
-                "--query-gpu=name,driver_version,memory.total,compute_cap",
-                "--format=csv,noheader,nounits",
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
-        ).stdout.strip()
-        if smi
-        else "?"
+    gpu = (
+        gpu
+        if AMD
+        else (
+            subprocess.run(
+                [
+                    smi,
+                    "--query-gpu=name,driver_version,memory.total,compute_cap",
+                    "--format=csv,noheader,nounits",
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+            if smi
+            else "?"
+        )
     )
     vram = gpu_vram_mib(gpu, r.alerts)
     cond = {
