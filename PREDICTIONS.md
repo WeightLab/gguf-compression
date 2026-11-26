@@ -3118,3 +3118,30 @@ kernels 1.067 missed, but the old binary's own processes spread 260.6-281.5 ms, 
 no out-of-memory stop; peak RSS 1.65 GB idx8 (within 10 %), 1.81 GB F16 (14 % under section 43; the old binary 1.71 GB in
 the same run, 18 % under: the box was swapping, 1.9 GB of swap in use at the start). Estimate held: 1.2 h from the
 predictions commit to the end.
+
+## AM. First AMD GPU: one MI300X (2026-11-26, before the run)
+
+Script `results/amd/run_amd.sh`, on the droplet of idx8-kernels' second MI300X session (gfx942, wave64, ROCm 10.2,
+64 KiB of LDS per compute unit). Before the run: nothing of this repo has run on an AMD GPU. Reading the patch for
+HIP on 2026-11-26 found two problems in the x3 kernels of `idx8-kernels.inc`, both fixed in `gqz_stream_v1.patch`
+before this run: a `__shfl_xor_sync` with three arguments (ggml's HIP header defines it with four: a compile error),
+and `__ballot_sync` stored in 32 bits (on a wave64 the second row of a 64-lane wave would read the first row's
+ballot: wrong escape positions; read from the code, not run). The CUDA output of both lines is unchanged.
+
+- AM1. Stock v1.0.0 builds for gfx942. The patched tree builds too. Low confidence (about 60%): the patch's CUDA code
+  has not been compiled by hipcc before.
+- AM2. `gpu_decode.py --backend cupy` restores all five section-10 files (B = 256) byte for byte, with and without
+  `--check-cpu`.
+- AM3. `llama-gqz-unpack` gives `model-bf16.gguf` byte for byte; the `.gqz` decoded at load and with
+  `LLAMA_GQZ_LIVE=1` gives a mean KLD to the `.gguf` of 0 to 6 decimals and 100% same top token.
+- AM4. idx8 coded in VRAM, per layer (`LLAMA_GQZ_LIVE=1`) and fused (`LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1`):
+  `LLAMA_IDX8_CHECK` 0 wrong; mean KLD to the BF16 run on the GPU under 1e-4; tokens plain and fused coded equal.
+- AM4m. The ballot mutant (the shift undone) gives wrong weights in the check, if the x3 path runs here (it is the
+  default store since section 75). If its check reports 0 wrong, the x3 kernels did not run, or ran without
+  escapes in an upper half-wave: the fix is then not tested by this run.
+- AM5. llama-bench, Qwen3-0.6B and Llama-3.2-1B: patched within 3% of stock on the plain files at prompt 512 and
+  generation 128 (no switch of the patch acts on AMD). idx8 fused generation takes 1.0-2.0x the BF16 time per token.
+- AM6. Qwen3-8B BF16 converted and written as idx8; `LLAMA_IDX8_CHECK` 0 wrong; KLD under 1e-4; idx8 fused generation
+  1.3-2.2x the BF16 time per token (BF16 reads at up to 5.3 TB/s here; in idx8-kernels' first MI300X session the
+  fused kernel alone took 1.95x torch's matvec).
+- Cost: this part under 1.5 h of droplet.
