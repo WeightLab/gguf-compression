@@ -3158,3 +3158,16 @@ both fit on the GPU), Qwen3-0.6B BF16 with its idx8 file.
   generation; most switches tie, and the tuned settings, if any are kept, gain under 5%.
 - AMA3. On the idx8 file at least one `LLAMA_IDX8_*` switch moves generation by 5% or more (their defaults were set on
   NVIDIA, where a block of 256 threads fits several times per SM; here the LDS per CU is 64 KiB).
+
+Check AM, 2026-11-26 (RESULTS.md section 98). AM1 missed as written: the patched tree did not build until the HIP fixes of
+section 98 (attempt 1); stock built. AM2 held after the hiprtc `ulong` fix (attempt 1 failed on it). AM3 half: unpack byte
+for byte held; the mean KLD was -0.000019, not 0 to 6 decimals, for every coded run and for the plain one alike, with 100 %
+same top; why llama-perplexity gives -0.000019 here is not located. AM4 held (788 checks, 0 wrong, KLD -0.000019, tokens
+equal). AM4m held: the mutant gave 11,521,626 wrong weights (attempt 3's first mutant copied the tree, whose build dir
+compiled the original sources: 0 wrong, not a test; redone in place). AM5 half: patched within 3 % of stock on all three
+plain files held (largest +2.2 %); idx8 fused 2.17x BF16's time missed the 1.0-2.0x. AM6 held: 1,012 checks, 0 wrong,
+KLD -0.000011, fused 2.14x within 1.3-2.2x. Cost: AM attempts and AMA well under 1.5 h of droplet each.
+
+Check AMA. AMA1 held (three reports, 0 wrong). AMA2 half: defaults kept on both quantized files held; our build at its
+defaults against stock within 3 % held on the dense file (pp +0.9 %, tg +2.2 %) and missed on the MoE's prompt (+4.1 %;
+spreads 17-35 % there). AMA3 held: `LLAMA_IDX8_T` 128 +5 %, 512 -17 %; `LLAMA_IDX8_VARIANT` 3 -27 %.

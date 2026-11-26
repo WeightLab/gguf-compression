@@ -1,0 +1,385 @@
+[  4%] Built target ggml-base
+[ 12%] Built target ggml-cpu
+[ 12%] Building HIP object ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/idx8-live.cu.o
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:47:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   47 |     cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:248:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  248 |     cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:263:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  263 |     cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:325:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  325 |         cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:394:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  394 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |         ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:394:24: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  394 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                        ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:394:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  394 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                                      ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:394:52: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  394 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                                                    ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:402:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  402 |         cudaMemcpy(w.data(), dec, n_w * 2, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:410:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  410 |         cudaMemcpy(w.data(), dec, n_w * 2, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:418:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  418 |         cudaMemcpy(xd, x.data(), ne0 * 4, cudaMemcpyHostToDevice);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:422:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  422 |         cudaMemcpy(y.data(), yd, ne1 * E * 4, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:439:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  439 |     cudaFree(dec);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:440:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  440 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:441:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  441 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:442:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  442 |     cudaFree(idd);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:450:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  450 |         cudaFree(xd); cudaFree(yd);
+      |         ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:450:23: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  450 |         cudaFree(xd); cudaFree(yd);
+      |                       ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:458:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  458 |         cudaMemcpy(xd, x.data(), ne0 * nc * 4, cudaMemcpyHostToDevice);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:460:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  460 |         cudaMemcpy(y.data(), yd, ne1 * nc * 4, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:474:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  474 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:475:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  475 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:486:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  486 |     cudaMemcpy(xd, x.data(), ne0 * 4, cudaMemcpyHostToDevice);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:487:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  487 |     cudaDeviceSynchronize();
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:61:31: note: expanded from macro 'cudaDeviceSynchronize'
+   61 | #define cudaDeviceSynchronize hipDeviceSynchronize
+      |                               ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:504:13: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  504 |             cudaDeviceSynchronize();
+      |             ^~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:61:31: note: expanded from macro 'cudaDeviceSynchronize'
+   61 | #define cudaDeviceSynchronize hipDeviceSynchronize
+      |                               ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:509:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  509 |     cudaFree(dec);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:510:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  510 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:511:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  511 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:698:46: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  698 |     static const int major = [] { int m = 0; cudaDeviceGetAttribute(&m, cudaDevAttrComputeCapabilityMajor, 0); return m; }();
+      |                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:719:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  719 |         cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:797:36: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  797 |     for (const auto & it : g_lazy) cudaFree(it.second);
+      |                                    ^~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+31 warnings generated when compiling for gfx942.
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:47:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   47 |     cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:248:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  248 |     cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:263:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  263 |     cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:325:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  325 |         cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, 0);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:394:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  394 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |         ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:394:24: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  394 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                        ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:394:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  394 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                                      ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:394:52: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  394 |         cudaFree(dec); cudaFree(xd); cudaFree(yd); cudaFree(idd);  // those allocated (cudaFree(nullptr) is a no-op)
+      |                                                    ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:402:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  402 |         cudaMemcpy(w.data(), dec, n_w * 2, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:410:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  410 |         cudaMemcpy(w.data(), dec, n_w * 2, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:418:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  418 |         cudaMemcpy(xd, x.data(), ne0 * 4, cudaMemcpyHostToDevice);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:422:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  422 |         cudaMemcpy(y.data(), yd, ne1 * E * 4, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:439:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  439 |     cudaFree(dec);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:440:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  440 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:441:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  441 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:442:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  442 |     cudaFree(idd);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:450:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  450 |         cudaFree(xd); cudaFree(yd);
+      |         ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:450:23: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  450 |         cudaFree(xd); cudaFree(yd);
+      |                       ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:458:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  458 |         cudaMemcpy(xd, x.data(), ne0 * nc * 4, cudaMemcpyHostToDevice);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:460:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  460 |         cudaMemcpy(y.data(), yd, ne1 * nc * 4, cudaMemcpyDeviceToHost);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:474:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  474 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:475:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  475 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:486:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  486 |     cudaMemcpy(xd, x.data(), ne0 * 4, cudaMemcpyHostToDevice);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:95:20: note: expanded from macro 'cudaMemcpy'
+   95 | #define cudaMemcpy hipMemcpy
+      |                    ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:487:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  487 |     cudaDeviceSynchronize();
+      |     ^~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:61:31: note: expanded from macro 'cudaDeviceSynchronize'
+   61 | #define cudaDeviceSynchronize hipDeviceSynchronize
+      |                               ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:504:13: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  504 |             cudaDeviceSynchronize();
+      |             ^~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:61:31: note: expanded from macro 'cudaDeviceSynchronize'
+   61 | #define cudaDeviceSynchronize hipDeviceSynchronize
+      |                               ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:509:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  509 |     cudaFree(dec);
+      |     ^~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:510:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  510 |     cudaFree(xd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:511:5: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  511 |     cudaFree(yd);
+      |     ^~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:698:46: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  698 |     static const int major = [] { int m = 0; cudaDeviceGetAttribute(&m, cudaDevAttrComputeCapabilityMajor, 0); return m; }();
+      |                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:719:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  719 |         cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:58:32: note: expanded from macro 'cudaDeviceGetAttribute'
+   58 | #define cudaDeviceGetAttribute hipDeviceGetAttribute
+      |                                ^
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/idx8-live.cu:797:36: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  797 |     for (const auto & it : g_lazy) cudaFree(it.second);
+      |                                    ^~~~~~~~~~~~~~~~~~~
+/root/g/w/v1-gqz/ggml/src/ggml-cuda/vendors/hip.h:74:18: note: expanded from macro 'cudaFree'
+   74 | #define cudaFree hipFree
+      |                  ^
+31 warnings generated when compiling for host.
+[ 12%] Linking HIP shared library ../../../bin/libggml-hip.so
+[ 78%] Built target ggml-hip
+[ 78%] Linking CXX shared library ../../bin/libggml.so
+[ 78%] Built target ggml
+[ 78%] Linking CXX shared library ../bin/libllama.so
+[ 97%] Built target llama
+[100%] Linking CXX executable ../../bin/llama-gqz-prof
+[100%] Built target llama-gqz-prof

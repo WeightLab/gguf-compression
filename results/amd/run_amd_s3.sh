@@ -30,6 +30,7 @@ for f in ("Llama-3.2-1B-Instruct-Q8_0.gguf", "Llama-3.2-1B-Instruct-Q4_K_M.gguf"
 PY
 (cd $G/w/models && sha256sum Llama-3.2-1B-Instruct-Q8_0.gguf Llama-3.2-1B-Instruct-Q4_K_M.gguf) | tee -a $LOG
 S=$G/w/v1-stock; P=$G/w/v1-gqz
+if [ -x $P/build-hip/bin/llama-gqz-prof ] && [ -x $S/build-hip/bin/llama-bench ]; then log "builds present: reused"; else
 for t in $S $P; do rm -rf $t; mkdir -p $t; tar -xzf $G/in/llama-v1.0.0.tar.gz -C $t; done
 (cd $P && patch -p1 --no-backup-if-mismatch < $G/repo/llamacpp_gqz/gqz_stream_v1.patch > $O/patch_apply.log 2>&1) || { log "FATAL: patch"; exit 1; }
 command -v cmake > /dev/null || apt-get install -y -qq cmake >> $LOG 2>&1
@@ -41,10 +42,12 @@ build() { local tree=$1 targets=$2 t0=$(date +%s)
 build $S "llama-bench llama-perplexity" & B1=$!
 build $P "llama-bench llama-perplexity llama-gqz-unpack llama-gqz-prof llama-idx8-check"; rp=$?
 wait $B1
+fi; rp=${rp:-0}
 [ $rp = 0 ] || { grep -m8 "error:" $O/build_v1-gqz.log | cut -c1-220 | tee -a $LOG; log "FATAL: patched build"; exit 1; }
-# Gate: the idx8 live path must run on the GPU (attempt 2 decoded on the CPU and printed no check lines).
+# Gate: the idx8 live path must run on the GPU (attempt 2 decoded on the CPU and printed no check lines). The check
+# runs in the fused path only (idx8-live.cu: fused_check), so the gate uses LIVE=2 + FUSED (s3 attempt 1 used LIVE=1).
 BP=$P/build-hip/bin
-LLAMA_GQZ_LIVE=1 LLAMA_IDX8_CHECK=1 $BP/llama-gqz-prof -m $G/in/model-idx8.gguf -f $G/in/C1p.txt -np 8 -n 1 -ngl 99 > $O/gate.out 2> $O/gate.err; rc=$?
+LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1 LLAMA_IDX8_CHECK=1 $BP/llama-gqz-prof -m $G/in/model-idx8.gguf -f $G/in/C1p.txt -np 8 -n 1 -ngl 99 > $O/gate.out 2> $O/gate.err; rc=$?
 n=$(grep -c -E "(IDX8|X3_DECODE|X3_COLS)_CHECK " $O/gate.err); log "gate: exit $rc, $n check lines; $(grep -m2 -i -E 'live|decoded at load' $O/gate.err | cut -c1-160 | paste -sd' ')"
 [ "$n" -gt 0 ] || { log "FATAL: the live path did not run; nothing else run"; exit 1; }
 wait $DL; log "$(tail -1 $O/download8.log)"

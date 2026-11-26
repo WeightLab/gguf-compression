@@ -1,0 +1,23 @@
+[2026-11-26T07:48:10Z] == mutant in place
+[2026-11-26T07:48:16Z] mutant build: exit 0
+[2026-11-26T07:48:43Z] MUTANT check (fused): 788 checks, 11521626 wrong; X3 lines with wrong > 0: 394
+[2026-11-26T07:48:51Z] restored build: exit 0
+[2026-11-26T07:49:18Z] restored check (fused): 788 checks, 0 wrong
+[2026-11-26T07:49:18Z] == AM6 Qwen3-8B
+[2026-11-26T07:50:19Z] idx8_gguf.py: exit 0, 16388043776 -> 11074678464 bytes
+[2026-11-26T07:56:21Z] Qwen3-8B LLAMA_IDX8_CHECK fused: 1012 checks, 0 wrong
+[2026-11-26T07:56:25Z] kld8 base: exit 0
+[2026-11-26T07:56:51Z] Qwen3-8B idx8 fused against BF16: chunk PPL ln(PPL(Q)/PPL(base)) KL Divergence Δp RMS Same top p Mean KLD: -0.000011 ± 0.000000 Same top p: 100.000 ± 0.000 %
+[2026-11-26T07:56:57Z] q8b_bf16_stock_r1: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 16091.260034 "n_prompt": 0 "n_gen": 128 "avg_ts": 136.234384
+[2026-11-26T07:57:02Z] q8b_bf16_patched_r1: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 16154.545865 "n_prompt": 0 "n_gen": 128 "avg_ts": 136.139337
+[2026-11-26T07:57:29Z] q8b_idx8_live2_r1: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 7730.330828 "n_prompt": 0 "n_gen": 128 "avg_ts": 23.805860
+[2026-11-26T07:58:00Z] q8b_idx8_fused_r1: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 9302.760598 "n_prompt": 0 "n_gen": 128 "avg_ts": 64.030322
+[2026-11-26T07:58:06Z] q8b_bf16_stock_r2: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 16104.380976 "n_prompt": 0 "n_gen": 128 "avg_ts": 136.163640
+[2026-11-26T07:58:11Z] q8b_bf16_patched_r2: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 16110.343257 "n_prompt": 0 "n_gen": 128 "avg_ts": 136.994458
+[2026-11-26T07:58:38Z] q8b_idx8_live2_r2: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 7643.527126 "n_prompt": 0 "n_gen": 128 "avg_ts": 23.844690
+[2026-11-26T07:59:10Z] q8b_idx8_fused_r2: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 9306.768898 "n_prompt": 0 "n_gen": 128 "avg_ts": 63.975609
+[2026-11-26T07:59:16Z] q8b_bf16_stock_r3: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 16059.240065 "n_prompt": 0 "n_gen": 128 "avg_ts": 133.729429
+[2026-11-26T07:59:21Z] q8b_bf16_patched_r3: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 15984.195476 "n_prompt": 0 "n_gen": 128 "avg_ts": 137.006126
+[2026-11-26T07:59:48Z] q8b_idx8_live2_r3: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 7697.884071 "n_prompt": 0 "n_gen": 128 "avg_ts": 23.811478
+[2026-11-26T08:00:19Z] q8b_idx8_fused_r3: exit 0, "n_prompt": 512 "n_gen": 0 "avg_ts": 9278.745838 "n_prompt": 0 "n_gen": 128 "avg_ts": 64.055862
+[2026-11-26T08:00:19Z] S3X_DONE

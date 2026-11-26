@@ -3531,3 +3531,61 @@ process's median (spread (max-min)/max of the 4 processes in brackets).
   (section 87's 1 warp at one column). On the dense split file generation is the same (0.998); prompts gain 3.5-5.7 %,
   which the predictions did not expect (not located).
 - Upstream's own changes between 8f97d82da and v1.0.0 were not measured alone (no stock 8f97d82da build in this run).
+
+## 98. First AMD GPU: one MI300X (2026-11-26)
+
+Predictions AM and AMA (`PREDICTIONS.md`, committed before the runs). One MI300X VF (gfx942, wave64, 64 KiB of LDS per
+CU), ROCm 10.2 image, llama.cpp v1.0.0 (b1b770d90) stock and with `gqz_stream_v1.patch`, both `GGML_HIP` for gfx942.
+Three droplets (AMD Developer Cloud credits): the first with idx8-kernels' session (AM attempts 1-2), the third for AM3-AM6
+and AMA (07:04:34-08:01:09 UTC, about $2.5 estimated from the list price). Data `results/amd/mi300x_2026-11-26/`
+(`attempt1_out/`, `attempt2_TRANSCRIBED.md`, `s3/`). Measured unless labelled.
+
+**What the patch needed on HIP** (none of it had been compiled by hipcc before; all fixed in `gqz_stream_v1.patch`, CUDA
+code unchanged): the x3 kernels' 3-argument `__shfl_xor_sync` and their 32-bit ballot (read before the run); direct
+`cuda_fp16.h`/`cuda_runtime.h` includes, three `cudaDevAttr*` names, two PTX `%globaltimer` reads and one narrowing
+(attempt 1, build errors); the GPU path compiled only with `GGML_CUDA`, and the loader matching buffer names `CUDA<n>` (HIP
+names them `ROCm<n>`), so attempt 2 decoded GQZ2 and idx8 on the CPU at load (its KLDs are right but do not test the GPU).
+`gpu_kernels.py` redefined hiprtc's `ulong`. autotune read the GPU with nvidia-smi only (now amd-smi).
+
+**Correctness.**
+- `gpu_decode.py --backend cupy` (HIP): all five section-10 files at B = 256 restored byte for byte, with and without
+  `--check-cpu` (attempt 2, transcribed; the bitnet file uploaded, its Hugging Face repo answered 401).
+- `llama-gqz-unpack` gives `model-bf16.gguf` byte for byte. Against the BF16 `.gguf` on the GPU (8 chunks of 512): the
+  `.gqz` decoded at load on the GPU and with `LLAMA_GQZ_LIVE=1`, and `model-idx8.gguf` per layer and fused, all mean KLD
+  -0.000019, same top 100.000 %. BF16 on the GPU against a CPU reference: mean KLD 0.000564, same top 97.843 %.
+- `LLAMA_IDX8_CHECK`, fused path: 788 checks, 0 wrong on Qwen3-0.6B (section 97 had 788 on the GTX 1050 Ti); 1,012 checks,
+  0 wrong on Qwen3-8B. The check runs in the fused path only, so `LLAMA_GQZ_LIVE=1` alone prints none.
+- Mutant, the ballot without the wave64 shift, built in place: 11,521,626 wrong weights in 394 x3 check lines; restored,
+  0 wrong. The ballot bug was real on wave64, and the fix is what makes the x3 path exact there.
+- Generated tokens plain and coded (fused): equal. Qwen3-8B idx8 fused against BF16: mean KLD -0.000011, same top 100 %.
+
+**Speed**, llama-bench `-p 512 -n 128 -fa 1 -ngl 99 -r 3`, 3 rounds; tokens/s, median of the rounds (spread within 1.5%
+except where said):
+
+| file | stock pp / tg | patched pp / tg | coded per layer pp / tg | coded fused pp / tg |
+|---|---|---|---|---|
+| Qwen3-0.6B BF16 | 50,876 / 494.7 | 50,414 / 499.8 | 34,789 / 133.9 | 40,479 / 229.9 |
+| Qwen3-0.6B `.gqz`, `LLAMA_GQZ_LIVE=1` | | | 14,612 / 36.0 | |
+| Llama-3.2-1B Q8_0 | 35,352 / 708.5 | 35,494 / 723.9 | | |
+| Llama-3.2-1B Q4_K_M | 32,817 / 739.7 | 33,315 / 756.1 | | |
+| Qwen3-8B BF16 (converted from Qwen/Qwen3-8B b968826) | 16,091 / 136.2 | 16,110 / 137.0 | 7,698 / 23.8 | 9,303 / 64.0 |
+
+- Generation time coded fused / BF16: 2.17x on Qwen3-0.6B, 2.14x on Qwen3-8B (patched build both). Per layer 3.7x and 5.8x.
+  On the GTX 1050 Ti all coded was 1.145x (sections 40, 45): here BF16 is fast (7.3 ms per token for 16.4 GB, about 2.2 TB/s)
+  and the fused kernel, tuned on NVIDIA, is the limit. idx8-kernels' own runtime on the same GPU: fused 1.50x BF16 (its
+  Result 20). Not located further here.
+- The Qwen3-8B idx8 file: 11,074,678,464 bytes, 67.58 % of the BF16 GGUF (16,388,043,776).
+
+**autotune** (AMA; `s3/out_at/at_*/report.md`; 3 processes per value, best process's median):
+- Qwen2.5-1.5B-Instruct Q4_K_M: defaults kept (no switch gained 2 %). Our build's defaults against stock: pp 29,895 against
+  29,634, tg 476.98 against 466.61. KV q8_0-q4_0: KLD 0.0087, 0.85x the generation rate at depth 8,192.
+- DeepSeek-Coder-V2-Lite-Instruct Q4_K_M (MoE; bartowski, revision in `s3/out_at/run_at.log`): defaults kept; pp 4,400
+  against stock 4,229, tg 114.1 against 113.7. Generation falls to 22 tokens/s at depth 4,096 (114 at 0); autotune suggests
+  `-fa 0` at depth (KLD 0.0028) and the q8_0-q4_0 cache (233 MiB against 540, KLD 0.0088, 1.13x f16's rate at 8,192).
+  Spreads of 17-35 % between processes on this file.
+- Qwen3-0.6B BF16 with its idx8 file: defaults kept in the confirmation; in the switch step `LLAMA_IDX8_T=128` gave 242 against
+  230 tokens/s (+5 %), 512 gave 191; `LLAMA_IDX8_VARIANT` 3/4/32 167-175 against 230 for 16; `LLAMA_IDX8_X3=0` 136
+  (the x3 store is worth 1.78x here). GPU check with the tuned settings 788 checks, 0 wrong; tokens plain and coded equal.
+
+Not done: retuning the fused idx8 kernel inside llama.cpp for 64 KiB of LDS (idx8-kernels found 1.22x on the decode by
+moving the table to global memory); an AMD row in autotune's knobs (`LLAMA_IDX8_T` 128 is a lead).
