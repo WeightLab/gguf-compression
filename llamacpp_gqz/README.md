@@ -4,6 +4,10 @@
 port, the wave64 `BALLOT32`, the HIP default of `LLAMA_IDX8_BLOCKS` and the "maintained by hand" header of
 `idx8-kernels.inc` described below are in `gqz_stream_v1.patch` (on v1.0.0) only.
 
+Apply a patch with `patch -p1` (or `git apply`) on a clean llama.cpp tree at its commit, then build with CMake as
+llama.cpp's own docs say (`-DGGML_CUDA=ON`, `-DGGML_HIP=ON` or `-DGGML_OPENCL=ON`); the exact build lines of each run are
+in its run script under `results/`. `llamacpp_idx8/idx8.patch`, cited below, is in mixed-precision-quantization.
+
 `gqz.patch` applies to llama.cpp b11727 (commit 8f97d82) and adds:
 
 - `src/llama-gqz.{h,cpp}`: `gguf_pack.py unpack` in C++ (zstd header through the system `libzstd.so.1`, raw chunks,

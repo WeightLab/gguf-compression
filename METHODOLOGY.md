@@ -1,12 +1,14 @@
 # Methodology
 
 Written 2026-10-28 (review `REVIEW_2026-10-28.md`, M2) from the scripts, the result files and
-`RESULTS.md` sections 1-7; it describes the work as done from 2026-09-30 to 2026-10-22.
+`RESULTS.md` sections 1-7; it describes the work as done from 2026-09-30 to 2026-10-22. *2026-12-12:* the machine table,
+the llama.cpp protocol and the threats below cover the later sections; the models of the later sections are named in
+`ATTRIBUTION.md` and in each section, not in the Data table.
 
 ## Question
 
 Can the quantized weights of a llama.cpp GGUF file be made smaller losslessly, with a per-tensor
-entropy code and an idx8-style block index (as in `../idx8-kernels/cuda`), and by how much against
+entropy code and an idx8-style block index (as in [idx8-kernels](https://github.com/WeightLab/idx8-kernels) `cuda/`), and by how much against
 a general-purpose compressor? Section 5 asks a side question on BF16 weights (spatial structure,
 neuron reordering) for DF11 and idx8.
 
@@ -32,10 +34,10 @@ section of RESULTS.md gives other conditions, the section wins.
 
 | machine | used in | hardware and software |
 |---|---|---|
-| dev box | sections 1-6 (i3), later CPU runs (i5) | Intel Core i3-2365M, 3 GiB, until 2026-10; Intel Core i5-3470T, 7.2 GiB, first recorded 2026-10-28; no GPU; CPU runs and pocl (OpenCL on the CPU, section 12) |
-| desktop | sections 13 on (most GPU results) | Ryzen 3 1300X (4 cores), 32 GB, GTX 1050 Ti 4 GiB (Pascal, sm_61), driver 560.94, Windows with WSL2 Ubuntu 24.04, CUDA 12.6; the GPU also drives the display (WDDM), so its clock cannot be locked |
+| dev box | sections 1-6 (i3), later CPU runs (i5) | Intel Core i3-2365M, 3 GiB, until 2026-10; Intel Core i5-3470T, 7,215 MiB, first recorded 2026-10-28; no GPU; CPU runs and pocl (OpenCL on the CPU, section 12) |
+| desktop | sections 13 on (most GPU results) | Ryzen 3 1300X (4 cores), 23 GiB as WSL reports it (section 90), GTX 1050 Ti 4 GiB (Pascal, sm_61), driver 560.94, Windows with WSL2 Ubuntu 24.04, CUDA 12.6; its clock cannot be locked (no administrator rights in WSL, section 19) |
 | Intel box | sections 14, 17, 43-44, 97 | Celeron J3455 with HD Graphics 500 (Gen9), NEO 24.35, about 1 GB free, shared with other services |
-| RunPod pods | sections 64-70, 73, 79, 88 and others | A40, RTX A5000, RTX A6000, RTX 2000 Ada, RTX 4090, RTX 5090, H100 NVL, H100 SXM; one pod each; type, driver, image, cost and duration in each section and its `results/pods/<pod>/session.log` |
+| RunPod pods | sections 64-70, 73, 79, 88 and others | A40, RTX A5000, RTX A6000, RTX 2000 Ada, RTX 4090, RTX 5090, H100 NVL, H100 SXM; one pod per session (several RTX 4090 and RTX A5000 sessions); type, driver, image, cost and duration in each section and its `results/pods/<pod>/session.log` |
 | AMD droplet | sections 98-99 | one AMD Instinct MI300X VF (AMD Developer Cloud), ROCm image, llama.cpp built with `GGML_HIP` for gfx942 |
 
 llama.cpp bases: b11727 (commit 8f97d82da) for `gqz.patch` and `gqz_stream.patch`; v1.0.0 (b1b770d90) for

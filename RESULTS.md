@@ -870,8 +870,7 @@ Container size, fraction of the original file (`table.txt`; reference Llama-3.2-
 - The sizes carry over: every file is within 1 point of Llama-3.2-1B at the same format, each a little
   larger (+0.14 to +0.96). Llama-3.1-8B is the farthest at each format (+0.39 to +0.96).
 - At B = 256 the container is smaller than zstd -3 on the whole file by 0.66-3.23 points. Z1 (zstd per type
-  and field, no random access) is smaller than the container for the three Q6_K files (by ~~0.55-0.76~~ 0.55-0.75, from unrounded `models_session/table.txt`, corrected 2026-12-12
-  points) and larger for the rest, as for Llama-3.2-1B (section 11).
+  and field, no random access) is smaller than the container for the three Q6_K files (by ~~0.55-0.76~~ 0.55-0.75, from unrounded `models_session/table.txt`, points, corrected 2026-12-12) and larger for the rest, as for Llama-3.2-1B (section 11).
 - At B = 64 the index costs 1.05-1.96 points more; Llama-3.1-8B IQ4_XS at B = 64 is 0.11% larger than the
   original file.
 - CPU cost: packing Llama-3.1-8B Q8_0 took 2,604 s with 4.7 GB peak RSS; the largest peak was 5.3 GB (gemma

@@ -13,8 +13,8 @@ the model. Three parts:
 2. **Weights kept coded in VRAM** inside llama.cpp: the BF16 tensors of an idx8 GGUF (BF16 exponents entropy-coded
    with a block index, sign and mantissa bytes kept; written by
    [mixed-precision-quantization](https://github.com/WeightLab/mixed-precision-quantization)'s `scripts/idx8_gguf.py`)
-   stay coded on the GPU and are decoded inside the matrix-vector product: the weights take 0.70 of their BF16 bytes
-   and the tokens are the same.
+   stay coded on the GPU and are decoded inside the matrix-vector product. The idx8 file holds 0.673 of the BF16 bytes;
+   in VRAM the default form (x3, below) takes 0.70 of them, and the tokens are the same.
 3. **llama.cpp's own kernels on older GPUs**: measured choices of warps and rows per block on Pascal, and `autotune`,
    which picks the patch's switches and llama.cpp's options for one model on one GPU.
 
@@ -36,9 +36,9 @@ zstd 1.5.7 on the whole file (section 10):
 
 - On Qwen2.5-1.5B, gemma-2-2b and Llama-3.1-8B (same four formats) within 1 point of these, 0.66-3.23 points under
   zstd -3; all 24 containers (12 files at B = 64 and 256) restored byte for byte on CPU and GPU (section 18).
-- 16-bit files: Qwen3-0.6B BF16 66.72% (zstd -3 77.93%); BitNet b1.58 2B4T 70.65% (zstd -3 76.32%) (section 29).
-- zstd given the same separated fields is 0.03-0.75 points smaller than GQZ2 at -19, without random access: that
-  difference is the cost of the index (section 11).
+- 16-bit files: Qwen3-0.6B-Base BF16 66.72% (zstd -3 77.93%); BitNet b1.58 2B4T 70.65% (zstd -3 76.32%) (section 29).
+- zstd given the same separated fields is 0.03-0.75 points smaller than GQZ2 at -19, because it pays for no
+  random access: the index costs 0.36-0.84 points, and the container without it is smaller than that zstd (section 11).
 - The ternary tensors of five ternary models code to 75.5-77.1% of TQ2_0's bits (code lengths, index every 256
   groups; containers written for two of the files) (section 24).
 
@@ -60,13 +60,14 @@ zstd 1.5.7 on the whole file (section 10):
 | RTX 4090 | Qwen2.5-1.5B | 1.05 | 79 |
 | H100 SXM | Qwen2.5-1.5B, granite | 2.02, 1.84 | 73 |
 
-  The faster the memory, the larger the cost (sections 64-70, 73). On the GTX 1050 Ti the exponent decode is about
-  half of the coded time (section 71); on an H100 SXM other work grows with bandwidth too, not located (section 73).
+  On the GPUs measured, the faster the memory, the larger the cost (sections 64-70, 73). On the GTX 1050 Ti the
+  exponent decode was about half of the coded time of the idx8 form, before x3 (section 71); on an H100 SXM other work grows with bandwidth too, not located (section 73).
   The idx8 form itself (entropy-coded, 0.673-0.674 of BF16) is kept as an option and takes 1.3-1.5x x3's time
   (sections 72, 73, 79). Both are exact.
 - **Other back ends**: Intel HD Graphics 500 with OpenCL, Qwen3-0.6B: all weights coded (idx8), exact, 2.018x the time
   per token of llama.cpp's kernels on the F16 file, 329 MiB less peak RSS; our F16 kernels 0.716x (section 43).
-  AMD MI300X, exact, 2.00-2.17x BF16 per token (sections 98, 99).
+  AMD MI300X, the fused idx8 path, exact: 2.14-2.17x BF16's time per token with the defaults set on NVIDIA, 2.00x on
+  Qwen3-8B with one tile per block (sections 98, 99).
 - **Patch versions**: written on llama.cpp b11727 (8f97d82); ported to v1.0.0 in `gqz_stream_v1.patch` (section 97).
 
 ## 3. llama.cpp's kernels on Pascal, and autotune
@@ -93,7 +94,8 @@ kernel made generation 364-498x slower, section 47; a new FP32 attention kernel 
 | `autotune/` | the settings search |
 | `q8_measure.py`, `kq_measure.py`, `kquants*.py`, `zstd_*.py`, `container_*.py` | size measurements and baselines (sections 1-11) |
 | `ternary_*.py`, `ternary_dot/` | ternary models (sections 6, 7, 24, 28) |
-| `structure*.py`, `validate_reorder.py`, `f16_split.py`, `chunk_entropy.py` | side studies on BF16 weights (section 5) |
+| `structure*.py`, `validate_reorder.py` | side study on BF16 weights (section 5) |
+| `chunk_entropy.py`, `f16_split.py` | the zstd comparison (section 11); the F16 embedding of the ternary models (section 24) |
 | `clock_*.py` and the other `*_table.py` | GPU clock probes and the scripts that build each section's tables |
 | `test_*.py`, `mutants_*.py` | tests and mutant runners |
 | `run_*.sh` | local and remote run scripts |
@@ -111,6 +113,14 @@ and the text `C1p.txt` are made with mixed-precision-quantization's scripts (`AT
 name their run script and data folder. The patch builds as `llamacpp_gqz/README.md` says. Tests: `python -m pytest` on the
 `test_*.py` files (`test_gpu_decode.py` needs pyopencl); mutant runners `mutants_*.py`. Method, accounting and threats
 to validity: `METHODOLOGY.md`.
+
+## History and review
+
+The repository was regenerated on 2026-12-12, before it went public, to keep small private details (a user name, a
+home path, SSH public keys, pod addresses, a machine's host name) out of its history; contents and dates are otherwise
+unchanged. Commit hashes cited before that date are mapped in [REWRITTEN_HASHES.md](REWRITTEN_HASHES.md); the checks
+are in `history/`. The review before publication and what was done with each finding:
+[REVIEW_2026-12-12.md](REVIEW_2026-12-12.md).
 
 ## How this was made
 
