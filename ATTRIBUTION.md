@@ -25,7 +25,17 @@ What this work builds on or took ideas from. Licences are as read in each projec
 
 ## Models
 
-Revisions and SHA-256 of the files used: `results/model_sha256.txt`, `METHODOLOGY.md`. Each model keeps its own licence, which was not reviewed here: to do before any publication.
+Revisions and SHA-256 of the files used: `results/model_sha256.txt`, `results/ternary2/sources.txt`, `METHODOLOGY.md` and each section. No model file or weight tensor is in this repository; only measurements of them. Each model keeps its own licence; the licences below are those its Hugging Face model card declares, read 2026-12-12 (the lines further down were read on the dates they give).
+
+- **Llama-3.2-1B-Instruct** (Meta; bartowski/Llama-3.2-1B-Instruct-GGUF at 067b946c): Llama 3.2 Community License. Sections 1-4 and the container sections.
+- **Meta-Llama-3.1-8B-Instruct** (Meta; bartowski/Meta-Llama-3.1-8B-Instruct-GGUF at bf5b95e9): Llama 3.1 Community License. Sections 18-19 on.
+- **gemma-2-2b-it** (Google; bartowski/gemma-2-2b-it-GGUF at 855f67ca): Gemma Terms of Use. Section 18.
+- **Qwen2.5-1.5B-Instruct GGUFs** (bartowski/Qwen2.5-1.5B-Instruct-GGUF at 9eadc661): Apache 2.0. Section 18 on (the BF16 model is listed below).
+- **bitnet_b1_58-large** (1bitLLM, MIT; TQ2_0 conversion gianni-cor/bitnet_b1_58-large-TQ2_0 at e3131d78, whose card declares no licence). Sections 6-7, 24.
+- **BitNet b1.58 2B4T** (Microsoft, MIT; TQ2_0 GGUF Synapticode/bitnet-b1.58-2B-4T-tq2_0-gguf at f965b421, MIT). Sections 24, 29.
+- **Falcon-E-1B-Base** and **Falcon3-1B-Instruct-1.58bit** (TII): Falcon LLM License. Section 24.
+- **Llama3-8B-1.58-100B-tokens** (brunopio/Llama3-8B-1.58-100B-tokens-GGUF at d0edcae1; its card declares no licence; base model Meta-Llama-3-8B-Instruct, Llama 3 Community License). Section 24.
+- **Qwen3-0.6B** and **Qwen3-8B** (Qwen): Apache 2.0. Sections 5 and 29 on (0.6B); 99 (8B).
 
 - **Qwen2.5-1.5B-Instruct** ([Qwen/Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct)), revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306, Apache 2.0, "Copyright 2024 Alibaba Cloud" in its `LICENSE`, read 2026-11-08. Converted to BF16 GGUF and idx8 for RESULTS.md section 55 (`results/generation/run_ay.sh`); the files are not redistributed here.
 - **granite-3.1-1b-a400m-instruct** ([ibm-granite/granite-3.1-1b-a400m-instruct](https://huggingface.co/ibm-granite/granite-3.1-1b-a400m-instruct)), revision 0da7a48b0276d500ce5922fd2b33944091fc6c09, Apache 2.0 (model card), read 2026-11-08; RESULTS.md section 56. Not redistributed.
