@@ -1,5 +1,9 @@
 # Ideas not yet tested
 
+> **Status 2026-12-12:** both ideas below have since been tested (sections 5 and 7); the open question of the
+> 2026-10-22 entry was answered in section 24 (share of zeros 0.297-0.422) and the in-product decode measured in section
+> 28. Kept as written. `models/` is not in the repository: see `README.md` § Reproduce.
+
 Each entry: date, the idea, why it might or might not work (hypothesis, not measured),
 and the cheapest test that would decide it.
 

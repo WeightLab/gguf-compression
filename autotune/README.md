@@ -1,12 +1,13 @@
 # autotune
 
-Picks the fastest settings of our llama.cpp patch (`llamacpp_gqz/gqz_stream.patch`) for one model on one GPU, checks them,
+Picks the fastest settings of our llama.cpp patch (`llamacpp_gqz/gqz_stream.patch` or `gqz_stream_v1.patch`) for one model on one GPU, checks them,
 and writes a report. It changes no code: every setting it tries is an environment switch the patch already reads or,
 since 2026-11-14, a llama.cpp command-line option.
 
 What it does, in order:
 
-1. Reads the GPU (nvidia-smi) and the model's GGUF header (architecture, layers, experts, query heads per KV head, bytes by
+1. Reads the GPU (nvidia-smi; amd-smi on AMD, where the NVIDIA-only switches `LLAMA_MMVQ_PLAIN`, `LLAMA_MMVQ_FUSED` and
+   `LLAMA_CUDA_GRAPHS_PASCAL` are skipped) and the model's GGUF header (architecture, layers, experts, query heads per KV head, bytes by
    type) without loading the model.
 2. Placement. A file under 80% of the GPU's memory goes fully on the GPU. A larger one gets a ladder of GPU layer counts
    around an estimate, with pinned host memory and without (`GGML_CUDA_NO_PINNED=1`). The ladder stops when one more
@@ -22,7 +23,9 @@ What it does, in order:
    generation at depth 0, generation at depth 4,096, or a prompt of 512. Each value runs in 3 processes (`ROUNDS`), the
    values alternated, and counts by its best process's median: on the GTX 1050 Ti some processes run every setting
    in a slower mode (sections 84, 87). A value is kept when it beats the default by at least 2% (`MIN_GAIN`) or twice
-   the gap between the default's two best processes, whichever is larger. Since 2026-11-12 the switches include
+   the gap between the default's two best processes, whichever is larger; values within that margin of the best tie, and
+   the first in `KNOBS` order wins; a value other than the default is measured again against it in new processes and kept
+   only if chosen again (section 89). `LLAMA_CUDA_GRAPHS_PASCAL` is also among the switches. Since 2026-11-12 the switches include
    `LLAMA_MMVQ_PLAIN` and `LLAMA_MMVQ_FUSED`, warps x rows per block at one column (section 87). Since 2026-11-14
    they include llama.cpp's own `GGML_CUDA_GRAPH_OPT=1`, and, for split models only, two command-line options: `-t`
    (llama.cpp's default against one thread fewer than the host's CPUs) and `--poll 0` (against 50). A chosen option

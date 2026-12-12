@@ -1,5 +1,9 @@
 # GQZ2 containers in llama.cpp (patch)
 
+*Which file holds what (noted 2026-12-12):* `gqz_stream.patch` (on b11727) is frozen at its state of 2026-11-14. The HIP
+port, the wave64 `BALLOT32`, the HIP default of `LLAMA_IDX8_BLOCKS` and the "maintained by hand" header of
+`idx8-kernels.inc` described below are in `gqz_stream_v1.patch` (on v1.0.0) only.
+
 `gqz.patch` applies to llama.cpp b11727 (commit 8f97d82) and adds:
 
 - `src/llama-gqz.{h,cpp}`: `gguf_pack.py unpack` in C++ (zstd header through the system `libzstd.so.1`, raw chunks,
@@ -9,7 +13,7 @@
   Linux) and loaded through `/proc/self/fd/<n>`;
 - `tools/gqz-unpack`: `llama-gqz-unpack IN.gqz OUT.gguf [threads]`.
 
-Results: `RESULTS.md` section 21. Build as `mixed-precision-quantization/llamacpp_idx8/README.md`, targets
+Results: `RESULTS.md` section 21. Build as [mixed-precision-quantization](https://github.com/WeightLab/mixed-precision-quantization)'s `llamacpp_idx8/README.md` says, targets
 `llama-perplexity llama-gqz-unpack`.
 
 `gqz_stream.patch` replaces it on the same commit: the container is read in one pass, each tensor decoded into its

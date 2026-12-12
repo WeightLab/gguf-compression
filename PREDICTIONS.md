@@ -1,5 +1,9 @@
 # Predictions: lossless compression of Q8_0 (Llama-3.2-1B-Instruct, bartowski Q8_0)
 
+> *Note 2026-12-12:* prediction IDs repeat across sets (D, F, G, I, L, M, Q, S, V, AT name different sets in different
+> sections). A set is identified by its heading here and by the section of `RESULTS.md` that cites it; sections 9-31
+> also cite each set's commit.
+
 Written 2026-09-30, after reading the file's layout (`results/gguf_layout.txt`) and
 before measuring any value distribution; committed before the measurement.
 

@@ -114,7 +114,8 @@ index over q at B = 64 symbols per block (as in idx8) and at B = 256 (one k-quan
   block by block, each block from its own offset: equal to the file's q (4 of 4). As in
   section 1, the offsets come from the encoder and the metadata codes are not roundtripped.
 - Metadata has no index (`kq_measure.py`): a decoder of one block cannot find its coded
-  scales. Its cost is not counted (hypothesis: under 0.01-0.02 bits per weight).
+  scales. Its cost is not counted (hypothesis: under 0.01-0.02 bits per weight). *Superseded by sections 9-10, which
+  index the metadata and measure its cost (noted 2026-12-12, review before publication).*
 
 | whole file | Q6_K | Q4_K_M |
 |---|---|---|
@@ -184,7 +185,7 @@ smaller. At B = 256 the gain is 8.05 MB from the IQ4_XS tensors, 7.63 MB from th
 token_embd (29% of the bytes) and 0.30 MB from the Q5_K tensors (`results/kq_measure_IQ4_XS.json`;
 *corrected 2026-10-28*, first written "most of the file's gain comes from its Q6_K token_embd",
 true only at B = 64, where the IQ4_XS tensors lose 4.56 MB). Against zstd with the header treated
-alike: section 8 (at B = 64 zstd is smaller; ~~0.71 points~~ at B = 256 the idx8 form is 1.64
+alike: section 8 (at B = 64 zstd is smaller; ~~0.71 points~~ (corrected 2026-10-28, review E1: the header was left raw) at B = 256 the idx8 form is 1.64
 points smaller than zstd -3 and 1.06 than -19).
 
 Scope: one model, one quantizer build; CPU size model and roundtrip, no GPU decoder.
@@ -443,7 +444,7 @@ both-coded row read 178,938,506 (floor instead of ceil).
 - Hypothesis, not measured: the "idx8 on the mask file" step only pays for ternary models with
   a far larger share of zeros (the gap 1 - Hb(p0) is 0.085 at p0 = 0.33, 0 at 0.5, 0.53 at 0.9).
   The share of zeros of larger trained ternary models (BitNet b1.58-2B-4T, Falcon-E) is the
-  open question.
+  open question. *Answered in section 24: 0.297-0.422 (noted 2026-12-12, review before publication).*
 
 Predictions of `IDEAS.md` (written 2026-10-22 before the run, commit 8514c06): P1 (16-bit offset
 per 256, as written: 1.6961 measured, predicted 1.696 ± 0.002) held; P2 (0.95-0.99 per mask bit
@@ -869,7 +870,7 @@ Container size, fraction of the original file (`table.txt`; reference Llama-3.2-
 - The sizes carry over: every file is within 1 point of Llama-3.2-1B at the same format, each a little
   larger (+0.14 to +0.96). Llama-3.1-8B is the farthest at each format (+0.39 to +0.96).
 - At B = 256 the container is smaller than zstd -3 on the whole file by 0.66-3.23 points. Z1 (zstd per type
-  and field, no random access) is smaller than the container for the three Q6_K files (by 0.55-0.76
+  and field, no random access) is smaller than the container for the three Q6_K files (by ~~0.55-0.76~~ 0.55-0.75, from unrounded `models_session/table.txt`, corrected 2026-12-12
   points) and larger for the rest, as for Llama-3.2-1B (section 11).
 - At B = 64 the index costs 1.05-1.96 points more; Llama-3.1-8B IQ4_XS at B = 64 is 0.11% larger than the
   original file.
@@ -996,7 +997,7 @@ Predictions: T1 held; T2, T3, T4 missed (the clock did not drop); T5 half (detai
 
 Plan `LLAMACPP_GQZ_PLAN.md`; predictions F1-F4 (commit 95706e7, before any code); patch `llamacpp_gqz/gqz.patch`
 on llama.cpp b11727; data `results/llamacpp_gqz/` (conditions in `conditions.txt`). Dev box, Intel i5-3470T, 4
-cores, CPU build. (Section 20 is reserved for the clock-threshold run, queued on the desktop.) All *measured*.
+cores, CPU build. (Section 20, the clock-threshold run, came after this one.) All *measured*.
 
 The patch ports `gguf_pack.py unpack` to C++ and makes llama.cpp's loader accept a .gqz path: the container is
 restored into a memory file and loaded as the GGUF it was made from.
@@ -1078,7 +1079,7 @@ enabled, display not active, at the start and end of each run. Measured.
   each), L5 not testable in that run (ramp too short; I3 measured it), W2 not testable, W3 missed (0.041-0.057 ms,
   under 0.05 in 14 of 20 rounds), I1 missed for 10 s (4 of 6, predicted at most 2). Details in `PREDICTIONS.md`.
 - **Error found in the run logs**: the scripts of sections 20 and 22 (`run_clock2.sh`, `run_idle_rate.sh`, and
-  `results/gpu_v4/run_v4.sh` of section 23) logged `echo "$(date ...) ... exit $?"`; the command substitution runs
+  `results/gpu_v4/run_v4.sh` of section 23; also `results/clock_idle2/run_idle2.sh`, noted 2026-12-12, review before publication) logged `echo "$(date ...) ... exit $?"`; the command substitution runs
   first, so `$?` is date's status, always 0. Those "exit 0" lines prove nothing; the results were checked from their
   own files (trials and JSON written, restores IDENTICAL by sha256, test and mutant outputs). Scripts written after
   this keep `rc=$?` first. A rule was added to NORMS.md (5.7).
@@ -1498,7 +1499,7 @@ So far a `.gqz` saved disk and no VRAM. Now the layers stay coded in VRAM and ar
 
 - **Decoding inside the product is what makes batch 1 usable here: 32 ms per token against 20 for all-decoded, 57 per layer with idx8 and 134 per layer with GQZ2.** `fused_mmvf_idx8` is the transformers runtime's kernel over F32, at 256 threads because 512 do not fit a Pascal GPU's shared memory. At a context of 512, one round each: slot 2.74x, fused 1.47x (`c512b1_*`), since evaluation grows with the context and decoding does not.
 - **One pass over the layers, timed: GQZ2 121.3 ms, idx8 56.3 ms** (`bf16_b1_live1_timed.log`, `run3/b1_slot_timed.log`; 3,612 layer decodes, including those of the warm-up pass). GQZ2 first decodes into a scratch of 16-bit symbols and then packs; idx8's kernel writes BF16 directly.
-- **The F16 path behaves as BF16**: file 66.73%, 6.72x at batch 1, 1.12x at batch 512, logits equal (`run2/`). F16 has no fused kernel: idx8 is BF16 only.
+- **The F16 path behaves as BF16**: file 66.73%, 6.72x at batch 1, 1.12x at batch 512, logits equal (`run2/`). F16 has no fused kernel: idx8 is BF16 only. *(Superseded: idx8 for F16 in section 35 (noted 2026-12-12, review before publication).)*
 - **Memory saved: 158-170 MiB of 1,137 MiB of model on this model, while 239 was expected for idx8** (1,137 - 297 - 30 - 571). About 69 MiB not located. The output matrix keeps most of what could be saved: a model with a smaller share of it should save more (estimate, not measured).
 - **At batch 512 the path costs little or nothing**: idx8's 0.96-0.99x is below the `.gguf` although it does more work; cause not located (`LLAMACPP_MARGINS.md`).
 - Load: elapsed at batch 512 about 4.3-4.6 s for idx8 and 3.9 s for GQZ2, against 2.7 s: the embedding and output are decoded on the CPU, so no large device scratch is needed. The first design decoded them on the GPU and peaked at 2,397 MiB at batch 1, above the `.gguf`'s 1,487 (kept in the first logs).
@@ -1603,7 +1604,7 @@ Tokens 128 of 128 on all. `LLAMA_IDX8_CHECK=1` compares each weight, through pro
 
 Variant 5 was the prediction (at most 0.95 of variant 3) and is 1.04x. Removing the stores and raising symbols per lookup did not pay for expanding 5-bit symbols to bytes and shifting 64 bits. Only the smaller change gained: 2%.
 
-A launch before decoding (`phase.log`, 300 chained launches): 6-11 us with nothing to decode, against 47 us whole at 1 M weights and 116-142 us at 3 M. Whole / floor 1.41-1.48 per product. Decoding here stays near 1.39x, and I stop tuning it on this GPU: the remaining ideas are each estimated below 1 ms per token and none is above noise by itself. Not proven the limit.
+A launch before decoding (`phase.log`, 300 chained launches): 6-11 us with nothing to decode, against 47 us whole at 1 M weights and 116-142 us at 3 M. Whole / floor 1.41-1.48 per product. Decoding here stays near 1.39x, and I stop tuning it on this GPU: the remaining ideas are each estimated below 1 ms per token and none is above noise by itself. Not proven the limit. *Section 40 later took it from 1.39x to 1.192x (blocks that did not fit) (noted 2026-12-12, review before publication).*
 
 ## 35. idx8 for F16 (2026-11-05)
 
@@ -1627,7 +1628,7 @@ Exactness: `LLAMA_IDX8_CHECK=1` 595,984,384 weights over 197 tensors, 0 wrong on
 
 `mmv_f16` and `mmv_bf16` cost the same here: 18.63 against 18.71. F16 with zero low bits costs all coded the same as BF16, 1.011x; idx8 for F16 adds a reorder and no new table.
 
-The cost on `model-f16n` is not located. Over its own `.gguf`, decoding adds 40.33 ms against 7.70 on `model-f16`: 5.24x. The model of lookups (`sim_lookups_*.txt`, estimate, `blk.0.ffn_up`) gives 1.65x the lookups per weight and 1.76x the warp iterations in groups of 16, and the stream is 2.14x longer (5.61 against 2.62 bits). So what T4 assumed, about twice the lookups, explains under half of it. Not tested: table and stream cache misses with symbols spread evenly over about 110 values, and groups running out of bytes in the window read at their start. This matters more than the `model-f16` line: an F16 from F32 weights is expected to look like `model-f16n` (hypothesis, not run). There 3.17x per token buys 153 MiB of 1,137.
+The cost on `model-f16n` is not located. *(Section 40: mostly blocks that did not fit, 3.17x to 1.192x (noted 2026-12-12, review before publication).)* Over its own `.gguf`, decoding adds 40.33 ms against 7.70 on `model-f16`: 5.24x. The model of lookups (`sim_lookups_*.txt`, estimate, `blk.0.ffn_up`) gives 1.65x the lookups per weight and 1.76x the warp iterations in groups of 16, and the stream is 2.14x longer (5.61 against 2.62 bits). So what T4 assumed, about twice the lookups, explains under half of it. Not tested: table and stream cache misses with symbols spread evenly over about 110 values, and groups running out of bytes in the window read at their start. This matters more than the `model-f16` line: an F16 from F32 weights is expected to look like `model-f16n` (hypothesis, not run). There 3.17x per token buys 153 MiB of 1,137.
 
 Per layer, 1.306x BF16's (T7 missed): the decode part is 53.56 against 36.56 ms. Cause not located; this path launches one more kernel per tensor, the reorder (hypothesis, not timed).
 
@@ -2411,9 +2412,9 @@ RunPod secure cloud (no community H100 or A100 with the requested settings at 00
 
 Plain matches or passes the reference; `LLAMA_BF16_MMV=1` would cost 42% (239.50 against 412.91), `LLAMA_BF16_MMV_MOE=1` 25%. The interleave gains 6.3% on Qwen2.5 and 0.4% on granite here. GPU checks 0 wrong; same tokens.
 
-Not explained: granite coded prompts of 512 at depth 0 ran 1,100-3,602 tokens/s, rising within each round of 3 samples, while those at depth 4,096 (run after) held 6,784-6,907; on the other GPUs the two were within 2%. A warm-up in the per-expert prompt path (section 59: a host synchronisation and a buffer per call) is the hypothesis, not tested.
+Not explained: granite coded prompts of 512 at depth 0 ran 1,100-3,602 tokens/s, rising within each round of 3 samples, while those at depth 4,096 (run after) held 6,784-6,907; on the other GPUs the two were within 2%. A warm-up in the per-expert prompt path (section 59: a host synchronisation and a buffer per call) is the hypothesis, not tested. *(Section 73 tested it: not lazy module loading; noted 2026-12-12, review before publication.)*
 
-All five rented GPUs, coded / plain generation time on Qwen2.5-1.5B BF16 with each GPU's defaults (interleave on where measured with it): GTX 1050 Ti (local) 0.948x of section 55's 1.28x, so about 1.22x; RTX 2000 Ada 1.29x; RTX A5000 1.85x; RTX A6000 1.86x (without the interleave); RTX 5090 2.17x; H100 NVL 2.92x. The more memory bandwidth, the larger the coded cost: the exponent decode sets the coded time there (LLAMACPP_MARGINS.md).
+All five rented GPUs, coded / plain generation time on Qwen2.5-1.5B BF16 with each GPU's defaults (interleave on where measured with it): GTX 1050 Ti (local) 0.948x of section 55's 1.28x, so about 1.22x; RTX 2000 Ada 1.29x; RTX A5000 1.85x; RTX A6000 1.86x (without the interleave); RTX 5090 2.17x; H100 NVL 2.92x. The more memory bandwidth, the larger the coded cost: ~~the exponent decode sets the coded time there~~ (LLAMACPP_MARGINS.md). *Section 73 (H100 SXM): x3 removes the same share of the decode as on the GTX 1050 Ti and coded stays 2.02x plain, so the exponent decode is not the only cost that grows with bandwidth; not located (noted 2026-12-12, review before publication).*
 
 Session cost: balance $10.38 at the start, $7.41 after this pod ($2.97 for six pods; one ran nothing: the first RTX 4090, created without a published ssh port, $0.18).
 
@@ -2465,7 +2466,7 @@ With the new rule Qwen3-1.7B x3 runs at 39.2-41.1 ms per token, same tokens; the
 
 Predictions: BM1 held (0 wrong, same tokens). BM2 held (0.702-0.704). BM3 held (0.963). BM4 held (0.773). BM5 half: granite 0.943x held; Qwen2.5 within the spread between runs, neither shown. BM6 missed: load 3.3-4.9x idx8's, not under 2x. BM7 held: reserved down 1,310.44 MiB on Qwen3-1.7B x3, 39.2-41.1 ms per token, faster than idx8 (51.2-54.7), same tokens.
 
-Not tested: x3 on any other GPU (the exponent decode is the larger share of the coded time on faster memory, section 70, so the gain should be larger there; a prediction, not a measurement), F16 files (x3 is off for them), prompts at depth, OLMoE.
+Not tested: x3 on any other GPU (the exponent decode is the larger share of the coded time on faster memory, section 70, so the gain should be larger there; a prediction, not a measurement; *section 73 measured x3 / idx8 0.718 on an H100 SXM, the same as here, BN2 missed, noted 2026-12-12, review before publication*), F16 files (x3 is off for them), prompts at depth, OLMoE.
 
 
 ## 73. x3 on an H100 SXM, and the granite prompt warm-up (2026-11-09)
@@ -2638,7 +2639,7 @@ Exact: GPU check 197 tensors, 1,543,569,408 weights, 0 wrong with one column, 8 
 - The columns kernel doubles the rate at 2 sequences (2.02x columns off) and loses at 4 (0.96x) and 8 (0.52x). Its generation time grows nearly in proportion to the columns (0.348, 0.739, 1.402 s for 64 steps at 2, 4, 8), so on this GPU it does not share the decode as on the GTX 1050 Ti (section 78). Not located; the kernel reads each column's activations from global memory once per block of 64 weights and keeps one accumulator per column (hypothesis: load issue or registers, not the decode).
 - With more sequences plain BF16 scales almost linearly (1,494 tokens/s at 8) and every coded path stays near 700: at 8 sequences the slot path is 0.47x plain.
 
-**Default changed:** `LLAMA_IDX8_X3_COLS` is now the largest column count the kernel takes, default 8 below Volta (section 78) and 2 on newer GPUs (this run), 0 off. Two GPUs measured; other Volta-or-newer GPUs take 2 untested. Removed from autotune's switches: autotune measures one sequence, where the kernel does not run.
+**Default changed:** `LLAMA_IDX8_X3_COLS` is now the largest column count the kernel takes, default 8 below Volta (section 78) and 2 on newer GPUs (this run), 0 off. *(Superseded by section 80: default 8 on every GPU; noted 2026-12-12, review before publication.)* Two GPUs measured; other Volta-or-newer GPUs take 2 untested. Removed from autotune's switches: autotune measures one sequence, where the kernel does not run.
 
 Predictions: BU1 held. BU2 missed on the good side: 1.05x, under 1.15-1.45. BU3 missed: 0.96x columns off at 4 sequences, on / plain 2.29x. BU4 missed: on / plain 4.1x at 8. BU5 missed: $0.50 against under $0.40 (a 4090 at $0.89/h in place of an A5000 at $0.27).
 
@@ -3213,7 +3214,7 @@ At the author's request: autotune on models that do not fit the GTX 1050 Ti's 4 
 re-encoding them. DeepSeek-Coder-V2-Lite-Instruct Q4_K_M (MoE, 16B, 2.4B active, 27 layers, 10.36 GB) and
 Qwen2.5-Coder-14B-Instruct Q4_K_M (dense, 48 layers, 8.99 GB), bartowski's files (ATTRIBUTION.md). Predictions MZ;
 script `results/autotune_split/run_mz.sh`; data `results/autotune_split/desktop_mz1/`; desktop (4 cores, 23 GiB in
-WSL); autotune as of repo d9c7824 with the CPU KLD and the KV step at depth 4096.
+WSL); autotune as of repo d9c7824 (the run logs record repo commit 208bd60, noted 2026-12-12, review before publication) with the CPU KLD and the KV step at depth 4096.
 
 Measured (`at_moe/report.md`, `at_dense/report.md`):
 
@@ -3616,7 +3617,7 @@ block (1.07x) is the HIP default and an autotune switch.
 ## 99. The fused idx8 path on the MI300X: launch switches and where the time goes (2026-11-26)
 
 Predictions AM7 (`PREDICTIONS.md`, commit 577f73ee, before the run). Script `results/amd/run_am7.sh`, run by
-`results/amd/run_s4.sh` in tmux on droplet 623607727 (one MI300X VF, the section 98 software; patch as of 833cb23c),
+`results/amd/run_s4.sh` in tmux on droplet 623607727 (one MI300X VF, the section 98 software; patch as of 833cb23c; droplet 10:08:44-12:21:53 UTC, about $5.7 at $2.59/h list price for the whole droplet, shared with idx8-kernels and mixed-precision-quantization, estimated, noted 2026-12-12, review before publication),
 10:28-10:49 UTC. Data `results/amd/mi300x_2026-11-26/s4/out_am7/` (`am7.log`, `b_*.jsonl`, `trace_*/`, `check_best*.err`).
 Qwen3-8B converted again on the droplet: BF16 GGUF 16,388,043,776 bytes, idx8 file 11,074,678,464 (section 98's sizes).
 llama-bench `-p 0 -n 128 -fa 1 -ngl 99 -r 3`, coded fused = `LLAMA_GQZ_LIVE=2 LLAMA_IDX8_FUSED=1`; two rounds. Measured.

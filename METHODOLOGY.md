@@ -27,13 +27,31 @@ SHA-256 values equal the Hugging Face LFS records of those revisions.
 
 ## Hardware and software
 
-*Status 2026-11-26:* this file was written for sections 1-12 (CPU only) and has not been rewritten since. From section
-13 on, results also ran on GPUs: the GTX 1050 Ti desktop (most sections), an Intel HD Graphics 500, rented NVIDIA pods
-(A40, H100, RTX 4090, RTX 5090, RTX 2000 Ada, RTX A5000, RTX A6000), and an AMD Instinct MI300X VF (sections 98-99, AMD Developer Cloud
-droplets, llama.cpp built with `GGML_HIP` for gfx942). Each section of RESULTS.md names its GPU, build, commands and
-timing protocol; that is the reference for them until this file is rewritten.
+*Status 2026-11-26, extended 2026-12-12:* the text below the table was written for sections 1-12 (CPU only). Where a
+section of RESULTS.md gives other conditions, the section wins.
 
-CPU only. Sections 1-6 (2026-09-30 to 2026-10-01): the dev box, an Intel Core i3-2365M with
+| machine | used in | hardware and software |
+|---|---|---|
+| dev box | sections 1-6 (i3), later CPU runs (i5) | Intel Core i3-2365M, 3 GiB, until 2026-10; Intel Core i5-3470T, 7.2 GiB, first recorded 2026-10-28; no GPU; CPU runs and pocl (OpenCL on the CPU, section 12) |
+| desktop | sections 13 on (most GPU results) | Ryzen 3 1300X (4 cores), 32 GB, GTX 1050 Ti 4 GiB (Pascal, sm_61), driver 560.94, Windows with WSL2 Ubuntu 24.04, CUDA 12.6; the GPU also drives the display (WDDM), so its clock cannot be locked |
+| Intel box | sections 14, 17, 43-44, 97 | Celeron J3455 with HD Graphics 500 (Gen9), NEO 24.35, about 1 GB free, shared with other services |
+| RunPod pods | sections 64-70, 73, 79, 88 and others | A40, RTX A5000, RTX A6000, RTX 2000 Ada, RTX 4090, RTX 5090, H100 NVL, H100 SXM; one pod each; type, driver, image, cost and duration in each section and its `results/pods/<pod>/session.log` |
+| AMD droplet | sections 98-99 | one AMD Instinct MI300X VF (AMD Developer Cloud), ROCm image, llama.cpp built with `GGML_HIP` for gfx942 |
+
+llama.cpp bases: b11727 (commit 8f97d82da) for `gqz.patch` and `gqz_stream.patch`; v1.0.0 (b1b770d90) for
+`gqz_stream_v1.patch` (section 97). The patched build is checked for exactness with `LLAMA_IDX8_CHECK` (every weight of
+a coded tensor through the product kernel and the decode kernel, against the host decode) and, for `.gqz` loads,
+`LLAMA_GQZ_GPU_CHECK`; output against a reference by KLD (`llama-perplexity --kl-divergence`) and by tokens. Equal
+tokens are no test on quantized files, where a rounding change alone moves them (section 36); a CPU reference needs
+`CUDA_VISIBLE_DEVICES=` even at `-ngl 0` (section 37).
+
+GPU timing from section 32 on: llama.cpp's own tools (`llama-bench`, `llama-batched-bench`) or `llama-gqz-prof`; the
+variants run in separate processes in turn, several rounds, the median per process, and the ratio of medians; the clock
+sampled during the runs (`nvidia-smi` at 1 Hz, or a `clock64` probe). Differences under about 3% are not resolved on
+the desktop (section 37). Memory: VRAM used and reserved by the coded store, `nvidia-smi` peak, peak RSS; ratios are
+written time A / time B or size A / size B as stated.
+
+Sections 1-12, CPU only. Sections 1-6 (2026-09-30 to 2026-10-01): the dev box, an Intel Core i3-2365M with
 3 GiB RAM as `free -g` rounds it (recorded in `results/q8_measure_env.txt` and `kq_measure_env.txt`; the other env
 files of those days do not record the CPU). Section 7 (2026-10-22): `split_env.txt` records the
 kernel and numpy but not the CPU. zstd split (2026-10-28): an Intel Core i5-3470T, recorded in
@@ -58,12 +76,14 @@ Per tensor, on the file's own values (`q8_measure.py`, `kq_measure.py`, `ternary
 
 ## Accounting
 
-- Sizes are code lengths computed from counts, not files written. No container format was built.
+- Sizes are code lengths computed from counts, not files written. ~~No container format was built.~~ (Superseded:
+  written containers from sections 9-10; noted 2026-12-12.)
 - Whole-file figures (estimated) are the coded tensor bytes (ceil of bits / 8) plus everything
   not coded at its stored size: the header (tokenizer and metadata, 7,831,552 bytes up to the
   data offset in the Llama files) and the F32 tensors; in section 7 also the Q6_K token_embd.
-- Metadata has no index: a decoder of one block cannot find its coded scales. That cost is not
-  counted (hypothesis: under 0.01-0.02 bits per weight).
+- ~~Metadata has no index: a decoder of one block cannot find its coded scales. That cost is not
+  counted (hypothesis: under 0.01-0.02 bits per weight).~~ (Superseded: the containers of sections 9-10 index the
+  metadata; noted 2026-12-12.)
 - zstd baselines compress the whole file with `-T0` at `-3` and `-19`, and from 2026-10-29 the separated
   fields (section 11: per type and field, per tensor and field, per GGUF byte range); no `--long`, no
   `--ultra -22`, no lzma/xz. Because the idx8-style
@@ -107,9 +127,14 @@ CPU through pocl, section 12), for orientation only.
   other models or quantizer builds may code differently.
 - Index blocks above 256 symbols were measured only in the size model; the written files (sections 9-10)
   are 0.03-0.18 points above it, almost all of it the metadata index.
-- Roundtrips cover a few tensors and only the q stream.
+- ~~Roundtrips cover a few tensors and only the q stream.~~ (Superseded by the whole-file SHA-256 restores of
+  sections 9-10 and 18; noted 2026-12-12.)
 - The zstd baselines are one general-purpose compressor at two levels; a format-aware baseline
-  (per tensor, or on de-interleaved fields) may close part of the gap (hypothesis).
+  (per tensor, or on de-interleaved fields) may close part of the gap (hypothesis). (Tested in section 11: it does,
+  by the cost of the index; noted 2026-12-12.)
+- One GPU of each kind, one unit each; most GPU results on one GTX 1050 Ti under WSL2. Some MI300X results rest on
+  transcribed logs (sections 98-99, labelled there). The repository commit that ran on the pods of sections 64, 68 and
+  70 is not recorded (their autotune reports log `env_commit "?"`).
 - Predictions for section 7 (P1, P3, P4) were arithmetic on counts already measured; only P2 was
   a test (RESULTS section 7, note of 2026-10-28).
 - GPU timings (sections 13-19) run without a locked clock: the driver lowers the SM clock while the GPU
@@ -120,8 +145,8 @@ CPU through pocl, section 12), for orientation only.
 
 ## How to reproduce
 
-`README.md`, "To reproduce", lists the command of each section; the exact command lines are in
-the env files under `results/`.
+`README.md` § Reproduce says where the inputs come from; sections 1-31 of `RESULTS.md` give their exact commands, later
+sections their run scripts; the exact command lines are in the env files and run logs under `results/`.
 
 ## Raw data
 

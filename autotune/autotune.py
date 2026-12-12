@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROUNDS = 3  # processes per setting in tune() and confirm(), alternated
 MIN_GAIN = (
-    0.02  # a switch is kept when it lowers the median time by at least this fraction
+    0.02  # a switch is kept when it raises the rate (tokens/s) by at least this fraction
 )
 SPILL = 0.6  # one more GPU layer and the rate falls under this fraction of the previous: memory spilled
 

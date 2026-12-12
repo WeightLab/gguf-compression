@@ -1,5 +1,8 @@
 # Plan: weights decoded during inference inside llama.cpp
 
+> **Status 2026-12-12:** the last status in this file is of 2026-11-07 (section 45); later work is in `RESULTS.md`
+> sections 46-99. The llama.cpp clone named below was a local working copy.
+
 Written 2026-11-05 at the author's request. In the private llama.cpp clone (b11727, commit 8f97d82, on top of `llamacpp_gqz/gqz_stream.patch`);
 nothing goes upstream. So far a `.gqz` is decoded once, at load (`RESULTS.md` sections 25, 30): it saves disk, not VRAM. Here the weights stay coded
 in VRAM and each layer is decoded when it runs, as the DF11 and idx8 runtimes do in transformers. Order set by the author: F16/BF16 first, then the idx8 kernels.

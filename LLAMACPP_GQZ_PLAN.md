@@ -1,5 +1,8 @@
 # Plan: the GQZ2 container read by llama.cpp (CPU proof of concept)
 
+> **Status 2026-12-12:** done, `RESULTS.md` section 21; the patch was superseded by `gqz_stream.patch` (section 25).
+> The llama.cpp clone named below was a local working copy.
+
 Written 2026-11-03 (item F of the author's list of 2026-11-03). In a git worktree of the private llama.cpp clone of
 mixed-precision-quantization (b11727, commit 8f97d82), on the dev box (i5-3470T, 4 cores, 8 GB); nothing goes to
 the upstream repository or any fork. The change is kept here as a patch (`llamacpp_gqz/gqz.patch`).
