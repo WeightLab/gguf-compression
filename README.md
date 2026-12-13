@@ -49,7 +49,8 @@ zstd 1.5.7 on the whole file (section 10):
   in 0.40-1.30 s against 2.31-8.18 s on the CPU (Ryzen 3 1300X), seven files (section 30).
 - **Coded in VRAM** (`llamacpp_gqz/gqz_stream.patch`): at load each BF16 tensor becomes a fixed 3-bit code per weight
   over its 7 most frequent exponents plus escapes, with the 8-bit sign/mantissa byte kept ("x3", default since
-  section 75), 0.702-0.704 of BF16's bytes;
+  section 75), 0.702-0.704 of BF16's bytes. The form is not ours: NWC's layout 2 and ZipServ's TCA-TBE came first
+  (`ATTRIBUTION.md`); ours is its use inside llama.cpp and the measurements;
   0 wrong weights against the host decode, same tokens as BF16 (section 72). Generation time, coded / plain BF16, one
   sequence:
 
